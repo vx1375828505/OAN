@@ -174,11 +174,18 @@ class DirectorySizeSymlinkTest {
             "backup/BackupImporter.kt",   // progress counter over files it just wrote
         )
 
+        // Flat, non-recursive sums that only look like the bug: the file also has a
+        // walkTopDown for an unrelated name lookup, which is all the heuristic sees.
+        val flatFileSums = setOf(
+            "tools/NovelTools.kt",        // chapter byte total over a flat *.txt listing
+        )
+
         val offenders = mutableListOf<String>()
         for (f in mainSources()) {
             if (f.path.endsWith("SessionStorage.kt")) continue // the one real implementation
             val norm = f.path.replace(File.separatorChar, '/')
             if (bytesWrittenNotBytesOnDisk.any { norm.endsWith(it) }) continue
+            if (flatFileSums.any { norm.endsWith(it) }) continue
             val text = f.readText()
             // Any accumulation of `length()` counts — `total += f.length()`,
             // `sumOf { it.length() }`, and the ternary form

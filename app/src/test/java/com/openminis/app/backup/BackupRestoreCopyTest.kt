@@ -26,7 +26,7 @@ class BackupRestoreCopyTest {
         assertFalse(screen.contains("R.string.backup_restore_footer)"))
         assertFalse(screen.contains("R.string.backup_creds_restored"))
         assertFalse(screen.contains("R.string.backup_creds_kept"))
-        val res = File(ProductionSources.mainRoot()!!.path.substringBefore("/java/") + "/res")
+        val res = File(ProductionSources.resDir.path)
         val en = File(res, "values/strings_backup_restore.xml").readText()
         assertTrue(en.contains("the backup\\'s version is used, even if the one on this device is newer"))
         assertTrue(en.contains("That includes API keys"))

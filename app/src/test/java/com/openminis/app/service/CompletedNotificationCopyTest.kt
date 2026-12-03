@@ -32,7 +32,7 @@ class CompletedNotificationCopyTest {
 
     @Test
     fun `every locale with the completed line has the count-free one, same wording`() {
-        val res = File(ProductionSources.mainRoot()!!, "../../../../res")
+        val res = ProductionSources.resDir
         val withLine = res.listFiles()!!.filter { d ->
             File(d, "strings.xml").takeIf { it.isFile }?.readText()?.contains("name=\"bg_service_notification_text_completed\"") == true
         }

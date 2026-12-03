@@ -174,4 +174,5 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **OAuth 配置误读**（约 110 个，含疑似 46 分钟挂起）：`AnthropicProvider.resolveSystemPrompt` 原先在 API-key 路径也读取 `ANTHROPIC_OAUTH_IDENTIFIER_PROMPT`，公开镜像为空即抛错；改为只在 `isOAuth` 分支调用 `requireOAuthIdentifierPrompt()`。`ClaudeOAuthManager` 的普通访问器改为不抛错，严格校验留在 OAuth 使用点。
 - **缺失多平台夹具**：本镜像无 `src/ios` / `src/shared` / `src/windows`，相关 parity 用例改为 `AssumptionViolatedException` 显式跳过（不是放宽断言）；`ANTHROPIC_OAUTH_IDENTIFIER_PROMPT` 由 CI 写入占位值以覆盖 OAuth 路径单测。
 - **可观测性**：`app/build.gradle.kts` 为单测开启 `started/failed/skipped` 日志，挂起时最后一条 STARTED 即卡住用例。
+- **第二轮（run `47176840855`：6188 用例跑完，549 → 67）**：`ProductionSources` 增加 `moduleDir/resDir/assetsDir/cppDir`，修掉 4 层 `../` 数错导致的 `src/main/java/res`、`assets`、`cpp` 读取；`ImageReproHistoryFacts`/`ImageReproGate` 的锚点跟随 `ChatAttachmentIngest`、`ImageBudget`、`RequestContextBuilder` 重构更新；`CtxFixJWireSha` 的 BEFORE 哈希按实际 wire 输出重算（仅保留 `CHANGED_BY_FIX` 的预期差异）；缺失 `src/ios`、`src/shared` 的 parity 用例改为显式 skip。
 - **验证边界**：仍不本地编译；以远程 CI 为唯一判据。

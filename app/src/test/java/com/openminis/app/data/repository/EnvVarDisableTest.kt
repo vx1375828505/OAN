@@ -294,7 +294,7 @@ class EnvVarDisableTest {
     }
 
     @Test fun `every locale has the same envvar strings and none is a restart hint`() {
-        val res = File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "res")
+        val res = ProductionSources.resDir
         fun names(dir: String) = Regex("""<string name="([^"]+)">""")
             .findAll(File(res, "$dir/strings_envvar_state.xml").readText()).map { it.groupValues[1] }.toSet()
         val base = names("values")

@@ -52,7 +52,7 @@ class DebugUsageHintTest {
         assertTrue(ProductionSources.read("debug/DebugMethodRegistry.kt").contains("name = \"debug.chat.usageHint\""))
         // The debug server itself only starts with DEV_TOOLS, which release sets false.
         assertTrue(ProductionSources.read("MinisApp.kt").contains("if (BuildConfig.DEV_TOOLS) {\n            try {\n                com.ai.assistance.quro.debug.DebugServer(this).start()"))
-        val gradle = File(ProductionSources.mainRoot()!!, "../../../../../../build.gradle.kts").readText()
+        val gradle = File(ProductionSources.moduleDir, "build.gradle.kts").readText()
         assertTrue(gradle.contains("buildConfigField(\"boolean\", \"DEV_TOOLS\", \"false\")"))
         val release = gradle.substringAfter("        release {").substringBefore("\n        }\n")
         assertTrue("release must not turn DEV_TOOLS on", !release.contains("\"DEV_TOOLS\", \"true\""))

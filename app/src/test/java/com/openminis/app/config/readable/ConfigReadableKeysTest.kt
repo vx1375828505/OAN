@@ -21,7 +21,7 @@ import java.io.File
 class ConfigReadableKeysTest {
 
     private val configRoot = File(ProductionSources.mainRoot(), "config")
-    private val res = File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "res")
+    private val res = ProductionSources.resDir
     private val str = """"((?:[^"\\]|\\.)*)""""
 
     private fun extract(text: String): Set<String> {

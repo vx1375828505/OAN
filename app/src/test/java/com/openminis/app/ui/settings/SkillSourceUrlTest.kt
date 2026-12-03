@@ -70,7 +70,7 @@ class SkillSourceUrlTest {
 
     // -- strings --
 
-    private val res = java.io.File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "res")
+    private val res = ProductionSources.resDir
     private val keys = listOf("skill_copy_source_url", "skill_source_url_copied")
 
     @Test

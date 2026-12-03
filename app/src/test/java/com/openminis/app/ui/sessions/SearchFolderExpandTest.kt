@@ -110,7 +110,7 @@ class SearchFolderExpandTest {
     }
 
     @Test fun `the count line is in every locale`() {
-        val res = ProductionSources.mainRoot()!!.resolve("../../../../res").canonicalFile
+        val res = ProductionSources.resDir.canonicalFile
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values") && File(it, "strings.xml").exists() }
         assertTrue(dirs.size >= 20)
         for (d in dirs) {

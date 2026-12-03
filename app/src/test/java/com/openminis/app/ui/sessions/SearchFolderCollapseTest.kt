@@ -69,7 +69,7 @@ class SearchFolderCollapseTest {
     }
 
     @Test fun `the hidden count line is in every locale`() {
-        val res = ProductionSources.mainRoot()!!.resolve("../../../../res").canonicalFile
+        val res = ProductionSources.resDir.canonicalFile
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values") && File(it, "strings.xml").exists() }
         for (d in dirs) {
             val t = File(d, "strings_search_folders.xml").readText()

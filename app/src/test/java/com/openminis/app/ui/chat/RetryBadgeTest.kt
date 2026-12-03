@@ -83,7 +83,7 @@ class RetryBadgeTest {
 
     @Test
     fun `strings in English and both Chinese variants`() {
-        val res = File(ProductionSources.mainRoot()!!, "../../../../res")
+        val res = ProductionSources.resDir
         val keys = listOf("retry_badge_a11y", "retry_sheet_title", "retry_sheet_subtitle", "retry_sheet_empty", "retry_record_title",
             "retry_record_error", "retry_record_model", "retry_record_endpoint", "retry_record_delay", "retry_record_switched")
         for (dir in listOf("values", "values-zh", "values-zh-rTW")) {

@@ -30,6 +30,23 @@ object ProductionSources {
     /** The app package directory, or null if this is not a source checkout. */
     fun mainRoot(): File? = resolved
 
+    /**
+     * The Gradle module directory (the first ancestor with a build script).
+     *
+     * Tests that read `res/`, `assets/` or `cpp/` must not count `../` by hand:
+     * the package depth changed once already, and every miscount turned into a
+     * "file not found" that looked like a content failure.
+     */
+    val moduleDir: File by lazy {
+        var dir: File? = resolved
+        while (dir != null && !File(dir, "build.gradle.kts").isFile) dir = dir.parentFile
+        dir ?: error("module root not found from ${File("").absolutePath}")
+    }
+
+    val resDir: File get() = File(moduleDir, "src/main/res")
+    val assetsDir: File get() = File(moduleDir, "src/main/assets")
+    val cppDir: File get() = File(moduleDir, "src/main/cpp")
+
     /** Read one production file by its path relative to the package root. */
     fun read(relPath: String): String {
         val root = resolved ?: error("production source root not found from ${File("").absolutePath}")

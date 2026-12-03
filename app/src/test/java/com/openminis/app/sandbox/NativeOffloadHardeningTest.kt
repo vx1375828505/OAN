@@ -37,7 +37,7 @@ class NativeOffloadHardeningTest {
 
     @Test
     fun `the terminal child closes inherited fds with raw syscalls before exec`() {
-        val pty = File(ProductionSources.mainRoot()!!, "../../../../cpp/pty_bridge.c").readText()
+        val pty = File(ProductionSources.cppDir, "pty_bridge.c").readText()
         val child = pty.substringAfter("if (pid == 0) {").substringBefore("execve(cmd, argv, envp);")
         assertTrue(child.contains("closeInheritedFds();"))
         val helper = pty.substringAfter("static void closeInheritedFds(void) {").substringBefore("\n}\n")

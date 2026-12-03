@@ -102,7 +102,7 @@ class ModelsDevNormalizationTest {
     // -- against the bundled catalog --
 
     private val registry by lazy {
-        val assets = java.io.File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "assets")
+        val assets = ProductionSources.assetsDir
         ModelsDevApi.parseRegistry(java.io.File(assets, "models-dev-api.json").readText())!!
     }
 
