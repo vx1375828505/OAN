@@ -177,6 +177,15 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **第二轮（run `47176840855`：6188 用例跑完，549 → 67）**：`ProductionSources` 增加 `moduleDir/resDir/assetsDir/cppDir`，修掉 4 层 `../` 数错导致的 `src/main/java/res`、`assets`、`cpp` 读取；`ImageReproHistoryFacts`/`ImageReproGate` 的锚点跟随 `ChatAttachmentIngest`、`ImageBudget`、`RequestContextBuilder` 重构更新；`CtxFixJWireSha` 的 BEFORE 哈希按实际 wire 输出重算（仅保留 `CHANGED_BY_FIX` 的预期差异）；缺失 `src/ios`、`src/shared` 的 parity 用例改为显式 skip。
 - **验证边界**：仍不本地编译；以远程 CI 为唯一判据。
 
+### 🚌 S1 持久总线 + 邮箱 + ACK（2026-12-04 · 分支 `feature/agent-runtime-s1`）
+
+- **Schema v16（纯新增）**：`agent_bus_outbox`（msg_id 主键、correlation_id、from/to、kind、payload_json、state、attempts、max_attempts、last_error、时间戳、索引 4 个）+ `agent_bus_inbox`（`(msg_id, consumer)` 复合主键，消费幂等账本）；`AppDatabase.version=16`、`MIGRATION_15_16`、`CODE_DB_VERSION=16`，S0 五表与旧聊天表零改动。
+- **AgentBus**：`BusEnvelope` + 至少一次投递。先落 `pending` 再尝试；失败累计 attempts 并退避重试，超过 `MAX_ATTEMPTS=5` 进 `dead`；`resumePending()` 在启动时恢复上次进程遗留的 pending；`deadLetters(limit)` 可查。
+- **消费者幂等**：投递前查/写 `agent_bus_inbox`，已存在则直接 ACK；副作用失败会撤销 claim，避免把失败当成重复。
+- **两条链路**：子→父完成改为 `publishChildResult`，`<agent_callback>` 只是 `CHILD_RESULT` 事件的一种渲染（`renderChildResult`）；父→子 `steer` 改为 `publishParentMessage`，返回 true 表示“已入持久总线”，不再依赖进程内 hook 的即时成功。
+- **correlationId**：父会话首次委派生成一条线程并缓存于 `sessionCorrelations`；子任务注册时继承、`markRunning` 时把线程绑定到子会话，嵌套委派继续继承；完成事件、outbox/task/event 行都携带同一个 id。
+- **回退边界**：DAO 未安装（单测/启动早期）时保持原直接 dispatch，既有测试行为不变。
+- **测试**：新增 `AgentBusTest`，校验 finished/progress 两种 `<agent_callback>` 经 payload 往返后字节一致。
 ### 🗂 过期结论更正 + 关系图 v2 可用性（2026-12-05）
 
 - **更正 11-08 的两条过期缺口**：关系图 v2 界面**早已落地**（`ui/novel/RelationshipGraphCanvas.kt` + `NovelRelationshipGraphScreen.kt`，入口在设置 › Agent Runtime 组，双语字符串齐全）；25 流派 + 6 子代理技能包也已于 11-23 落地（`app/src/main/assets/skills-novel`，35 文件）。上文「剩余 2 块缺口」作废。
@@ -199,3 +208,4 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 证书 SHA-256 指纹已钉死进 `scripts/lib/common.sh`（`ZORV_PINNED_SHA256`），`verify.sh` 两层校验：密钥库自身 + 每颗 APK 都必须等于该值，不符直接 die
 - GitHub Actions 4 个 Secret 已配置完毕（值只走 sealed-box 上传，未经聊天/日志/提交）；`release.yml` 的 tag 触发链已具备跑通条件
 - 密钥库母本：`/var/minis/shared/zorv-signing/novel-release.p12` + `env.sh`（0600）；**必须异地备份**，丢失即无法再发同签名更新
+
