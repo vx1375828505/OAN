@@ -1,8 +1,15 @@
 # -*- coding: utf-8 -*-
+import os as _os
+_WS = __file__
+while True:
+    _p = _os.path.dirname(_WS)
+    if _p == _WS or _os.path.isdir(_os.path.join(_p, '01_模板_小说项目库')):
+        _WS = _p; break
+    _WS = _p
 """模板总校验：编号连续 / 引用完整 / 占位符清单 / 核心规则保留"""
 import os, io, re, sys
 
-T = r'C:\1111\novel-template'
+T = _os.path.join(_WS, '01_模板_小说项目库')
 errors = []
 
 def read(p):

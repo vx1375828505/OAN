@@ -1,6 +1,6 @@
 # 交接记录 · OpenAnise-Novel（2026-11-08 09:35 · 重装后环境已重建 · 四分支合并完成版）
 
-> **新会话的 AI 请先读本文件 + 仓库 PROGRESS.md**（`https://github.com/qq1375828505/OpenAnise-Novel` main 分支是进度真相源）。
+> **新会话的 AI 请先读本文件 + 仓库 PROGRESS.md**（`https://github.com/vx1375828505/OpenAnise-Novel` main 分支是进度真相源）。
 > **本版 = 用户即将卸载重装 DSH 平台**。重装清空 Linux 环境（/root 全部、已装工具、会话记录），**/sdcard 保留**（本项目全部文件、本文档都在）。
 
 ---
@@ -31,7 +31,7 @@ OpenAnise-Novel（网文写作 Agent）从 ZorvAI 迁移到 OpenMinis 基座：*
 - 推送小走 Contents API，推送大（>1MB）走 Git Data API（blobs/trees/commits/refs）；合树可分层建 tree 避免请求过大。
 - **本地工作树已重建**：`/sdcard/Ai/Anise Write` 的 `.git` 原指向 `/var/minis/workspace/anise-write-git`（已随重装清空），已删除指针、`git init` + 基线 commit，`git status` 干净、可用。本地是**纯文档工作区**（31 个文件，代码全在远端）。
 
-## 3. 仓库与分支（github.com/qq1375828505/OpenAnise-Novel）
+## 3. 仓库与分支（github.com/vx1375828505/OpenAnise-Novel）
 
 | 分支 | 内容 | 状态 |
 |---|---|---|
@@ -60,7 +60,7 @@ OpenAnise-Novel（网文写作 Agent）从 ZorvAI 迁移到 OpenMinis 基座：*
 ## 6. ref-old 重拉方法（旧线 c170c5eb 参考源，/tmp 已丢但可完全再生）
 
 ref-old = 本仓库 `feature/penai` 历史提交 `c170c5eb` 的检出（路径 `app/src/main/java/com/ai/assistance/quro/`：core/novel 14 文件、core/tools/novel 11、ui/novel 5（**关系图 UI 参考**）、assets/skills 109（**技能包**）、assets/prompts 10）。重拉：
-- git 可用时：`gitm clone https://github.com/qq1375828505/OpenAnise-Novel && git checkout c170c5eb`
+- git 可用时：`gitm clone https://github.com/vx1375828505/OpenAnise-Novel && git checkout c170c5eb`
 - 或 Git Trees API：`GET /repos/.../git/trees/c170c5eb?recursive=1` + Blobs API 按需取
 
 ## 7. 平台机制结论（本会话实测，勿再浪费时间验证）

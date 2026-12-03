@@ -203,7 +203,7 @@ COVER_SPEC = {
         dict(before=0, after=0, b=NOB, color=C_MUTED, sz=21),
     "基座版本：ZorvAI v1.1.7（Kotlin 2.3 + Jetpack Compose，Apache-2.0）":
         dict(before=0, after=0, b=NOB, color=C_MUTED, sz=21),
-    "目标仓库：qq1375828505/PenAi":
+    "目标仓库：vx1375828505/PenAi":
         dict(before=0, after=0, b=NOB, color=C_MUTED, sz=21),
     "修订说明：V1.1 纳入用户评审决策（2026-10-16）":
         dict(before=900, after=0, b=NOB, color=C_ACCENT, sz=18),

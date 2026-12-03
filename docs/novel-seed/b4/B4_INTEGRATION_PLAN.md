@@ -46,7 +46,7 @@ object NovelGenreSkillMapper {
 }
 ```
 
-**生成方式**：从 `C:\1111\openanise-skills\id_map.json` 用脚本生成 ENTRIES 常量块（25 条），避免手写错。name 的短别名取 `name.split("·")[0]`。
+**生成方式**：从 `openanise-skills\id_map.json` 用脚本生成 ENTRIES 常量块（25 条），避免手写错。name 的短别名取 `name.split("·")[0]`。
 
 ### 3.2 改 `core/novel/NovelRepository.kt`（切换作品时联动）
 

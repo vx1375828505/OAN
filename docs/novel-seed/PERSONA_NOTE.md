@@ -15,7 +15,7 @@
 
 ## 二、原文路径
 
-- 源文件：`C:\1111\openanise-skills\ref-old\prompts\penai-novel\persona.md`
+- 源文件：`openanise-skills\ref-old\prompts\penai-novel\persona.md`
 - 原文自述：该文件是 Anise Write 默认人格卡 `roleSetting` 全文，历史上由
   `NovelPersona.ensureInstalled()` 写入 `filesDir/quro_personas.json`，经
   `QuroSoulPromptEngine` 注入系统提示词。

@@ -16,7 +16,7 @@
 | 基座 | [ZorvAI](https://github.com/Quor-a/ZorvAI) v1.1.7（Kotlin 2.3 + Compose 1.10.2，Apache-2.0） |
 | 领域资产 | novelIDE v2.1.0（Flutter，MIT）——只借鉴信息架构与资产，**不移植代码** |
 | 界面范式 | **完全沿用 Minis（= OpenMinis）界面布局**（GPL-3.0，只取布局与数值，实现独立编写） |
-| 仓库 | `github.com/qq1375828505/OpenAnise-Novel`（旧名 PenAi / AniseWrite / Anise-Write 均 302 跳转） |
+| 仓库 | `github.com/vx1375828505/OpenAnise-Novel`（旧名 PenAi / AniseWrite / Anise-Write 均 302 跳转） |
 | 本地 | `/sdcard/Ai/Anise Write`（沙箱 `/var/minis/mounts/Ai/Anise Write`，挂载引用中，目录暂不随改名动） |
 | 包名 | `com.ai.assistance.quro`（**刻意不改**：改名 = 857 文件 diff + 应用身份断裂） |
 | 许可 | Apache-2.0；NOTICE 含 ZorvAI 与 novelIDE 归属声明 |

@@ -90,7 +90,7 @@
   - 导入：`add(...)`→`writeSkillMd`（`:255-262`）；`importFromMarkdown`（`:489` 起）；zip 导入 `:538-570`；URL 导入 `:620-745`；`exportSkillToZip` `:772`。
 - 注入模型：`SkillRepository.kt:349-414` `skillPromptFragment(sessionId)` 产出 `<available_skills>`，每条带 `<path>/var/minis/skills/<id>/SKILL.md</path>`，并明确提示「**Read the SKILL.md file to load full instructions before using a skill**」；`ChatViewModel.kt:16490` 在 system prompt 中注入（skills → 全局记忆 → 近日记忆，顺序见 `:16478`）。
 - AI 写 skill 后能刷新：`ChatViewModel.kt:14136-14159` 读/写/编辑 SKILL.md 会 `recordSkillUse` / `maybeReloadSkillsForPath`；`:14177` shell_execute 后 `skillRepository?.requestReload("shell_execute")`；`SkillRepository.kt:1289-1306` `reloadFromDisk/requestReload` 做目录签名比对。
-- **现状边界**：仓库内**没有** `assets/skills-novel`，也没有任何 `SKILL.md` 文件；唯一内置 skill 是 `SkillRepository.kt:1238-1270` `installBundledSkills()` 硬编码的 `skill-creator`（正文常量在 `:1686` 起）。团队先前产出的 `SeedNovelSkills.kt` / `NovelSkillGuard.kt` / 25 个流派 SKILL.md 属于**另一个项目 `C:\1111\openanise-skills`**，不在 App 仓库内——需作为「外部 skill 导入」落地（用 `writeSkillFile` 或 zip/URL 导入），不是 App 自带。
+- **现状边界**：仓库内**没有** `assets/skills-novel`，也没有任何 `SKILL.md` 文件；唯一内置 skill 是 `SkillRepository.kt:1238-1270` `installBundledSkills()` 硬编码的 `skill-creator`（正文常量在 `:1686` 起）。团队先前产出的 `SeedNovelSkills.kt` / `NovelSkillGuard.kt` / 25 个流派 SKILL.md 属于**另一个项目 `openanise-skills`**，不在 App 仓库内——需作为「外部 skill 导入」落地（用 `writeSkillFile` 或 zip/URL 导入），不是 App 自带。
 
 ### 2.5 项目初始化 / 模板 / 脚手架概念 —— 部分有
 

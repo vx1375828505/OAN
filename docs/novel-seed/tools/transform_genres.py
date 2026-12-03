@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import os as _os
+_WS = __file__
+while True:
+    _p = _os.path.dirname(_WS)
+    if _p == _WS or _os.path.isdir(_os.path.join(_p, '01_模板_小说项目库')):
+        _WS = _p; break
+    _WS = _p
 """
 B2 流派批次：把 25 个原始流派 SKILL.md 批量改造成新机制 SKILL.md。
 
@@ -19,7 +26,7 @@ import re
 import sys
 import difflib
 
-ROOT = r"C:\1111\openanise-skills"
+ROOT = _os.path.join(_WS, '03_技能移植_工作区')
 IDMAP_PATH = os.path.join(ROOT, "id_map.json")
 SRC_BASE = os.path.join(ROOT, "ref-old", "skills", "penai")
 OUT_BASE = os.path.join(ROOT, "out", "genres")

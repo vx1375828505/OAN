@@ -5,7 +5,7 @@
 
 ## 1. 工程布局
 
-- 构造仓库：`/workspace/penai/OpenAnise-Novel`（分支 `feature/penai`，origin = `https://github.com/qq1375828505/OpenAnise-Novel.git`）
+- 构造仓库：`/workspace/penai/OpenAnise-Novel`（分支 `feature/penai`，origin = `https://github.com/vx1375828505/OpenAnise-Novel.git`）
 - 各阶段在独立 worktree + 独立分支作业：`git worktree add /workspace/penai/worktrees/<名> -b phase/<N>-<名>`
 - 参考克隆（只读）：`/workspace/penai/repos/{ZorvAI,novelIDE,AIGC-NetNov}`
 - **不在本地构建**：本机不装 Android SDK、不跑 gradle。编译与打包由 GitHub Actions 云端完成（见 Phase 7a 的 `.github/workflows/`）。

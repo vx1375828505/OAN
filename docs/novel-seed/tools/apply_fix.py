@@ -1,9 +1,16 @@
 # -*- coding: utf-8 -*-
+import os as _os
+_WS = __file__
+while True:
+    _p = _os.path.dirname(_WS)
+    if _p == _WS or _os.path.isdir(_os.path.join(_p, '01_模板_小说项目库')):
+        _WS = _p; break
+    _WS = _p
 """精确修复 OpenAnise-Novel 的 9 个 Kotlin 单测编译错误。
 每处替换带 count==1 断言,防止误改。仅改测试源码,不碰主代码/签名。"""
 import io, sys
 
-B = r'C:\1111\openanise-fix\app\src\test\java\com\openminis\app'
+B = _os.path.join(_WS, '05_修补_旧工作区', 'app', 'src', 'test', 'java', 'com', 'openminis', 'app')
 
 def edit(path, pairs):
     p = B + '\\' + path

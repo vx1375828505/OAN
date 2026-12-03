@@ -13,7 +13,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.09.00-4285F4.svg)](https://developer.android.com/compose)
 [![基座](https://img.shields.io/badge/base-OpenMinis-8A8A8A.svg)](https://github.com/OpenMinis/OpenMinis)
-[![CI](https://img.shields.io/github/actions/workflow/status/qq1375828505/OpenAnise-Novel/.github/workflows/build.yml?branch=main)](https://github.com/qq1375828505/OpenAnise-Novel/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/vx1375828505/OpenAnise-Novel/.github/workflows/build.yml?branch=main)](https://github.com/vx1375828505/OpenAnise-Novel/actions)
 
 </div>
 
@@ -131,7 +131,7 @@ OpenAnise-Novel 是在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**�
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/qq1375828505/OpenAnise-Novel
+git clone https://github.com/vx1375828505/OpenAnise-Novel
 cd OpenAnise-Novel
 
 # 2. 准备环境

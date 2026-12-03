@@ -8,7 +8,7 @@
 - 用户说"做不过来叫团队" → 组建 `openanise-port` 团队并行推进。
 
 ## 关键发现
-1. **原始资产找回**：25 流派 + 6 子代理 + 2 契约 + persona/style_tokens 共 37 个文件，保存在新仓库历史提交 `c170c5eb`（`c170c5eb5636`）里，不需要旧账号。已批量下载到 `C:\1111\openanise-skills\ref-old\`。
+1. **原始资产找回**：25 流派 + 6 子代理 + 2 契约 + persona/style_tokens 共 37 个文件，保存在新仓库历史提交 `c170c5eb`（`c170c5eb5636`）里，不需要旧账号。已批量下载到 `openanise-skills\ref-old\`。
 2. **主项目真实状态**：远端 main 比手机本地新；技能包移植是真正剩余的大头（约 9 人天）。
 3. **D1-D6 决策全部拍板**（均选推荐）：见 `B0_DECISIONS.md`。
 
@@ -29,7 +29,7 @@ B1 播种器 id/name、B2 目录名、id_map.json 三者 25 项逐项完全一�
 - 修正 novel-writing 父技能 frontmatter 多余的 `id:` 字段（§3.2 只准 name/version/description）。
 - 运行 assemble.py 总装并校验。
 - 向用户汇报成果，询问是否提交远端（用户明确要求提交前先问）。
-- 单测修复（C:\1111\openanise-fix\）仍留本地未提交，与技能包移植是两批独立改动。
+- 单测修复（openanise-fix\）仍留本地未提交，与技能包移植是两批独立改动。
 
 ## 铁律遵守
 - 本地不能编译，CI 是唯一编译器 → 所有 Kotlin 产出只声称静态一致，不声称编译通过。
@@ -42,18 +42,18 @@ B1 播种器 id/name、B2 目录名、id_map.json 三者 25 项逐项完全一�
 - infra-agent 补充发现并修复：writeSkillMd 不复制 references → 加 copySiblingAssets 桥接（9 个 references 路径）；守卫 key v1→v2 让老设备补装父技能；父技能默认开启（D3，与流派默认关不同）；10 个单测覆盖。
 - 团队三名成员（genre/subagent/infra-agent）均已关闭。
 - 全程未提交远端。用户要求提交前先问——已准备就绪，等待用户决定。
-- 两批独立本地改动：① 单测 9 错修复（C:/1111/openanise-fix/，7 文件）② 技能包移植（C:/1111/openanise-skills/）。
+- 两批独立本地改动：① 单测 9 错修复（openanise-fix/，7 文件）② 技能包移植（openanise-skills/）。
 
 ## 01:45 固定"项目库底子"（用户要求：先看清结构、固定底子）
 - 用户真实库 C:/222/小说项目 只读摸清：9 大目录 + 全局连续编号(001-087) + 25 个门牌 + 文件卡四要素 + 四条铁律 + 055 四约束 + 061 一轮一规则 + 变更/体检/度量/退役维护机制。
-- 抽象成空模板 C:/1111/novel-template/（不动 C:/222 原件）：88 文件、73 个含占位符、工具脚本 3 个。
+- 抽象成空模板 novel-template/（不动 C:/222 原件）：88 文件、73 个含占位符、工具脚本 3 个。
 - 团队并行：template-agent(核心导航 7 文件)、maint-agent(维护机制)、rules-agent(22 规则+3 词库+7 缺文件)，lead 搭骨架+门牌+设定空壳+清理残留。
 - 总校验 validate_template.py：核心 10/10、目录 9/9、门牌 25、规则原文(四铁律/四约束/061路由/P0P4/四指标)全保留、失效引用 0、本书名词残留 0 → PASS。
 - 结论：这套库能撑几千章的设计原理已固化成可复用模板，下一步可作为 App「一键开新书」生成蓝本（待用户拍板方向）。
 
 ## 02:00 底子→App 可导入 skill 包
 - 用户确认"不能动我小说文件"→ 核查确认：C:/222 全程只读零改动（全库无 {{占位符}} 污染、正文完好、01:46 的改动是用户自己的另一会话写的 089_分层轮读诊断.md）。
-- 把 C:/1111/novel-template 底子打包成 App 可导入 skill：
+- 把 novel-template 底子打包成 App 可导入 skill：
   - skill-package/novel-project/SKILL.md（86行：四条铁律 + 开新书/日常写作/库维护三套SOP + 路径约定）
   - template/ 122文件完整底子；scripts/ 3个工具脚本
   - novel-project.zip 128KB / 126文件，解压验证核心文件齐全

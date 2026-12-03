@@ -1,4 +1,11 @@
 # -*- coding: utf-8 -*-
+import os as _os
+_WS = __file__
+while True:
+    _p = _os.path.dirname(_WS)
+    if _p == _WS or _os.path.isdir(_os.path.join(_p, '01_模板_小说项目库')):
+        _WS = _p; break
+    _WS = _p
 """
 OpenAnise-Novel 技能包移植 · 总装脚本
 把 B1/B2/B3/B4 四批产出拼成完整的技能资产树，并做全局一致性校验。
@@ -6,7 +13,7 @@ OpenAnise-Novel 技能包移植 · 总装脚本
 """
 import os, io, json, shutil, sys, re
 
-ROOT = r'C:\1111\openanise-skills'
+ROOT = _os.path.join(_WS, '03_技能移植_工作区')
 OUT  = os.path.join(ROOT, 'out')
 FINAL = os.path.join(ROOT, 'final', 'skills-novel')   # 最终的 assets/skills-novel/
 
