@@ -186,7 +186,7 @@ class FallbackTriggerClassificationTest {
     // is ported verbatim (source cited) with a grep drift guard.
     // ══════════════════════════════════════════════════════════════════════
 
-    private val vmSrc by lazy { File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText() }
+    private val vmSrc by lazy { File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText() }
 
     // ── Port of the recentlyFailedEntryIds marks ────────────────────────
     //

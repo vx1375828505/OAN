@@ -26,7 +26,7 @@ class NativeAbortMessageCaptureTest {
     private val src: String by lazy {
         val javaRoot = ProductionSources.mainRoot()
             ?: error("production source root not found")
-        // .../src/main/java/com/openminis/app -> .../src/main/cpp
+        // .../src/main/java/com/ai/assistance/quro -> .../src/main/cpp
         val cpp = File(javaRoot.parentFile.parentFile.parentFile.parentFile, "cpp/crash_handler.cpp")
         require(cpp.isFile) { "crash_handler.cpp missing: ${cpp.absolutePath}" }
         cpp.readText()

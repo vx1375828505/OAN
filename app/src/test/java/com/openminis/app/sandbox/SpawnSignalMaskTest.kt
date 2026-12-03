@@ -126,7 +126,7 @@ class SpawnSignalMaskTest {
     fun `agent shell spawns all go through SpawnSignalMask`() {
         val sites = listOf("FreshProcessShell.kt", "PersistentShell.kt", "ShellExecutor.kt")
         for (name in sites) {
-            val code = File("src/main/java/com/openminis/app/sandbox/$name").readLines()
+            val code = File("src/main/java/com/ai/assistance/quro/sandbox/$name").readLines()
                 .filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }
                 .joinToString("\n")
             assertTrue("$name must spawn via SpawnSignalMask.start", code.contains("SpawnSignalMask.start("))
@@ -140,7 +140,7 @@ class SpawnSignalMaskTest {
     /** No other sandbox file spawns with a bare ProcessBuilder (a new path would regress). */
     @Test
     fun `no other sandbox file starts a ProcessBuilder directly`() {
-        val offenders = File("src/main/java/com/openminis/app/sandbox").walkTopDown()
+        val offenders = File("src/main/java/com/ai/assistance/quro/sandbox").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "SpawnSignalMask.kt" }
             .filter { f ->
                 val code = f.readLines().filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }

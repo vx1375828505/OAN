@@ -102,7 +102,7 @@ class BrowserCliPoolsTest {
 
     @Test
     fun `the handler resolves the caller's pool instead of the shared one`() {
-        val h = src("src/main/java/com/openminis/app/sandbox/offload/BrowserUseOffloadHandler.kt")
+        val h = src("src/main/java/com/ai/assistance/quro/sandbox/offload/BrowserUseOffloadHandler.kt")
         assertTrue(h.contains("BrowserCliPools.resolve(app, request.sessionId)"))
         assertTrue(h.contains("pool.execute(input, singleTab = true)"))
         assertFalse(h.contains("sharedBrowserTabPool.execute"))
@@ -115,7 +115,7 @@ class BrowserCliPoolsTest {
     @Test
     fun `deleting a session releases its fallback pool`() {
         assertTrue(
-            src("src/main/java/com/openminis/app/data/session/SessionDeleter.kt")
+            src("src/main/java/com/ai/assistance/quro/data/session/SessionDeleter.kt")
                 .contains("BrowserCliPools.release(id)"),
         )
     }

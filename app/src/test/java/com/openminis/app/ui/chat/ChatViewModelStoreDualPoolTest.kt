@@ -23,7 +23,7 @@ import java.io.File
 class ChatViewModelStoreDualPoolTest {
 
     private val src: String by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModelStore.kt")
         assertTrue("missing source: ${f.absolutePath}", f.exists())
         f.readText()
     }
@@ -90,7 +90,7 @@ class ChatViewModelStoreDualPoolTest {
      */
     @Test
     fun `the shared headless entry point defaults to NORMAL`() {
-        val runner = File("src/main/java/com/openminis/app/debug/HeadlessChatRunner.kt").readText()
+        val runner = File("src/main/java/com/ai/assistance/quro/debug/HeadlessChatRunner.kt").readText()
         assertTrue(
             "viewModelFor must take the pool kind as a parameter",
             runner.contains("kind: ChatViewModelStore.PoolKind = ChatViewModelStore.PoolKind.NORMAL"),
@@ -103,8 +103,8 @@ class ChatViewModelStoreDualPoolTest {
 
     @Test
     fun `every sub agent creation site claims the CHILD pool`() {
-        val vm = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText()
-        val sched = File("src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt").readText()
+        val vm = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText()
+        val sched = File("src/main/java/com/ai/assistance/quro/scheduled/ScheduledAgentRunner.kt").readText()
         val tag = "ChatViewModelStore.PoolKind.CHILD"
         assertEquals(
             "both createChildViewModel and the delegate_task site must tag CHILD",

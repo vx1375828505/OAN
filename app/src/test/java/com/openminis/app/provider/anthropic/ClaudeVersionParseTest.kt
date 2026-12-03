@@ -45,7 +45,7 @@ class ClaudeVersionParseTest {
 
     // ───────────────────────────────────────────────────────────────────
     // VERBATIM PORT of AnthropicProvider.parseClaudeVersion
-    // (src/main/java/com/openminis/app/provider/anthropic/AnthropicProvider.kt,
+    // (src/main/java/com/ai/assistance/quro/provider/anthropic/AnthropicProvider.kt,
     //  companion object, ~line 840). Copied character-for-character; the drift
     //  guard below asserts the production body still reads this way.
     // ───────────────────────────────────────────────────────────────────

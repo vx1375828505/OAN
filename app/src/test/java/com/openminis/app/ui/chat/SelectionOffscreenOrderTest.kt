@@ -188,7 +188,7 @@ class SelectionOffscreenOrderTest {
 
     @Test
     fun `the highlight fallback keeps the user's direction for cross-shard pairs`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/MinisTextKitSelection.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/MinisTextKitSelection.kt").readText()
         val fallback = src.substringAfter("fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSelectionForShard(")
             .substringBefore("val (first, last) = ordered")
         assertTrue(fallback.contains("if (a.shard == b.shard && a.charOffset > b.charOffset) b to a else a to b"))
@@ -217,11 +217,11 @@ class SelectionOffscreenOrderTest {
 
     @Test
     fun `row key shapes match FlatChatItem keys`() {
-        val flat = File("src/main/java/com/openminis/app/ui/chat/ChatFlatItems.kt").readText()
+        val flat = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatFlatItems.kt").readText()
         assertTrue(flat.contains("override val key = \"text:\$messageId:\${block.id}\""))
         assertTrue(flat.contains("override val key = \"mdblock:\$messageId:\$parentBlockId:\$blockIndex\""))
         assertTrue(flat.contains("override val key = \"legacy:\$messageId\""))
-        val screen = File("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt").readText()
+        val screen = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt").readText()
         assertTrue(screen.contains("shardId = \"text:\${item.block.id}\""))
         assertTrue(screen.contains("shardId = \"mdblock:\${item.parentBlockId}:\${item.blockIndex}\""))
         assertTrue(screen.contains("selectionController.documentOrder = chatDocumentOrder { flatRowIndexByKey.value }"))

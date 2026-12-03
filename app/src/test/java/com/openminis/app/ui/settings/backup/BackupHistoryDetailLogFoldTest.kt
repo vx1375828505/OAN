@@ -15,7 +15,7 @@ import java.io.File
  */
 class BackupHistoryDetailLogFoldTest {
 
-    private val src = File("src/main/java/com/openminis/app/ui/settings/backup/BackupHistoryDetailScreen.kt").readText()
+    private val src = File("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupHistoryDetailScreen.kt").readText()
     private val logSection = src.substringAfter("// -- Log --").substringBefore("Spacer(Modifier.height(24.dp))")
 
     @Test

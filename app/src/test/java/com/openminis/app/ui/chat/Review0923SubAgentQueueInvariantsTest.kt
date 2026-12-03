@@ -21,7 +21,7 @@ import java.io.File
  */
 class Review0923SubAgentQueueInvariantsTest {
 
-    private val vm: String by lazy { read("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
+    private val vm: String by lazy { read("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
 
     private fun read(path: String): String =
         File(path).also { assertTrue("missing ${it.absolutePath}", it.exists()) }.readText()
@@ -47,8 +47,8 @@ class Review0923SubAgentQueueInvariantsTest {
     @Test
     fun `every successful finish of a delegated run stamps the summary first`() {
         val files = listOf(
-            "src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt",
-            "src/main/java/com/openminis/app/scheduled/ScheduledAgentRunner.kt",
+            "src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt",
+            "src/main/java/com/ai/assistance/quro/scheduled/ScheduledAgentRunner.kt",
         )
         var checked = 0
         for (f in files) {

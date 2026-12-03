@@ -144,14 +144,14 @@ class NetworkSettingsTest {
 
     @Test
     fun anUnconfiguredAppNeverCallsIntoGo() {
-        val hub = File("src/main/java/com/openminis/app/network/NetworkHub.kt").readText()
+        val hub = File("src/main/java/com/ai/assistance/quro/network/NetworkHub.kt").readText()
         val init = hub.substringAfter("fun init(context: Context)").substringBefore("\n    }")
         assertTrue("init must only apply when something is on", init.contains("if (s.nodeWanted || s.needsEntry)"))
         // Stops are guarded by "was it ever started in this process".
         assertTrue(hub.contains("} else if (nodeTouched) {"))
         assertTrue(hub.contains("} else if (entryTouched) {"))
         // Diagnostics: nothing past the system checks runs Go for an unconfigured app.
-        val diag = File("src/main/java/com/openminis/app/network/NetworkDiagnostics.kt").readText()
+        val diag = File("src/main/java/com/ai/assistance/quro/network/NetworkDiagnostics.kt").readText()
         // The first Go call is the entry's health check; it must come after the early return.
         val early = diag.indexOf("if (!s.needsEntry && !s.nodeWanted)")
         assertTrue(early >= 0 && early < diag.indexOf("TailscaleNode.health()"))
@@ -165,7 +165,7 @@ class NetworkSettingsTest {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val s = json.decodeFromString(NetworkSettings.serializer(), """{"tailscaleEnabled":true,"exitNodeDNS":true,"exitNodeFailClosed":true}""")
         assertTrue(s.exitNodeDNS && s.exitNodeFailClosed)
-        val hub = File("src/main/java/com/openminis/app/network/NetworkHub.kt").readText()
+        val hub = File("src/main/java/com/ai/assistance/quro/network/NetworkHub.kt").readText()
         assertTrue(hub.contains("if (s.exitNodeDNS) put(\"exitNodeDNS\", true)"))
     }
 }

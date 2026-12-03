@@ -172,7 +172,7 @@ class BackupProgressLogTest {
 
     @Test
     fun `controller routes progress through the ios rules, the gate and the throttle`() {
-        val c = File("src/main/java/com/openminis/app/backup/BackupRunController.kt").readText()
+        val c = File("src/main/java/com/ai/assistance/quro/backup/BackupRunController.kt").readText()
         val start = c.substringAfter("fun start(").substringBefore("fun saveTo(")
         assertTrue("log goes through the rules", start.contains("BackupLogRules.append(log, entry)"))
         assertTrue("progress requests a throttled write", start.substringAfter("fun progress(").contains("historyWriter.request()"))

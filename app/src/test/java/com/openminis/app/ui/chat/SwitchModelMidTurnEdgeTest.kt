@@ -39,7 +39,7 @@ class SwitchModelMidTurnEdgeTest {
         return f.readText()
     }
 
-    private val vmSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
+    private val vmSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
 
     private val agentLoop by lazy {
         // [T-android-stop-late-write] runAgentLoop is a thin wrapper that holds

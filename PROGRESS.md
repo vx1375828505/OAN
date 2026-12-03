@@ -165,3 +165,13 @@
 - **验证边界**：本地不编译（工程红线）；entity/迁移 SQL 已逐列静态比对（列名、亲和性、NOT NULL、索引名一致），编译与 Room 运行期 schema 校验只能等 CI。另：`build.yml` 触发名单是 `feature/**`，本分支按用户指定为 `feat/agent-runtime-s0`，不会自动触发 CI。
 
 *最后更新：2026-12-04 · Agent 持久运行时 S0 落地（`feat/agent-runtime-s0`），编译与迁移运行期校验待 CI*
+
+### 🧪 单测基线修复（2026-12-04 · 分支 `feature/agent-runtime-s0`）
+
+CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
+
+- **源码锚点路径**（419 个）：`ProductionSources` 改为按 `MinisApp.kt` 标记向上发现包根，不再写死路径；测试里 110 个文件、192 处 `com/openminis/app` 全量迁到实际包 `com/ai/assistance/quro`。
+- **OAuth 配置误读**（约 110 个，含疑似 46 分钟挂起）：`AnthropicProvider.resolveSystemPrompt` 原先在 API-key 路径也读取 `ANTHROPIC_OAUTH_IDENTIFIER_PROMPT`，公开镜像为空即抛错；改为只在 `isOAuth` 分支调用 `requireOAuthIdentifierPrompt()`。`ClaudeOAuthManager` 的普通访问器改为不抛错，严格校验留在 OAuth 使用点。
+- **缺失多平台夹具**：本镜像无 `src/ios` / `src/shared` / `src/windows`，相关 parity 用例改为 `AssumptionViolatedException` 显式跳过（不是放宽断言）；`ANTHROPIC_OAUTH_IDENTIFIER_PROMPT` 由 CI 写入占位值以覆盖 OAuth 路径单测。
+- **可观测性**：`app/build.gradle.kts` 为单测开启 `started/failed/skipped` 日志，挂起时最后一条 STARTED 即卡住用例。
+- **验证边界**：仍不本地编译；以远程 CI 为唯一判据。

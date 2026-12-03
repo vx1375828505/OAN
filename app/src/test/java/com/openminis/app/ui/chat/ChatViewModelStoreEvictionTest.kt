@@ -23,7 +23,7 @@ import java.io.File
 class ChatViewModelStoreEvictionTest {
 
     private val src: String by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModelStore.kt")
         assertTrue("missing source: ${f.absolutePath}", f.exists())
         f.readText()
     }

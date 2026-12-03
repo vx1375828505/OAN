@@ -66,7 +66,7 @@ class MarkdownParserRegexHoistTest {
 
     @Test
     fun `no pattern is compiled inside a function body`() {
-        val src = File("src/main/java/com/openminis/app/ui/markdown/MarkdownParser.kt").readLines()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/markdown/MarkdownParser.kt").readLines()
         val inline = src.withIndex().filter { (_, line) ->
             line.contains("Regex(") && !line.trimStart().startsWith("private val ") &&
                 !line.trimStart().startsWith("//")

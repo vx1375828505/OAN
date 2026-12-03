@@ -503,7 +503,7 @@ class ProviderModalityFallbackTest {
         // The OpenAI-compatible fetcher labels any non-OpenAI base "Custom".
         // Without the relabel a live-fetched Grok would miss the rows above,
         // which is exactly how a brand-new Grok arrives.
-        val repo = java.io.File("src/main/java/com/openminis/app/data/repository/ProviderRepository.kt").readText()
+        val repo = java.io.File("src/main/java/com/ai/assistance/quro/data/repository/ProviderRepository.kt").readText()
         assertTrue(repo.contains(".map { it.copy(provider = \"xAI\") }"))
         assertTrue(repo.contains(".map { it.copy(provider = \"Kimi\") }"))
     }

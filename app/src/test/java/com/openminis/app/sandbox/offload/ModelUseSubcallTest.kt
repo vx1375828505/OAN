@@ -39,7 +39,7 @@ import java.io.File
 class ModelUseSubcallTest {
 
     private val productionFile =
-        File("src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt")
+        File("src/main/java/com/ai/assistance/quro/sandbox/offload/ModelUseOffloadHandler.kt")
     private val src by lazy { productionFile.readText() }
 
     // ── Port of ModelUseOffloadHandler.cmdRun (system-prompt resolution) ──
@@ -233,7 +233,7 @@ class ModelUseSubcallTest {
     fun `cli precheck and tts passthrough are still wired`() {
         assertTrue(src.contains("""isAudioExt(outputExt) -> "audio_output".takeIf { "audio" !in outputs }"""))
         assertTrue(src.contains(""""audio" in outputs -> config.put("responseModalities", JSONArray().put("AUDIO"))""") ||
-            File("src/main/java/com/openminis/app/provider/gemini/GeminiProvider.kt").readText()
+            File("src/main/java/com/ai/assistance/quro/provider/gemini/GeminiProvider.kt").readText()
                 .contains(""""audio" in outputs -> config.put("responseModalities", JSONArray().put("AUDIO"))"""))
         assertTrue("TTS routing must stay documented as the audio/speech endpoint", src.contains("/v1/audio/speech"))
         assertTrue(src.contains("modality_not_supported"))

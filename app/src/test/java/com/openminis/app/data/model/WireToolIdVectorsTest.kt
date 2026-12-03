@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
@@ -15,12 +16,16 @@ import java.io.File
 class WireToolIdVectorsTest {
 
     // Walk up to the repo's src/ and into shared/tool-id, tolerating either CWD.
-    private val vectors: JSONObject = sequenceOf(
-        File("../shared/tool-id"),         // CWD = src/android
-        File("../../shared/tool-id"),      // CWD = src/android/app
-    ).firstOrNull { it.isDirectory }
-        .let { it ?: File("../../shared/tool-id") }
-        .let { JSONObject(File(it, "wire_tool_id_vectors.json").readText()) }
+    private val vectors: JSONObject by lazy {
+        val dir = sequenceOf(
+            File("../shared/tool-id"),         // CWD = src/android
+            File("../../shared/tool-id"),      // CWD = src/android/app
+        ).firstOrNull { it.isDirectory }
+        // The shared vectors live in the multi-platform checkout; the Android-only
+        // mirror has no src/shared, so there is nothing to run here.
+        assumeTrue("src/shared/tool-id is not present in this checkout", dir != null)
+        JSONObject(File(dir!!, "wire_tool_id_vectors.json").readText())
+    }
 
     private val legal = Regex("^[A-Za-z0-9_-]+$")
 

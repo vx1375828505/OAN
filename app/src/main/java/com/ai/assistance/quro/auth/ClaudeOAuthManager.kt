@@ -41,18 +41,29 @@ class ClaudeOAuthManager(context: Context, instanceId: String) : OAuthManager(co
 
         /**
          * System prompt prefix required by Anthropic for Claude Code OAuth
-         * credentials.
+         * credentials, empty when this build carries no value.
          *
          * The value is not hardcoded: it is supplied at build time via the
          * `ANTHROPIC_OAUTH_IDENTIFIER_PROMPT` BuildConfig field, populated from
          * `app/provider-customization.properties`. That file is tracked in the private
          * repo (filled in) but excluded from the public mirror, which ships
-         * only `provider-customization.properties.example` with an empty value. Reading
-         * it without a configured value throws — by design — the first time an
-         * OAuth (Claude Code) request needs the prompt.
+         * only `provider-customization.properties.example` with an empty value.
+         *
+         * This accessor never throws: ordinary API-key requests and prompt
+         * assembly read it to decide whether a prefix should be added, and an
+         * unconfigured mirror must still serve them. An OAuth request calls
+         * [requireOAuthIdentifierPrompt] instead, so the failure stays exactly
+         * where the value is needed.
          */
         val ANTHROPIC_OAUTH_IDENTIFIER_PROMPT: String
-            get() = BuildConfig.ANTHROPIC_OAUTH_IDENTIFIER_PROMPT.ifEmpty {
+            get() = BuildConfig.ANTHROPIC_OAUTH_IDENTIFIER_PROMPT
+
+        /**
+         * OAuth-only strict accessor: throws when no identifier prompt was
+         * configured, because the Anthropic OAuth gate requires the real value.
+         */
+        fun requireOAuthIdentifierPrompt(): String =
+            ANTHROPIC_OAUTH_IDENTIFIER_PROMPT.ifEmpty {
                 throw IllegalStateException(
                     "ANTHROPIC_OAUTH_IDENTIFIER_PROMPT is not configured. Copy "
                         + "app/provider-customization.properties.example to "

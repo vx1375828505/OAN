@@ -27,7 +27,7 @@ class Review0923McpSlashRowReadersTest {
 
     @Test
     fun `BUG the tap handler refocuses the composer for MCP rows too`() {
-        val screen = src("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt")
+        val screen = src("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt")
         val tap = screen.indexOf("viewModel.setInputText(viewModel.executeSlashCommand(cmd, inputText))")
         assertTrue("tap handler not found", tap >= 0)
         val window = screen.substring(tap, minOf(screen.length, tap + 1500))

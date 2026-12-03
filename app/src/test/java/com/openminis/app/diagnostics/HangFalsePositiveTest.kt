@@ -50,7 +50,7 @@ class HangFalsePositiveTest {
 
     @Test
     fun `gaps are measured on the monotonic clock`() {
-        val body = src("src/main/java/com/openminis/app/diagnostics/HangDetector.kt")
+        val body = src("src/main/java/com/ai/assistance/quro/diagnostics/HangDetector.kt")
         val watch = body.substringAfter("private fun watchLoop()").substringBefore("private fun writeStallSample(")
         assertTrue(watch.contains("val now = SystemClock.uptimeMillis()"))
         assertFalse("the wall clock must not measure a gap", watch.contains("System.currentTimeMillis()"))
@@ -60,7 +60,7 @@ class HangFalsePositiveTest {
 
     @Test
     fun `an implausible gap or an idle main thread is rejected before it is counted`() {
-        val watch = src("src/main/java/com/openminis/app/diagnostics/HangDetector.kt")
+        val watch = src("src/main/java/com/ai/assistance/quro/diagnostics/HangDetector.kt")
             .substringAfter("private fun watchLoop()").substringBefore("private fun writeStallSample(")
         // [T-hang-background-freeze] The checks live in notAHangReason now.
         val guard = watch.indexOf("notAHangReason(since, bg, ::visibleNow) { isIdleMainStack(mainThreadStack()) }")
@@ -72,8 +72,8 @@ class HangFalsePositiveTest {
 
     @Test
     fun `the render breaker is gone from the watchdog and the renderer`() {
-        assertFalse(src("src/main/java/com/openminis/app/diagnostics/HangDetector.kt").contains("renderBreakerActive"))
-        val guard = src("src/main/java/com/openminis/app/ui/chat/LargeContentGuard.kt")
+        assertFalse(src("src/main/java/com/ai/assistance/quro/diagnostics/HangDetector.kt").contains("renderBreakerActive"))
+        val guard = src("src/main/java/com/ai/assistance/quro/ui/chat/LargeContentGuard.kt")
         assertFalse(
             "streaming degrade must depend on size only",
             guard.contains("renderBreakerActive") || guard.contains("diagnostics.HangDetector"),
@@ -83,13 +83,13 @@ class HangFalsePositiveTest {
 
     @Test
     fun `reading provider instances never waits on configLock`() {
-        val repo = src("src/main/java/com/openminis/app/data/repository/ProviderRepository.kt")
+        val repo = src("src/main/java/com/ai/assistance/quro/data/repository/ProviderRepository.kt")
         assertTrue(repo.contains("val instances: List<ProviderInstance>\n        get() = _config.value.instances.toList()"))
     }
 
     @Test
     fun `the launch resolver waits for the config by suspending, bounded`() {
-        val nav = src("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt")
+        val nav = src("src/main/java/com/ai/assistance/quro/ui/navigation/AppNavigation.kt")
         val wait = nav.indexOf("withTimeoutOrNull(2_000) { providerRepository.awaitConfigLoaded() }")
         val read = nav.indexOf("val hasAnyProvider = providerRepository.instances.isNotEmpty()")
         assertTrue(wait in 0 until read)

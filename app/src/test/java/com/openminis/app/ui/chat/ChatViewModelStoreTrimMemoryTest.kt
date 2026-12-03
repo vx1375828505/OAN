@@ -26,10 +26,10 @@ class ChatViewModelStoreTrimMemoryTest {
     }
 
     private val storeSrc: String by lazy {
-        source("src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt")
+        source("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModelStore.kt")
     }
     private val appSrc: String by lazy {
-        source("src/main/java/com/openminis/app/MinisApp.kt")
+        source("src/main/java/com/ai/assistance/quro/MinisApp.kt")
     }
 
     @Test

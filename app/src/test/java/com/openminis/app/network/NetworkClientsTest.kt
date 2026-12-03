@@ -104,7 +104,7 @@ class NetworkClientsTest {
      */
     @Test
     fun sftpAndFtpFollowTheBackupRouteThroughSocksProxy() {
-        val b = File("src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt").readText()
+        val b = File("src/main/java/com/ai/assistance/quro/backup/remote/RcloneBridge.kt").readText()
         assertTrue(b.contains("applySocksProxy(ep?.let { \"${'$'}{it.tag}:${'$'}{it.password}@${'$'}{it.host}:${'$'}{it.port}\" } ?: \"\")"))
         assertTrue(b.contains("if (socks == lastAppliedSocks) return"))
         assertTrue(b.contains("private var lastAppliedSocks = \"\""))
@@ -128,7 +128,7 @@ class NetworkClientsTest {
 
     @Test
     fun everyClientSiteGoesThroughTheModule() {
-        fun src(p: String) = File("src/main/java/com/openminis/app/$p").readText()
+        fun src(p: String) = File("src/main/java/com/ai/assistance/quro/$p").readText()
         for (p in listOf("provider/openai/OpenAIProvider.kt", "provider/anthropic/AnthropicProvider.kt", "provider/gemini/GeminiProvider.kt")) {
             val s = src(p)
             assertTrue(p, s.contains("private val client: OkHttpClient get() = com.ai.assistance.quro.network.NetworkHttp.client(netTag, baseClient)"))

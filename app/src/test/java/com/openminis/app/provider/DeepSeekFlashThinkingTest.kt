@@ -96,7 +96,7 @@ class DeepSeekFlashThinkingTest {
     // ---- Source facts ------------------------------------------------------
 
     private val resolverSrc by lazy {
-        java.io.File("src/main/java/com/openminis/app/provider/thinking/ThinkingRuleResolver.kt")
+        java.io.File("src/main/java/com/ai/assistance/quro/provider/thinking/ThinkingRuleResolver.kt")
             .readText()
     }
 

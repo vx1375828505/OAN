@@ -27,7 +27,7 @@ import org.junit.Test
 class A11yScreenshotPathTest {
 
     private val handlerSrc: String by lazy {
-        val f = File("src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/sandbox/offload/AccessibilityOffloadHandler.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

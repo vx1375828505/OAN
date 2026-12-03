@@ -24,7 +24,10 @@ class CloudAsrProtocolsTest {
         val file = listOf(
             File("../../shared/voice-asr/cloud_asr_vectors.json"), // CWD = src/android/app
             File("../shared/voice-asr/cloud_asr_vectors.json"),    // CWD = src/android
-        ).first { it.exists() }
+        ).firstOrNull { it.exists() }
+            ?: throw org.junit.AssumptionViolatedException(
+                "src/shared/voice-asr is not present in this checkout; shared ASR vectors skipped"
+            )
         JSONObject(file.readText())
     }
 

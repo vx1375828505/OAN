@@ -31,7 +31,15 @@ class TailscaleNodeTest {
 
     @Test
     fun androidStartSetsTheLogsDirBeforeStarting() {
-        val go = File("../../../deps/rclone-mobile/gomobile/net.go").readText()
+        val goFile = listOf(
+            File("../deps/rclone-mobile/gomobile/net.go"),   // CWD = app (Gradle unit tests)
+            File("deps/rclone-mobile/gomobile/net.go"),     // CWD = repo root
+            File("../../../deps/rclone-mobile/gomobile/net.go"),
+        ).firstOrNull { it.isFile }
+            ?: throw org.junit.AssumptionViolatedException(
+                "deps/rclone-mobile is not present in this checkout; Go source guard skipped"
+            )
+        val go = goFile.readText()
         val start = go.substringAfter("func TsStart(").substringBefore("\n}")
         val setenv = start.indexOf("os.Setenv(\"TS_LOGS_DIR\"")
         assertTrue("TsStart must set TS_LOGS_DIR", setenv >= 0)
@@ -40,7 +48,7 @@ class TailscaleNodeTest {
 
     @Test
     fun stateLivesInNoBackupFiles() {
-        val src = File("src/main/java/com/openminis/app/network/TailscaleNode.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/network/TailscaleNode.kt").readText()
         assertTrue(src.contains("File(context.noBackupFilesDir, \"tailscale\")"))
     }
 }

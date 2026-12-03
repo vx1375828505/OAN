@@ -26,7 +26,7 @@ import java.io.File
 class StreamingFadeRelayoutTest {
 
     private fun src(rel: String): String {
-        val f = File("src/main/java/com/openminis/app/ui/chat/$rel")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/$rel")
         assertTrue("missing source: ${f.absolutePath}", f.exists())
         return f.readText()
     }

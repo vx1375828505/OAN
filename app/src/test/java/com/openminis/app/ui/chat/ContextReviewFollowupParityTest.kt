@@ -30,7 +30,7 @@ import org.junit.Test
 class ContextReviewFollowupParityTest {
 
     private val vm: String by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

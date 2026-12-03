@@ -83,8 +83,8 @@ class SendReturnModeMenuTest {
         assertEquals(0.5f, SendReturnMode.pivotFraction(10, 0, 0), 0f)
     }
 
-    private val chatScreen = File("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt").readText()
-    private val menuSrc = File("src/main/java/com/openminis/app/ui/chat/SendReturnModeMenu.kt").readText()
+    private val chatScreen = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt").readText()
+    private val menuSrc = File("src/main/java/com/ai/assistance/quro/ui/chat/SendReturnModeMenu.kt").readText()
 
     @Test
     fun chatScreenUsesSendButtonWithLongPress() {

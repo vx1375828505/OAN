@@ -19,7 +19,7 @@ import org.junit.Test
  */
 class FreezeEdgeCarryoverTest {
     private val md by lazy {
-        File("src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/ui/chat/StreamingMarkdownText.kt").readText()
     }
     private val body by lazy {
         md.substringAfter("private fun MarkdownBlockBody(").substringBefore("\n@Composable")

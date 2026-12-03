@@ -130,7 +130,7 @@ class StreamWatchdogAndCancelTest {
     }
 
     private val providerSrc by lazy {
-        File("src/main/java/com/openminis/app/provider/openai/OpenAIProvider.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/provider/openai/OpenAIProvider.kt").readText()
     }
 
     /** The numeric value of `private const val NAME = <digits>L` in the provider source, underscores ignored. */
@@ -231,7 +231,7 @@ class StreamWatchdogAndCancelTest {
         assertTrue(window(raw, cap = 40) === raw)
     }
 
-    private val vmSrc by lazy { File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText() }
+    private val vmSrc by lazy { File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText() }
 
     /** Drift guard: the window is a snapshot, and the truncation copies too. */
     @Test

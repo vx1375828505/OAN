@@ -57,7 +57,7 @@ class SubAgentTurnCountdownTest {
      */
     @Test
     fun `loop injects the warning before the wrap-up and only once`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText()
         assertTrue("loop must call turnBudgetWarning", src.contains("HelperRunner.turnBudgetWarning"))
         assertTrue(
             "must be guarded by a once-only flag, or every remaining round " +
@@ -85,7 +85,7 @@ class SubAgentTurnCountdownTest {
         assertEquals(500, HelperRunner.MAX_TURNS)
         // The main chat takes its cap from the same constant (ChatViewModel
         // needs an Android runtime, so pin it as a source fact).
-        val src = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText()
         assertTrue(
             src.contains("private const val MAX_AGENT_TURNS = com.ai.assistance.quro.agent.AgentLoopLimits.MAX_AGENT_TURNS"),
         )

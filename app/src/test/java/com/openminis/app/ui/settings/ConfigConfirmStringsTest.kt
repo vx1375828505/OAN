@@ -20,8 +20,14 @@ import java.io.File
 class ConfigConfirmStringsTest {
 
     private val main = ProductionSources.mainRoot()!!
-    private val res = File(main.parentFile.parentFile.parentFile.parentFile, "res")
-    private val repo = generateSequence(main) { it.parentFile }.first { File(it, "src/ios/Localizable.xcstrings").exists() }
+    private val res = File(main.parentFile.parentFile.parentFile, "main/res")
+    private val repo: File by lazy {
+        generateSequence(main) { it.parentFile }
+            .firstOrNull { File(it, "src/ios/Localizable.xcstrings").exists() }
+            ?: throw org.junit.AssumptionViolatedException(
+                "src/ios is not present in this checkout; iOS string-catalog guard skipped"
+            )
+    }
 
     /** Android resource → iOS catalog key. */
     private val keys = mapOf(

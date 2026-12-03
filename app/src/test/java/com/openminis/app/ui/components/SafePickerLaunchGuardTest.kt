@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class SafePickerLaunchGuardTest {
 
-    private val root = File("src/main/java/com/openminis/app")
+    private val root = File("src/main/java/com/ai/assistance/quro")
 
     private val pickerContract = Regex(
         """val\s+(\w+)\s*=\s*rememberLauncherForActivityResult\(\s*(?:contract\s*=\s*)?""" +

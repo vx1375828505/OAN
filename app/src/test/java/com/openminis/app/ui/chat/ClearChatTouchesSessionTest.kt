@@ -24,7 +24,7 @@ import java.io.File
 class ClearChatTouchesSessionTest {
 
     private val clearChatBody: String by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue("ChatViewModel.kt not found (cwd=${File(".").absolutePath})", f.isFile)
         val src = f.readText()
         val start = src.indexOf("fun clearChat() {")

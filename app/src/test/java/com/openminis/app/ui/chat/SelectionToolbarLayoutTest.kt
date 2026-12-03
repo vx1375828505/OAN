@@ -34,7 +34,7 @@ class SelectionToolbarLayoutTest {
     }
 
     @Test fun `add to input is built right after copy, before copy full text`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/MinisTextKitGesture.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/MinisTextKitGesture.kt").readText()
         val body = src.substringAfter("val items = buildList {")
         val copy = body.indexOf("add(SelectionAction(labelCopy)")
         val add = body.indexOf("add(SelectionAction(labelAddToInput)")

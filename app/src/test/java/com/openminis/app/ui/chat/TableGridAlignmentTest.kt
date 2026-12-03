@@ -27,7 +27,7 @@ import org.junit.Test
 class TableGridAlignmentTest {
 
     private val table by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/StreamingMarkdownText.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/StreamingMarkdownText.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
             .substringAfter("private fun RenderTable(block: MdBlock.Table)")

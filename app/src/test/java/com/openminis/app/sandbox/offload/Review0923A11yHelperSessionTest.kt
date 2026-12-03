@@ -30,9 +30,9 @@ class Review0923A11yHelperSessionTest {
         return f.readText()
     }
 
-    private val coord by lazy { src("src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt") }
-    private val a11y by lazy { src("src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt") }
-    private val vm by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
+    private val coord by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/ExecutionCoordinator.kt") }
+    private val a11y by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/offload/AccessibilityOffloadHandler.kt") }
+    private val vm by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
 
     @Test
     fun `premise - helpers read images and mount dirs by the parent's id`() {

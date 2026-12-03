@@ -15,8 +15,8 @@ import org.junit.Test
  */
 class HeadlessGpuCaptureWiringTest {
 
-    private val manager = File("src/main/java/com/openminis/app/browser/BrowserUseManager.kt").readText()
-    private val host = File("src/main/java/com/openminis/app/browser/HeadlessRenderHost.kt").readText()
+    private val manager = File("src/main/java/com/ai/assistance/quro/browser/BrowserUseManager.kt").readText()
+    private val host = File("src/main/java/com/ai/assistance/quro/browser/HeadlessRenderHost.kt").readText()
 
     @Test
     fun `agent screenshots use the GPU host, the live preview and full-page stay on the software draw`() {

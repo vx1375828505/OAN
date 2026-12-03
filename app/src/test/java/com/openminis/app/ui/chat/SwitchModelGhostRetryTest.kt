@@ -130,7 +130,7 @@ class SwitchModelGhostRetryTest {
     }
 
     private val vmSrc by lazy {
-        src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
     }
 
     /**
@@ -310,7 +310,7 @@ class SwitchModelGhostRetryTest {
         // If a non-UI caller ever starts calling selectGroup*, it inherits the
         // cancellation — which is right for a user pick and wrong for an
         // automatic one. Pin the current call sites so that change is visible.
-        val screen = src("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt")
+        val screen = src("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt")
         val callers = Regex("viewModel\\.selectGroup(Entry)?\\(").findAll(screen).count()
         assertEquals("all switch call sites live in the picker UI", 4, callers)
     }

@@ -131,7 +131,7 @@ class SessionIsolationTest {
 
     // ── Wiring ────────────────────────────────────────────────────────────
 
-    private fun src(path: String) = File("src/main/java/com/openminis/app/$path").readText()
+    private fun src(path: String) = File("src/main/java/com/ai/assistance/quro/$path").readText()
 
     @Test
     fun `the coordinator builds private mounts and no longer writes the global table`() {

@@ -10,7 +10,7 @@ import java.io.File
  */
 class FilePreviewSelectableTextTest {
 
-    private val src = File("src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt").readText()
+    private val src = File("src/main/java/com/ai/assistance/quro/ui/sandbox/FilePreviewScreen.kt").readText()
 
     private fun body(fn: String): String {
         val start = src.indexOf("fun $fn(")

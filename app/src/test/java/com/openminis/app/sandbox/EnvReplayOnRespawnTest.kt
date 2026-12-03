@@ -28,7 +28,7 @@ import java.io.File
 class EnvReplayOnRespawnTest {
 
     private fun read(rel: String): String {
-        val f = File("src/main/java/com/openminis/app/sandbox/$rel")
+        val f = File("src/main/java/com/ai/assistance/quro/sandbox/$rel")
         assertTrue("missing source: ${f.absolutePath}", f.exists())
         return f.readText()
     }

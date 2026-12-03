@@ -94,7 +94,7 @@ class ModelReconcilerTest {
 
     @Test
     fun `save and sign-in paths use the repository scope, and sign-in forces a refresh`() {
-        fun src(p: String) = File("src/main/java/com/openminis/app/$p").readText()
+        fun src(p: String) = File("src/main/java/com/ai/assistance/quro/$p").readText()
         val add = src("ui/settings/AddProviderScreen.kt")
         assertFalse(add.contains("scope.launch { providerRepository.refreshModels(instance) }"))
         assertEquals(3, Regex("""providerRepository\.triggerAsyncModelReconcile\(instance\.id\)\s*\n\s*onSaved\(\)""").findAll(add).count())

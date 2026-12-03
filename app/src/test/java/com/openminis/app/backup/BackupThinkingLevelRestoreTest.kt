@@ -109,7 +109,8 @@ class BackupThinkingLevelRestoreTest {
     private fun swiftThinkingLevelCases(): List<String> {
         var dir: File? = ProductionSources.mainRoot()
         while (dir != null && !File(dir, "src/ios").isDirectory) dir = dir.parentFile
-        val source = File(requireNotNull(dir), "src/ios/Providers/LLMTypes.swift").readText()
+        val root = dir ?: throw org.junit.AssumptionViolatedException("src/ios is not present in this checkout; iOS parity guard skipped")
+        val source = File(root, "src/ios/Providers/LLMTypes.swift").readText()
         val start = source.indexOf("enum ThinkingLevel: String")
         require(start >= 0) { "enum ThinkingLevel not found in LLMTypes.swift" }
         val body = source.substring(source.indexOf('{', start) + 1, source.indexOf("static func", start))

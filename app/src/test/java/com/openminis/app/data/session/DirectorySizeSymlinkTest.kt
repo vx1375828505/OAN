@@ -211,9 +211,9 @@ class DirectorySizeSymlinkTest {
         // Named explicitly so deleting the delegation is loud, even if the
         // heuristic above ever stops matching.
         for (rel in listOf(
-            "src/main/java/com/openminis/app/sandbox/RootfsManager.kt",
-            "src/main/java/com/openminis/app/sandbox/offload/DeviceOffloadHandler.kt",
-            "src/main/java/com/openminis/app/debug/DebugRPCHandler.kt",
+            "src/main/java/com/ai/assistance/quro/sandbox/RootfsManager.kt",
+            "src/main/java/com/ai/assistance/quro/sandbox/offload/DeviceOffloadHandler.kt",
+            "src/main/java/com/ai/assistance/quro/debug/DebugRPCHandler.kt",
         )) {
             val f = File(rel)
             assertTrue("$rel not found (cwd=${File(".").absolutePath})", f.isFile)

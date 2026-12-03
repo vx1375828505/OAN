@@ -75,7 +75,7 @@ class StderrDrainTest {
     // -- Wiring --------------------------------------------------------------------
 
     private val shell by lazy {
-        File("src/main/java/com/openminis/app/sandbox/FreshProcessShell.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/sandbox/FreshProcessShell.kt").readText()
     }
 
     @Test

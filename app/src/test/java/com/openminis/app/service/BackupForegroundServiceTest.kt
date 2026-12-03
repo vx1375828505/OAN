@@ -62,7 +62,7 @@ class BackupForegroundServiceTest {
     }
 
     private val svc by lazy {
-        src("src/main/java/com/openminis/app/service/BackupForegroundService.kt").lineSequence()
+        src("src/main/java/com/ai/assistance/quro/service/BackupForegroundService.kt").lineSequence()
             .filterNot { val t = it.trimStart(); t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") }
             .joinToString("\n")
     }
@@ -130,7 +130,7 @@ class BackupForegroundServiceTest {
 
     @Test
     fun `the controller starts the service for every run`() {
-        val start = src("src/main/java/com/openminis/app/backup/BackupRunController.kt")
+        val start = src("src/main/java/com/ai/assistance/quro/backup/BackupRunController.kt")
             .substringAfter("fun start(context: Context, request: Request): Boolean")
             .substringBefore("\n    fun saveTo(")
         assertTrue(start.contains("BackupForegroundService.start(app)"))

@@ -117,8 +117,8 @@ class TokenUsageSheetFieldsTest {
         return f.readText()
     }
 
-    private val vmSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
-    private val sheetSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/TokenUsageSheet.kt") }
+    private val vmSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
+    private val sheetSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/TokenUsageSheet.kt") }
 
     @Test
     fun `stream duration is persisted with the turn's usage row`() {

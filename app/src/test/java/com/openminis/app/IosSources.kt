@@ -1,6 +1,7 @@
 package com.ai.assistance.quro
 
 import java.io.File
+import org.junit.AssumptionViolatedException
 
 /**
  * Locates iOS Swift sources from an Android unit test, for parity guards that
@@ -23,9 +24,18 @@ object IosSources {
         dir?.let { File(it, "src/ios") }
     }
 
-    /** Every app `.swift` file under `src/ios`. */
+    /**
+     * Every app `.swift` file under `src/ios`.
+     *
+     * A checkout without the iOS tree (the Android-only mirror) cannot answer a
+     * parity question at all, so the guard is SKIPPED rather than failed: an
+     * absent input is not drift. Failures still come from [declaring] when the
+     * tree exists but the declaration moved or became ambiguous.
+     */
     val swiftFiles: List<File> by lazy {
-        val r = root ?: error("src/ios not found from ${File("").absolutePath}")
+        val r = root ?: throw AssumptionViolatedException(
+            "src/ios is not present in this checkout; iOS parity guard skipped"
+        )
         r.walkTopDown()
             .onEnter { it.name != "MinisTests" && it.name != "build" && !it.name.startsWith(".") }
             .filter { it.isFile && it.extension == "swift" }

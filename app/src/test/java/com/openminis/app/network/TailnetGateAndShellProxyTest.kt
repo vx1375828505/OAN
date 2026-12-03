@@ -73,7 +73,7 @@ class TailnetGateAndShellProxyTest {
 
     @Test
     fun theHubGatesTheSplitOnTheTailnetAndEveryStatusGoesThroughIt() {
-        val src = File("src/main/java/com/openminis/app/network/NetworkHub.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/network/NetworkHub.kt").readText()
         assertTrue(src.contains("tailscaleEnabled = nodeUp && status.tailnetUsable"))
         // Only applyNow and publishStatus write the status flow directly.
         assertEquals(2, src.split("_tailscale.value = ").size - 1)
@@ -83,10 +83,10 @@ class TailnetGateAndShellProxyTest {
     @Test
     fun theEntryIsCheckedEveryThirtySecondsOnlyWhileInFront() {
         assertEquals(30_000L, NetworkHub.HEALTH_INTERVAL_MS)
-        val app = File("src/main/java/com/openminis/app/MinisApp.kt").readText()
+        val app = File("src/main/java/com/ai/assistance/quro/MinisApp.kt").readText()
         assertTrue(app.contains("NetworkHub.onForeground()"))
         assertTrue(app.contains("NetworkHub.onBackground()"))
-        val hub = File("src/main/java/com/openminis/app/network/NetworkHub.kt").readText()
+        val hub = File("src/main/java/com/ai/assistance/quro/network/NetworkHub.kt").readText()
         val fg = hub.substringAfter("fun onForeground()").substringBefore("fun onBackground()")
         assertTrue(fg.contains("delay(HEALTH_INTERVAL_MS)") && fg.contains("verifyEntry()"))
         // Status is read only from a node this process started.

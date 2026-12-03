@@ -77,7 +77,7 @@ class ShellExecutionStrategyTest {
         return f.readText()
     }
 
-    private val freshSrc by lazy { src("src/main/java/com/openminis/app/sandbox/FreshProcessShell.kt") }
+    private val freshSrc by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/FreshProcessShell.kt") }
 
     @Test
     fun `the fresh path never emits a completion marker`() {
@@ -108,7 +108,7 @@ class ShellExecutionStrategyTest {
         // surface the wrapper approach had to defend with escaping.
         // Step 4 moved the argv tail into ForegroundCommandGroup, so assert the
         // property where it now lives rather than on the old literal.
-        val wrap = src("src/main/java/com/openminis/app/sandbox/ForegroundCommandGroup.kt")
+        val wrap = src("src/main/java/com/ai/assistance/quro/sandbox/ForegroundCommandGroup.kt")
             .substringAfter("fun wrapForFreshProcess(")
             .substringBefore("\n\n")
         // [T-android-fresh-exit-status-file] The runner script is the -c
@@ -155,7 +155,7 @@ class ShellExecutionStrategyTest {
         assertTrue(freshSrc.contains("ForegroundCommandGroup.wrapForFreshProcess(command, statusGuestPath)"))
         // The declaration's body is on the following line, so read past the
         // signature rather than stopping at the first newline.
-        val wrap = src("src/main/java/com/openminis/app/sandbox/ForegroundCommandGroup.kt")
+        val wrap = src("src/main/java/com/ai/assistance/quro/sandbox/ForegroundCommandGroup.kt")
             .substringAfter("fun wrapForFreshProcess(")
             .substringBefore("\n\n")
         assertTrue("must go through setsid", wrap.contains("listOf(SETSID"))
@@ -202,7 +202,7 @@ class ShellExecutionStrategyTest {
 
     // ── Step 3: the coordinator routes through the strategy ────────────────
 
-    private val coordSrc by lazy { src("src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt") }
+    private val coordSrc by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/ExecutionCoordinator.kt") }
 
     @Test
     fun `execute dispatches on the strategy before taking a lease`() {

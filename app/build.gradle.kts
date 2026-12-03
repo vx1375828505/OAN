@@ -180,6 +180,14 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Name each test as it starts: a hung test leaves no failure line, so the
+        // last "STARTED" entry in the CI log is how the stuck case is found.
+        unitTests.all {
+            it.testLogging {
+                events("started", "failed", "skipped")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+            }
+        }
     }
 
     // [T-android-downgrade-compat] MigrationTestHelper loads the exported

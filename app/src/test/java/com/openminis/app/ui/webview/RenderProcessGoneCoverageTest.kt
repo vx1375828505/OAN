@@ -21,7 +21,7 @@ import java.io.File
  */
 class RenderProcessGoneCoverageTest {
 
-    private val mainSrc = File("src/main/java/com/openminis/app")
+    private val mainSrc = File("src/main/java/com/ai/assistance/quro")
 
     private fun kotlinSources(): List<File> {
         assertTrue("source root not found (cwd=${File(".").absolutePath})", mainSrc.isDirectory)
