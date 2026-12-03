@@ -126,9 +126,11 @@ Outline, characters, foreshadowing, polish, review and continuity each get their
 ### Requirements
 
 - **Android 8.0+ (API 26+)** device
-- **Dev machine**: JDK **17+**, Android SDK (compileSdk 36 / minSdk 26), Gradle (use the repo's wrapper `./gradlew`); NDK is needed to compile the offline engine's native libs
+- **Dev machine**: JDK **17+**, Android SDK (compileSdk 36 / minSdk 26), **NDK** (gomobile cross-compiles rclone), **Go 1.25+** with `gomobile` (to generate `rclone.aar`)
 
 ### Build
+
+> ⚠️ **The first build must generate `rclone.aar`.** The backup feature depends on it, and it is a build artifact that is not committed (Gradle reads it from `app/libs/` via `flatDir`). Skip this step and `:app:assembleDebug` fails to resolve the `rclone` dependency.
 
 ```bash
 # 1. Clone the repo
@@ -137,21 +139,28 @@ cd OpenAnise-Novel
 
 # 2. Prepare the environment
 #    - Install JDK 17+, set sdk.dir=/path/to/Android/Sdk in local.properties
-#    - Install the NDK if you need the offline engine's native libs
+#    - Install the NDK and make sure Go 1.25+ is on PATH
 
-# 3. Build the debug package (produces full + fdroid flavours)
+# 3. Generate rclone.aar (same script CI uses)
+go install golang.org/x/mobile/cmd/gomobile@latest
+gomobile init
+export ANDROID_NDK_HOME=/path/to/Android/Sdk/ndk/<version>
+deps/build_rclone_android.sh          # produces deps/build/rclone/rclone.aar
+cp deps/build/rclone/rclone.aar app/libs/
+
+# 4. Build the debug package (github + store flavours, one APK each)
 ./gradlew assembleDebug
-#    output: app/build/outputs/apk/*/debug/app-*-debug.apk
+#    output: app/build/outputs/apk/{github,store}/debug/app-*-debug.apk
 
-# 4. Build the release package (bring your own signing config, aligned with scripts/sign.sh)
-./gradlew :app:assembleFullRelease
-#    output: app/build/outputs/apk/full/release/app-full-release.apk
+# 5. Build the release package (bring your own signing config, aligned with scripts/sign.sh)
+./gradlew :app:assembleGithubRelease
+#    output: app/build/outputs/apk/github/release/app-github-release.apk
 
 # Clean
 ./gradlew clean
 ```
 
-> The `full` flavour ships prebuilt native libraries (ncnn / sherpa / proot) and a source-compiled offline engine (`:mnn` + `:llama`); the `fdroid` flavour ships no prebuilt binaries. Releases go through `scripts/sign.sh` (idempotent verify / sign) and the tag-triggered release workflow.
+> There are exactly two flavours: `github` (`isDefault`, update checks and in-app install on) and `store` (update checks off). They differ in `BuildConfig.SELF_UPDATE` / `AUTO_UPDATE_CHECK` / `IN_APP_INSTALL`. Releases go through `scripts/sign.sh` (idempotent verify / sign) and the tag-triggered release workflow.
 
 ### CI
 
@@ -177,7 +186,7 @@ The `build` workflow runs on every push: `:app:assembleDebug` (github + store fl
 
 ## Contributing
 
-Issues and PRs are welcome. Please follow: no binary artifacts or prebuilt native libs in `main` (the `fdroid` flavour must stay "no prebuilt binaries in the repo"), no signing credentials (`keystore.properties` / `*.jks` / `*.p12` never get committed), and commit messages in the `[T-xxx] module: description` form.
+Issues and PRs are welcome. Please follow: no binary artifacts or prebuilt native libs in `main` (neither flavour may commit prebuilt binaries), no signing credentials (`keystore.properties` / `*.jks` / `*.p12` never get committed), and commit messages in the `[T-xxx] module: description` form.
 
 ## Keywords
 

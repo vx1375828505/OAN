@@ -125,9 +125,11 @@ OpenAnise-Novel 是在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**�
 ### 系统要求
 
 - **Android 8.0+（API 26+）** 设备
-- **开发机**：JDK **17+**、Android SDK（compileSdk 36 / minSdk 26）、Gradle（用仓库自带 wrapper `./gradlew`）；编译离线引擎原生库需 NDK
+- **开发机**：JDK **17+**、Android SDK（compileSdk 36 / minSdk 26）、**NDK**（gomobile 交叉编译 rclone 用）、**Go 1.25+** 与 `gomobile`（生成 `rclone.aar`）
 
 ### 构建
+
+> ⚠️ **首次构建必须先编 `rclone.aar`**：备份功能依赖它，而它是构建产物、不进仓库（Gradle 以 `flatDir` 从 `app/libs/` 读）。不编这一步，`:app:assembleDebug` 会因找不到 `rclone` 依赖失败。
 
 ```bash
 # 1. 克隆仓库
@@ -135,26 +137,43 @@ git clone https://github.com/vx1375828505/OpenAnise-Novel
 cd OpenAnise-Novel
 
 # 2. 准备环境
-#    - 安装 JDK 17+，在 local.properties 配置 sdk.dir=/path/to/Android/Sdk
-#    - 需要离线引擎原生库时安装 NDK
+#    - 安装 JDK 17+，在 local.properties 写 sdk.dir=/path/to/Android/Sdk
+#    - 装 NDK，并确保 Go 1.25+ 在 PATH
 
-# 3. 构建 debug 包（产出 full + fdroid 两个风味）
+# 3. 生成 rclone.aar（与 CI 同一脚本）
+go install golang.org/x/mobile/cmd/gomobile@latest
+gomobile init
+export ANDROID_NDK_HOME=/path/to/Android/Sdk/ndk/<版本>
+deps/build_rclone_android.sh          # 产出 deps/build/rclone/rclone.aar
+cp deps/build/rclone/rclone.aar app/libs/
+
+# 4. 构建 debug 包（github + store 两个风味，产物各一份）
 ./gradlew assembleDebug
-#    产物：app/build/outputs/apk/*/debug/app-*-debug.apk
+#    产物：app/build/outputs/apk/{github,store}/debug/app-*-debug.apk
 
-# 4. 构建 release 包（需自备签名配置，凭证与 scripts/sign.sh 对齐）
-./gradlew :app:assembleFullRelease
-#    产物：app/build/outputs/apk/full/release/app-full-release.apk
+# 5. 构建 release 包（需自备签名配置，凭证与 scripts/sign.sh 对齐）
+./gradlew :app:assembleGithubRelease
+#    产物：app/build/outputs/apk/github/release/app-github-release.apk
 
 # 清理
 ./gradlew clean
 ```
 
-> `full` 风味含预编译原生库（ncnn / sherpa / proot）与源码编译的离线引擎（`:mnn` + `:llama`）；`fdroid` 风味不含任何预编译二进制。正式发布走 `scripts/sign.sh`（幂等校验/补签）与 tag 触发的 release workflow。
+> 风味只有两个：`github`（`isDefault`，开自动更新检查与站内安装）和 `store`（关自动更新检查），差异在 `BuildConfig.SELF_UPDATE` / `AUTO_UPDATE_CHECK` / `IN_APP_INSTALL`。正式发布走 `scripts/sign.sh`（幂等校验/补签）与 tag 触发的 release workflow。
 
 ### CI
 
 `build` 工作流在每次推送后自动执行：`:app:assembleDebug`（github + store 两风味）→ 上传 APK artifact；打 `v*` tag 触发签名发布流程。单测步骤**当前暂停**：上游测试源码（`app/src/test` 的 `com/openminis/app` 包）在 Kotlin 2.1.20 下编译不过，见 workflow 内注释，适配后恢复。
+
+### 小说项目库技能包（可选）
+
+仓库内的 `app/src/main/assets/novel-preset/` 是随 App 分发的模板副本；**能装进 App 的完整技能包**单独放在 [novel-preset](https://github.com/vx1375828505/novel-preset) 仓库：
+
+1. 下载该仓库根目录的 `novel-project.zip`（94 个文件）
+2. App → 技能管理 → 导入 → 选这个 zip
+3. 装好后位于 `/var/minis/skills/novel-project/`，AI 可用它一键开新书
+
+> 不要用「URL 导入」拉整棵目录：App 是逐文件调 `api.github.com`，匿名额度 60 次/小时，94 个文件必然超限、导入残缺。详见该仓库的 `导入指南.md`。
 
 ## 文档索引
 
@@ -176,7 +195,7 @@ cd OpenAnise-Novel
 
 ## 参与贡献
 
-Issue 与 PR 欢迎。改动请遵守：本地不提交二进制产物与预编译原生库（`fdroid` 风味须保持「仓库内无预编译二进制」）、不提交签名凭证（`keystore.properties` / `*.jks` / `*.p12` 一律不入库）、提交信息采用 `[T-xxx] 模块: 描述` 格式。
+Issue 与 PR 欢迎。改动请遵守：本地不提交二进制产物与预编译原生库（两个风味都不得提交预编译二进制）、不提交签名凭证（`keystore.properties` / `*.jks` / `*.p12` 一律不入库）、提交信息采用 `[T-xxx] 模块: 描述` 格式。
 
 ## 关键词
 
