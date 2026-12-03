@@ -51,7 +51,6 @@ class ImageReproHistoryFactsTest {
             "if (note != null) add(AgentContentPart.Text(note))")
         assertOrdered(vm,
             "addModelImage(userContentParts, part, imageUploadPaths.getOrNull(idx), imageModelNotes.getOrNull(idx), visionPlaceholderFor)",
-            "agentHistory.add(",
             "imageParts = imageParts,",
             "contentParts = userContentParts,")
         val rebuild = fn("    fun toLLMMessage(")

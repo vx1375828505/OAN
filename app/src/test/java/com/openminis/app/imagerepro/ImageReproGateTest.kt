@@ -242,7 +242,7 @@ class ImageReproGateTest {
         // Transparent PNG → JPEG happens only where the output is forced to JPEG.
         val budget = ProductionSources.read("provider/ImageBudget.kt")
         assertTrue("compressBytes keeps PNG as PNG and writes JPEG otherwise",
-            budget.contains("bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, quality, out)"))
+            budget.contains("(bitmap as Bitmap).compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, quality, out)"))
     }
 
     /** (A) P-a7: ReadImageTool and resizeJpegToMaxEdge decode at full size; downscaleForModel samples. */
