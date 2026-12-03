@@ -1,5 +1,5 @@
 OpenAnise-Novel
-Copyright 2025-2026 OpenAnise-Novel (qq1375828505)
+Copyright 2025-2026 OpenAnise-Novel (vx1375828505)
 
 This product includes software developed by third parties. OpenAnise-Novel is a
 derivative work based on the **OpenMinis** codebase (see the first section
@@ -41,7 +41,7 @@ ZorvAI (former upstream base of OpenAnise-Novel, before 2026-11-07)
 OpenAnise-Novel (this application)
   License: GPL-3.0 (combined work); the ZorvAI portions recorded above keep
            their original Apache-2.0 notices as Apache-2.0 section 4 requires.
-  Source:  https://github.com/qq1375828505/OpenAnise-Novel
+  Source:  https://github.com/vx1375828505/OpenAnise-Novel
 
 AndroidX / Jetpack / Jetpack Compose / Material Components
   License: Apache-2.0
