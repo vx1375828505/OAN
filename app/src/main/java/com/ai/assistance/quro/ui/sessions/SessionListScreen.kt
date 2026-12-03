@@ -606,6 +606,8 @@ fun SessionListScreen(
     onRootfsClick: () -> Unit = {},
     // [T-android-scheduled-tasks-design] Entry to the scheduled-tasks list.
     onScheduledTasksClick: () -> Unit = {},
+    // [T-novel-workspace] Entry to the novel writing workspace (works → chapters → editor).
+    onNovelWorkspaceClick: () -> Unit = {},
     /** [FEAT-261021-07] A network pill under the title: opens that Settings > Network page (a route). */
     onNetworkPageClick: (String) -> Unit = {},
     /**
@@ -1029,6 +1031,18 @@ fun SessionListScreen(
                             )
                         }
                     } else {
+                        // [T-novel-workspace] Writing-domain entry on the home toolbar,
+                        // left of the scheduled-tasks clock. Book icon matches the
+                        // Settings row so the two entry points read as one module.
+                        com.ai.assistance.quro.ui.components.BadgedIconButton(
+                            onClick = onNovelWorkspaceClick,
+                            badge = null,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Book,
+                                contentDescription = stringResource(R.string.novel_workspace_entry),
+                            )
+                        }
                         // [T-android-scheduled-tasks-design] Scheduled-tasks entry,
                         // sits to the left of the Shell button on the home toolbar.
                         // [T-android-scheduled-tasks-full] Badge shows the count of

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">小说写作</string>
+    <string name="novel_workspace_settings_row">小说写作</string>
+    <string name="novel_workspace_settings_row_subtitle">作品、卷与章节目录，点开章节即可写作</string>
+    <string name="novel_workspace_entry">小说写作</string>
+    <string name="novel_workspace_loading">加载中…</string>
+    <string name="novel_workspace_section_works">作品</string>
+    <string name="novel_workspace_section_works_footer">点作品查看卷与章节。</string>
+    <string name="novel_workspace_empty_title">还没有作品</string>
+    <string name="novel_workspace_empty_body">可以在这里新建作品，也可以让智能体在写作工具里建一本。</string>
+    <string name="novel_workspace_create_work">新建作品</string>
+    <string name="novel_workspace_work_title_hint">作品名</string>
+    <string name="novel_workspace_create">新建</string>
+    <string name="novel_workspace_cancel">取消</string>
+    <string name="novel_workspace_default_volume">第一卷</string>
+    <string name="novel_workspace_work_subtitle">%1$d 卷 · %2$d 章 · %3$d 字</string>
+
+    <string name="novel_chapters_title">章节目录</string>
+    <string name="novel_chapters_add_volume">新建卷</string>
+    <string name="novel_chapters_add_chapter">新建章节</string>
+    <string name="novel_chapters_volume_hint">卷名</string>
+    <string name="novel_chapters_chapter_hint">章节名</string>
+    <string name="novel_chapters_empty_title">还没有卷</string>
+    <string name="novel_chapters_empty_body">先新建一卷，再在卷下建章节。</string>
+    <string name="novel_chapters_not_found_title">作品不存在</string>
+    <string name="novel_chapters_not_found_body">可能已被删除，返回上一页换一本作品。</string>
+    <string name="novel_chapters_no_chapters">还没有章节</string>
+    <string name="novel_chapters_no_chapters_hint">点此新建本卷的第一章。</string>
+    <string name="novel_chapters_volume_footer">%1$d 章 · %2$d 字</string>
+    <string name="novel_chapters_word_count">%1$d 字</string>
+
+    <string name="novel_status_unwritten">未写</string>
+    <string name="novel_status_draft">草稿</string>
+    <string name="novel_status_polishing">打磨中</string>
+    <string name="novel_status_completed">已完成</string>
+
+    <string name="novel_editor_loading">正在加载章节…</string>
+    <string name="novel_editor_not_found_title">章节不存在</string>
+    <string name="novel_editor_not_found_body">可能已被删除，返回章节目录。</string>
+    <string name="novel_editor_placeholder">开始写作…</string>
+    <string name="novel_editor_save">保存</string>
+    <string name="novel_editor_saved">已保存</string>
+    <string name="novel_editor_unsaved">未保存</string>
+    <string name="novel_editor_saving">保存中…</string>
+    <string name="novel_editor_save_failed">保存失败</string>
+    <string name="novel_editor_word_count">%1$d 字</string>
+    <string name="novel_editor_display">正文显示</string>
+    <string name="novel_editor_font_size_value">字号 · %1$d</string>
+    <string name="novel_editor_line_spacing_value">行距 · %1$.1f 倍</string>
+    <string name="novel_editor_done">完成</string>
+
+</resources>
