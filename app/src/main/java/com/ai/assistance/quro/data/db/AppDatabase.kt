@@ -6,6 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.ai.assistance.quro.agent.runtime.AgentCheckpointEntity
+import com.ai.assistance.quro.agent.runtime.AgentEntity
+import com.ai.assistance.quro.agent.runtime.AgentEventEntity
+import com.ai.assistance.quro.agent.runtime.AgentMessageEntity
+import com.ai.assistance.quro.agent.runtime.AgentRuntimeDao
+import com.ai.assistance.quro.agent.runtime.AgentTaskEntity
 
 @Database(
     entities = [
@@ -14,8 +20,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CompactMarkerEntity::class,
         WebAppShortcutEntity::class,
         FolderEntity::class,
+        // S0 persistent agent runtime: additive tables only. The five entities
+        // below are new in v15 and no existing column is touched.
+        AgentEntity::class,
+        AgentTaskEntity::class,
+        AgentMessageEntity::class,
+        AgentCheckpointEntity::class,
+        AgentEventEntity::class,
     ],
-    version = 14,
+    version = 15,
     // [T-android-downgrade-compat] Kept ON so MigrationTestHelper and CI can
     // validate every migration (and its downgrade counterpart) against the
     // committed schema json. Without it the upgrade/downgrade chain has no
@@ -25,6 +38,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 abstract class AppDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun webAppShortcutDao(): WebAppShortcutDao
+
+    /** S0 persistent runtime writes (see com.ai.assistance.quro.agent.runtime.AgentTaskPersistence). */
+    abstract fun agentRuntimeDao(): AgentRuntimeDao
 
     companion object {
         @Volatile
@@ -376,6 +392,139 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * S0 persistent agent runtime: v14 → v15.
+         *
+         * Purely additive. Five new tables and nothing else — `sessions`,
+         * `messages`, `compact_markers`, `folders` and `webapp_shortcuts` are
+         * not touched, so an upgrade cannot rewrite or lose existing chat data.
+         *
+         * SQL below is a column-for-column copy of the five entities in
+         * `com.ai.assistance.quro.agent.runtime`; every NOT NULL column has no
+         * SQL DEFAULT because the entities declare no `defaultValue`. Room
+         * validates the live schema against the entities on open, so any drift
+         * between this block and those declarations aborts startup rather than
+         * going unnoticed. Index names follow Room's derived form exactly.
+         *
+         * `CREATE TABLE IF NOT EXISTS` is deliberate: it makes the migration
+         * re-runnable if a process dies midway and Room retries.
+         */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agents (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        instructions TEXT NOT NULL,
+                        model_group_id TEXT,
+                        thinking_level_override TEXT,
+                        is_built_in INTEGER NOT NULL,
+                        sort_order INTEGER NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agents_name ON agents(name)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agent_tasks (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        correlation_id TEXT NOT NULL,
+                        parent_session_id TEXT,
+                        run_session_id TEXT,
+                        parent_tool_use_id TEXT,
+                        title TEXT NOT NULL,
+                        label TEXT,
+                        origin TEXT NOT NULL,
+                        trigger_kind TEXT NOT NULL,
+                        trigger_json TEXT NOT NULL,
+                        target_kind TEXT NOT NULL,
+                        target_session_id TEXT,
+                        target_message_id TEXT,
+                        agent_name TEXT,
+                        prompt TEXT,
+                        then_kind TEXT NOT NULL,
+                        then_template TEXT,
+                        state TEXT NOT NULL,
+                        priority INTEGER NOT NULL,
+                        attempts INTEGER NOT NULL,
+                        max_attempts INTEGER,
+                        deadline_at INTEGER,
+                        fired_count INTEGER NOT NULL,
+                        remaining INTEGER,
+                        progress_level TEXT NOT NULL,
+                        model_origin TEXT,
+                        tier_used TEXT,
+                        summary_line TEXT,
+                        was_resumed INTEGER NOT NULL,
+                        result_text TEXT,
+                        last_error TEXT,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        started_at INTEGER,
+                        finished_at INTEGER
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tasks_correlation_id ON agent_tasks(correlation_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tasks_state ON agent_tasks(state)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tasks_parent_session_id ON agent_tasks(parent_session_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tasks_run_session_id ON agent_tasks(run_session_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_tasks_deadline_at ON agent_tasks(deadline_at)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agent_messages (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        task_id TEXT NOT NULL,
+                        role TEXT NOT NULL,
+                        content TEXT NOT NULL,
+                        seq INTEGER NOT NULL,
+                        token_usage TEXT,
+                        created_at INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_messages_task_id ON agent_messages(task_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_messages_task_id_seq ON agent_messages(task_id, seq)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agent_checkpoints (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        task_id TEXT NOT NULL,
+                        seq INTEGER NOT NULL,
+                        kind TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        created_at INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_checkpoints_task_id ON agent_checkpoints(task_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_checkpoints_task_id_seq ON agent_checkpoints(task_id, seq)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS agent_events (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        task_id TEXT NOT NULL,
+                        correlation_id TEXT,
+                        type TEXT NOT NULL,
+                        payload_json TEXT,
+                        created_at INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_events_task_id ON agent_events(task_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_events_correlation_id ON agent_events(correlation_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_agent_events_created_at ON agent_events(created_at)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -391,6 +540,7 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_12, MIGRATION_12_11,
                         MIGRATION_13_14, MIGRATION_14_13,
+                        MIGRATION_14_15,
                     )
                     .build()
                     .also { INSTANCE = it }

@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.agent.jobs
 
+import com.ai.assistance.quro.agent.runtime.AgentTaskPersistence
 import com.ai.assistance.quro.logging.AppLogger
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -226,6 +227,15 @@ object AgentJobRegistry {
     @Volatile
     var followUpDispatcher: ((parentSessionId: String, text: String, jobId: String) -> Unit)? = null
 
+    /**
+     * S0 persistent runtime mirror. Installed by
+     * [AgentTaskPersistence.install] during app start; null in unit tests and
+     * before the database is open. The registry stays the authoritative
+     * in-memory view — this only records the same three write points.
+     */
+    @Volatile
+    var persistence: AgentTaskPersistence? = null
+
     fun register(
         title: String,
         label: String? = null,
@@ -256,6 +266,7 @@ object AgentJobRegistry {
         )
         _jobs.value = _jobs.value + (job.id to job)
         AppLogger.info(TAG, "REGISTER ${job.logLabel} then=$resolvedThen")
+        persistence?.onRegistered(job)
         return job
     }
 
@@ -571,6 +582,7 @@ object AgentJobRegistry {
         } ?: return
         if (onCancel != null) cancelHooks[jobId] = onCancel
         AppLogger.info(TAG, "RUNNING ${job.logLabel} session=${sessionId?.take(8) ?: "nil"} fired=${job.firedCount}")
+        persistence?.onRunning(job)
     }
 
     // ── Steering  [T-sub-agents-steer] ──────────────────────────────────────
@@ -640,6 +652,7 @@ object AgentJobRegistry {
             recordMissedSteers(jobId, runCatching { drain() }.getOrDefault(emptyList()))
         }
         AppLogger.info(TAG, "FINISH ${job.logLabel} elapsed=${(job.elapsedMs ?: 0) / 1000}s result=${result?.length ?: 0}ch")
+        persistence?.onFinished(job)
         completionHooks.remove(jobId)?.let { hook -> runCatching { hook(_jobs.value[jobId] ?: job) } }
         // Every terminal state reports back — a parent that delegated in the
         // background must learn about a cancel / timeout / failure just as it

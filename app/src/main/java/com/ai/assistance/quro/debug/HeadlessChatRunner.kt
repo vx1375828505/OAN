@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.ai.assistance.quro.MinisApp
+import com.ai.assistance.quro.agent.runtime.AgentTurnDriver
+import com.ai.assistance.quro.agent.runtime.TurnContext
+import com.ai.assistance.quro.agent.runtime.TurnResult
+import com.ai.assistance.quro.agent.runtime.TurnStatus
 import com.ai.assistance.quro.data.model.ThinkingLevel
 import com.ai.assistance.quro.ui.chat.ChatViewModel
 import com.ai.assistance.quro.ui.chat.ChatViewModelStore
@@ -28,7 +32,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * true, but we still serialize per-session via the cache: a second `wait=true`
  * on the same session can collect the same `isStreaming` Flow.
  */
-internal object HeadlessChatRunner {
+internal object HeadlessChatRunner : AgentTurnDriver {
 
     /**
      * A cached provider together with the store it was built on, so the cache
@@ -330,6 +334,47 @@ internal object HeadlessChatRunner {
                 timedOut = !finished,
             )
         }
+    }
+
+    /**
+     * S0 [AgentTurnDriver] implementation.
+     *
+     * Deliberately a thin adapter over [prompt] rather than a second send path:
+     * the debug RPCs and the persistent runtime must keep producing byte-
+     * identical turns, and a parallel implementation would drift. [agentId] is
+     * used as the session id only when [TurnContext.sessionId] is absent — the
+     * headless runner is session-addressed and has no separate agent registry.
+     */
+    override suspend fun runTurn(agentId: String, prompt: String, ctx: TurnContext): TurnResult {
+        val sessionId = ctx.sessionId ?: agentId
+        // Qualified: the `prompt` parameter below would otherwise shadow this
+        // object's prompt(...) member at the call site.
+        val result = this.prompt(
+            context = ctx.context,
+            sessionId = sessionId,
+            text = prompt,
+            attachments = emptyList(),
+            thinkingLevel = ctx.thinkingLevel,
+            wait = true,
+            timeoutMs = ctx.timeoutMs,
+        )
+        val status = when (result.status) {
+            "Completed" -> TurnStatus.COMPLETED
+            "Running" -> TurnStatus.RUNNING
+            "Queued" -> TurnStatus.QUEUED
+            "Rejected" -> TurnStatus.REJECTED
+            "Timeout" -> TurnStatus.TIMEOUT
+            "Error" -> TurnStatus.ERROR
+            // No default: an unknown status would otherwise be reported as a
+            // success/failure the caller cannot act on. Fail loudly instead.
+            else -> error("HeadlessChatRunner: unknown prompt status '${result.status}'")
+        }
+        return TurnResult(
+            status = status,
+            text = result.responseText,
+            timedOut = result.timedOut,
+            error = if (status == TurnStatus.REJECTED || status == TurnStatus.ERROR) result.responseText else null,
+        )
     }
 
     suspend fun retry(

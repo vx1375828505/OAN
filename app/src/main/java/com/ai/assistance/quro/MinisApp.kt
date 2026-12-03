@@ -528,6 +528,13 @@ class MinisApp : Application(), ImageLoaderFactory {
             )
         }
         database = AppDatabase.getInstance(this)
+        // S0 persistent agent runtime: AppDatabase is lazy, so nothing would
+        // migrate until the first DAO call somewhere deep in the app. Open it
+        // here — before ChatRepository and every other consumer below — so the
+        // v14 → v15 migration is guaranteed to have completed, then install
+        // the registry's mirror bridge against the already-migrated database.
+        database.openHelper.writableDatabase
+        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.install(database.agentRuntimeDao())
         chatRepository = ChatRepository(database.chatDao())
         // [T-p2-agent-series] How a background agent's completion reaches its
         // parent: submit the <agent_callback> as a PROGRAMMATIC prompt on the

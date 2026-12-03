@@ -154,4 +154,14 @@
 
 **分支命名约定（新增铁律候选）**：新工作分支一律 `feature/<name>`，否则 CI 不跑、误以为已验。
 
-*最后更新：2026-11-08 15:15 · 关系图 v2 UI 已按「Minis 持平」路线落地并推 `graph-v2-ui`（`a30fa2e`），CI 结果待回；6 块移植 5 块已动工（关系图），剩技能包待用户决策 D1–D6*
+### 🧱 Agent 持久运行时 S0（2026-12-04 · 分支 `feat/agent-runtime-s0`）
+
+行为零变化的落库前置层，只做「端口 + 五表 + 双写 + 迁移先行」：
+
+- **端口**：`agent/runtime/AgentTurnDriver.kt` 定义 `suspend runTurn(agentId, prompt, ctx): TurnResult`；由既有 `debug/HeadlessChatRunner` 实现，内部仍调用原 `prompt(...)`，debug RPC 行为不变。
+- **双写**：`AgentJobRegistry` 仍在内存中权威；`register` / `markRunning` / `finish` 三点同步触发 `AgentTaskPersistence` 镜像写 `agent_tasks` + `agent_events`。Room 禁止主线程 I/O，故镜像写排在同一条专用线程上顺序执行；内存行为不依赖写入结果。
+- **迁移**：Room v14→v15，纯新增 `agents` / `agent_tasks` / `agent_messages` / `agent_checkpoints` / `agent_events` 五表，旧表零改动；`DatabaseVersionGuard.CODE_DB_VERSION` 同步 15。
+- **接线**：`MinisApp` 在 `ChatRepository` 之前显式打开 `openHelper.writableDatabase`，保证迁移先于任何 DAO。
+- **验证边界**：本地不编译（工程红线）；entity/迁移 SQL 已逐列静态比对（列名、亲和性、NOT NULL、索引名一致），编译与 Room 运行期 schema 校验只能等 CI。另：`build.yml` 触发名单是 `feature/**`，本分支按用户指定为 `feat/agent-runtime-s0`，不会自动触发 CI。
+
+*最后更新：2026-12-04 · Agent 持久运行时 S0 落地（`feat/agent-runtime-s0`），编译与迁移运行期校验待 CI*
