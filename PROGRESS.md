@@ -154,4 +154,64 @@
 
 **分支命名约定（新增铁律候选）**：新工作分支一律 `feature/<name>`，否则 CI 不跑、误以为已验。
 
-*最后更新：2026-11-08 15:15 · 关系图 v2 UI 已按「Minis 持平」路线落地并推 `graph-v2-ui`（`a30fa2e`），CI 结果待回；6 块移植 5 块已动工（关系图），剩技能包待用户决策 D1–D6*
+## 📚 小说写作域收尾归档（2026-12-04 · 分支 `feature/novel-workspace`）
+
+> **状态：功能暂停，先归档，不再改功能代码。** 本轮只更新本文件。
+> 数据仍走 `core/novel` 的 `NovelRepository` 结构化模型与 `filesDir/novel/**`，未新建第二套存储。
+
+### 三个页面
+
+| 页面 | 文件 | 说明 |
+|---|---|---|
+| 作品列表（小说工作台一级） | `app/src/main/java/com/ai/assistance/quro/ui/novel/NovelWorksScreen.kt` | 作品卡片、卷/章/总字数摘要；新建作品、空态、加载态、写入失败提示 |
+| 章节目录（作品 → 卷 → 章节） | `app/src/main/java/com/ai/assistance/quro/ui/novel/NovelChapterCatalogScreen.kt` | 按卷分组；显示 `unwritten/draft/polishing/completed` 四态与字数；新建卷/章节；作品不存在 / 无卷 / 卷内无章节三类空态 |
+| 正文阅读/编辑 | `app/src/main/java/com/ai/assistance/quro/ui/novel/NovelChapterEditorScreen.kt` | 可编辑正文、实时字数、字号/行距、停笔 1.2s 自动保存、底栏保存状态；返回前强制保存 |
+| 共用支撑 | `app/src/main/java/com/ai/assistance/quro/ui/novel/NovelUiSupport.kt` | 空态/加载态/新建对话框/章节状态文案与配色 |
+
+### 入口与路由
+
+| 入口 | 文件 | 说明 |
+|---|---|---|
+| 会话列表/工作台工具栏书籍图标 | `app/src/main/java/com/ai/assistance/quro/ui/sessions/SessionListScreen.kt` | 新增 `onNovelWorkspaceClick`，进入 `Routes.NOVEL_WORKS` |
+| 设置页「小说写作」行 | `app/src/main/java/com/ai/assistance/quro/ui/settings/SettingsScreen.kt` | 与既有「关系图」行并列，同属写作域 |
+| 导航接线 | `app/src/main/java/com/ai/assistance/quro/ui/navigation/AppNavigation.kt`、`.../ChatSplitScaffold.kt` | `NOVEL_WORKS` / `NOVEL_CHAPTERS` / `NOVEL_EDITOR` 三级路由，参数 URI 编解码 |
+| 中英文案 | `app/src/main/res/values/strings_novel_workspace.xml`、`app/src/main/res/values-zh/strings_novel_workspace.xml` | 其余语言包暂回退英文 |
+
+### 分支与提交
+
+- 分支：`feature/novel-workspace`（基于 `origin/main` `fb7b112`；`feature/**` 才触发 CI）
+- 功能 HEAD：`302c38efd6e9d32ec8cdeca5cb75699588eed891`（本归档文档提交在其后）
+
+| 提交 | 内容 |
+|---|---|
+| `19488a1` | 三个页面、共用支撑、入口与路由、双语文案 |
+| `fb7f3e2` | 摘取 main 上 4 个 `[T-test-baseline]` 提交（`47ca167`/`bfa66df`/`c1b647a`/`851b2f3`）的测试基线修复；**不含** runtime S0，未 rebase、未合并 main |
+| `302c38e` | 首页新增小说入口后，`BadgedIconButtonTest` 工具栏按钮计数 2 → 3 |
+
+### CI
+
+- Run：`47275045526` — **success**
+- 链接：https://github.com/vx1375828505/OpenAnise-Novel/actions/runs/47275045526
+- `构建 Debug APK（github + store）` 与 `单元测试（github 风味）` 均通过（约 13.5 分钟）。
+
+### 遗留问题与风险（未处理）
+
+1. **尚未合入 main**：等用户单独确认；当前 main 仍在陆续合入运行时分支。
+2. **与运行时分支合并时可能重复测试基线提交**：本分支把 main 的 `47ca167`/`bfa66df`/`c1b647a`/`851b2f3` 压成了一个 `fb7f3e2`。合并时 main 侧存在同内容原提交，容易产生重复/冲突；建议合并时**以 main 的原提交为准并丢弃 `fb7f3e2`**。已验证 `fb7f3e2` 与 `c80c87e..851b2f3`（排除 `PROGRESS.md`）的 diff 哈希完全一致。
+3. **界面面板与 topic 绑定还未接**：小说入口目前是独立路由，尚未与聊天 topic/会话绑定；没有「某 topic → 某作品/章节」的上下文传递，也没有从 topic 打开小说面板的深层入口。
+4. **本地仅主题/中文文案**：其余语言包回退英文；若产品要求全量本地化，需补 21 个语言包。
+5. **阅读偏好不跨端同步**：字号/行距只存本机 `SharedPreferences`（`novel_editor_prefs`），属于阅读偏好，未进小说数据层。
+6. **编辑能力边界**：只有新建作品（默认第一卷）/卷/章节；没有重命名、删除、拖拽排序、手动改章节状态。状态主要由写入正文自动从 `unwritten` 变 `draft`，其余状态需工具/数据侧写入。
+7. **自动保存窗口**：进程被杀可能丢失最后约 1.2s 输入；返回会强制保存，但外部强杀不覆盖。
+8. **无页面级 UI 测试**：三个新页面没有 Compose UI 测试；单测只覆盖了工具栏按钮计数。
+9. **测试基线改动含生产代码**：`fb7f3e2` 还包含 `ClaudeOAuthManager.kt` / `AnthropicProvider.kt` 的 OAuth 路径修复，与运行时分支合并时可能冲突。
+10. **未本地编译**：一切以远程 CI 为准；本次 CI 绿只证明当前提交可编译、单测通过。
+11. **超长章节未压测**：编辑器为 `BasicTextField + verticalScroll`，超长正文的性能/内存表现未验证。
+12. **工作区位置**：开发在 linked worktree `/home/trae/worktrees/novel-workspace`；`/workspace/OpenAnise-Novel` 还有其它运行时分支的未提交改动，未触碰。
+
+### 下一步（待用户确认）
+
+- 先决定是否合并 `feature/novel-workspace` 到 main（合并时按第 2 条处理 `fb7f3e2`）。
+- 再接「界面面板 ↔ topic 绑定」；随后补重命名/删除/排序、章节状态编辑、全量语言包与页面级 UI 测试。
+
+*最后更新：2026-12-04 · 小说写作域三个页面与入口已归档到 `feature/novel-workspace`（`302c38e`），CI run `47275045526` 绿；未合 main，等用户确认*
