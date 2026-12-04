@@ -120,7 +120,7 @@ class BackgroundTurnOutcomeTest {
         val app = ProductionSources.read("MinisApp.kt")
         assertTrue(app.contains("backgroundTaskNotifier.notifyTaskCompleted(sessionId, outcome)"))
 
-        val res = File(ProductionSources.mainRoot(), "../../../../res").canonicalFile
+        val res = ProductionSources.resDir.canonicalFile
         val en = File(res, "values/strings_bg_outcome.xml").readText()
         assertTrue(en.contains("<string name=\"notif_task_paused_body\">Task paused. Open the session to continue.</string>"))
         for (d in listOf("values-zh", "values-zh-rTW")) assertTrue(d, File(res, "$d/strings_bg_outcome.xml").exists())

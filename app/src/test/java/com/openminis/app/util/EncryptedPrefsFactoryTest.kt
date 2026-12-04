@@ -174,7 +174,7 @@ class EncryptedPrefsFactoryTest {
             }
         }
         assertTrue("found the stores: $names", names.containsAll(listOf("provider_secrets", "oauth_prefs")))
-        val xmlDir = File(ProductionSources.mainRoot(), "../../../../res/xml")
+        val xmlDir = File(ProductionSources.resDir, "xml")
         for (rules in listOf("backup_rules.xml", "data_extraction_rules.xml")) {
             val xml = File(xmlDir, rules).readText()
             for (n in names) {
@@ -182,7 +182,7 @@ class EncryptedPrefsFactoryTest {
                 assertTrue("$rules misses ${n}_plain_fallback.xml", xml.contains("path=\"${n}_plain_fallback.xml\""))
             }
         }
-        val manifest = File(ProductionSources.mainRoot(), "../../../../AndroidManifest.xml").readText()
+        val manifest = File(ProductionSources.moduleDir, "src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:fullBackupContent=\"@xml/backup_rules\""))
         assertTrue(manifest.contains("android:dataExtractionRules=\"@xml/data_extraction_rules\""))
     }

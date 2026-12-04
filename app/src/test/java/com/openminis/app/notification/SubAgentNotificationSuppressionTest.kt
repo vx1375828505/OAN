@@ -55,7 +55,7 @@ class SubAgentNotificationSuppressionTest {
 
     @Test
     fun `the guard is still present in BackgroundTaskNotifier`() {
-        val f = File("src/main/java/com/openminis/app/notification/BackgroundTaskNotifier.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/notification/BackgroundTaskNotifier.kt")
         assertTrue("BackgroundTaskNotifier.kt not found (cwd=${File(".").absolutePath})", f.isFile)
         val text = f.readText()
         assertTrue(

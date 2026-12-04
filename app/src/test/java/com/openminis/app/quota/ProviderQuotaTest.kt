@@ -577,7 +577,7 @@ class ProviderQuotaTest {
     }
 
     @Test fun `review - every iOS locale of a ported key exists on Android`() {
-        val res = java.io.File(ProductionSources.mainRoot()!!, "../../../../res")
+        val res = ProductionSources.resDir
         // Keys iOS translates beyond en / zh-Hans / zh-Hant (checked against Localizable.xcstrings).
         val wide = listOf("quota_source", "quota_done", "quota_status_unknown", "quota_status_low", "quota_updated")
         for (folder in listOf("values-de", "values-es", "values-fil", "values-fr", "values-hr", "values-in", "values-ja",

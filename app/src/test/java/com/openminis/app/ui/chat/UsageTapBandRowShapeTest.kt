@@ -22,7 +22,7 @@ import org.junit.Test
  */
 class UsageTapBandRowShapeTest {
     private val body by lazy {
-        File("src/main/java/com/openminis/app/ui/chat/UsageTapBand.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/ui/chat/UsageTapBand.kt").readText()
             .substringAfter("internal fun UsageTapBandRowScope(")
             .substringBefore("\n}\n")
     }

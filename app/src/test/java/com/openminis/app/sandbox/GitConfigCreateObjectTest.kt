@@ -107,7 +107,7 @@ class GitConfigCreateObjectTest {
     // ── Guards ─────────────────────────────────────────────────────────────
 
     @Test fun `minis sh no longer writes the invalid value`() {
-        val sh = File(ProductionSources.mainRoot()!!, "../../../../assets/default_mount/etc/profile.d/minis.sh").readText()
+        val sh = File(ProductionSources.assetsDir, "default_mount/etc/profile.d/minis.sh").readText()
         assertFalse(Regex("""^\s*git config[^\n]*createObject""", RegexOption.MULTILINE).containsMatchIn(sh))
         assertFalse(sh.contains("createObject copy\n") && sh.lines().any { it.trimStart().startsWith("git ") && it.contains("copy") })
     }

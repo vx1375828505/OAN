@@ -22,7 +22,7 @@ import org.junit.Test
 class AgentInnerToolFrontTest {
 
     private val src by lazy {
-        File("src/main/java/com/openminis/app/ui/chat/ChatComposerWidgets.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/ui/chat/ChatComposerWidgets.kt").readText()
     }
 
     @Test

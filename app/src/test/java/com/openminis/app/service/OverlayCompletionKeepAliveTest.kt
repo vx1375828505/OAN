@@ -74,7 +74,7 @@ class OverlayCompletionKeepAliveTest {
     @Test
     fun `the restated predicate matches the source`() {
         val src = java.io.File(
-            "src/main/java/com/openminis/app/service/SessionActivityTracker.kt",
+            "src/main/java/com/ai/assistance/quro/service/SessionActivityTracker.kt",
         ).readText()
         val body = src.substringAfter("private fun shouldRunService(): Boolean =")
             .substringBefore("\n\n")

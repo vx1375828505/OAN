@@ -103,9 +103,9 @@ class ModelsRefreshWindowTest {
     private fun src(path: String) = File(path).readText()
 
     private val repoSrc by lazy {
-        src("src/main/java/com/openminis/app/data/repository/ProviderRepository.kt")
+        src("src/main/java/com/ai/assistance/quro/data/repository/ProviderRepository.kt")
     }
-    private val appSrc by lazy { src("src/main/java/com/openminis/app/MinisApp.kt") }
+    private val appSrc by lazy { src("src/main/java/com/ai/assistance/quro/MinisApp.kt") }
 
     @Test
     fun `the calendar-day gate is gone`() {

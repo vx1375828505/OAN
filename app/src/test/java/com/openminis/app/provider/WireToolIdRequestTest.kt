@@ -158,8 +158,8 @@ class WireToolIdRequestTest {
     // ---------------------------------------------------------------- source guards
 
     private fun source(path: String): String = sequenceOf(
-        File("src/main/java/com/openminis/app/$path"),       // CWD = src/android/app
-        File("app/src/main/java/com/openminis/app/$path"),   // CWD = src/android
+        File("src/main/java/com/ai/assistance/quro/$path"),       // CWD = src/android/app
+        File("app/src/main/java/com/ai/assistance/quro/$path"),   // CWD = src/android
     ).first { it.isFile }.readText()
 
     @Test

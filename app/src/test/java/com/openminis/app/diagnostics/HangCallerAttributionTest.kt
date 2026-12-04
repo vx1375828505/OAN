@@ -100,7 +100,7 @@ class HangCallerAttributionTest {
 
     @Test
     fun `the sampler writes the deeper stack and appends attribution`() {
-        val body = src("src/main/java/com/openminis/app/diagnostics/HangDetector.kt")
+        val body = src("src/main/java/com/ai/assistance/quro/diagnostics/HangDetector.kt")
             .substringAfter("private fun writeStallSample(")
             .substringBefore("\n    private fun recordHang(")
         assertTrue("stall log must use STALL_STACK_DEPTH", body.contains("mainStack.take(STALL_STACK_DEPTH)"))
@@ -114,7 +114,7 @@ class HangCallerAttributionTest {
     @Test
     fun `main activity publishes the current route`() {
         assertTrue(
-            src("src/main/java/com/openminis/app/MainActivity.kt")
+            src("src/main/java/com/ai/assistance/quro/MainActivity.kt")
                 .contains("HangDetector.noteScreen(entry.destination.route)"),
         )
     }

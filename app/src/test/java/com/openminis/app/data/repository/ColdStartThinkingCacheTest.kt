@@ -31,7 +31,7 @@ import org.junit.Test
 class ColdStartThinkingCacheTest {
 
     private val src: String by lazy {
-        val f = File("src/main/java/com/openminis/app/data/repository/ProviderRepository.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/data/repository/ProviderRepository.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

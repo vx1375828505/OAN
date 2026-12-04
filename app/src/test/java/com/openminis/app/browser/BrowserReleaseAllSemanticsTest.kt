@@ -138,7 +138,7 @@ class BrowserReleaseAllSemanticsTest {
         return f.readText()
     }
 
-    private val poolSrc by lazy { src("src/main/java/com/openminis/app/browser/BrowserTabPool.kt") }
+    private val poolSrc by lazy { src("src/main/java/com/ai/assistance/quro/browser/BrowserTabPool.kt") }
 
     @Test
     fun `destroyAllTabs actually releases the WebViews`() {
@@ -174,12 +174,12 @@ class BrowserReleaseAllSemanticsTest {
 
     @Test
     fun `each call site uses the method matching its intent`() {
-        val vm = src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val vm = src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue(
             "clearing a chat must destroy",
             vm.contains("_browserTabPoolRef?.destroyAllTabs()"),
         )
-        val sheet = src("src/main/java/com/openminis/app/ui/browser/BrowserSheet.kt")
+        val sheet = src("src/main/java/com/ai/assistance/quro/ui/browser/BrowserSheet.kt")
         assertTrue(
             "takeover must not",
             sheet.contains("onTakeover = { tabPool.releaseAllTabsToUser() }"),

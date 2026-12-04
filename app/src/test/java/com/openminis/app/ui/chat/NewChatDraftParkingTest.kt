@@ -230,7 +230,7 @@ class NewChatDraftParkingTest {
     // ---- source guards: the wiring the JVM cannot run ----
 
     private fun src(path: String): String {
-        val f = File("src/main/java/com/openminis/app/$path")
+        val f = File("src/main/java/com/ai/assistance/quro/$path")
         assertTrue("missing source: ${f.absolutePath}", f.exists())
         return f.readText()
     }

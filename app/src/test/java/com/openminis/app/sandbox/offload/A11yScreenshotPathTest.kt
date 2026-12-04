@@ -27,7 +27,7 @@ import org.junit.Test
 class A11yScreenshotPathTest {
 
     private val handlerSrc: String by lazy {
-        val f = File("src/main/java/com/openminis/app/sandbox/offload/AccessibilityOffloadHandler.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/sandbox/offload/AccessibilityOffloadHandler.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }
@@ -99,7 +99,7 @@ class A11yScreenshotPathTest {
         // request id still flows in but through ExecutionCoordinator.
         assertTrue(
             "handle must pass the request's session id into ui",
-            Regex("""uiSub\(\s*args,\s*request\.sessionId\?\.let \{\s*com\.openminis\.app\.sandbox\.ExecutionCoordinator\.mountedSessionIdFor\(it\)""")
+            Regex("""uiSub\(\s*args,\s*request\.sessionId\?\.let \{\s*com\.ai\.assistance\.quro\.sandbox\.ExecutionCoordinator\.mountedSessionIdFor\(it\)""")
                 .containsMatchIn(handlerCode),
         )
         assertTrue(

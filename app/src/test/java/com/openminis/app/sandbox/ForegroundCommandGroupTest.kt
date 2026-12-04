@@ -153,7 +153,7 @@ class ForegroundCommandGroupTest {
     // ── Wiring ─────────────────────────────────────────────────────────────
 
     private val shellSrc by lazy {
-        val f = File("src/main/java/com/openminis/app/sandbox/PersistentShell.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/sandbox/PersistentShell.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

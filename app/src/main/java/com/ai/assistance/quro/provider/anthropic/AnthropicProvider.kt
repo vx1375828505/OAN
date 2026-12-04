@@ -368,8 +368,11 @@ class AnthropicProvider(
      *   Returns null when the prompt is null/empty (iOS parity — no empty `system` field).
      */
     internal fun resolveSystemPrompt(userPrompt: String?): JSONArray? {
-        val claudeCodePrefix = com.ai.assistance.quro.auth.ClaudeOAuthManager.ANTHROPIC_OAUTH_IDENTIFIER_PROMPT
         if (isOAuth) {
+            // OAuth-only: the Claude Code identifier is part of the OAuth gate.
+            // The API-key path must not read it — an unconfigured mirror would
+            // otherwise throw on every ordinary API-key request.
+            val claudeCodePrefix = com.ai.assistance.quro.auth.ClaudeOAuthManager.requireOAuthIdentifierPrompt()
             // Strip the prefix if the caller already prepended it; the tail is the real user prompt.
             val tail = when {
                 userPrompt == null -> ""

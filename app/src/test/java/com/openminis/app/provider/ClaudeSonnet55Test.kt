@@ -149,8 +149,8 @@ class ClaudeSonnet55Test {
     @Test
     fun `the bundled snapshot carries sonnet 5 5 with its official tiers`() {
         val root = ProductionSources.mainRoot() ?: error("source root not found")
-        // src/main/java/com/openminis/app -> src/main/assets
-        val assets = File(root, "../../../../assets/models-dev-api.json").canonicalFile
+        // src/main/java/com/ai/assistance/quro -> src/main/assets
+        val assets = File(ProductionSources.assetsDir, "models-dev-api.json").canonicalFile
         val m = JSONObject(assets.readText()).getJSONObject("anthropic").getJSONObject("models")
             .getJSONObject("claude-sonnet-5-5")
         assertEquals(1_000_000, m.getJSONObject("limit").getInt("context"))

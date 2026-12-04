@@ -18,7 +18,7 @@ import java.io.File
  */
 class ProviderDetailHiddenModelsTest {
 
-    private val src = File("src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt").readText()
+    private val src = File("src/main/java/com/ai/assistance/quro/ui/settings/ProviderDetailScreen.kt").readText()
     private val models = src.substringAfter("// ─── Models ───").substringBefore("MinisOutlinedButton(")
 
     @Test
@@ -46,7 +46,7 @@ class ProviderDetailHiddenModelsTest {
     fun `unhiding writes straight through and the absence grace is unchanged`() {
         assertTrue(src.contains("providerRepository.updateEntry(entry.copy(isHidden = !entry.isHidden))"))
         assertEquals(7L * 24 * 60 * 60 * 1000, ProviderRepository.MODEL_ABSENCE_GRACE_MS)
-        val repo = File("src/main/java/com/openminis/app/data/repository/ProviderRepository.kt").readText()
+        val repo = File("src/main/java/com/ai/assistance/quro/data/repository/ProviderRepository.kt").readText()
         val remove = repo.substringAfter("fun removeEntry(entryId: String)").substringBefore("// --- Model Group management")
         assertFalse("removeEntry deletes any entry", remove.contains("isCustom"))
     }

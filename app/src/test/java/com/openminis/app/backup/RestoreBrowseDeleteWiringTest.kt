@@ -17,11 +17,11 @@ import org.junit.Test
 class RestoreBrowseDeleteWiringTest {
 
     private val uploader =
-        File("src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/backup/remote/RcloneChunkedUpload.kt").readText()
     private val screen =
-        File("src/main/java/com/openminis/app/ui/settings/backup/RestoreBrowseScreen.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/ui/settings/backup/RestoreBrowseScreen.kt").readText()
     private val vm =
-        File("src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupViewModel.kt").readText()
 
     @Test
     fun `a listed whole package is deleted by its key, not rebuilt from its name`() {

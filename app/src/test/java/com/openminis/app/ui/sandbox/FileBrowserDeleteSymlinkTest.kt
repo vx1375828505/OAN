@@ -222,7 +222,7 @@ class FileBrowserDeleteSymlinkTest {
 
     @Test
     fun `the refusal message is in every locale`() {
-        val res = ProductionSources.mainRoot()!!.resolve("../../../../res").canonicalFile
+        val res = ProductionSources.resDir.canonicalFile
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values") && File(it, "strings.xml").exists() }
         assertTrue(dirs.size >= 20)
         dirs.forEach { dir ->

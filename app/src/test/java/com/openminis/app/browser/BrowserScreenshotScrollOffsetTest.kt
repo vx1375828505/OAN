@@ -33,7 +33,7 @@ import org.junit.Test
 class BrowserScreenshotScrollOffsetTest {
 
     private val src: String by lazy {
-        val f = File("src/main/java/com/openminis/app/browser/BrowserUseManager.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/browser/BrowserUseManager.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

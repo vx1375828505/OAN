@@ -114,7 +114,7 @@ class UserAskFix2Test {
         for (f in listOf("ui/chat/ChatComposerWidgets.kt", "ui/chat/ChatToolDetailUI.kt", "ui/chat/ChatAssistantMessageUI.kt")) {
             assertTrue(f, ProductionSources.read(f).contains("displayToolTitle(block)"))
         }
-        val res = ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile.resolve("res")
+        val res = ProductionSources.resDir
         for (l in listOf("values-zh", "values-ja", "values-zh-rTW")) {
             val xml = res.resolve("$l/strings.xml").readText()
             val v = Regex("""<string name="user_ask_question_for_you">([^<]*)</string>""").find(xml)!!.groupValues[1]

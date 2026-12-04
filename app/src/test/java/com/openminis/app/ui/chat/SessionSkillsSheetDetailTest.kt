@@ -130,7 +130,7 @@ class SessionSkillsSheetDetailTest {
 
     // -- strings --
 
-    private val res = java.io.File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "res")
+    private val res = ProductionSources.resDir
 
     @Test
     fun `Other Files exists in every shipped locale`() {

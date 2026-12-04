@@ -26,7 +26,7 @@ import java.io.File
 class KaTeXViewReleaseGuardTest {
 
     private val source: String by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/markdown/KaTeXView.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/markdown/KaTeXView.kt")
         assertTrue(
             "KaTeXView.kt not found — this test locates sources relative to the " +
                 "module dir (cwd=${File(".").absolutePath})",

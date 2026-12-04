@@ -104,7 +104,7 @@ class NetworkClientsTest {
      */
     @Test
     fun sftpAndFtpFollowTheBackupRouteThroughSocksProxy() {
-        val b = File("src/main/java/com/openminis/app/backup/remote/RcloneBridge.kt").readText()
+        val b = File("src/main/java/com/ai/assistance/quro/backup/remote/RcloneBridge.kt").readText()
         assertTrue(b.contains("applySocksProxy(ep?.let { \"${'$'}{it.tag}:${'$'}{it.password}@${'$'}{it.host}:${'$'}{it.port}\" } ?: \"\")"))
         assertTrue(b.contains("if (socks == lastAppliedSocks) return"))
         assertTrue(b.contains("private var lastAppliedSocks = \"\""))
@@ -120,7 +120,9 @@ class NetworkClientsTest {
         }
         val rel = "usr/local/lib/minis-mcp-cli/transport/http.py"
         val android = block("src/main/assets/default_mount/$rel")
-        assertEquals(block("../../ios/default_mount/$rel"), android)
+        val ios = File("../../ios/default_mount/$rel")
+        org.junit.Assume.assumeTrue("src/ios is not present in this checkout", ios.isFile)
+        assertEquals(block(ios.path), android)
         val s = File("src/main/assets/default_mount/$rel").readText()
         assertTrue(s.contains("resp = httpx.post(token_endpoint, data=form, timeout=30,\n                              **proxy_kwargs(token_endpoint))"))
         assertTrue(s.contains("**proxy_kwargs(self.url)"))
@@ -128,7 +130,7 @@ class NetworkClientsTest {
 
     @Test
     fun everyClientSiteGoesThroughTheModule() {
-        fun src(p: String) = File("src/main/java/com/openminis/app/$p").readText()
+        fun src(p: String) = File("src/main/java/com/ai/assistance/quro/$p").readText()
         for (p in listOf("provider/openai/OpenAIProvider.kt", "provider/anthropic/AnthropicProvider.kt", "provider/gemini/GeminiProvider.kt")) {
             val s = src(p)
             assertTrue(p, s.contains("private val client: OkHttpClient get() = com.ai.assistance.quro.network.NetworkHttp.client(netTag, baseClient)"))

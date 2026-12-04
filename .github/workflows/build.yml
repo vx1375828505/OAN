@@ -77,7 +77,11 @@ jobs:
       # BUILDING.md 的 Android 步骤一：从样例复制（缺省也能编译，但运行期首次用到才炸；
       # 与上游口径一致，CI 里补上）
       - name: 准备 provider-customization.properties
-        run: cp app/provider-customization.properties.example app/provider-customization.properties
+        run: |
+          cp app/provider-customization.properties.example app/provider-customization.properties
+          # 公开镜像不携带真实 OAuth 身份串；OAuth 路径的单测需要非空值。
+          # API-key 路径不再读取该值（AnthropicProvider 只在 isOAuth 时取）。
+          sed -i 's|^ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=.*|ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=OpenAnise-Novel CI placeholder|' app/provider-customization.properties
 
       - name: gomobile init
         run: |

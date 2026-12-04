@@ -35,8 +35,8 @@ class ProotFlagParityTest {
         return f.readText()
     }
 
-    private val kernelSrc by lazy { src("src/main/java/com/openminis/app/sandbox/PRootKernel.kt") }
-    private val terminalSrc by lazy { src("src/main/java/com/openminis/app/sandbox/TerminalSession.kt") }
+    private val kernelSrc by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/PRootKernel.kt") }
+    private val terminalSrc by lazy { src("src/main/java/com/ai/assistance/quro/sandbox/TerminalSession.kt") }
 
     /** The body of one builder, so a flag mentioned elsewhere in the file does not count. */
     private fun builderBody(src: String, marker: String, end: String): String {
@@ -132,7 +132,7 @@ class ProotFlagParityTest {
             "FreshProcessShell.kt" to "fun spawn(",
         )
         for ((file, decl) in known) {
-            val body = src("src/main/java/com/openminis/app/sandbox/$file")
+            val body = src("src/main/java/com/ai/assistance/quro/sandbox/$file")
             assertTrue("$file must still declare its builder ($decl)", body.contains(decl))
         }
         val all = kernelSrc + terminalSrc
@@ -145,7 +145,7 @@ class ProotFlagParityTest {
         // [T-android-shell-fresh-process] The third builder is subject to the
         // same rule as the other two: a sandbox that behaves differently
         // depending on which path launched the command is a debugging trap.
-        val fresh = src("src/main/java/com/openminis/app/sandbox/FreshProcessShell.kt")
+        val fresh = src("src/main/java/com/ai/assistance/quro/sandbox/FreshProcessShell.kt")
         for (flag in listOf("\"-0\"", "\"--link2symlink\"", "--fake-netlink", "--native-offload=")) {
             assertTrue("FreshProcessShell must pass $flag", fresh.contains(flag))
         }

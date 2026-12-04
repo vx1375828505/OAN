@@ -76,7 +76,7 @@ class UsageCapsuleLiveStampTest {
     // ── the live path must stamp the bubble ────────────────────────────────
 
     private val vmSrc by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue("missing ChatViewModel source", f.exists())
         f.readText()
     }

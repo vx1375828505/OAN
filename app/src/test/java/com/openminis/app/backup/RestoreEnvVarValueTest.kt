@@ -83,7 +83,7 @@ class RestoreEnvVarValueTest {
     // ── The real source must implement that table ────────────────────────
 
     private val importerSrc: String by lazy {
-        val f = File("src/main/java/com/openminis/app/backup/BackupImporter.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/backup/BackupImporter.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }

@@ -40,8 +40,8 @@ class Review0923SandboxEdgeTest {
         .filterNot { val t = it.trimStart(); t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") }
         .joinToString("\n")
 
-    private val freshCode by lazy { code("src/main/java/com/openminis/app/sandbox/FreshProcessShell.kt") }
-    private val coordCode by lazy { code("src/main/java/com/openminis/app/sandbox/ExecutionCoordinator.kt") }
+    private val freshCode by lazy { code("src/main/java/com/ai/assistance/quro/sandbox/FreshProcessShell.kt") }
+    private val coordCode by lazy { code("src/main/java/com/ai/assistance/quro/sandbox/ExecutionCoordinator.kt") }
 
     // ── 71e813d03: CR folding vs. escape sequences ─────────────────────────
 

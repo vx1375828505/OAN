@@ -224,7 +224,7 @@ class OverlayMultiTaskIndicatorTest {
         // locales use "n/m". This is done in the RESOURCES, not in code —
         // the test exists because a missing translation fails silently by
         // falling back to English rather than breaking a build.
-        // mainRoot() is src/main/java/com/openminis/app; res is src/main/res.
+        // mainRoot() is src/main/java/com/ai/assistance/quro; res is src/main/res.
         val res = generateSequence(ProductionSources.mainRoot()!!) { it.parentFile }
             .first { java.io.File(it, "res/values/strings.xml").isFile }
             .resolve("res")
@@ -251,7 +251,7 @@ class OverlayMultiTaskIndicatorTest {
         // went away. A locale left on %1${'$'}s would throw IllegalFormatConversion
         // at render time — on that locale only, which is exactly the kind of
         // break that ships.
-        // mainRoot() is src/main/java/com/openminis/app; res is src/main/res.
+        // mainRoot() is src/main/java/com/ai/assistance/quro; res is src/main/res.
         val res = generateSequence(ProductionSources.mainRoot()!!) { it.parentFile }
             .first { java.io.File(it, "res/values/strings.xml").isFile }
             .resolve("res")

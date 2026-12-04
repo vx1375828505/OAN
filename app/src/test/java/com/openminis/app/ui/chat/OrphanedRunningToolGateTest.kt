@@ -124,7 +124,7 @@ class OrphanedRunningToolGateTest {
     // ── the wiring ─────────────────────────────────────────────────────────
 
     private val vmSrc by lazy {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue("missing ${f.absolutePath}", f.exists())
         f.readText()
     }
@@ -147,7 +147,7 @@ class OrphanedRunningToolGateTest {
         // `kind` is a historical fact — a PROGRESS callback stays PROGRESS
         // once persisted — so every past progress report opened a detail
         // sheet that animated for the rest of the session.
-        val src = File("src/main/java/com/openminis/app/ui/chat/HelperUi.kt")
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/HelperUi.kt")
         assertTrue("missing ${src.absolutePath}", src.exists())
         val body = src.readText().substringAfter("internal fun AgentCallback.syntheticBlock(")
             .substringBefore("\n}")

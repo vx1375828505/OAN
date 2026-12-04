@@ -92,7 +92,7 @@ class ModelConfigPathDotTest {
     // ---- Source facts -------------------------------------------------------------
 
     private val src by lazy {
-        File("src/main/java/com/openminis/app/config/collections/ModelsCollection.kt").readText()
+        File("src/main/java/com/ai/assistance/quro/config/collections/ModelsCollection.kt").readText()
     }
 
     @Test

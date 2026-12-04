@@ -62,7 +62,7 @@ class HelperCardResumeTest {
 
     @Test
     fun `the card shows Resume only for an interrupted run, in Stop's slot`() {
-        val ui = src("src/main/java/com/openminis/app/ui/chat/HelperUi.kt")
+        val ui = src("src/main/java/com/ai/assistance/quro/ui/chat/HelperUi.kt")
         val resume = ui.indexOf("info.finished?.status == \"interrupted\" && onResume != null")
         val stop = ui.indexOf("info.isRunning && onStop != null")
         assertTrue(resume in 0 until stop)
@@ -71,14 +71,14 @@ class HelperCardResumeTest {
 
     @Test
     fun `the chat wires the button to the view model and reports queued or refused`() {
-        val cs = src("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt")
+        val cs = src("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt")
         assertTrue(cs.contains("viewModel.resumeInterruptedFromCard(item.block)"))
         assertTrue(cs.contains("R.string.helper_resume_queued") && cs.contains("R.string.helper_resume_failed"))
     }
 
     @Test
     fun `the button takes the same slot or queue decision as the model's resume`() {
-        val vm = src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val vm = src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         val body = vm.substringAfter("fun resumeInterruptedFromCard(").substringBefore("fun startQueuedDelegation(")
         val queuedCheck = body.indexOf("isQueuedLive(resumeQueueKey(childId))")
         val interruptedCheck = body.indexOf("interruptedChildIds(activeSessionId)")

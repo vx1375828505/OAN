@@ -70,8 +70,8 @@ class TlsFailureTest {
 
     @Test fun `every kind has localized text and an English fallback`() {
         for (kind in Kind.values()) assertTrue(com.ai.assistance.quro.data.model.CertificateErrorText.english(kind, "h.example").contains("h.example"))
-        // mainRoot() = src/main/java/com/openminis/app -> src/main/res
-        val res = ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile.resolve("res")
+        // mainRoot() = src/main/java/com/ai/assistance/quro -> src/main/res
+        val res = ProductionSources.resDir
         for (locale in listOf("values", "values-zh", "values-zh-rTW")) {
             val xml = res.resolve("$locale/strings.xml").readText()
             for (key in listOf("error_tls_untrusted", "error_tls_expired_or_clock", "error_tls_hostname_mismatch")) {

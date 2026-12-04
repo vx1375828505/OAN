@@ -21,7 +21,7 @@ import java.io.File
 class OverlayLingerTimeoutGuardTest {
 
     private val source: String by lazy {
-        val f = File("src/main/java/com/openminis/app/service/AgentForegroundService.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/service/AgentForegroundService.kt")
         assertTrue("AgentForegroundService.kt not found (cwd=${File(".").absolutePath})", f.isFile)
         f.readText()
     }

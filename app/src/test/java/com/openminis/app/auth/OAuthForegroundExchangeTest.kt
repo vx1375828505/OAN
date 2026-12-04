@@ -52,7 +52,7 @@ class OAuthForegroundExchangeTest {
         .filterNot { val t = it.trimStart(); t.startsWith("//") || t.startsWith("*") || t.startsWith("/*") }
         .joinToString("\n")
 
-    private fun auth(name: String) = code(src("src/main/java/com/openminis/app/auth/$name.kt"))
+    private fun auth(name: String) = code(src("src/main/java/com/ai/assistance/quro/auth/$name.kt"))
 
     /** The gate call must come before the exchange call that follows the callback. */
     private fun assertGatedBefore(file: String, exchangeCall: String) {
@@ -106,7 +106,7 @@ class OAuthForegroundExchangeTest {
     // ── The screen shows progress and failure ──────────────────────────────
 
     private val screen by lazy {
-        code(src("src/main/java/com/openminis/app/ui/settings/ProviderDetailScreen.kt"))
+        code(src("src/main/java/com/ai/assistance/quro/ui/settings/ProviderDetailScreen.kt"))
     }
 
     @Test

@@ -347,7 +347,7 @@ class UserAskCoreTest {
     @Test fun `the description is byte-identical to iOS`() {
         val ios = com.ai.assistance.quro.ProductionSources.mainRoot()?.let { root ->
             var dir: java.io.File? = root
-            repeat(8) { dir = dir?.parentFile }   // .../src/android/app/src/main/java/com/openminis/app -> .../src
+            repeat(8) { dir = dir?.parentFile }   // .../src/android/app/src/main/java/com/ai/assistance/quro -> .../src
             java.io.File(dir, "ios/Agent/Chat/UserAskCore.swift").takeIf { it.exists() }?.readText()
         } ?: return   // iOS sources absent (Android-only checkout)
         val block = ios.substringAfter("static let toolDescription = \"\"\"\n").substringBefore("\n    \"\"\"")

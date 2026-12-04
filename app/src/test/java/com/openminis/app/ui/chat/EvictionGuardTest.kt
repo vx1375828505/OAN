@@ -58,9 +58,9 @@ class EvictionGuardTest {
         return f.readText()
     }
 
-    private val storeSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModelStore.kt") }
-    private val vmSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
-    private val runnerSrc by lazy { src("src/main/java/com/openminis/app/debug/HeadlessChatRunner.kt") }
+    private val storeSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModelStore.kt") }
+    private val vmSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
+    private val runnerSrc by lazy { src("src/main/java/com/ai/assistance/quro/debug/HeadlessChatRunner.kt") }
 
     @Test
     fun `both eviction paths consult the same busy set, and it asks the view model`() {

@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class ModelUseNoMediaFailsTest {
 
-    private val src = File("src/main/java/com/openminis/app/sandbox/offload/ModelUseOffloadHandler.kt").readText()
+    private val src = File("src/main/java/com/ai/assistance/quro/sandbox/offload/ModelUseOffloadHandler.kt").readText()
 
     @Test
     fun `the chat path fails when media was required and none came back, before writing anything`() {

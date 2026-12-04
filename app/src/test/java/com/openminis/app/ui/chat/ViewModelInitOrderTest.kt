@@ -34,7 +34,7 @@ import java.io.File
 class ViewModelInitOrderTest {
 
     private fun source(): List<String> {
-        val f = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        val f = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
         assertTrue("ChatViewModel.kt not found (cwd=${File(".").absolutePath})", f.isFile)
         return f.readLines()
     }

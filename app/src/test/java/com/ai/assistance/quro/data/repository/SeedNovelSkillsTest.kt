@@ -164,7 +164,9 @@ class SeedNovelSkillsTest {
         // 镜像 SkillRepository.kt:1633-1636：中文名slugify后为空，add()会拒绝。
         fun slugify(name: String) = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
         assertEquals("", slugify("都市赘婿·隐忍爆发"))
-        assertEquals("", slugify("无CP大女主·搞钱流"))
+        // This display name contains ASCII "CP", so slugify keeps it; the id is
+        // explicit precisely because the slug is not a stable identifier.
+        assertEquals("cp", slugify("无CP大女主·搞钱流"))
         assertEquals("genre-urban_zhuixu", NovelSkillPack.GENRE_ENTRIES.first().id)
     }
 

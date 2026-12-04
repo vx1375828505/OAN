@@ -116,13 +116,13 @@ class BackupDeleteWithFilesTest {
     }
 
     private val navSrc by lazy {
-        src("src/main/java/com/openminis/app/ui/navigation/AppNavigation.kt")
+        src("src/main/java/com/ai/assistance/quro/ui/navigation/AppNavigation.kt")
     }
     private val screenSrc by lazy {
-        src("src/main/java/com/openminis/app/ui/settings/backup/BackupHistoryDetailScreen.kt")
+        src("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupHistoryDetailScreen.kt")
     }
     private val vmSrc by lazy {
-        src("src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt")
+        src("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupViewModel.kt")
     }
 
     @Test
@@ -355,7 +355,7 @@ class BackupDeleteWithFilesTest {
         // deleteChild() swallows everything by design (it only clears the way
         // for a write that reports its own errors). Reusing it would have
         // recreated the silent success this fixes.
-        val src = src("src/main/java/com/openminis/app/backup/remote/LocalFolderDelivery.kt")
+        val src = src("src/main/java/com/ai/assistance/quro/backup/remote/LocalFolderDelivery.kt")
         val body = src.substringAfter("fun delete(treeUri: String, name: String)")
             .substringBefore("private fun deleteChild(")
         assertTrue(

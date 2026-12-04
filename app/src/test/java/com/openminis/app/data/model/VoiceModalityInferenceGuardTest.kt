@@ -150,7 +150,7 @@ class VoiceModalityInferenceGuardTest {
         // other mechanism while deleting the patterns, and the point of this
         // list is that it stays byte-identical to iOS
         // LLMTypes.asrInferencePatterns.
-        val src = File("src/main/java/com/openminis/app/data/model/VoiceModality.kt")
+        val src = File("src/main/java/com/ai/assistance/quro/data/model/VoiceModality.kt")
         assertTrue("missing ${src.absolutePath}", src.exists())
         val code = src.readText()
             .lineSequence()

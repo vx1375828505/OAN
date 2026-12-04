@@ -12,7 +12,7 @@ import java.io.File
 class ChatSearchWiringTest {
 
     private val main = listOf(File("src/main"), File("app/src/main")).first { it.isDirectory }
-    private fun src(rel: String) = File(main, "java/com/openminis/app/ui/chat/$rel").readText()
+    private fun src(rel: String) = File(main, "java/com/ai/assistance/quro/ui/chat/$rel").readText()
 
     private val screen = src("ChatScreen.kt")
 

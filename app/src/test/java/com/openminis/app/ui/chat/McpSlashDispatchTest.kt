@@ -207,8 +207,8 @@ class McpSlashDispatchTest {
         return f.readText()
     }
 
-    private val vmSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt") }
-    private val slashExtSrc by lazy { src("src/main/java/com/openminis/app/ui/chat/ChatViewModelSlashExt.kt") }
+    private val vmSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt") }
+    private val slashExtSrc by lazy { src("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModelSlashExt.kt") }
 
     @Test
     fun `the dispatcher guard accepts both row kinds`() {

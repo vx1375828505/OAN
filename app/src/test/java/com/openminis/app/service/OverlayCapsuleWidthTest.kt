@@ -115,7 +115,7 @@ class OverlayCapsuleWidthTest {
 
     @Test
     fun `source constants match the values these tests pin`() {
-        val src = File("src/main/java/com/openminis/app/service/ToolOverlayController.kt")
+        val src = File("src/main/java/com/ai/assistance/quro/service/ToolOverlayController.kt")
         assertTrue("missing ToolOverlayController source", src.exists())
         val text = src.readText()
         assertTrue(
@@ -134,7 +134,7 @@ class OverlayCapsuleWidthTest {
     fun `the capsule width is applied to both the window and the text rows`() {
         // The WM container and the label maxWidth must come from the SAME
         // function, or a capped box would still be pushed open by its text.
-        val src = File("src/main/java/com/openminis/app/service/ToolOverlayController.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/service/ToolOverlayController.kt").readText()
         assertTrue(
             "text rows must derive their budget from fixedCapsuleWidthPx()",
             src.contains("val maxW = (fixedCapsuleWidthPx()"),

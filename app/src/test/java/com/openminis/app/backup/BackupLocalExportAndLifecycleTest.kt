@@ -63,9 +63,9 @@ class BackupLocalExportAndLifecycleTest {
         return f.readText()
     }
 
-    private val vm by lazy { src("src/main/java/com/openminis/app/ui/settings/backup/BackupViewModel.kt") }
-    private val screen by lazy { src("src/main/java/com/openminis/app/ui/settings/backup/BackupAndRestoreScreen.kt") }
-    private val controller by lazy { src("src/main/java/com/openminis/app/backup/BackupRunController.kt") }
+    private val vm by lazy { src("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupViewModel.kt") }
+    private val screen by lazy { src("src/main/java/com/ai/assistance/quro/ui/settings/backup/BackupAndRestoreScreen.kt") }
+    private val controller by lazy { src("src/main/java/com/ai/assistance/quro/backup/BackupRunController.kt") }
 
     /** Source with comment lines dropped, so prose never satisfies a code check. */
     private fun code(s: String) = s.lineSequence()
@@ -138,7 +138,7 @@ class BackupLocalExportAndLifecycleTest {
         )
         // And it must be the directory the exporter actually writes to.
         assertTrue(
-            src("src/main/java/com/openminis/app/backup/BackupFileTreeExporter.kt")
+            src("src/main/java/com/ai/assistance/quro/backup/BackupFileTreeExporter.kt")
                 .contains("""const val BACKUPS_DIR_NAME = "Backups""""),
         )
     }

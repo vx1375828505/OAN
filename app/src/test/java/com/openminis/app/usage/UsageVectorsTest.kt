@@ -23,10 +23,14 @@ import kotlin.math.roundToLong
 class UsageVectorsTest {
 
     // Gradle runs unit tests with the module dir (src/android/app) as CWD.
-    private val vectorsFile: File = sequenceOf(
-        File("../shared/usage/usage_test_vectors.json"),     // CWD = src/android
-        File("../../shared/usage/usage_test_vectors.json"),  // CWD = src/android/app
-    ).firstOrNull { it.isFile } ?: File("../../shared/usage/usage_test_vectors.json")
+    private val vectorsFile: File by lazy {
+        sequenceOf(
+            File("../shared/usage/usage_test_vectors.json"),     // CWD = src/android
+            File("../../shared/usage/usage_test_vectors.json"),  // CWD = src/android/app
+        ).firstOrNull { it.isFile } ?: throw org.junit.AssumptionViolatedException(
+            "src/shared/usage is not present in this checkout; shared usage vectors skipped"
+        )
+    }
 
     private val cases: JSONArray by lazy { JSONObject(vectorsFile.readText()).getJSONArray("cases") }
 

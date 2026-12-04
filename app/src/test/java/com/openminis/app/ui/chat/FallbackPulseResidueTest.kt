@@ -123,7 +123,7 @@ class FallbackPulseResidueTest {
     /** ChatScreen wires the pulse per view model and through runFallbackPulse. */
     @Test
     fun `chat screen keys the pulse on the view model`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/ChatScreen.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatScreen.kt").readText()
         assertTrue(src.contains("val fallbackPulseAlpha = remember(viewModel) {"))
         assertTrue(src.contains("LaunchedEffect(viewModel, fallbackTrigger) {"))
         assertTrue(src.contains("runFallbackPulse(fallbackTrigger, fallbackPulseBaseline, fallbackPulseAlpha.asPulseAlpha())"))

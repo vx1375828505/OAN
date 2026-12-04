@@ -100,7 +100,7 @@ class RefusalSurfacingTest {
     /** Source pins for the agent-loop half (ChatViewModel cannot run headless). */
     @Test
     fun `agent loop drops refused tool calls before history and offers no Resume`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText()
         val drop = src.indexOf("if (com.ai.assistance.quro.provider.StopReasons.isRefusal(turnFinishReason) && toolCalls.isNotEmpty()) {")
         val history = src.indexOf("// Build assistant contentParts for history")
         val noTool = src.indexOf("if (toolCalls.isEmpty()) {\n                AppLogger.info(TAG_STREAM, \"runAgentLoop turn=\$turn no tool calls")

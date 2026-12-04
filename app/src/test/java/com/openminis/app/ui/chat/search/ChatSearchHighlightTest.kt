@@ -95,7 +95,7 @@ class ChatSearchHighlightTest {
     // ── renderer paths = search paths ─────────────────────────────────────
 
     private val main = listOf(File("src/main"), File("app/src/main")).first { it.isDirectory }
-    private val renderer = File(main, "java/com/openminis/app/ui/chat/StreamingMarkdownText.kt").readText()
+    private val renderer = File(main, "java/com/ai/assistance/quro/ui/chat/StreamingMarkdownText.kt").readText()
 
     @Test fun `RenderBlock gives each Text the path chatSearchMarkdownPieces gives its piece`() {
         // Top level b<i> in all three MarkdownBlockBody branches.
@@ -138,22 +138,22 @@ class ChatSearchHighlightTest {
     }
 
     @Test fun `the units of a folded run come from the rows before folding`() {
-        val src = File(main, "java/com/openminis/app/ui/chat/ChatScreen.kt").readText()
+        val src = File(main, "java/com/ai/assistance/quro/ui/chat/ChatScreen.kt").readText()
         assertTrue(src.contains("toolFold.expand(run)"))
         assertFalse("navigation never toggles a run", src.contains("toolFold.toggle(run)"))
         assertTrue(src.contains("com.ai.assistance.quro.ui.chat.search.ChatSearchRowScope(chatSearch, item.key) {"))
     }
 
     @Test fun `plain units paint with their own field`() {
-        val ui = File(main, "java/com/openminis/app/ui/chat/ChatUserMessageUI.kt").readText()
+        val ui = File(main, "java/com/ai/assistance/quro/ui/chat/ChatUserMessageUI.kt").readText()
         assertTrue(ui.contains("rememberChatSearchHighlighted(message.content, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY)"))
         assertTrue(ui.contains("ChatSearchUnits.attachment(searchIndex)"))
-        val asst = File(main, "java/com/openminis/app/ui/chat/ChatAssistantMessageUI.kt").readText()
+        val asst = File(main, "java/com/ai/assistance/quro/ui/chat/ChatAssistantMessageUI.kt").readText()
         assertTrue(asst.contains("rememberChatSearchHighlighted(controlSummary ?: displayToolTitle(block), com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY)"))
         assertTrue(asst.contains("rememberChatSearchHighlighted(error, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.ERROR)"))
-        val helper = File(main, "java/com/openminis/app/ui/chat/HelperUi.kt").readText()
+        val helper = File(main, "java/com/ai/assistance/quro/ui/chat/HelperUi.kt").readText()
         assertTrue(helper.contains("headline, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.TITLE, offset = headline.length - callback.title.length"))
-        val misc = File(main, "java/com/openminis/app/ui/chat/ChatMiscViews.kt").readText()
+        val misc = File(main, "java/com/ai/assistance/quro/ui/chat/ChatMiscViews.kt").readText()
         assertTrue(misc.contains("rememberChatSearchHighlighted(block.content, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY)"))
     }
 }

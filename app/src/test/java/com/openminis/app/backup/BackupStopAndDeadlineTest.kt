@@ -74,7 +74,7 @@ class BackupStopAndDeadlineTest {
 
     @Test
     fun `the upload runs as an async rclone job that Stop can end`() {
-        val up = src("src/main/java/com/openminis/app/backup/remote/RcloneChunkedUpload.kt")
+        val up = src("src/main/java/com/ai/assistance/quro/backup/remote/RcloneChunkedUpload.kt")
         val upload = up.substringAfter("    fun upload(").substringBefore("    private fun runCopyJob(")
         assertTrue(upload.contains("runCopyJob("))
         assertTrue(upload.contains("pauseCancellably(RETRY_BACKOFF_MS, isCancelled)"))
@@ -87,13 +87,13 @@ class BackupStopAndDeadlineTest {
 
     @Test
     fun `a backup run hands its cancellation to every delivery path`() {
-        val run = src("src/main/java/com/openminis/app/backup/BackupRunController.kt")
+        val run = src("src/main/java/com/ai/assistance/quro/backup/BackupRunController.kt")
         assertTrue(run.contains("isCancelled = { job?.isActive == false },"))
         val deliver = run.substringAfter("private fun deliverToDestinations(")
         assertTrue(deliver.contains("uploader.upload(packageFile, remote, backupId, isCancelled = isCancelled)"))
         assertTrue(deliver.contains("localDelivery.deliver(packageFile, treeUri, isCancelled)"))
         assertTrue("stops between destinations", deliver.contains("if (isCancelled()) {"))
-        val export = src("src/main/java/com/openminis/app/backup/BackupExporter.kt")
+        val export = src("src/main/java/com/ai/assistance/quro/backup/BackupExporter.kt")
         assertTrue(export.contains("isCancelled = { runJob?.isActive == false },"))
     }
 

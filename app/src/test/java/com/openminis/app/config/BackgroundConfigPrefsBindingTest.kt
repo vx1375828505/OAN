@@ -14,7 +14,7 @@ import java.io.File
  */
 class BackgroundConfigPrefsBindingTest {
 
-    private val builtins = File("src/main/java/com/openminis/app/config/ConfigBuiltins.kt").readText()
+    private val builtins = File("src/main/java/com/ai/assistance/quro/config/ConfigBuiltins.kt").readText()
 
     private fun registrationFor(path: String): String {
         val at = builtins.indexOf("path = \"$path\"")

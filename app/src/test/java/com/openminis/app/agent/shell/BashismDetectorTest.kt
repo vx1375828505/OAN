@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -26,6 +27,9 @@ class BashismDetectorTest {
 
     @Before
     fun loadRules() {
+        // The shared vectors live in the multi-platform checkout; the Android-only
+        // mirror has no src/shared, so there is nothing to run here.
+        assumeTrue("src/shared/bashism is not present in this checkout", sharedDir.isDirectory)
         val rulesJson = File(sharedDir, "bashism_rules.json").readText()
         BashismDetector.loadRulesForTest(rulesJson)
     }

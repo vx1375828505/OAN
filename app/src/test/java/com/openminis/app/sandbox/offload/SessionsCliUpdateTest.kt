@@ -242,7 +242,7 @@ class SessionsCliUpdateTest {
 
     @Test
     fun `icon names are the session list's categories`() {
-        val ui = java.io.File("src/main/java/com/openminis/app/ui/sessions/SessionListScreen.kt").readText()
+        val ui = java.io.File("src/main/java/com/ai/assistance/quro/ui/sessions/SessionListScreen.kt").readText()
         val grid = ui.substringAfter("private val allCategories = listOf(").substringBefore(")")
         val names = Regex("\"([A-Za-z]+)\"").findAll(grid).map { it.groupValues[1].lowercase() }.toList()
         assertEquals(SessionsUpdateRules.ICON_NAMES, names)

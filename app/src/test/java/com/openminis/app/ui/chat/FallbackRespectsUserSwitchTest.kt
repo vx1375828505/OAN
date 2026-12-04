@@ -21,7 +21,7 @@ import org.junit.Test
 class FallbackRespectsUserSwitchTest {
 
     private val vmSrc by lazy {
-        File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt")
+        File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt")
             .also { assertTrue("missing ChatViewModel.kt", it.exists()) }.readText()
     }
 

@@ -35,7 +35,7 @@ class ProviderEditsTest {
 
     @Test
     fun `send, retry and resume check for an edit before taking the provider`() {
-        val src = File("src/main/java/com/openminis/app/ui/chat/ChatViewModel.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/chat/ChatViewModel.kt").readText()
         assertEquals(3, Regex("\\n\\s*rebuildProviderIfEdited\\(\\)\\n").findAll(src).count())
     }
 }

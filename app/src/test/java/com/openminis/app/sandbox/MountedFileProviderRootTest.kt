@@ -73,7 +73,7 @@ class MountedFileProviderRootTest {
 
     @Test
     fun `open externally no longer reports every failure as a missing viewer app`() {
-        val src = File("src/main/java/com/openminis/app/ui/sandbox/FilePreviewScreen.kt").readText()
+        val src = File("src/main/java/com/ai/assistance/quro/ui/sandbox/FilePreviewScreen.kt").readText()
         val body = src.substringAfter("private fun openExternally(").substringBefore("\n}\n")
         assertTrue(
             "only a real ActivityNotFoundException may say no app is available",

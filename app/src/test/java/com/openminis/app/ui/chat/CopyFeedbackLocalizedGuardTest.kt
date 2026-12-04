@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class CopyFeedbackLocalizedGuardTest {
 
-    private val ui = File("src/main/java/com/openminis/app/ui")
+    private val ui = File("src/main/java/com/ai/assistance/quro/ui")
     private val streaming = File(ui, "chat/StreamingMarkdownText.kt")
 
     /** Code with comment lines removed, so a quoted example in a comment does not count. */

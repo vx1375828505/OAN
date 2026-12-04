@@ -174,7 +174,7 @@ class ScheduledPillModelTest {
 
     @Test
     fun `every locale has the pill strings`() {
-        val res = File(ProductionSources.mainRoot()!!, "../../../../res")
+        val res = ProductionSources.resDir
         val locales = listOf("values", "values-de", "values-es", "values-fil", "values-fr", "values-hr", "values-in", "values-ja",
             "values-ko", "values-ms", "values-pl", "values-pt-rBR", "values-ro", "values-ru", "values-th", "values-tr", "values-zh", "values-zh-rTW")
         val base = Regex("name=\"(sched_pill_[a-z0-9_]+)\"").findAll(File(res, "values/strings_sched_pill.xml").readText()).map { it.groupValues[1] }.toList()

@@ -103,7 +103,7 @@ class SessionMcpsSheetDetailTest {
 
     // -- strings --
 
-    private val res = java.io.File(ProductionSources.mainRoot()!!.parentFile.parentFile.parentFile.parentFile, "res")
+    private val res = ProductionSources.resDir
     private val keys = listOf(
         "mcps_search_placeholder", "mcps_search_no_match",
         "session_mcp_detail_transport", "session_mcp_detail_args", "session_mcp_detail_note",
