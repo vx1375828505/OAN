@@ -168,6 +168,26 @@ info() { printf '%s[INFO]%s %s\n'  "$C_GRN" "$C_OFF" "$*"; }
 warn() { printf '%s[WARN]%s %s\n'  "$C_YEL" "$C_OFF" "$*"; }
 die()  { printf '%s[FAIL]%s %s\n'  "$C_RED" "$C_OFF" "$*" >&2; exit 1; }
 
+# ---------- 钉死的签名身份 ----------
+# 2026-12-06 定版：OpenAnise-Novel 正式签名密钥（PKCS12 / RSA-3072 / 别名 novel-release，
+# 有效期 2126-11-11）。签名身份永久固定——换钥匙等于换产品，宿主只认同签名。
+# 允许用环境变量临时覆盖（仅限排障），但为空或不符一律 fail-closed，绝不放行。
+ZORV_PINNED_SHA256="${ZORV_PINNED_SHA256:-38:4C:85:A3:B3:DF:95:38:47:55:F4:59:B5:38:FF:91:52:97:E4:26:4A:79:70:6E:6D:E8:52:C2:C3:D1:E8:4A}"
+export ZORV_PINNED_SHA256
+
+# assert_pinned_fingerprint <指纹> <来源说明>
+assert_pinned_fingerprint() {
+    local fp="${1^^}" src="$2" want="${ZORV_PINNED_SHA256^^}"
+    if [[ -z "$want" ]]; then
+        warn "未配置钉死指纹，跳过签名身份校验（不应出现在正式发布流程）"
+        return 0
+    fi
+    if [[ "$fp" != "$want" ]]; then
+        die "签名身份不符：$src 的指纹 $fp ≠ 钉死值 $want"
+    fi
+    info "签名身份校验通过：$src"
+}
+
 # ---------- 指纹提取 ----------
 # 统一输出为「大写、冒号分隔」的 SHA-256，与 ZorvAI 官方手册口径一致
 #

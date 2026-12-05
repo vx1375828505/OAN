@@ -32,6 +32,7 @@ if (( USE_KEYSTORE )); then
     BASE="$(fingerprint_of_keystore)"
     [[ -n "$BASE" ]] || die "无法从密钥库提取指纹（检查 keystore.properties 与密钥文件是否存在）"
     BASE_FILE="密钥库 ${ZORV_KEYSTORE##*/}"
+    assert_pinned_fingerprint "$BASE" "$BASE_FILE"
     info "基准来源：$CRED_SOURCE"
     printf '%s基准%s %s\n' "$C_GRN" "$C_OFF" "$BASE_FILE"
     printf '  %s\n' "$BASE"
@@ -52,6 +53,9 @@ for apk in "$@"; do
         rc=1
         continue
     fi
+
+    # 每颗 APK 都必须落在钉死的那把钥匙上，不只是与密钥库自洽。
+    assert_pinned_fingerprint "$fp" "$(basename "$apk")"
 
     if [[ -z "$BASE" ]]; then
         # 首个 APK 作为基准

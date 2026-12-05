@@ -193,3 +193,9 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **验证边界**：本地不编译（工程红线）。`scripts/kt-selfcheck.py` 对两文件 0 告警，括号/圆括号配平、双语字符串齐备、`RelationshipGraphCanvas` 调用点唯一；编译与单测仍以 CI 为唯一判据。
 
 *最后更新：2026-12-05 · 过期缺口更正 + 关系图 v2 可用性改动推 `feature/graph-v2-usability`*
+### 🔏 正式签名定版（2026-12-06）
+
+- 新建**唯一**正式密钥：PKCS12 / RSA-3072 / 别名 `novel-release` / 有效期 2126-11-11；旧的 `aigc123` 兜底钥匙**弃用不再引用**
+- 证书 SHA-256 指纹已钉死进 `scripts/lib/common.sh`（`ZORV_PINNED_SHA256`），`verify.sh` 两层校验：密钥库自身 + 每颗 APK 都必须等于该值，不符直接 die
+- GitHub Actions 4 个 Secret 已配置完毕（值只走 sealed-box 上传，未经聊天/日志/提交）；`release.yml` 的 tag 触发链已具备跑通条件
+- 密钥库母本：`/var/minis/shared/zorv-signing/novel-release.p12` + `env.sh`（0600）；**必须异地备份**，丢失即无法再发同签名更新
