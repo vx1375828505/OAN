@@ -267,3 +267,12 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 `app/schemas/` 只有 `12.json / 13.json / 14.json`，且目录名仍是改名前的 `com.openminis.app.data.db.AppDatabase`；Room 按数据库类全名导出，改名后 v15~v19 的快照一张都没提交 → **迁移写对没有，CI 无法靠 schema 基线发现**，目前只有上面那条源码断言兜底。
 
 *最后更新：2026-12-06 · 运行时 s1~s5 收编进 `feature/agent-runtime-integration`，迁移契约守卫测试落地，待 CI*
+
+**集成分支 CI 首轮红的定性（run `36a15843`，已排查）**
+- 现象：6148 用例中 19 个失败，**全部是 `classMethod FAILED`**，异常一致为
+  `java.lang.AssertionError at MavenArtifactFetcher.java:130 → IOException at HttpURLConnection`
+- 定性：**Robolectric 拉取 android-all jar 失败（沙箱网络抖动）**，与被测代码无关。
+  同一时段 `main`（`759e297`）构建 + 单测为 success；失败面横跨 MCP/朗读/悬浮窗/文件浏览器等互不相关的类，
+  符合"类级初始化取不到依赖"的特征，不像逻辑回归
+- 处置：已重跑（run `fad01c30`，含本轮新增的 MigrationContractGuardTest）。若仍红且错误签名相同，
+  再考虑给 build.yml 的 Robolectric 依赖加本地缓存或镜像，**不要改测试本身**
