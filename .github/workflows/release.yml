@@ -103,6 +103,12 @@ jobs:
           ./gradlew :app:assembleGithubRelease --stacktrace
 
       - name: 重签为发布密钥（scripts/sign.sh，幂等 + 指纹校验）
+        env:
+          # 预检步骤只把 ZORV_KEYSTORE 写进了 GITHUB_ENV，口令与别名不会跨步骤保留，
+          # 必须在这里重新注入，否则 common.sh 的 load_credentials 报「凭证缺失」。
+          ZORV_KEY_ALIAS: ${{ secrets.ZORV_KEY_ALIAS }}
+          ZORV_STORE_PASS: ${{ secrets.ZORV_STORE_PASS }}
+          ZORV_KEY_PASS: ${{ secrets.ZORV_KEY_PASS }}
         run: |
           chmod +x ./gradlew scripts/sign.sh
           APK="$(find app/build/outputs/apk -name '*.apk' | grep -vE 'signed|aligned' | head -1)"
