@@ -24,9 +24,9 @@ class MetaInfServicesGuardTest {
     @Test
     fun `每一条服务实现都能解析到真实类`() {
         val dir = File(ProductionSources.moduleDir, "src/main/resources/META-INF/services")
-        assertTrue("服务声明目录不存在：$dir", dir.isDirectory)
+        assertTrue("services dir missing: $dir", dir.isDirectory)
         val files = dir.listFiles()?.filter { it.isFile }.orEmpty()
-        assertTrue("至少应有一个服务声明文件", files.isNotEmpty())
+        assertTrue("no service declaration files found", files.isNotEmpty())
 
         val javaRoot = File(ProductionSources.moduleDir, "src/main/java")
         val broken = ArrayList<String>()
@@ -48,7 +48,7 @@ class MetaInfServicesGuardTest {
         }
 
         if (broken.isNotEmpty()) {
-            fail("META-INF/services 指向不存在的类：\n" + broken.joinToString("\n"))
+            fail("META-INF/services entries point at missing classes:\n" + broken.joinToString("\n"))
         }
     }
 }
