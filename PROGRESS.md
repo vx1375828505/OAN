@@ -246,3 +246,24 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - GitHub Actions 4 个 Secret 已配置完毕（值只走 sealed-box 上传，未经聊天/日志/提交）；`release.yml` 的 tag 触发链已具备跑通条件
 - 密钥库母本：`/var/minis/shared/zorv-signing/novel-release.p12` + `env.sh`（0600）；**必须异地备份**，丢失即无法再发同签名更新
 
+### 🚧 运行时收编 + 迁移契约守卫（2026-12-06 · 分支 `feature/agent-runtime-integration`）
+
+**运行时分支收编**
+- 查明 `feature/agent-runtime-s1…s5` 是**叠罗汉**（s1⊂s2⊂s3⊂s4⊂s5，逐条 ahead 1-2、behind 0），合 s5 即全部收编：9 个提交、49 个文件
+- 五条分支的顶点历史上各自跑绿过 CI，但基线落后 main 11 个提交 → 变基到最新 `main`（`759e297`）重验
+- 变基仅 1 处冲突：`PROGRESS.md` 双方各自追加段落，**两侧内容全部保留**并按时间排序，无丢弃
+- DB 迁移核对：main `v15` → 本链 `v19`；`@Database` 与 `CODE_DB_VERSION` 均为 19；`14→15→16→17→18→19` 五段前向迁移**全部已在 `addMigrations()` 注册**
+
+**新增 `MigrationContractGuardTest`（5 条源码级断言）**
+钉住每加一版要同时改的三处，漏哪一处编译器都不报：
+1. `@Database(version)` == `DatabaseVersionGuard.CODE_DB_VERSION`（不一致会让版本守卫误拦正常安装）
+2. `MIGRATION_x_y` 名称与 `Migration(x, y)` 构造参数一致（防复制粘贴错位）
+3. 每个声明的迁移都必须出现在 `addMigrations(...)`（漏注册 = 老用户升级 Room 抛 Migration not found 起不来）
+4. 前向链 1..CODE_DB_VERSION-1 无缺口
+5. 链起点为 1
+- 干跑结果：main（17 声明/17 注册/无缺口）与集成分支（21/21/无缺口）**均通过**；`scripts/kt-selfcheck.py` 0 告警
+
+**⚠️ 遗留隐患（未修，需单独一条任务）**
+`app/schemas/` 只有 `12.json / 13.json / 14.json`，且目录名仍是改名前的 `com.openminis.app.data.db.AppDatabase`；Room 按数据库类全名导出，改名后 v15~v19 的快照一张都没提交 → **迁移写对没有，CI 无法靠 schema 基线发现**，目前只有上面那条源码断言兜底。
+
+*最后更新：2026-12-06 · 运行时 s1~s5 收编进 `feature/agent-runtime-integration`，迁移契约守卫测试落地，待 CI*
