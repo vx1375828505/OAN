@@ -456,13 +456,16 @@ private fun NovelGraphCanvasScreen(
  * 把关系表装配成图：节点 = 关系端点人名并集；边去重（同向只留一条，双向合并）。
  */
 internal fun buildGraph(relationships: List<NovelRelationship>): Pair<List<GraphNode>, List<GraphEdge>> {
+    // 任一端为空的记录整条丢弃：留半边会在画布上飘一个孤立节点，
+    // 点开还多一条空名字的关系行。
+    val usable = relationships.filter { it.fromName.isNotBlank() && it.toName.isNotBlank() }
     val names = LinkedHashSet<String>()
-    relationships.forEach {
-        if (it.fromName.isNotBlank()) names.add(it.fromName)
-        if (it.toName.isNotBlank()) names.add(it.toName)
+    usable.forEach {
+        names.add(it.fromName)
+        names.add(it.toName)
     }
     val degree = HashMap<String, Int>(names.size)
-    relationships.forEach {
+    usable.forEach {
         degree[it.fromName] = (degree[it.fromName] ?: 0) + 1
         degree[it.toName] = (degree[it.toName] ?: 0) + 1
     }
@@ -470,16 +473,15 @@ internal fun buildGraph(relationships: List<NovelRelationship>): Pair<List<Graph
         GraphNode(
             id = name,
             label = name,
-            category = relationships.firstOrNull { it.fromName == name || it.toName == name }?.type.orEmpty(),
+            category = usable.firstOrNull { it.fromName == name || it.toName == name }?.type.orEmpty(),
             degree = degree[name] ?: 0,
         )
     }
     // 边去重：同一对人名既可能被登记多次，也可能正反各登记一条（工具层不强制幂等）。
     // 同向重复只留首条；反向量已存在时把那条标成双向，而不是在画布上叠两条线。
-    val index = HashMap<Pair<String, String>, Int>(relationships.size)
-    val edges = ArrayList<GraphEdge>(relationships.size)
-    relationships.forEach { rel ->
-        if (rel.fromName.isBlank() || rel.toName.isBlank()) return@forEach
+    val index = HashMap<Pair<String, String>, Int>(usable.size)
+    val edges = ArrayList<GraphEdge>(usable.size)
+    usable.forEach { rel ->
         val key = rel.fromName to rel.toName
         if (index.containsKey(key)) return@forEach
         val reverseIndex = index[rel.toName to rel.fromName]
