@@ -176,3 +176,20 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **可观测性**：`app/build.gradle.kts` 为单测开启 `started/failed/skipped` 日志，挂起时最后一条 STARTED 即卡住用例。
 - **第二轮（run `47176840855`：6188 用例跑完，549 → 67）**：`ProductionSources` 增加 `moduleDir/resDir/assetsDir/cppDir`，修掉 4 层 `../` 数错导致的 `src/main/java/res`、`assets`、`cpp` 读取；`ImageReproHistoryFacts`/`ImageReproGate` 的锚点跟随 `ChatAttachmentIngest`、`ImageBudget`、`RequestContextBuilder` 重构更新；`CtxFixJWireSha` 的 BEFORE 哈希按实际 wire 输出重算（仅保留 `CHANGED_BY_FIX` 的预期差异）；缺失 `src/ios`、`src/shared` 的 parity 用例改为显式 skip。
 - **验证边界**：仍不本地编译；以远程 CI 为唯一判据。
+
+### 🗂 过期结论更正 + 关系图 v2 可用性（2026-12-05）
+
+- **更正 11-08 的两条过期缺口**：关系图 v2 界面**早已落地**（`ui/novel/RelationshipGraphCanvas.kt` + `NovelRelationshipGraphScreen.kt`，入口在设置 › Agent Runtime 组，双语字符串齐全）；25 流派 + 6 子代理技能包也已于 11-23 落地（`app/src/main/assets/skills-novel`，35 文件）。上文「剩余 2 块缺口」作废。
+- **仓库地址清理**（main `f9fbce9` / `c7ece8b`）：README、README.en、HANDOFF、PROJECT_RECORD、ENGINEERING_CONVENTIONS、docs 与 LICENSE/NOTICE 署名，全部由已封旧账号改为 `vx1375828505`；技能包工具脚本去掉 `C:\1111` 绝对路径，改为按脚本位置定位工作区。
+- **构建文档重写**（main `fb7b112`）：首次构建必须先 `deps/build_rclone_android.sh` 产出 `app/libs/rclone.aar`，否则 `:app:assembleDebug` 依赖解析失败；风味实际为 `github` / `store`，旧文档的 `full` / `fdroid` 与 `:mnn` / `:llama` 模块早已不存在，release 任务名同步改正。
+- **关系图 v2 可用性**（分支 `feature/graph-v2-usability`，`2e4c857`，待 CI 判定）：
+  | 项 | 改动 |
+  |---|---|
+  | 搜索 | 按人名过滤（忽略大小写），筛选后布局只对可见子图收敛 |
+  | 类型筛选 | 关系类型 `FilterChip` 多选；只有一种类型时不占屏幕 |
+  | 视图复位 | 「复位」把 pan/zoom 归零，布局引擎不重建 |
+  | 双向边 | 正反两条记录合并为一条边并画两端折角箭头（旧代码注释声称合并、实际未做） |
+  | 空态 | 区分「还没有关系数据」与「没有匹配人物」 |
+- **验证边界**：本地不编译（工程红线）。`scripts/kt-selfcheck.py` 对两文件 0 告警，括号/圆括号配平、双语字符串齐备、`RelationshipGraphCanvas` 调用点唯一；编译与单测仍以 CI 为唯一判据。
+
+*最后更新：2026-12-05 · 过期缺口更正 + 关系图 v2 可用性改动推 `feature/graph-v2-usability`*
