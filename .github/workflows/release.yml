@@ -97,7 +97,10 @@ jobs:
           cp deps/build/rclone/rclone.aar app/libs/
 
       - name: 构建 Release APK（github 风味）
-        run: ./gradlew :app:assembleGithubRelease --stacktrace
+        run: |
+          # 检出后 gradlew 未必带可执行位（build.yml 有同名前置步骤，这里曾漏 → exit 126）
+          chmod +x ./gradlew
+          ./gradlew :app:assembleGithubRelease --stacktrace
 
       - name: 重签为发布密钥（scripts/sign.sh，幂等 + 指纹校验）
         run: |
