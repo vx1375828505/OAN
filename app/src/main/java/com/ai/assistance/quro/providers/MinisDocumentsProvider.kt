@@ -22,27 +22,20 @@ import java.io.FileNotFoundException
  *   - `shared/` accepts new subitems and in-place edits
  *   - root itself is read-only (can't create a new top-level folder)
  *
- * **Manifest registration is not yet wired.** AndroidManifest.xml has
- * pre-existing in-flight edits this commit can't touch — once that file
- * gets its own cleanup commit, add:
- * ```xml
- * <provider android:name=".providers.MinisDocumentsProvider"
- *     android:authorities="com.openminis.minis.documents"
- *     android:exported="true"
- *     android:grantUriPermissions="true"
- *     android:permission="android.permission.MANAGE_DOCUMENTS">
- *   <intent-filter>
- *     <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
- *   </intent-filter>
- * </provider>
- * ```
- * Until then this class compiles cleanly but is unreachable by the
- * Files app.
+ * **Registered in `AndroidManifest.xml`** under `${applicationId}.documents`
+ * (resolved: `com.ai.assistance.quro.documents`), exported, gated by
+ * `MANAGE_DOCUMENTS` with the `DOCUMENTS_PROVIDER` intent filter — that is what
+ * makes the three roots show up in the system Files app.
+ *
+ * The authority deliberately carries *our* applicationId rather than upstream's
+ * `com.openminis.minis.documents`: two apps cannot both own one authority on a
+ * device, so a hardcoded upstream name would make installation collide for
+ * anyone running both. [AUTHORITY] below must stay equal to the manifest value.
  */
 class MinisDocumentsProvider : DocumentsProvider() {
 
     companion object {
-        const val AUTHORITY = "com.openminis.minis.documents"
+        const val AUTHORITY = "com.ai.assistance.quro.documents"
         private const val ROOT_ID = "minis-root"
         private const val ROOT_DOC_ID = ""        // empty = providerRoot
         private val TOP_LEVEL = listOf("memory", "skills", "shared")

@@ -594,6 +594,23 @@
                 android:resource="@xml/file_provider_paths" />
         </provider>
 
+        <!-- Storage roots (memory/ skills/ shared/) surfaced to the system Files
+             app. The class existed for weeks before it was registered here, so
+             it was dead code: no DocumentsContract client could ever see it.
+             Authority must equal MinisDocumentsProvider.AUTHORITY, and must stay
+             applicationId-scoped — an upstream-named authority would collide with
+             a device that also runs the original Minis app. -->
+        <provider
+            android:name=".providers.MinisDocumentsProvider"
+            android:authorities="${applicationId}.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <!-- T323: AccessibilityService backing `android-a11y-cli`. The user
              must enable this manually under Settings → Accessibility; we
              never start it programmatically (Android forbids that). -->
