@@ -11,12 +11,20 @@ import java.io.File
 /** An open chat picks up a provider edited in Settings before its next turn. */
 class ProviderEditsTest {
 
+    // ProviderInstance is a data class and `createdAt` defaults to
+    // System.currentTimeMillis(): two `inst("a")` calls are unequal whenever they
+    // straddle a millisecond boundary, which made the "not an edit" assertions
+    // flaky on CI. Every fixture pins the timestamp so equality means equality
+    // of the settings the guard is actually supposed to watch.
+    private val fixedCreatedAt = 1_700_000_000_000L
+
     private fun inst(id: String, responses: Boolean = false) = ProviderInstance(
         id = id,
         label = id,
         providerType = ProviderType.openAI,
         credentialType = ProviderCredential.apiKey,
         useResponsesAPI = responses,
+        createdAt = fixedCreatedAt,
     )
 
     @Test

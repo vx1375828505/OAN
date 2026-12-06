@@ -361,3 +361,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 下一件事已排：**编辑器补能力**（重命名、删除、拖拽排序、手动改章节状态），走 `feature/**` 分支，本地不编译，CI 为唯一判据。
 
 *最后更新：2026-12-06 · 小说写作域并入 main（暂不发版），转做编辑器能力补齐*
+
+### 🧯 main 首轮红的定性：单测自身毫秒抖动（2026-12-06）
+
+- run `47629613742`（main `45d2e04`，小说写作域并入后）唯一失败：`ProviderEditsTest > adding or removing a provider is not an edit`，`ProviderEditsTest.kt:32` AssertionError；构建与另两风味单测全过。
+- **根因不在合并**：`ProviderInstance` 是 data class，`createdAt` 默认取 `System.currentTimeMillis()`；测试里连调两次 `inst("a")`，跨一毫秒就不相等，于是「新增 provider 不算编辑」这条断言偶发翻红。同一份代码在它的子提交 `8e83027`（`feature/novel-editor-ops`）上整轮跑绿，可证是抖动而非回归。
+- 处置：测试夹具钉死 `createdAt`（附英文注释说明理由），**不改被测函数**——`editedProviderInstanceIds` 的语义本来就是对的。
+- 同类隐患（本轮未扫全）：`FallbackTriggerClassificationTest` / `ModelReconcilerTest` / `EmptyKeyRefreshTest` / `ModelOverridesExportImportRoundTripTest` 也裸构造 `ProviderInstance`；只有「比较两个独立实例是否相等」才会踩到，撞到再钉。
+- 顺带记一句好笑的：`app/src/main/res/mipmap-*/.trashed-*` 那批回收站副本还在，提交前只 `git add` 明确路径，别 `git add -A`。
+
+*最后更新：2026-12-06 · main 红为 ProviderEditsTest 毫秒抖动，已钉死时间戳*
