@@ -36,6 +36,26 @@
     <string name="novel_status_draft">Draft</string>
     <string name="novel_status_polishing">Polishing</string>
     <string name="novel_status_completed">Completed</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Options</string>
+    <string name="novel_action_more_volume">Options for %1$s</string>
+    <string name="novel_action_rename">Rename</string>
+    <string name="novel_action_rename_work">Rename work</string>
+    <string name="novel_action_rename_volume">Rename volume</string>
+    <string name="novel_action_rename_chapter">Rename chapter</string>
+    <string name="novel_action_save">Save</string>
+    <string name="novel_action_delete">Delete</string>
+    <string name="novel_action_delete_work">Delete work</string>
+    <string name="novel_action_delete_volume">Delete volume</string>
+    <string name="novel_action_delete_chapter">Delete chapter</string>
+    <string name="novel_action_move_up">Move up</string>
+    <string name="novel_action_move_down">Move down</string>
+    <string name="novel_action_move_to">Move to %1$s</string>
+    <string name="novel_action_set_status">Change status of %1$s</string>
+    <string name="novel_status_set_to">Set to %1$s</string>
+    <string name="novel_confirm_delete_work">Delete %1$s together with %2$d volumes, %3$d chapters and all chapter text? This cannot be undone.</string>
+    <string name="novel_confirm_delete_volume">Delete %1$s together with its %2$d chapters and their text? This cannot be undone.</string>
+    <string name="novel_confirm_delete_chapter">Delete %1$s (%2$d words) and its text? This cannot be undone.</string>
 
     <string name="novel_editor_loading">Loading chapter…</string>
     <string name="novel_editor_not_found_title">Chapter not found</string>

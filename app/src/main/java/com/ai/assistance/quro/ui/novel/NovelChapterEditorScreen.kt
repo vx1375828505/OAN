@@ -12,13 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelChapter
+import com.ai.assistance.quro.core.novel.NovelChapterStatus
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.countWords
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
@@ -90,6 +93,11 @@ fun NovelChapterEditorScreen(
     var isLoading by remember { mutableStateOf(true) }
     var saveState by remember { mutableStateOf(NovelSaveState.SAVED) }
     var showDisplaySheet by remember { mutableStateOf(false) }
+    // 元数据操作（改名 / 改状态）与正文保存分开：失败各说各的，不互相掩盖
+    var showRename by remember { mutableStateOf(false) }
+    var isRenaming by remember { mutableStateOf(false) }
+    var renameError by remember { mutableStateOf<String?>(null) }
+    var metaError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
@@ -128,6 +136,40 @@ fun NovelChapterEditorScreen(
         }
     }
 
+    /** 手动改章节状态：数据层允许任意方向流转（正文与字数不受影响）。 */
+    fun applyStatus(status: NovelChapterStatus) {
+        scope.launch {
+            try {
+                chapter = withContext(Dispatchers.IO) {
+                    repository.setChapterStatus(workId, chapterId, status)
+                }
+                metaError = null
+            } catch (e: Exception) {
+                metaError = e.message ?: e.toString()
+            }
+        }
+    }
+
+    /** 改章节标题：只动元数据，正在输入的正文留在本页，不会被回读覆盖。 */
+    fun applyRename(title: String) {
+        if (title.isBlank() || isRenaming) return
+        isRenaming = true
+        scope.launch {
+            try {
+                chapter = withContext(Dispatchers.IO) {
+                    repository.updateChapterTitle(workId, chapterId, title)
+                }
+                showRename = false
+                renameError = null
+                metaError = null
+            } catch (e: Exception) {
+                renameError = e.message ?: e.toString()
+            } finally {
+                isRenaming = false
+            }
+        }
+    }
+
     // 停笔 1.2s 自动保存；保存成功会清 isDirty，effect 随之退出。
     LaunchedEffect(content, isDirty) {
         if (!isDirty) return@LaunchedEffect
@@ -148,6 +190,18 @@ fun NovelChapterEditorScreen(
         title = chapter?.title.orEmpty(),
         onBack = saveAndBack,
         actions = {
+            IconButton(
+                onClick = {
+                    renameError = null
+                    showRename = true
+                },
+                enabled = !isLoading && chapter != null,
+            ) {
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.novel_action_rename_chapter),
+                )
+            }
             TextButton(
                 onClick = { scope.launch { persist(force = true) } },
                 enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
@@ -163,6 +217,8 @@ fun NovelChapterEditorScreen(
                     chapter = current,
                     saveState = saveState,
                     wordCount = wordCount,
+                    metaError = metaError,
+                    onSetStatus = { applyStatus(it) },
                     onOpenDisplay = { showDisplaySheet = true },
                 )
             }
@@ -272,6 +328,23 @@ fun NovelChapterEditorScreen(
             }
         }
     }
+
+    if (showRename) {
+        NovelTextInputDialog(
+            title = stringResource(R.string.novel_action_rename_chapter),
+            label = stringResource(R.string.novel_chapters_chapter_hint),
+            initialValue = chapter?.title.orEmpty(),
+            confirmLabel = stringResource(R.string.novel_action_save),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isRenaming,
+            errorMessage = renameError,
+            onDismiss = {
+                showRename = false
+                renameError = null
+            },
+            onConfirm = { applyRename(it) },
+        )
+    }
 }
 
 @Composable
@@ -279,9 +352,10 @@ private fun EditorStatusBar(
     chapter: NovelChapter,
     saveState: NovelSaveState,
     wordCount: Int,
+    metaError: String?,
+    onSetStatus: (NovelChapterStatus) -> Unit,
     onOpenDisplay: () -> Unit,
 ) {
-    val statusColor = novelChapterStatusColor(chapter.status)
     val saveLabel = stringResource(
         when (saveState) {
             NovelSaveState.SAVED -> R.string.novel_editor_saved
@@ -290,11 +364,16 @@ private fun EditorStatusBar(
             NovelSaveState.FAILED -> R.string.novel_editor_save_failed
         },
     )
-    val saveColor = when (saveState) {
-        NovelSaveState.FAILED -> NovelDanger
-        NovelSaveState.UNSAVED -> NovelWarning
+    val saveColor = when {
+        metaError != null -> NovelDanger
+        saveState == NovelSaveState.FAILED -> NovelDanger
+        saveState == NovelSaveState.UNSAVED -> NovelWarning
         else -> NovelTextSecondary
     }
+    val statusMenuDescription = stringResource(
+        R.string.novel_action_set_status,
+        chapter.title.ifBlank { chapter.id },
+    )
     val displayDescription = stringResource(R.string.novel_editor_display)
 
     Row(
@@ -305,20 +384,14 @@ private fun EditorStatusBar(
             .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .background(statusColor, CircleShape),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = novelChapterStatusLabel(chapter.status),
-            style = MaterialTheme.typography.labelSmall,
-            color = statusColor,
+        NovelStatusChip(
+            status = chapter.status,
+            menuDescription = statusMenuDescription,
+            onSelect = onSetStatus,
         )
         Spacer(Modifier.width(NovelRhythm.interRowGap))
         Text(
-            text = saveLabel,
+            text = metaError ?: saveLabel,
             style = MaterialTheme.typography.labelSmall,
             color = saveColor,
         )

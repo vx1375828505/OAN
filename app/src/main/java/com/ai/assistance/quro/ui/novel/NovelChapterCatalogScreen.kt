@@ -1,18 +1,12 @@
 package com.ai.assistance.quro.ui.novel
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.NovelChapter
+import com.ai.assistance.quro.core.novel.NovelChapterStatus
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelVolume
 import com.ai.assistance.quro.core.novel.NovelWork
@@ -39,9 +35,10 @@ import kotlinx.coroutines.withContext
 /**
  * 小说工作台第二级：作品 → 卷 → 章节目录。
  *
- * - 章节按卷分组（[NovelWork.chaptersOfVolume]），显示四态徽标与字数；
- * - 空态分三层：作品不存在 / 作品没有卷 / 某卷还没有章节；
- * - 新建卷、章节都走 [NovelRepository] 现有写接口，成功后回读索引，不做本地假数据。
+ * - 章节按卷分组（[NovelWork.chaptersOfVolume]），状态徽标可点改（[NovelStatusChip]）；
+ * - 章节行尾「⋯」＝重命名 / 上移 / 下移 / 移到其他卷 / 删除；
+ * - 卷的操作挂在每卷卡片末行（新建章节那一行）的「⋯」＝重命名 / 上移 / 下移 / 删除；
+ * - 所有写操作都走 [NovelRepository] 现有接口，成功后回读索引，不做本地假数据。
  */
 @Composable
 fun NovelChapterCatalogScreen(
@@ -60,6 +57,14 @@ fun NovelChapterCatalogScreen(
     var isCreating by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<String?>(null) }
 
+    // 行操作目标（重命名 / 删除各一个入口，同一时刻只会开一个对话框）
+    var renameChapter by remember { mutableStateOf<NovelChapter?>(null) }
+    var deleteChapter by remember { mutableStateOf<NovelChapter?>(null) }
+    var renameVolume by remember { mutableStateOf<NovelVolume?>(null) }
+    var deleteVolume by remember { mutableStateOf<NovelVolume?>(null) }
+    var isActing by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+
     suspend fun loadWork(showLoading: Boolean) {
         if (showLoading) isLoading = true
         work = withContext(Dispatchers.IO) {
@@ -72,6 +77,45 @@ fun NovelChapterCatalogScreen(
 
     val volumes = remember(work) {
         work?.volumes?.sortedWith(compareBy({ it.order }, { it.createdAt })).orEmpty()
+    }
+
+    /** 一次行操作：写库 → 回读索引；失败原样显示，不静默。 */
+    fun runAction(op: suspend () -> Unit) {
+        if (isActing) return
+        isActing = true
+        actionError = null
+        scope.launch {
+            try {
+                op()
+                loadWork(showLoading = false)
+            } catch (e: Exception) {
+                actionError = e.message ?: e.toString()
+            } finally {
+                isActing = false
+            }
+        }
+    }
+
+    fun moveChapter(volume: NovelVolume, chapter: NovelChapter, delta: Int) {
+        val ordered = work?.chaptersOfVolume(volume.id)?.map { it.id }.orEmpty()
+        val from = ordered.indexOf(chapter.id)
+        val to = from + delta
+        if (from < 0 || to < 0 || to >= ordered.size) return
+        val next = ordered.toMutableList().also { it.add(to, it.removeAt(from)) }
+        runAction { withContext(Dispatchers.IO) { repository.reorderChapters(workId, volume.id, next) } }
+    }
+
+    fun moveVolume(volume: NovelVolume, delta: Int) {
+        val ordered = volumes.map { it.id }
+        val from = ordered.indexOf(volume.id)
+        val to = from + delta
+        if (from < 0 || to < 0 || to >= ordered.size) return
+        val next = ordered.toMutableList().also { it.add(to, it.removeAt(from)) }
+        runAction { withContext(Dispatchers.IO) { repository.reorderVolumes(workId, next) } }
+    }
+
+    fun applyStatus(chapter: NovelChapter, status: NovelChapterStatus) {
+        runAction { withContext(Dispatchers.IO) { repository.setChapterStatus(workId, chapter.id, status) } }
     }
 
     SettingsScaffold(
@@ -103,14 +147,43 @@ fun NovelChapterCatalogScreen(
                 actionLabel = stringResource(R.string.novel_chapters_add_volume),
                 onAction = { showAddVolume = true },
             )
-            else -> volumes.forEach { volume ->
+            else -> volumes.forEachIndexed { volumeIndex, volume ->
                 VolumeSection(
                     volume = volume,
+                    volumeIndex = volumeIndex,
+                    volumeCount = volumes.size,
+                    otherVolumes = volumes.filterNot { it.id == volume.id },
                     chapters = work?.chaptersOfVolume(volume.id).orEmpty(),
                     onOpenChapter = onOpenChapter,
                     onAddChapter = {
                         createError = null
                         addChapterToVolume = volume
+                    },
+                    onRenameVolume = {
+                        actionError = null
+                        renameVolume = volume
+                    },
+                    onMoveVolume = { delta -> moveVolume(volume, delta) },
+                    onDeleteVolume = {
+                        actionError = null
+                        deleteVolume = volume
+                    },
+                    onRenameChapter = { chapter ->
+                        actionError = null
+                        renameChapter = chapter
+                    },
+                    onMoveChapter = { chapter, delta -> moveChapter(volume, chapter, delta) },
+                    onMoveChapterTo = { chapter, target ->
+                        runAction {
+                            withContext(Dispatchers.IO) {
+                                repository.moveChapterToVolume(workId, chapter.id, target.id)
+                            }
+                        }
+                    },
+                    onSetStatus = { chapter, status -> applyStatus(chapter, status) },
+                    onDeleteChapter = { chapter ->
+                        actionError = null
+                        deleteChapter = chapter
                     },
                 )
             }
@@ -165,57 +238,240 @@ fun NovelChapterCatalogScreen(
             },
         )
     }
+
+    val chapterToRename = renameChapter
+    if (chapterToRename != null) {
+        NovelTextInputDialog(
+            title = stringResource(R.string.novel_action_rename_chapter),
+            label = stringResource(R.string.novel_chapters_chapter_hint),
+            initialValue = chapterToRename.title,
+            confirmLabel = stringResource(R.string.novel_action_save),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                renameChapter = null
+                actionError = null
+            },
+            onConfirm = { title ->
+                if (title.isNotBlank()) {
+                    runAction {
+                        withContext(Dispatchers.IO) {
+                            repository.updateChapterTitle(workId, chapterToRename.id, title)
+                        }
+                        renameChapter = null
+                    }
+                }
+            },
+        )
+    }
+
+    val chapterToDelete = deleteChapter
+    if (chapterToDelete != null) {
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_action_delete_chapter),
+            body = stringResource(
+                R.string.novel_confirm_delete_chapter,
+                chapterToDelete.title.ifBlank { chapterToDelete.id },
+                chapterToDelete.wordCount,
+            ),
+            confirmLabel = stringResource(R.string.novel_action_delete),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                deleteChapter = null
+                actionError = null
+            },
+            onConfirm = {
+                runAction {
+                    withContext(Dispatchers.IO) { repository.deleteChapter(workId, chapterToDelete.id) }
+                    deleteChapter = null
+                }
+            },
+        )
+    }
+
+    val volumeToRename = renameVolume
+    if (volumeToRename != null) {
+        NovelTextInputDialog(
+            title = stringResource(R.string.novel_action_rename_volume),
+            label = stringResource(R.string.novel_chapters_volume_hint),
+            initialValue = volumeToRename.title,
+            confirmLabel = stringResource(R.string.novel_action_save),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                renameVolume = null
+                actionError = null
+            },
+            onConfirm = { title ->
+                if (title.isNotBlank()) {
+                    runAction {
+                        withContext(Dispatchers.IO) {
+                            repository.updateVolumeTitle(workId, volumeToRename.id, title)
+                        }
+                        renameVolume = null
+                    }
+                }
+            },
+        )
+    }
+
+    val volumeToDelete = deleteVolume
+    if (volumeToDelete != null) {
+        val doomedCount = work?.chapters?.count { it.volumeId == volumeToDelete.id } ?: 0
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_action_delete_volume),
+            body = stringResource(
+                R.string.novel_confirm_delete_volume,
+                volumeToDelete.title.ifBlank { volumeToDelete.id },
+                doomedCount,
+            ),
+            confirmLabel = stringResource(R.string.novel_action_delete),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                deleteVolume = null
+                actionError = null
+            },
+            onConfirm = {
+                runAction {
+                    withContext(Dispatchers.IO) { repository.deleteVolume(workId, volumeToDelete.id) }
+                    deleteVolume = null
+                }
+            },
+        )
+    }
 }
 
 @Composable
 private fun VolumeSection(
     volume: NovelVolume,
-    chapters: List<com.ai.assistance.quro.core.novel.NovelChapter>,
+    volumeIndex: Int,
+    volumeCount: Int,
+    otherVolumes: List<NovelVolume>,
+    chapters: List<NovelChapter>,
     onOpenChapter: (String) -> Unit,
     onAddChapter: () -> Unit,
+    onRenameVolume: () -> Unit,
+    onMoveVolume: (Int) -> Unit,
+    onDeleteVolume: () -> Unit,
+    onRenameChapter: (NovelChapter) -> Unit,
+    onMoveChapter: (NovelChapter, Int) -> Unit,
+    onMoveChapterTo: (NovelChapter, NovelVolume) -> Unit,
+    onSetStatus: (NovelChapter, NovelChapterStatus) -> Unit,
+    onDeleteChapter: (NovelChapter) -> Unit,
 ) {
     val totalWords = remember(chapters) { chapters.sumOf { it.wordCount } }
+    val volumeMenuLabel = stringResource(R.string.novel_action_more_volume, volume.title)
     SettingsSection(
         header = volume.title,
         footer = stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords),
     ) {
+        chapters.forEachIndexed { index, chapter ->
+            // 菜单项在这里拼好：Compose 插件不接受在 buildList 的构造器里调 stringResource
+            val chapterEntries = mutableListOf(
+                NovelActionEntry(
+                    label = stringResource(R.string.novel_action_rename),
+                    onClick = { onRenameChapter(chapter) },
+                ),
+                NovelActionEntry(
+                    label = stringResource(R.string.novel_action_move_up),
+                    enabled = index > 0,
+                    onClick = { onMoveChapter(chapter, -1) },
+                ),
+                NovelActionEntry(
+                    label = stringResource(R.string.novel_action_move_down),
+                    enabled = index != chapters.lastIndex,
+                    onClick = { onMoveChapter(chapter, 1) },
+                ),
+            )
+            otherVolumes.forEach { target ->
+                chapterEntries.add(
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_move_to, target.title),
+                        onClick = { onMoveChapterTo(chapter, target) },
+                    ),
+                )
+            }
+            chapterEntries.add(
+                NovelActionEntry(
+                    label = stringResource(R.string.novel_action_delete),
+                    destructive = true,
+                    onClick = { onDeleteChapter(chapter) },
+                ),
+            )
+            SettingsRow(
+                title = chapter.title.ifBlank { chapter.id },
+                subtitle = stringResource(R.string.novel_chapters_word_count, chapter.wordCount),
+                onClick = { onOpenChapter(chapter.id) },
+                showDivider = index != chapters.lastIndex,
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NovelStatusChip(
+                            status = chapter.status,
+                            menuDescription = stringResource(
+                                R.string.novel_action_set_status,
+                                chapter.title.ifBlank { chapter.id },
+                            ),
+                            onSelect = { onSetStatus(chapter, it) },
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        NovelActionsMenu(
+                            entries = chapterEntries,
+                            contentDescription = stringResource(R.string.novel_action_more),
+                        )
+                    }
+                },
+            )
+        }
+        // 卷级操作挂在卡片末行：SettingsSection 的标题行没有可挂的尾部插槽，
+        // 而末行本来就是这一卷的收尾行（新建章节 / 空卷提示）。
+        val lastRowMenu: @Composable () -> Unit = {
+            NovelActionsMenu(
+                entries = listOf(
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_rename),
+                        onClick = onRenameVolume,
+                    ),
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_move_up),
+                        enabled = volumeIndex > 0,
+                        onClick = { onMoveVolume(-1) },
+                    ),
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_move_down),
+                        enabled = volumeIndex != volumeCount - 1,
+                        onClick = { onMoveVolume(1) },
+                    ),
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_delete),
+                        destructive = true,
+                        onClick = onDeleteVolume,
+                    ),
+                ),
+                contentDescription = volumeMenuLabel,
+            )
+        }
         if (chapters.isEmpty()) {
             SettingsRow(
                 title = stringResource(R.string.novel_chapters_no_chapters),
                 subtitle = stringResource(R.string.novel_chapters_no_chapters_hint),
                 onClick = onAddChapter,
                 showDivider = false,
+                showChevron = false,
+                trailing = lastRowMenu,
             )
         } else {
-            chapters.forEachIndexed { index, chapter ->
-                val statusColor = novelChapterStatusColor(chapter.status)
-                SettingsRow(
-                    title = chapter.title.ifBlank { chapter.id },
-                    subtitle = stringResource(R.string.novel_chapters_word_count, chapter.wordCount),
-                    onClick = { onOpenChapter(chapter.id) },
-                    showDivider = index != chapters.lastIndex,
-                    trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .background(statusColor, CircleShape),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = novelChapterStatusLabel(chapter.status),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = statusColor,
-                            )
-                        }
-                    },
-                )
-            }
             SettingsRow(
                 title = stringResource(R.string.novel_chapters_add_chapter),
                 onClick = onAddChapter,
                 showChevron = false,
                 showDivider = false,
+                trailing = lastRowMenu,
             )
         }
     }

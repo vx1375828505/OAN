@@ -1,15 +1,25 @@
 package com.ai.assistance.quro.ui.novel
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -23,10 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelChapterStatus
+import com.ai.assistance.quro.ui.components.MinisMenu
 
 /**
  * 小说域三页（作品 / 章节目录 / 正文编辑器）共用的空态、加载态与状态色。
@@ -152,6 +165,155 @@ fun NovelTextInputDialog(
             }
         },
     )
+}
+
+/**
+ * 行内「⋯」菜单的一项。[destructive] 只影响文字配色（危险色），不做二次确认——
+ * 确认由调用方在 [onClick] 里弹 [NovelConfirmDialog]。
+ */
+class NovelActionEntry(
+    val label: String,
+    val onClick: () -> Unit,
+    val destructive: Boolean = false,
+    val enabled: Boolean = true,
+)
+
+/**
+ * 列表行尾的操作按钮（MoreVert + [MinisMenu]，与计划任务页同一套弹层）。
+ *
+ * 目录页的章节行 / 卷行、工作台的作品行共用；菜单项由调用方按当前数据状态拼出来，
+ * 这里不猜业务（比如「只有一卷时不给上移」由调用方用 [NovelActionEntry.enabled] 表达）。
+ */
+@Composable
+fun NovelActionsMenu(
+    entries: List<NovelActionEntry>,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember(entries) { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = contentDescription,
+                tint = NovelTextSecondary,
+            )
+        }
+        MinisMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            entries.forEach { entry ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = entry.label,
+                            color = if (entry.destructive) NovelDanger else NovelTextPrimary,
+                        )
+                    },
+                    enabled = entry.enabled,
+                    onClick = {
+                        expanded = false
+                        entry.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 删除类操作的确认对话框（删作品会级联删卷与章节，删卷级联删章节，故必须确认）。
+ * [body] 由调用方填入具体数量，不写「确定吗」这种不含信息的话。
+ */
+@Composable
+fun NovelConfirmDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    cancelLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    confirmEnabled: Boolean = true,
+    errorMessage: String? = null,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovelTextSecondary,
+                )
+                if (errorMessage != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NovelDanger,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = confirmEnabled) {
+                Text(confirmLabel, color = NovelDanger)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(cancelLabel)
+            }
+        },
+    )
+}
+
+/**
+ * 章节状态徽标（点即改）：目录页与编辑器底栏共用。
+ * 写库走 `NovelRepository.setChapterStatus`，允许任意方向流转（人工纠偏）。
+ */
+@Composable
+fun NovelStatusChip(
+    status: NovelChapterStatus,
+    menuDescription: String,
+    onSelect: (NovelChapterStatus) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember(status) { mutableStateOf(false) }
+    val color = novelChapterStatusColor(status)
+    Box(modifier) {
+        Row(
+            modifier = Modifier
+                .clickable { expanded = true }
+                .semantics { contentDescription = menuDescription },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .background(color, CircleShape),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = novelChapterStatusLabel(status),
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
+        }
+        MinisMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            NovelChapterStatus.entries.forEach { item ->
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.novel_status_set_to, novelChapterStatusLabel(item)))
+                    },
+                    enabled = item != status,
+                    onClick = {
+                        expanded = false
+                        onSelect(item)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
  *
  * 数据只读 `core/novel` 的 [NovelRepository]，不新建第二套存储。
  * 空态给出「新建作品」直达；加载态用 [NovelLoadingState]；写入失败原样显示错误。
+ * 每行尾部「⋯」＝重命名 / 删除（删除级联卷与章节正文，必须确认）。
  */
 @Composable
 fun NovelWorksScreen(
@@ -44,6 +45,11 @@ fun NovelWorksScreen(
     var showCreate by remember { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<String?>(null) }
+    // 行操作：重命名 / 删除的目标作品（同一时刻只可能有一个）
+    var renameTarget by remember { mutableStateOf<NovelWork?>(null) }
+    var deleteTarget by remember { mutableStateOf<NovelWork?>(null) }
+    var isActing by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
 
     suspend fun loadWorks(showLoading: Boolean) {
         if (showLoading) isLoading = true
@@ -91,6 +97,28 @@ fun NovelWorksScreen(
                         ),
                         onClick = { onOpenWork(work.id) },
                         showDivider = index != works.lastIndex,
+                        trailing = {
+                            NovelActionsMenu(
+                                entries = listOf(
+                                    NovelActionEntry(
+                                        label = stringResource(R.string.novel_action_rename),
+                                        onClick = {
+                                            actionError = null
+                                            renameTarget = work
+                                        },
+                                    ),
+                                    NovelActionEntry(
+                                        label = stringResource(R.string.novel_action_delete),
+                                        destructive = true,
+                                        onClick = {
+                                            actionError = null
+                                            deleteTarget = work
+                                        },
+                                    ),
+                                ),
+                                contentDescription = stringResource(R.string.novel_action_more),
+                            )
+                        },
                     )
                 }
             }
@@ -125,6 +153,79 @@ fun NovelWorksScreen(
                         } finally {
                             isCreating = false
                         }
+                    }
+                }
+            },
+        )
+    }
+
+    val renaming = renameTarget
+    if (renaming != null) {
+        NovelTextInputDialog(
+            title = stringResource(R.string.novel_action_rename_work),
+            label = stringResource(R.string.novel_workspace_work_title_hint),
+            initialValue = renaming.title,
+            confirmLabel = stringResource(R.string.novel_action_save),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                renameTarget = null
+                actionError = null
+            },
+            onConfirm = { title ->
+                if (title.isNotBlank() && !isActing) {
+                    isActing = true
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                repository.updateWork(renaming.id, title = title)
+                            }
+                            renameTarget = null
+                            actionError = null
+                            loadWorks(showLoading = false)
+                        } catch (e: Exception) {
+                            actionError = e.message ?: e.toString()
+                        } finally {
+                            isActing = false
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    val doomed = deleteTarget
+    if (doomed != null) {
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_action_delete_work),
+            body = stringResource(
+                R.string.novel_confirm_delete_work,
+                doomed.title.ifBlank { doomed.id },
+                doomed.volumes.size,
+                doomed.chapters.size,
+            ),
+            confirmLabel = stringResource(R.string.novel_action_delete),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = !isActing,
+            errorMessage = actionError,
+            onDismiss = {
+                deleteTarget = null
+                actionError = null
+            },
+            onConfirm = {
+                isActing = true
+                scope.launch {
+                    try {
+                        // deleteWork 返回 false 只代表「已经不在」，视为删除完成，回读索引即可
+                        withContext(Dispatchers.IO) { repository.deleteWork(doomed.id) }
+                        deleteTarget = null
+                        actionError = null
+                        loadWorks(showLoading = false)
+                    } catch (e: Exception) {
+                        actionError = e.message ?: e.toString()
+                    } finally {
+                        isActing = false
                     }
                 }
             },
