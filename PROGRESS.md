@@ -362,6 +362,19 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-06 · 小说写作域并入 main（暂不发版），转做编辑器能力补齐*
 
+### ✏️ 写作域行操作补齐（2026-12-06 · 分支 `feature/novel-editor-ops`）
+
+- **先查明**：`NovelRepository` 早就备齐 rename / move / reorder / status / delete 接口，但 main 上**一个都没接进界面**（界面只有新建与读）。真正缺的数据层只有一件：卷排序。
+- 数据层新增 `reorderVolumes(workId, orderedIds)`：语义逐条对齐 `reorderChapters`（列表外 id 忽略、未列到的按原序追加尾部、order 规整 0..n-1、**不更新 updatedAt**，排序不算写作，不能污染「近 7 天字数」）。
+- 共用件落在 `NovelUiSupport.kt`：`NovelActionEntry` + `NovelActionsMenu`（MoreVert + `MinisMenu`，与计划任务页同一套弹层）、`NovelConfirmDialog`（删除必确认，正文里写清会连带几卷几章）、`NovelStatusChip`（点状态即改，允许任意方向流转）。
+- 作品页：行尾 ⋯ = 改名 / 删除。
+- 目录页：章节行 = 可点状态徽标 + ⋯（改名 / 上移 / 下移 / 移到其他卷·每卷一项 / 删除）；卷级操作挂每卷卡片末行——`SettingsSection` 的标题行没有尾部插槽，末行本就是该卷的收尾行。
+- 编辑器：顶栏加改名按钮，底栏状态徽标改可点；**元数据写失败与正文保存失败分开报**（`metaError` 优先占底栏位），失败不静默。
+- 文案：`strings_novel_workspace.xml` +19 键，en/zh 一一对齐、占位符元数已脚本校验；其余语言包按既有约定回退英文。
+- 测试：新增 `NovelRepositoryOpsTest`（Robolectric，15 用例）：改名不动正文与字数、卷/章重排、跨卷移动追加到尾部、状态可降、删除级联 + 二次删除返回 false、重排不改 `updatedAt`、换新仓库实例回读一致。
+- 红线照守：本地不编译。`scripts/kt-selfcheck.py` 对三个界面文件 0 告警，括号/圆括号配平，导入无冗余（含 `by remember` 反查）；编译与单测以 CI 为唯一判据。
+
+*最后更新：2026-12-06 · 写作域四件事（改名 / 删除 / 排序 / 手改状态）落地，推 `feature/novel-editor-ops` 待 CI*
 ### 🧯 main 首轮红的定性：单测自身毫秒抖动（2026-12-06）
 
 - run `47629613742`（main `45d2e04`，小说写作域并入后）唯一失败：`ProviderEditsTest > adding or removing a provider is not an edit`，`ProviderEditsTest.kt:32` AssertionError；构建与另两风味单测全过。

@@ -36,6 +36,26 @@
     <string name="novel_status_draft">草稿</string>
     <string name="novel_status_polishing">打磨中</string>
     <string name="novel_status_completed">已完成</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">更多操作</string>
+    <string name="novel_action_more_volume">「%1$s」的操作</string>
+    <string name="novel_action_rename">改名</string>
+    <string name="novel_action_rename_work">作品改名</string>
+    <string name="novel_action_rename_volume">卷改名</string>
+    <string name="novel_action_rename_chapter">章节改名</string>
+    <string name="novel_action_save">保存</string>
+    <string name="novel_action_delete">删除</string>
+    <string name="novel_action_delete_work">删除作品</string>
+    <string name="novel_action_delete_volume">删除本卷</string>
+    <string name="novel_action_delete_chapter">删除章节</string>
+    <string name="novel_action_move_up">上移</string>
+    <string name="novel_action_move_down">下移</string>
+    <string name="novel_action_move_to">移到「%1$s」</string>
+    <string name="novel_action_set_status">改「%1$s」的状态</string>
+    <string name="novel_status_set_to">设为%1$s</string>
+    <string name="novel_confirm_delete_work">删除《%1$s》？连同 %2$d 卷、%3$d 章和全部正文一起删掉，删了就找不回来。</string>
+    <string name="novel_confirm_delete_volume">删除「%1$s」？本卷 %2$d 章及其正文会一起删掉，删了就找不回来。</string>
+    <string name="novel_confirm_delete_chapter">删除「%1$s」（%2$d 字）及其正文？删了就找不回来。</string>
 
     <string name="novel_editor_loading">正在加载章节…</string>
     <string name="novel_editor_not_found_title">章节不存在</string>
