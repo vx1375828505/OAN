@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.File
 
 /**
  * 迁移契约守卫（源码级）。
@@ -98,6 +99,43 @@ class MigrationContractGuardTest {
                     " (code version $codeVersion)",
             )
         }
+    }
+
+    /**
+     * Schema-snapshot baseline guard (added 2026-12-07).
+     *
+     * After the package rename to com.ai.assistance.quro, the Room-exported
+     * snapshots for v15..v19 were never committed, so a wrong migration SQL was
+     * invisible to CI. The snapshots are in `app/schemas/` now; this assertion
+     * keeps the next version bump from repeating the mistake: forget the
+     * snapshot -> red, snapshot version disagrees with the code -> red,
+     * placeholder file instead of a real export -> red.
+     */
+    @Test
+    fun `committed schema snapshot exists for the current database version`() {
+        val codeVersion = Regex("""CODE_DB_VERSION\s*=\s*(\d+)""")
+            .find(guardSource)!!.groupValues[1].toInt()
+        val dir = File(
+            ProductionSources.moduleDir,
+            "schemas/com.ai.assistance.quro.data.db.AppDatabase",
+        )
+        val snapshot = File(dir, "$codeVersion.json")
+        assertTrue(
+            "missing Room schema snapshot ${snapshot.name}: bumping the database version also " +
+                "requires committing the export produced by the Room schema upload step in build.yml " +
+                "(expected under ${dir.relativeTo(ProductionSources.moduleDir)}/)",
+            snapshot.isFile,
+        )
+        val json = snapshot.readText()
+        assertEquals(
+            "database.version inside the snapshot must equal CODE_DB_VERSION",
+            codeVersion,
+            Regex(""""version"\s*:\s*(\d+)""").find(json)?.groupValues?.get(1)?.toIntOrNull(),
+        )
+        assertTrue(
+            "snapshot must be a real Room export (entities + createSql), not a placeholder",
+            json.contains("\"entities\"") && json.contains("\"createSql\""),
+        )
     }
 
     @Test
