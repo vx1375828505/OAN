@@ -276,3 +276,17 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
   符合"类级初始化取不到依赖"的特征，不像逻辑回归
 - 处置：已重跑（run `fad01c30`，含本轮新增的 MigrationContractGuardTest）。若仍红且错误签名相同，
   再考虑给 build.yml 的 Robolectric 依赖加本地缓存或镜像，**不要改测试本身**
+
+### ✅ 集成分支转绿并入 main（2026-12-06）
+
+- 重跑 run `47581114913`（commit `b085511`）= **success**：`:app:assembleGithubDebug` + `assembleStoreDebug` + 两风味单测全绿，含新增 `MigrationContractGuardTest` 五条断言。
+  上一轮 19 个 `classMethod FAILED` 定性成立——Robolectric 拉 android-all 的网络抖动，重跑即消，测试本身未动。
+- 分支拓扑确认：`feature/graph-v2-usability` / `feature/graph-v2-focus` **已在 main**（远端分支已删，PROGRESS 12-05 那句「待 CI 判定」可结）；
+  远端仍留 `feature/agent-runtime-s1…s5`（s1⊂s2⊂s3⊂s4⊂s5，内容已被集成分支取代）与 `feature/novel-workspace`、`feature/unit-test-reenable` 待核。
+- 已 `--no-ff` 并入 main = **`6cb8fce`**（11 个提交、50 文件、+4123/-20，零冲突）。
+- 本地工作区修复：30 张启动器图标曾被手机端文件管理器的回收站改名成 `.trashed-1804314525-*`（`mipmap-*` 全空），已 `git checkout` 恢复；
+  `.trashed-*` 副本留在原目录未删，**提交前务必别 `git add -A`**。
+- **下一步待用户拍板**：① 直接打 `v1.16` tag 走 release.yml 出签名 APK（v1.15 链已跑通，指纹钉死 `38:4C:…:4A`）；② 先补 `app/schemas/` 缺口再发。
+  schemas 现状：目录仍是 `com.openminis.app.data.db.AppDatabase/`，只有 `12/13/14.json`，v15~v19 无快照 → 迁移正确性目前只靠源码断言兜底。
+
+*最后更新：2026-12-06 · Agent 运行时 S1~S5 并入 main（`6cb8fce`），待发布决策*
