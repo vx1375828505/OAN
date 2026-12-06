@@ -177,6 +177,52 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **第二轮（run `47176840855`：6188 用例跑完，549 → 67）**：`ProductionSources` 增加 `moduleDir/resDir/assetsDir/cppDir`，修掉 4 层 `../` 数错导致的 `src/main/java/res`、`assets`、`cpp` 读取；`ImageReproHistoryFacts`/`ImageReproGate` 的锚点跟随 `ChatAttachmentIngest`、`ImageBudget`、`RequestContextBuilder` 重构更新；`CtxFixJWireSha` 的 BEFORE 哈希按实际 wire 输出重算（仅保留 `CHANGED_BY_FIX` 的预期差异）；缺失 `src/ios`、`src/shared` 的 parity 用例改为显式 skip。
 - **验证边界**：仍不本地编译；以远程 CI 为唯一判据。
 
+### 🚌 S1 持久总线 + 邮箱 + ACK（2026-12-04 · 分支 `feature/agent-runtime-s1`）
+
+- **Schema v16（纯新增）**：`agent_bus_outbox`（msg_id 主键、correlation_id、from/to、kind、payload_json、state、attempts、max_attempts、last_error、时间戳、索引 4 个）+ `agent_bus_inbox`（`(msg_id, consumer)` 复合主键，消费幂等账本）；`AppDatabase.version=16`、`MIGRATION_15_16`、`CODE_DB_VERSION=16`，S0 五表与旧聊天表零改动。
+- **AgentBus**：`BusEnvelope` + 至少一次投递。先落 `pending` 再尝试；失败累计 attempts 并退避重试，超过 `MAX_ATTEMPTS=5` 进 `dead`；`resumePending()` 在启动时恢复上次进程遗留的 pending；`deadLetters(limit)` 可查。
+- **消费者幂等**：投递前查/写 `agent_bus_inbox`，已存在则直接 ACK；副作用失败会撤销 claim，避免把失败当成重复。
+- **两条链路**：子→父完成改为 `publishChildResult`，`<agent_callback>` 只是 `CHILD_RESULT` 事件的一种渲染（`renderChildResult`）；父→子 `steer` 改为 `publishParentMessage`，返回 true 表示“已入持久总线”，不再依赖进程内 hook 的即时成功。
+- **correlationId**：父会话首次委派生成一条线程并缓存于 `sessionCorrelations`；子任务注册时继承、`markRunning` 时把线程绑定到子会话，嵌套委派继续继承；完成事件、outbox/task/event 行都携带同一个 id。
+- **回退边界**：DAO 未安装（单测/启动早期）时保持原直接 dispatch，既有测试行为不变。
+- **测试**：新增 `AgentBusTest`，校验 finished/progress 两种 `<agent_callback>` 经 payload 往返后字节一致。
+
+### 🛰️ S2 常驻 agent（2026-12-04 · 分支 `feature/agent-runtime-s2`）
+
+- **Schema v17（纯新增列）**：`agents` 增加 `role` / `capabilities` / `home_session_id` / `state` / `heartbeat_at` / `restart_count` / `resident`，全部带默认值，旧行自动成为 idle helper；`DatabaseVersionGuard=17`，S0/S1 表未动。
+- **AgentDirectory**：把 `SubAgentDefinition` 名册真实写入 `agents`，同步时保留 supervisor 管的运行列；`bindHomeSession` 在 `markRunning` 首次绑定真实会话；resident 会话集以 copy-on-write Set 暴露给 LRU。
+- **AgentLifecyclePolicy（纯函数）**：resident RUNNING 心跳超 3×30s → DEGRADED；按 5s/30s/2min/10min 退避重启，5 次后 FAILED；非 resident 空闲 30min → STOPPED（只改状态，不删会话/检查点）；FAILED 终态。
+- **AgentSupervisor**：每 30s tick，挂在现有 `AgentForegroundService`（无新服务），`attach/detach` 幂等；每次迁移写 `agent_events`（agent.degraded / restarted / failed / stopped_idle）。
+- **冷启动对账**：启动时把残留 RUNNING 任务关闭为 failed 并写 `task.reconciled`，所有 resident agent 回 IDLE + 新心跳。
+- **LRU**：`ChatViewModelStore` 的 LRU 裁剪与内存压力释放都排除 resident 会话。
+- **测试**：新增 `AgentLifecyclePolicyTest`，用假时钟锁定降级阈值、四段退避、5 次后 FAILED、空闲停用与 resident 豁免。
+
+### 🧭 S3 调度器 + DAG + 冲突裁决（2026-12-04 · 分支 `feature/agent-runtime-s3`）
+
+- **AgentScheduler（纯函数）**：优先级 P0–P4、全局 6 / 每父 3 / 每 agent 1 串行、deadline 先于配额判定（过期直接丢弃）、重试指数退避 1s→60s 封顶；排队按优先级再按入队时间。
+- **注册表接入**：`AgentJob` 新增 `priority/deadlineAt/maxAttempts/dependsOn` 并持久化到既有列；排队项携带同样元数据，drain 时用 `AgentScheduler.admit` 选下一个可启动项（保留“每父一次只放一个”与无 head-of-line 阻塞）；过期排队项直接丢弃。
+- **TaskGraph**：依赖任务在依赖完成前为 BLOCKED，成功完成后释放为 READY；失败/取消会把整个下游子树置 BLOCKED，`blockedJobIds()` / `dependencyReadyJobIds()` 可查询；`runningChildJobCount` 不计被阻塞任务。
+- **AgentArbiter（纯函数）**：按 convergence.md 实现同键去重（保留高定级、证据并集）、P0 用户 > P1 正文 > P2 资料 > P3 台账 > P4 大纲、同定级取高、定位证据/置信度比较；仍持平输出 `PendingUserDecision`，双方证据并列；3 轮未收敛额外升级并引用 §5。主控仍是唯一写入者。
+- **共享上下文**：`SharedContextDigest` 在委托入口压缩父级 context（8K 字符上限、去重重复行、保留头 60% + 尾 40% 并标注裁剪量），相同内容按 correlation 复用同一份渲染，避免 N 个兄弟各持一份长上下文。
+- **测试**：`AgentSchedulerTest` / `TaskGraphTest` / `AgentArbiterTest` / `SharedContextDigestTest` 覆盖配额、优先级、过期、退避、DAG 阻塞、去重升级与上下文上限。
+
+### 💾 S4 检查点 + 七阶段 runner + 落盘（2026-12-04 · 分支 `feature/agent-runtime-s4`）
+
+- **Schema v18**：`agent_checkpoints` 新增 `agent_id`（默认 ''）+ `(agent_id, task_id, seq)` 索引；`DatabaseVersionGuard=18`，迁移仅 ADD COLUMN / CREATE INDEX。
+- **CheckpointManager**：回合级 `loop_turn`（`CheckpointingTurnDriver` 在 COMPLETED 后写）与阶段级 `workflow_phase`；主键由 `(agentId, taskId, seq)` 派生的确定性 UUID，seq 相同 REPLACE 而非追加；`restore` 严格按“重建名册 → loadState → 重放未 ACK 总线消息”执行。
+- **WorkflowStore**：状态写到 `filesDir/novel/workflows/{workflowId}.json`，临时文件 + rename 原子提交；`fromJson` 缺条自动补 PENDING，JSON 损坏/版本过高抛 `WorkflowException`，不返回空状态。
+- **ChapterWorkflowRunner**：真正驱动七阶段，接 `WorkflowTurnRunner`（生产适配 `AgentTurnDriver`）；每阶段完成写状态 + 阶段检查点；交付用稳定 chapterId 写 `novel/chapters/{workId}/{chapterId}.md`，完成的 workflow 再 resume 不会二次写正文；阶段失败重试预算耗尽后状态 FAILED 并保留断点。
+- **接线**：MinisApp 安装 `ChapterWorkflowRuntime`（filesDir + 运行时 DAO）；`AgentTurnWorkflowRunner` 供 UI 层注入驱动。
+- **测试**：`CheckpointManagerIdempotencyTest`、`WorkflowStoreTest`、`ChapterWorkflowRunnerTest` 覆盖幂等键、恢复顺序、缺条自愈/非法报错、七阶段一次性交付与中途恢复。
+
+### 🔗 S5 P2P 互通 + 可观测性（2026-12-04 · 分支 `feature/agent-runtime-s5`）
+
+- **Schema v19**：`agent_bus_outbox` / `agent_checkpoints` 各加 `trace_id`（可空），迁移仅 ADD COLUMN；`DatabaseVersionGuard=19`。
+- **委派深度**：`AgentRuntimeConfig.maxDelegationDepth` 默认 1（保持“子代理不再委派”），可调到 2；`AgentTools` 按 `helperDepth` 放行嵌套 `subagent_task`，`HelperConfig.depth` 逐层 +1。
+- **agent_send**：`AgentP2P` 每个作品一个 topic `novel/{workId}`，session 显式绑定；只允许同 topic、目标 capability 匹配、hop 未超 `maxHops`；每 correlation 消息数受 `maxMessagesPerTurn` 限制；复用 `ToolLoopDetector` 拦截重复发送。消息走 `AgentBus.publishPeerMessage`（至少一次 + inbox 幂等），阻塞写 `agent.send_blocked` 事件。
+- **可观测性**：`AgentObservability` 记录回合延迟（最近 1000 样本 P50/P95）、失败率、token 计数；`debug.agent.stats` 汇总队列深度、running、忙碌比、死信数；`debug.agent.events` 查 `agent_events`；`debug.agent.bindTopic` / `debug.agent.send` / `debug.agent.config` 驱动 P2P 与限额。
+- **trace**：`BusEnvelope.traceId` → `TurnContext.traceId` → `agent_checkpoints.trace_id`，事件同样携带 correlation。
+- **测试**：`AgentP2PTest`、`AgentObservabilityTest`、`AgentP2PToolSchemaTest` 覆盖跨 topic/能力/hop/未绑定拒绝、P50/P95 与失败率、深度可配置与 helper 工具面。
 ### 🗂 过期结论更正 + 关系图 v2 可用性（2026-12-05）
 
 - **更正 11-08 的两条过期缺口**：关系图 v2 界面**早已落地**（`ui/novel/RelationshipGraphCanvas.kt` + `NovelRelationshipGraphScreen.kt`，入口在设置 › Agent Runtime 组，双语字符串齐全）；25 流派 + 6 子代理技能包也已于 11-23 落地（`app/src/main/assets/skills-novel`，35 文件）。上文「剩余 2 块缺口」作废。
@@ -199,3 +245,34 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 证书 SHA-256 指纹已钉死进 `scripts/lib/common.sh`（`ZORV_PINNED_SHA256`），`verify.sh` 两层校验：密钥库自身 + 每颗 APK 都必须等于该值，不符直接 die
 - GitHub Actions 4 个 Secret 已配置完毕（值只走 sealed-box 上传，未经聊天/日志/提交）；`release.yml` 的 tag 触发链已具备跑通条件
 - 密钥库母本：`/var/minis/shared/zorv-signing/novel-release.p12` + `env.sh`（0600）；**必须异地备份**，丢失即无法再发同签名更新
+
+### 🚧 运行时收编 + 迁移契约守卫（2026-12-06 · 分支 `feature/agent-runtime-integration`）
+
+**运行时分支收编**
+- 查明 `feature/agent-runtime-s1…s5` 是**叠罗汉**（s1⊂s2⊂s3⊂s4⊂s5，逐条 ahead 1-2、behind 0），合 s5 即全部收编：9 个提交、49 个文件
+- 五条分支的顶点历史上各自跑绿过 CI，但基线落后 main 11 个提交 → 变基到最新 `main`（`759e297`）重验
+- 变基仅 1 处冲突：`PROGRESS.md` 双方各自追加段落，**两侧内容全部保留**并按时间排序，无丢弃
+- DB 迁移核对：main `v15` → 本链 `v19`；`@Database` 与 `CODE_DB_VERSION` 均为 19；`14→15→16→17→18→19` 五段前向迁移**全部已在 `addMigrations()` 注册**
+
+**新增 `MigrationContractGuardTest`（5 条源码级断言）**
+钉住每加一版要同时改的三处，漏哪一处编译器都不报：
+1. `@Database(version)` == `DatabaseVersionGuard.CODE_DB_VERSION`（不一致会让版本守卫误拦正常安装）
+2. `MIGRATION_x_y` 名称与 `Migration(x, y)` 构造参数一致（防复制粘贴错位）
+3. 每个声明的迁移都必须出现在 `addMigrations(...)`（漏注册 = 老用户升级 Room 抛 Migration not found 起不来）
+4. 前向链 1..CODE_DB_VERSION-1 无缺口
+5. 链起点为 1
+- 干跑结果：main（17 声明/17 注册/无缺口）与集成分支（21/21/无缺口）**均通过**；`scripts/kt-selfcheck.py` 0 告警
+
+**⚠️ 遗留隐患（未修，需单独一条任务）**
+`app/schemas/` 只有 `12.json / 13.json / 14.json`，且目录名仍是改名前的 `com.openminis.app.data.db.AppDatabase`；Room 按数据库类全名导出，改名后 v15~v19 的快照一张都没提交 → **迁移写对没有，CI 无法靠 schema 基线发现**，目前只有上面那条源码断言兜底。
+
+*最后更新：2026-12-06 · 运行时 s1~s5 收编进 `feature/agent-runtime-integration`，迁移契约守卫测试落地，待 CI*
+
+**集成分支 CI 首轮红的定性（run `36a15843`，已排查）**
+- 现象：6148 用例中 19 个失败，**全部是 `classMethod FAILED`**，异常一致为
+  `java.lang.AssertionError at MavenArtifactFetcher.java:130 → IOException at HttpURLConnection`
+- 定性：**Robolectric 拉取 android-all jar 失败（沙箱网络抖动）**，与被测代码无关。
+  同一时段 `main`（`759e297`）构建 + 单测为 success；失败面横跨 MCP/朗读/悬浮窗/文件浏览器等互不相关的类，
+  符合"类级初始化取不到依赖"的特征，不像逻辑回归
+- 处置：已重跑（run `fad01c30`，含本轮新增的 MigrationContractGuardTest）。若仍红且错误签名相同，
+  再考虑给 build.yml 的 Robolectric 依赖加本地缓存或镜像，**不要改测试本身**

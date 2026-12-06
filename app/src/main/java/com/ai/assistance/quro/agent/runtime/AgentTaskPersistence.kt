@@ -165,7 +165,7 @@ private fun AgentJob.toRow(): AgentTaskEntity {
     val child = target as? AgentJobTarget.ChildOfCurrent
     return AgentTaskEntity(
         id = id,
-        correlationId = child?.parentToolUseId ?: id,
+        correlationId = correlationId ?: child?.parentToolUseId ?: id,
         parentSessionId = target.parentSessionIdOrNull,
         runSessionId = runSessionId,
         parentToolUseId = child?.parentToolUseId,
@@ -182,10 +182,10 @@ private fun AgentJob.toRow(): AgentTaskEntity {
         thenKind = then.kind,
         thenTemplate = (then as? AgentJobThen.FollowUpParent)?.template,
         state = state.wire,
-        priority = 0,
+        priority = priority,
         attempts = firedCount,
-        maxAttempts = null,
-        deadlineAt = null,
+        maxAttempts = maxAttempts,
+        deadlineAt = deadlineAt,
         firedCount = firedCount,
         remaining = remaining,
         progressLevel = progressLevel,
@@ -207,7 +207,7 @@ private fun AgentJob.event(type: String, nowMs: Long, payload: JSONObject): Agen
     return AgentEventEntity(
         id = UUID.randomUUID().toString(),
         taskId = id,
-        correlationId = child?.parentToolUseId ?: id,
+        correlationId = correlationId ?: child?.parentToolUseId ?: id,
         type = type,
         payloadJson = payload.toString(),
         createdAt = nowMs,

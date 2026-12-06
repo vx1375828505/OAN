@@ -1,6 +1,12 @@
 package com.ai.assistance.quro.agent.jobs
 
+import com.ai.assistance.quro.agent.runtime.AgentBus
+import com.ai.assistance.quro.agent.runtime.AgentScheduler
 import com.ai.assistance.quro.agent.runtime.AgentTaskPersistence
+import com.ai.assistance.quro.agent.runtime.Admission
+import com.ai.assistance.quro.agent.runtime.ScheduleRequest
+import com.ai.assistance.quro.agent.runtime.ScheduledJob
+import com.ai.assistance.quro.agent.runtime.TaskGraph
 import com.ai.assistance.quro.logging.AppLogger
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,6 +152,22 @@ data class AgentJob(
     val startedAtMs: Long? = null,
     val finishedAtMs: Long? = null,
     val resultText: String? = null,
+    /**
+     * S1: the thread shared by a parent task, every child it delegates, and the
+     * result that comes back to it. Assigned from the parent session when a
+     * child job is registered and inherited by nested delegations; null for
+     * jobs that are not children (their persistence row falls back to the id).
+     */
+    val correlationId: String? = null,
+    // ── S3 scheduler / DAG ───────────────────────────────────────────────
+    /** P0..P4 rank from [com.ai.assistance.quro.agent.runtime.AgentPriority]. */
+    val priority: Int = 2,
+    /** Wall-clock budget end, epoch millis. Null = no deadline. */
+    val deadlineAt: Long? = null,
+    /** Retry budget; null keeps today's single-shot behaviour. */
+    val maxAttempts: Int? = null,
+    /** Ids of jobs that must finish successfully before this one is runnable. */
+    val dependsOn: List<String> = emptyList(),
 ) {
     val isActive: Boolean get() = state == AgentJobState.RUNNING || state == AgentJobState.PENDING
     val elapsedMs: Long?
@@ -208,6 +230,19 @@ object AgentJobRegistry {
     private val _jobs = MutableStateFlow<Map<String, AgentJob>>(emptyMap())
     val jobs: StateFlow<Map<String, AgentJob>> = _jobs.asStateFlow()
 
+    /**
+     * S1 correlation thread per session.
+     *
+     * A root delegation starts one correlation for the parent session; a nested
+     * delegation reads the correlation its parent session was started with, so
+     * grandchild results come back carrying the same id. Entries are cheap and
+     * deliberately not pruned: a resumed child must keep its thread.
+     */
+    private val sessionCorrelations = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun correlationForSession(sessionId: String): String =
+        sessionCorrelations.computeIfAbsent(sessionId) { UUID.randomUUID().toString() }
+
     private val _completions = MutableSharedFlow<AgentJobCompletion>(extraBufferCapacity = 16)
     val completions: SharedFlow<AgentJobCompletion> = _completions.asSharedFlow()
 
@@ -257,13 +292,25 @@ object AgentJobRegistry {
         runSessionId: String? = null,
         /** [T-android-subagent-prompt-parity] See [AgentJob.wasResumed]. */
         wasResumed: Boolean = false,
+        /** S3: P0..P4 rank, deadline, retry budget, DAG dependencies. */
+        priority: Int = 2,
+        deadlineAt: Long? = null,
+        maxAttempts: Int? = null,
+        dependsOn: List<String> = emptyList(),
     ): AgentJob {
         val resolvedThen = then ?: if (target.isChildOfCurrent) AgentJobThen.FollowUpParent(null) else AgentJobThen.None
+        // S1: a child inherits its parent session's correlation thread. A root
+        // child starts one, and its own session id carries it to grandchildren.
+        val correlation = (target as? AgentJobTarget.ChildOfCurrent)
+            ?.let { correlationForSession(it.parentSessionId) }
         val job = AgentJob(
             id = UUID.randomUUID().toString(), label = label, title = title, origin = origin,
             trigger = trigger, target = target, prompt = prompt, then = resolvedThen,
             agentName = agentName, runSessionId = runSessionId, wasResumed = wasResumed,
+            correlationId = correlation, priority = priority, deadlineAt = deadlineAt,
+            maxAttempts = maxAttempts, dependsOn = dependsOn,
         )
+        taskGraph.add(job.id, dependsOn)
         _jobs.value = _jobs.value + (job.id to job)
         AppLogger.info(TAG, "REGISTER ${job.logLabel} then=$resolvedThen")
         persistence?.onRegistered(job)
@@ -292,7 +339,9 @@ object AgentJobRegistry {
      * the cap.
      */
     fun runningChildJobCount(parentSessionId: String): Int =
-        _jobs.value.values.count { it.target.parentSessionIdOrNull == parentSessionId && it.isActive }
+        _jobs.value.values.count {
+            it.target.parentSessionIdOrNull == parentSessionId && it.isActive && !isBlockedByDependency(it.id)
+        }
 
     /** All active child jobs, every parent — diagnostics only, never admission. */
     val totalRunningChildJobCount: Int
@@ -336,6 +385,10 @@ object AgentJobRegistry {
         val argsJson: String,
         val toolUseId: String,
         val queuedAtMs: Long = System.currentTimeMillis(),
+        /** S3: ordering + admission metadata (defaults preserve FIFO behaviour). */
+        val priority: Int = 2,
+        val deadlineAt: Long? = null,
+        val agentKey: String? = null,
     )
 
     /**
@@ -346,6 +399,15 @@ object AgentJobRegistry {
     const val MAX_QUEUED_DELEGATIONS_PER_PARENT = 10
 
     private val queuedDelegations = mutableListOf<QueuedDelegation>()
+
+    /** S3 DAG: readiness / blocking for registered jobs with dependencies. */
+    private val taskGraph = TaskGraph()
+
+    fun isBlockedByDependency(jobId: String): Boolean = jobId in taskGraph.blocked()
+
+    fun blockedJobIds(): Set<String> = taskGraph.blocked()
+
+    fun dependencyReadyJobIds(): Set<String> = taskGraph.ready()
 
     /**
      * [T-android-sidebar-subagent-running] Bumped whenever the queue changes.
@@ -435,6 +497,9 @@ object AgentJobRegistry {
         queuedDelegations.count { it.parentSessionId == parentSessionId }
     }
 
+    /** S5 diagnostics: every parent's backlog, never admission. */
+    val totalQueuedDelegations: Int get() = synchronized(queuedDelegations) { queuedDelegations.size }
+
     /** Whether this tool call is still waiting in the queue. */
     fun isQueued(toolUseId: String): Boolean = synchronized(queuedDelegations) {
         queuedDelegations.any { it.toolUseId == toolUseId }
@@ -467,14 +532,50 @@ object AgentJobRegistry {
      * view model), so draining a parent's whole backlog here would blow past
      * its cap. The next `finish` of that parent's job drains its next one.
      */
+    /** Current active jobs in the scheduler's read model. */
+    private fun activeScheduledJobs(): List<ScheduledJob> =
+        _jobs.value.values.filter { it.isActive }.map {
+            ScheduledJob(
+                jobId = it.id,
+                parentSessionId = it.target.parentSessionIdOrNull.orEmpty(),
+                agentKey = it.agentName,
+                priority = it.priority,
+                deadlineAt = it.deadlineAt,
+            )
+        }
+
     private fun drainQueuedDelegations() {
         val startedFor = HashSet<String>()
         while (true) {
+            val now = System.currentTimeMillis()
             val next = synchronized(queuedDelegations) {
-                val i = queuedDelegations.indexOfFirst {
-                    it.parentSessionId !in startedFor && canStartChildJob(it.parentSessionId)
+                // S3: a deadline that already passed is dropped, not queued.
+                queuedDelegations.removeAll { item ->
+                    val expired = item.deadlineAt != null && now >= item.deadlineAt
+                    if (expired) AppLogger.info(TAG, "QUEUE expire tool=${item.toolUseId.take(12)} deadline passed")
+                    expired
                 }
-                if (i < 0) null else queuedDelegations.removeAt(i).also { queueRevision.value++ }
+                val active = activeScheduledJobs()
+                val chosen = queuedDelegations
+                    .filter { it.parentSessionId !in startedFor }
+                    .filter {
+                        AgentScheduler.admit(
+                            ScheduleRequest(
+                                jobId = it.toolUseId,
+                                parentSessionId = it.parentSessionId,
+                                agentKey = it.agentKey,
+                                priority = it.priority,
+                                deadlineAt = it.deadlineAt,
+                            ),
+                            active,
+                            now,
+                        ) is Admission.Start
+                    }
+                    .minWithOrNull(compareBy<QueuedDelegation>({ it.priority }, { it.queuedAtMs }))
+                    ?: return@synchronized null
+                queuedDelegations.remove(chosen)
+                queueRevision.value++
+                chosen
             } ?: return
             val starter = queuedStarters[next.parentSessionId]
             if (starter == null) {
@@ -581,6 +682,13 @@ object AgentJobRegistry {
             )
         } ?: return
         if (onCancel != null) cancelHooks[jobId] = onCancel
+        // S1: the session that runs this job now carries its correlation, so a
+        // delegation from inside the child inherits the same thread.
+        job.runSessionId?.let { sid -> job.correlationId?.let { sessionCorrelations[sid] = it } }
+        // S2: the roster learns the real home session the first time an agent
+        // runs, which is also what puts a resident agent's session in the
+        // non-evictable pool.
+        com.ai.assistance.quro.agent.runtime.AgentDirectory.bindHomeSession(job.agentName, job.runSessionId)
         AppLogger.info(TAG, "RUNNING ${job.logLabel} session=${sessionId?.take(8) ?: "nil"} fired=${job.firedCount}")
         persistence?.onRunning(job)
     }
@@ -621,6 +729,22 @@ object AgentJobRegistry {
     fun registerTabRelease(jobId: String, release: () -> Unit) { tabReleases[jobId] = release }
 
     fun steer(jobId: String, message: String): Boolean {
+        val job = _jobs.value[jobId] ?: return false
+        // No live hook means the child is not running: refusing here keeps the
+        // tool's "false" meaningful instead of queuing into a dead letter.
+        if (!steerHooks.containsKey(jobId)) return false
+        // S1 parent → child link: the message goes through the durable bus.
+        return AgentBus.publishParentMessage(
+            fromSessionId = job.target.parentSessionIdOrNull.orEmpty(),
+            toSessionId = job.runSessionId.orEmpty(),
+            jobId = jobId,
+            correlationId = job.correlationId ?: job.id,
+            text = message,
+        ) { deliverSteerToChild(jobId, message) }
+    }
+
+    /** Consumer side effect for a parent → child envelope. */
+    fun deliverSteerToChild(jobId: String, message: String): Boolean {
         val hook = steerHooks[jobId] ?: return false
         return runCatching { hook(message) }.getOrDefault(false)
     }
@@ -653,6 +777,12 @@ object AgentJobRegistry {
         }
         AppLogger.info(TAG, "FINISH ${job.logLabel} elapsed=${(job.elapsedMs ?: 0) / 1000}s result=${result?.length ?: 0}ch")
         persistence?.onFinished(job)
+        // S3 DAG: a successful dependency releases its dependents; a failed
+        // one blocks its whole downstream subtree (queryable via blockedJobIds).
+        val released = taskGraph.finish(jobId, state == AgentJobState.DONE)
+        if (released.isNotEmpty()) {
+            AppLogger.info(TAG, "DEPENDENCY released ${released.map { it.take(8) }} by ${jobId.take(8)}")
+        }
         completionHooks.remove(jobId)?.let { hook -> runCatching { hook(_jobs.value[jobId] ?: job) } }
         // Every terminal state reports back — a parent that delegated in the
         // background must learn about a cancel / timeout / failure just as it
@@ -799,7 +929,8 @@ object AgentJobRegistry {
     internal fun resetForTest() {
         _jobs.value = emptyMap(); cancelHooks.clear(); completionHooks.clear()
         AppLogger.info(TAG, "[stop-diag] mute CLEAR-ALL (test reset) set=${mutedSnapshot()}")
-        followUpDispatcher = null; mutedParents.clear()
+        followUpDispatcher = null; mutedParents.clear(); sessionCorrelations.clear()
+        taskGraph.clear()
     }
 
     // ── then ────────────────────────────────────────────────────────────
@@ -833,6 +964,22 @@ object AgentJobRegistry {
         }
         val text = then.template?.takeIf { it.isNotEmpty() }?.replace("{{result}}", result)
             ?: completionCallback(job, result).xml
+        // S1 child → parent link: the default completion envelope travels as a
+        // durable bus event and <agent_callback> is its rendering. A custom
+        // template is not a callback, so it keeps the direct path.
+        if (then.template.isNullOrEmpty() && followUpDispatcher != null) {
+            val callback = completionCallback(job, result)
+            if (AgentBus.publishChildResult(
+                    parentSessionId = parent,
+                    jobId = job.id,
+                    correlationId = job.correlationId ?: job.id,
+                    callback = callback,
+                )
+            ) {
+                AppLogger.info(TAG, "then.FollowUpParent ${job.id.take(8)} queued on bus → parent ${parent.take(8)} state=${job.state.wire}")
+                return
+            }
+        }
         val dispatcher = followUpDispatcher
         if (dispatcher == null) {
             AppLogger.warning(TAG, "then.FollowUpParent ${job.id.take(8)} dropped — no dispatcher installed")

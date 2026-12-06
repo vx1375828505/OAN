@@ -38,6 +38,8 @@ data class HelperConfig(
      * to the child's system prompt. Empty = nothing appended.
      */
     val agentInstructions: String = "",
+    /** S5: 1 for a direct child; incremented only when nested delegation is enabled. */
+    val depth: Int = 1,
 )
 
 data class DelegateTaskArgs(
@@ -229,7 +231,10 @@ object HelperRunner {
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
-            context = o.optString("context", "").trim(),
+            // S3: one bounded, shared rendering per delegation instead of N
+            // siblings each carrying an unbounded parent-supplied context.
+            context = com.ai.assistance.quro.agent.runtime.SharedContextDigest
+                .compress(o.optString("context", "").trim()),
             tier = HelperModelTier.parse(tierRaw),
             tierRequested = tierRaw.ifEmpty { "primary" },
             agentName = agentName,
@@ -960,6 +965,8 @@ object HelperRunner {
                 }
             }
         }
+        // S5: token accounting for the observability snapshot.
+        com.ai.assistance.quro.agent.runtime.AgentObservability.recordTokens(input, output)
         // [T-agent-wrapup-turn] The final text, or — when the run ended on a
         // tool call — the last thing the agent actually said, labelled.
         val last = assistantTexts.lastOrNull().orEmpty()

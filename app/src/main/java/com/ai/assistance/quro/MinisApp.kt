@@ -531,10 +531,22 @@ class MinisApp : Application(), ImageLoaderFactory {
         // S0 persistent agent runtime: AppDatabase is lazy, so nothing would
         // migrate until the first DAO call somewhere deep in the app. Open it
         // here — before ChatRepository and every other consumer below — so the
-        // v14 → v15 migration is guaranteed to have completed, then install
-        // the registry's mirror bridge against the already-migrated database.
+        // v14 → v16 migrations are guaranteed to have completed, then install
+        // the registry's mirror bridge and the S1 durable bus against the
+        // already-migrated database.
         database.openHelper.writableDatabase
         com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.install(database.agentRuntimeDao())
+        com.ai.assistance.quro.agent.runtime.AgentBus.install(database.agentRuntimeDao())
+        // S2: roster directory + cold-start reconciliation. Every task the
+        // previous process left RUNNING is closed and every resident agent
+        // returns to IDLE before any UI can read the roster.
+        com.ai.assistance.quro.agent.runtime.AgentDirectory.install(database.agentRuntimeDao())
+        com.ai.assistance.quro.agent.runtime.AgentObservability.install(database.agentRuntimeDao())
+        com.ai.assistance.quro.agent.runtime.AgentDirectory.reconcileColdStart()
+        // S4: workflow states persist under filesDir/novel/workflows and share
+        // the checkpoint table with the runtime.
+        com.ai.assistance.quro.core.novel.workflow.ChapterWorkflowRuntime
+            .install(filesDir, database.agentRuntimeDao())
         chatRepository = ChatRepository(database.chatDao())
         // [T-p2-agent-series] How a background agent's completion reaches its
         // parent: submit the <agent_callback> as a PROGRAMMATIC prompt on the
@@ -577,7 +589,16 @@ class MinisApp : Application(), ImageLoaderFactory {
             }
         }
         com.ai.assistance.quro.agent.jobs.AgentCallbackLabels.install(this)
+        // S1: retry every child-result / parent-message envelope a previous
+        // process left pending. Runs after the dispatcher above is installed so
+        // resumed deliveries have a consumer.
+        com.ai.assistance.quro.agent.runtime.AgentBus.resumePending()
         providerRepository = ProviderRepository(this)
+        // S2: mirror the user-editable roster into `agents` without touching
+        // supervisor-owned runtime columns.
+        runCatching {
+            com.ai.assistance.quro.agent.runtime.AgentDirectory.syncFromDefinitions(providerRepository.subAgents)
+        }.onFailure { AppLogger.warning("MinisApp", "agent roster sync skipped: ${it.message}") }
         // [T-provider-quota] Upstream balance / quota cache; refreshes only while
         // the app is in the foreground.
         com.ai.assistance.quro.quota.QuotaStore.start(this, providerRepository)
