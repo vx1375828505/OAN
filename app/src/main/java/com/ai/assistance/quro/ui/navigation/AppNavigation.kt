@@ -221,6 +221,16 @@ object Routes {
     /** [T-novel-graph-v2] 小说关系图（Phase 6 v2）：作品列表 → 力导向画布。 */
     const val NOVEL_GRAPH = "novel_graph"
 
+    // [T-novel-workspace] 小说写作域：作品列表 → 卷/章节目录 → 正文编辑器。
+    // workId / chapterId 是 UUID，仍按 modelEntryDetail 的既有做法做 Uri 编码，
+    // 防止未来 id 形态变化（含 '/'）时路由分裂；接收端 Uri.decode 还原。
+    const val NOVEL_WORKS = "novel_works"
+    const val NOVEL_CHAPTERS = "novel_chapters/{workId}"
+    const val NOVEL_EDITOR = "novel_editor/{workId}/{chapterId}"
+    fun novelChapters(workId: String) = "novel_chapters/${android.net.Uri.encode(workId)}"
+    fun novelEditor(workId: String, chapterId: String) =
+        "novel_editor/${android.net.Uri.encode(workId)}/${android.net.Uri.encode(chapterId)}"
+
     fun logDetail(fileName: String) = "log_detail/$fileName"
     fun configAuditDetail(auditId: String) = "config_audit_detail/$auditId"
     fun sessionStorageDetail(sessionId: String) = "session_storage/$sessionId"
@@ -673,6 +683,7 @@ fun AppNavigation(
                 onMountedFoldersClick = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
                 onSharedFoldersClick = { navController.safeNavigate(Routes.SHARED_FOLDERS) },
                 onNovelGraphClick = { navController.safeNavigate(Routes.NOVEL_GRAPH) },
+                onNovelWorkspaceClick = { navController.safeNavigate(Routes.NOVEL_WORKS) },
             )
         }
 
@@ -1434,6 +1445,52 @@ fun AppNavigation(
         // [T-soul-md] SOUL.md editor.
         composable(Routes.SOUL) {
             com.ai.assistance.quro.ui.settings.SoulSettingsScreen(
+                onBack = { navController.safePopBackStack() },
+            )
+        }
+
+        // [T-novel-workspace] 小说写作域三级页面。数据全部走 NovelRepository，
+        // 页面自带加载/空态，不依赖本 NavHost 注入额外仓库。
+        composable(Routes.NOVEL_WORKS) {
+            com.ai.assistance.quro.ui.novel.NovelWorksScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenWork = { workId ->
+                    navController.safeNavigate(Routes.novelChapters(workId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_CHAPTERS,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelChapterCatalogScreen(
+                workId = workId,
+                onBack = { navController.safePopBackStack() },
+                onOpenChapter = { chapterId ->
+                    navController.safeNavigate(Routes.novelEditor(workId, chapterId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_EDITOR,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+                navArgument("chapterId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            val chapterId = backStackEntry.arguments?.getString("chapterId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelChapterEditorScreen(
+                workId = workId,
+                chapterId = chapterId,
                 onBack = { navController.safePopBackStack() },
             )
         }

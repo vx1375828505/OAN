@@ -1,0 +1,353 @@
+package com.ai.assistance.quro.ui.novel
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.NovelChapter
+import com.ai.assistance.quro.core.novel.NovelRepository
+import com.ai.assistance.quro.core.novel.countWords
+import com.ai.assistance.quro.ui.settings.SettingsScaffold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private enum class NovelSaveState {
+    SAVED,
+    UNSAVED,
+    SAVING,
+    FAILED,
+}
+
+/**
+ * 小说正文阅读 / 编辑页。
+ *
+ * - 正文仍落 `filesDir/novel/chapters/{workId}/{chapterId}.md`（[NovelRepository]），
+ *   不另建编辑器存储；
+ * - 实时字数用 [countWords]（与元数据同一口径）；
+ * - 字号 / 行距只存 SharedPreferences，属于阅读偏好，不进小说数据层；
+ * - 停笔 1.2s 自动保存，保存状态（未保存 / 保存中 / 已保存 / 保存失败）常驻底栏；
+ * - 返回前强制保存，保存成功才退出，失败留在页面明示。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NovelChapterEditorScreen(
+    workId: String,
+    chapterId: String,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val repository = remember(context) { NovelRepository.fromContext(context) }
+    val scope = rememberCoroutineScope()
+
+    val prefs = remember(context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+    var fontSizeSp by remember { mutableStateOf(prefs.getFloat(KEY_FONT_SIZE, DEFAULT_FONT_SIZE)) }
+    var lineSpacing by remember { mutableStateOf(prefs.getFloat(KEY_LINE_SPACING, DEFAULT_LINE_SPACING)) }
+
+    var chapter by remember { mutableStateOf<NovelChapter?>(null) }
+    var content by remember { mutableStateOf("") }
+    var isDirty by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(true) }
+    var saveState by remember { mutableStateOf(NovelSaveState.SAVED) }
+    var showDisplaySheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(workId, chapterId) {
+        isLoading = true
+        val loaded = withContext(Dispatchers.IO) {
+            val work = repository.loadWorks().firstOrNull { it.id == workId }
+            val found = work?.chapters?.firstOrNull { it.id == chapterId }
+            found to (if (found == null) "" else repository.readChapterContent(workId, chapterId))
+        }
+        chapter = loaded.first
+        content = loaded.second
+        isDirty = false
+        saveState = NovelSaveState.SAVED
+        isLoading = false
+    }
+
+    suspend fun persist(force: Boolean): Boolean {
+        if (!force && !isDirty) return true
+        val snapshot = content
+        saveState = NovelSaveState.SAVING
+        return try {
+            val updated = withContext(Dispatchers.IO) {
+                repository.writeChapterContent(workId, chapterId, snapshot)
+            }
+            chapter = updated
+            if (content == snapshot) {
+                isDirty = false
+                saveState = NovelSaveState.SAVED
+            } else {
+                // 保存期间又输入了新内容：不能把新内容误标成已保存。
+                saveState = NovelSaveState.UNSAVED
+            }
+            true
+        } catch (_: Exception) {
+            saveState = NovelSaveState.FAILED
+            false
+        }
+    }
+
+    // 停笔 1.2s 自动保存；保存成功会清 isDirty，effect 随之退出。
+    LaunchedEffect(content, isDirty) {
+        if (!isDirty) return@LaunchedEffect
+        delay(AUTO_SAVE_DELAY_MS)
+        persist(force = false)
+    }
+
+    val saveAndBack: () -> Unit = {
+        scope.launch {
+            if (persist(force = false)) onBack()
+        }
+    }
+    BackHandler(enabled = !isLoading && chapter != null) { saveAndBack() }
+
+    val wordCount = remember(content) { countWords(content) }
+
+    SettingsScaffold(
+        title = chapter?.title.orEmpty(),
+        onBack = saveAndBack,
+        actions = {
+            TextButton(
+                onClick = { scope.launch { persist(force = true) } },
+                enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
+            ) {
+                Text(stringResource(R.string.novel_editor_save))
+            }
+        },
+        scrollable = false,
+        bottomBar = {
+            val current = chapter
+            if (current != null) {
+                EditorStatusBar(
+                    chapter = current,
+                    saveState = saveState,
+                    wordCount = wordCount,
+                    onOpenDisplay = { showDisplaySheet = true },
+                )
+            }
+        },
+    ) {
+        when {
+            isLoading -> NovelLoadingState(
+                modifier = Modifier.fillMaxSize(),
+                label = stringResource(R.string.novel_editor_loading),
+            )
+            chapter == null -> NovelEmptyState(
+                title = stringResource(R.string.novel_editor_not_found_title),
+                body = stringResource(R.string.novel_editor_not_found_body),
+            )
+            else -> BasicTextField(
+                value = content,
+                onValueChange = {
+                    content = it
+                    isDirty = true
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = NovelRhythm.screenHorizontalPadding,
+                        vertical = NovelRhythm.firstSectionTopGap,
+                    ),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = fontSizeSp.sp,
+                    lineHeight = (fontSizeSp * lineSpacing).sp,
+                    color = NovelTextPrimary,
+                ),
+                cursorBrush = SolidColor(NovelAccent),
+                decorationBox = { inner ->
+                    Box {
+                        if (content.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.novel_editor_placeholder),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = fontSizeSp.sp,
+                                    lineHeight = (fontSizeSp * lineSpacing).sp,
+                                ),
+                                color = NovelTextTertiary,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+    }
+
+    if (showDisplaySheet) {
+        ModalBottomSheet(onDismissRequest = { showDisplaySheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NovelRhythm.screenHorizontalPadding)
+                    .padding(bottom = NovelRhythm.sectionTopGap),
+            ) {
+                Text(
+                    text = stringResource(R.string.novel_editor_display),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NovelTextPrimary,
+                )
+                Spacer(Modifier.height(NovelRhythm.sectionTopGap))
+                Text(
+                    text = stringResource(
+                        R.string.novel_editor_font_size_value,
+                        fontSizeSp.toInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovelTextSecondary,
+                )
+                Slider(
+                    value = fontSizeSp,
+                    onValueChange = {
+                        fontSizeSp = it
+                        prefs.edit().putFloat(KEY_FONT_SIZE, it).apply()
+                    },
+                    valueRange = MIN_FONT_SIZE..MAX_FONT_SIZE,
+                )
+                Spacer(Modifier.height(NovelRhythm.headerToCardGap))
+                Text(
+                    text = stringResource(
+                        R.string.novel_editor_line_spacing_value,
+                        lineSpacing,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovelTextSecondary,
+                )
+                Slider(
+                    value = lineSpacing,
+                    onValueChange = {
+                        lineSpacing = it
+                        prefs.edit().putFloat(KEY_LINE_SPACING, it).apply()
+                    },
+                    valueRange = MIN_LINE_SPACING..MAX_LINE_SPACING,
+                )
+                Spacer(Modifier.height(NovelRhythm.headerToCardGap))
+                TextButton(
+                    onClick = { showDisplaySheet = false },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(stringResource(R.string.novel_editor_done))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorStatusBar(
+    chapter: NovelChapter,
+    saveState: NovelSaveState,
+    wordCount: Int,
+    onOpenDisplay: () -> Unit,
+) {
+    val statusColor = novelChapterStatusColor(chapter.status)
+    val saveLabel = stringResource(
+        when (saveState) {
+            NovelSaveState.SAVED -> R.string.novel_editor_saved
+            NovelSaveState.UNSAVED -> R.string.novel_editor_unsaved
+            NovelSaveState.SAVING -> R.string.novel_editor_saving
+            NovelSaveState.FAILED -> R.string.novel_editor_save_failed
+        },
+    )
+    val saveColor = when (saveState) {
+        NovelSaveState.FAILED -> NovelDanger
+        NovelSaveState.UNSAVED -> NovelWarning
+        else -> NovelTextSecondary
+    }
+    val displayDescription = stringResource(R.string.novel_editor_display)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = NovelRhythm.rowMinHeight)
+            .background(NovelCardSurface)
+            .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .background(statusColor, CircleShape),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = novelChapterStatusLabel(chapter.status),
+            style = MaterialTheme.typography.labelSmall,
+            color = statusColor,
+        )
+        Spacer(Modifier.width(NovelRhythm.interRowGap))
+        Text(
+            text = saveLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = saveColor,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.novel_editor_word_count, wordCount),
+            style = MaterialTheme.typography.labelSmall,
+            color = NovelTextSecondary,
+        )
+        TextButton(
+            onClick = onOpenDisplay,
+            modifier = Modifier.semantics { contentDescription = displayDescription },
+        ) {
+            Text(
+                text = "Aa",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NovelAccent,
+            )
+        }
+    }
+}
+
+private const val PREFS_NAME = "novel_editor_prefs"
+private const val KEY_FONT_SIZE = "font_size_sp"
+private const val KEY_LINE_SPACING = "line_spacing"
+private const val DEFAULT_FONT_SIZE = 19f
+private const val DEFAULT_LINE_SPACING = 1.6f
+private const val MIN_FONT_SIZE = 14f
+private const val MAX_FONT_SIZE = 26f
+private const val MIN_LINE_SPACING = 1.2f
+private const val MAX_LINE_SPACING = 2.2f
+private const val AUTO_SAVE_DELAY_MS = 1_200L

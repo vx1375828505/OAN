@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Novel Writing</string>
+    <string name="novel_workspace_settings_row">Novel Writing</string>
+    <string name="novel_workspace_settings_row_subtitle">Browse works, volumes and chapters; open a chapter to write</string>
+    <string name="novel_workspace_entry">Novel writing</string>
+    <string name="novel_workspace_loading">Loading…</string>
+    <string name="novel_workspace_section_works">Works</string>
+    <string name="novel_workspace_section_works_footer">Tap a work to see its volumes and chapters.</string>
+    <string name="novel_workspace_empty_title">No works yet</string>
+    <string name="novel_workspace_empty_body">Create a work here, or ask the agent to set one up in the writing tools.</string>
+    <string name="novel_workspace_create_work">New work</string>
+    <string name="novel_workspace_work_title_hint">Work title</string>
+    <string name="novel_workspace_create">Create</string>
+    <string name="novel_workspace_cancel">Cancel</string>
+    <string name="novel_workspace_default_volume">Volume 1</string>
+    <string name="novel_workspace_work_subtitle">%1$d volumes · %2$d chapters · %3$d words</string>
+
+    <string name="novel_chapters_title">Chapters</string>
+    <string name="novel_chapters_add_volume">New volume</string>
+    <string name="novel_chapters_add_chapter">New chapter</string>
+    <string name="novel_chapters_volume_hint">Volume title</string>
+    <string name="novel_chapters_chapter_hint">Chapter title</string>
+    <string name="novel_chapters_empty_title">No volumes yet</string>
+    <string name="novel_chapters_empty_body">Add a volume, then create chapters under it.</string>
+    <string name="novel_chapters_not_found_title">Work not found</string>
+    <string name="novel_chapters_not_found_body">It may have been deleted. Go back and pick another work.</string>
+    <string name="novel_chapters_no_chapters">No chapters yet</string>
+    <string name="novel_chapters_no_chapters_hint">Tap to create the first chapter in this volume.</string>
+    <string name="novel_chapters_volume_footer">%1$d chapters · %2$d words</string>
+    <string name="novel_chapters_word_count">%1$d words</string>
+
+    <string name="novel_status_unwritten">Unwritten</string>
+    <string name="novel_status_draft">Draft</string>
+    <string name="novel_status_polishing">Polishing</string>
+    <string name="novel_status_completed">Completed</string>
+
+    <string name="novel_editor_loading">Loading chapter…</string>
+    <string name="novel_editor_not_found_title">Chapter not found</string>
+    <string name="novel_editor_not_found_body">It may have been deleted. Go back to the chapter catalog.</string>
+    <string name="novel_editor_placeholder">Start writing…</string>
+    <string name="novel_editor_save">Save</string>
+    <string name="novel_editor_saved">Saved</string>
+    <string name="novel_editor_unsaved">Unsaved changes</string>
+    <string name="novel_editor_saving">Saving…</string>
+    <string name="novel_editor_save_failed">Save failed</string>
+    <string name="novel_editor_word_count">%1$d words</string>
+    <string name="novel_editor_display">Text display</string>
+    <string name="novel_editor_font_size_value">Font size · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Line spacing · %1$.1f×</string>
+    <string name="novel_editor_done">Done</string>
+
+</resources>
