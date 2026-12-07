@@ -27,7 +27,6 @@ import com.ai.assistance.quro.core.novel.NovelVolume
 import com.ai.assistance.quro.core.novel.NovelWork
 import com.ai.assistance.quro.ui.settings.SettingsRow
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
-import com.ai.assistance.quro.ui.settings.SettingsSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -367,7 +366,8 @@ private fun VolumeSection(
 ) {
     val totalWords = remember(chapters) { chapters.sumOf { it.wordCount } }
     val volumeMenuLabel = stringResource(R.string.novel_action_more_volume, volume.title)
-    SettingsSection(
+    // [T-novel-glass] 与作品页同一种玻璃卡：目录页/编辑器是同一个写作流程，面上不能两套
+    NovelGlassSection(
         header = volume.title,
         footer = stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords),
     ) {
@@ -428,7 +428,7 @@ private fun VolumeSection(
                 },
             )
         }
-        // 卷级操作挂在卡片末行：SettingsSection 的标题行没有可挂的尾部插槽，
+        // 卷级操作挂在卡片末行：分组卡片的标题行没有可挂的尾部插槽，
         // 而末行本来就是这一卷的收尾行（新建章节 / 空卷提示）。
         val lastRowMenu: @Composable () -> Unit = {
             NovelActionsMenu(
