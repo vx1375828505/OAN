@@ -219,7 +219,10 @@ object Routes {
     const val SCHEDULED_TASK_RUNS = "scheduled_tasks/runs/{taskId}"
     fun scheduledTaskRuns(taskId: String): String = "scheduled_tasks/runs/$taskId"
     /** [T-novel-graph-v2] 小说关系图（Phase 6 v2）：作品列表 → 力导向画布。 */
-    const val NOVEL_GRAPH = "novel_graph"
+    const val NOVEL_GRAPH = "novel_graph?workId={workId}"
+
+    /** 从作品页直达某本书的关系图；不传就是作品列表。 */
+    fun novelGraph(workId: String): String = "novel_graph?workId=${android.net.Uri.encode(workId)}"
 
     // [T-novel-workspace] 小说写作域：作品列表 → 卷/章节目录 → 正文编辑器。
     // workId / chapterId 是 UUID，仍按 modelEntryDetail 的既有做法做 Uri 编码，
@@ -1461,6 +1464,10 @@ fun AppNavigation(
                 onOpenSession = { sessionId ->
                     navController.safeNavigate(Routes.chat(sessionId))
                 },
+                // [T-novel-graph-entry] 作品 → 该书的关系图
+                onOpenGraph = { graphWorkId ->
+                    navController.safeNavigate(Routes.novelGraph(graphWorkId))
+                },
             )
         }
 
@@ -1509,9 +1516,17 @@ fun AppNavigation(
         // [T-novel-graph-v2] 小说关系图（Phase 6 v2）。无仓库依赖：
         // 页面自己从 NovelRepository / GraphStore 按 context 读，与
         // Minecraft 型仓库注入解耦，缺作品时给引导空态而非崩。
-        composable(Routes.NOVEL_GRAPH) {
+        composable(
+            route = Routes.NOVEL_GRAPH,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) { entry ->
             com.ai.assistance.quro.ui.novel.NovelRelationshipGraphScreen(
                 onBack = { navController.safePopBackStack() },
+                // [T-novel-graph-entry] 作品页带 id 进来就直接进那本书的画布
+                initialWorkId = entry.arguments?.getString("workId")
+                    ?.let { android.net.Uri.decode(it) },
             )
         }
 

@@ -81,4 +81,5 @@
     <string name="novel_session_bound">Session linked</string>
     <string name="novel_editor_prev_chapter">Previous chapter</string>
     <string name="novel_editor_next_chapter">Next chapter</string>
+    <string name="novel_action_graph">Relationship graph</string>
 </resources>

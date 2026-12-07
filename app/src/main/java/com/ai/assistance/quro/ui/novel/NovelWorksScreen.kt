@@ -36,6 +36,8 @@ fun NovelWorksScreen(
     onOpenWork: (String) -> Unit,
     /** [T-novel-session-binding] 跳到与该作品绑定的聊天会话。 */
     onOpenSession: (String) -> Unit,
+    /** [T-novel-graph-entry] 跳到该书的关系图。 */
+    onOpenGraph: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -167,6 +169,12 @@ fun NovelWorksScreen(
                                             ),
                                         )
                                     }
+                                    add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_graph),
+                                            onClick = { onOpenGraph(work.id) },
+                                        ),
+                                    )
                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_rename),

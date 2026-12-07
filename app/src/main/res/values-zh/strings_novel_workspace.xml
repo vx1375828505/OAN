@@ -81,4 +81,5 @@
     <string name="novel_session_bound">已绑定会话</string>
     <string name="novel_editor_prev_chapter">上一章</string>
     <string name="novel_editor_next_chapter">下一章</string>
+    <string name="novel_action_graph">关系图</string>
 </resources>
