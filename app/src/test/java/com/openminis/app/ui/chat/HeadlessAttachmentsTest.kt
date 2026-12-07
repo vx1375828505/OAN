@@ -71,7 +71,10 @@ class HeadlessAttachmentsTest {
         // and the steer nudge, resume notice, child prompt and progress report directly.
         assertTrue(vm.contains("sendMessage(text, skipContextCheck = false, headless = true, prefill = prefill, headlessAttachments = attachments)"))
         assertTrue(vm.contains("submitPrompt(com.ai.assistance.quro.agent.jobs.HelperRunner.STEER_NUDGE_PROMPT)"))
-        assertTrue(vm.contains("childVm.submitPrompt(hr.resumeNotice())"))
+        // [T-subagent-continue] 续派让 resume 的开场白二选一（resumeNotice / followUpNotice），
+        // 这条 grep 断言跟着改：仍然要求走 childVm.submitPrompt(...)，且两种开场白都在。
+        assertTrue(vm.contains("if (!followUp.isNullOrBlank()) hr.followUpNotice(followUp) else hr.resumeNotice()"))
+        assertTrue(vm.contains("childVm.submitPrompt(opening)"))
         assertTrue(vm.contains("childVm.submitPrompt(hr.childPrompt(args))"))
         assertTrue(vm.contains("val outcome = submitPrompt(text)"))
         // The deferred answer.
