@@ -115,13 +115,13 @@ fun NovelChapterEditorScreen(
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
             // 阅读顺序由仓库统一给出（目录页与这里共用一份，避免两处排序错位）
             val ordered = repository.orderedChapterIds(workId)
-            val index = ordered.indexOfFirst { it.id == chapterId }
+            val index = ordered.indexOf(chapterId)
             Data(
                 chapter = found,
                 content = if (found == null) "" else repository.readChapterContent(workId, chapterId),
                 sessionId = work?.sessionId,
-                prevId = if (index > 0) ordered[index - 1].id else null,
-                nextId = if (index >= 0 && index < ordered.lastIndex) ordered[index + 1].id else null,
+                prevId = if (index > 0) ordered[index - 1] else null,
+                nextId = if (index >= 0 && index < ordered.lastIndex) ordered[index + 1] else null,
             )
         }
         chapter = loaded.chapter
