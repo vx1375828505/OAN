@@ -403,9 +403,10 @@ class NovelRepository(private val rootDir: File) {
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         require(idx >= 0) { "work not found: $workId" }
+        // mapIndexed 返回只读 List，不能按下标赋值；先落成可变副本再改。
         val cleaned = works.mapIndexed { i, work ->
             if (i != idx && work.sessionId == target) work.copy(sessionId = null) else work
-        }
+        }.toMutableList()
         cleaned[idx] = cleaned[idx].copy(sessionId = target)
         saveIndex(cleaned)
         cleaned[idx]
