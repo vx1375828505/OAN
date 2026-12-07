@@ -403,4 +403,6 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **文案**：`strings_novel_workspace.xml` 与 `values-zh/` 各加 6 键（绑定/打开/解除/选择器标题/空态/编辑器按钮），一一对齐。
 - `kt-selfcheck` 新增告警 0（`AppNavigation.kt` 与 `NovelChapterEditorScreen.kt` 各有一处改动前就存在的告警，未新增）。
 
-*最后更新：2026-12-07 · 作品页与编辑器的会话入口落地，待 CI*
+*最后更新：2026-12-07 · 作品页与编辑器的会话入口落地，待 CI*- **聊天侧反向入口**（2026-12-07 20:45）：新增 `ui/novel/NovelSessionNav.kt` 的 `rememberNovelWorkspaceClick`——点「小说工作台」时先按 `findWorkBySession(sessionId)` 反查当前会话绑的作品，绑了直达该书章节页，没绑或读失败才落作品列表；索引读取放 IO 线程。`ChatSplitScaffold` 的入口接线换成它，`AppNavigation` 里设置页那条仍是作品列表（设置页没有会话上下文）。
+
+*最后更新：2026-12-07 · 聊天侧反向入口接完，会话绑定这张卡收口*

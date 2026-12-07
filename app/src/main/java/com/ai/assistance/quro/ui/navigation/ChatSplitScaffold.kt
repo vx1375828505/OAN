@@ -937,7 +937,12 @@ fun ChatSplitScaffoldRoute(
                 onTerminalClick = { navController.safeNavigate(Routes.terminal()) },
                 onRootfsClick = { navController.safeNavigate(Routes.ROOTFS_MANAGEMENT) },
                 onScheduledTasksClick = { navController.safeNavigate(Routes.SCHEDULED_TASKS) },
-                onNovelWorkspaceClick = { navController.safeNavigate(Routes.NOVEL_WORKS) },
+                // [T-novel-session-binding] 当前会话绑了作品就直达它的章节页，否则落作品列表
+                onNovelWorkspaceClick = com.ai.assistance.quro.ui.novel.rememberNovelWorkspaceClick(
+                    sessionId = selectedSessionId,
+                    onOpenWork = { workId -> navController.safeNavigate(Routes.novelChapters(workId)) },
+                    onOpenList = { navController.safeNavigate(Routes.NOVEL_WORKS) },
+                ),
                 onNetworkPageClick = { route -> navController.safeNavigate(route) },
                 selectedSessionId = selectedSessionId,
                 // [T-android-draft-placeholder-row] Synthetic "New Chat" row,
