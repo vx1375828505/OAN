@@ -2823,15 +2823,10 @@ class ChatViewModel(
                 com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared.begin(childId, job.id, parentSid)
                 registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
                 registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
-        registry.registerMissedSteerContinue(job.id) { texts ->
-            if (com.ai.assistance.quro.agent.jobs.AgentJobRegistry.canStartChildJob(parentSid)) {
-                resumeInterruptedChild(child.id, texts.joinToString("\n\n"))
-            }
-        }
+                // [T-subagent-steer-continue] 插话没赶上这一轮 → 当下一轮输入再跑一次
+                // 同一个子会话；槽位不够时不硬塞，仍按老行为只回报"没读到"。
                 registry.registerMissedSteerContinue(job.id) { texts ->
-                    // 插话没赶上这一轮 → 当作下一轮输入再跑一次同一个子会话。
-                    // 槽位不够时不硬塞：那种情况仍按老行为只回报"没读到"。
-                    if (com.ai.assistance.quro.agent.jobs.AgentJobRegistry.canStartChildJob(parentSid)) {
+                    if (registry.canStartChildJob(parentSid)) {
                         resumeInterruptedChild(childId, texts.joinToString("\n\n"))
                     }
                 }
@@ -14673,6 +14668,12 @@ class ChatViewModel(
         // call in flight is not interrupted and its work is kept.
         registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
         registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
+        // [T-subagent-steer-continue] 同 resume 路径：漏读的插话当下一轮再跑一次。
+        registry.registerMissedSteerContinue(job.id) { texts ->
+            if (registry.canStartChildJob(parentSid)) {
+                resumeInterruptedChild(child.id, texts.joinToString("\n\n"))
+            }
+        }
         // [T-android-browser-tab-ownership] Give this child's tabs back when its
         // job ends, whatever the outcome. Fired from AgentJobRegistry.finish so
         // a cancelled or timed-out agent releases too, not just a clean one.
