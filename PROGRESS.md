@@ -4,6 +4,17 @@
 > 本文件是唯一进度真相源；技术细节再看 [PROJECT_RECORD.md](./PROJECT_RECORD.md)。
 > **⚠️ 记忆系统由用户主动关闭——不要写入会话记忆，进度一律落到本文件。**
 
+## 🧭 基座与上游参考（2026-12-07 拍板：**不再本地保存副本**，按需从上游拉）
+
+| 是什么 | 地址 | 怎么用 |
+|---|---|---|
+| **基座**（本项目的上游，GPL-3.0） | `https://github.com/OpenMinis/OpenMinis` | 只在需要对照实现时按需拉：`api.github.com` 取单文件比 `git clone` 稳（`github.com:443` 会间歇断） |
+| 上游最新测试版（界面效果更好） | tag `0-beta-build48`（Android 1.16-beta.10，2026-12-03） | 玻璃层/界面移植以它为准 |
+| 本项目 | `https://github.com/vx1375828505/OpenAnise-Novel` | main 为唯一主干 |
+
+- 本地不再保留 124MB 的上游源码副本，也不再留整仓 zip；需要看上游某个文件就直接取那一个。
+- **iOS 侧参考实现**在上游 `src/ios/`（`Views/`、`Shared/` 等）；本仓没有 `src/ios`，别去本仓里找。
+
 ---
 
 ## 🔀 当前主任务：基座迁移 ZorvAI → OpenMinis（2026-11-07 进行中）
