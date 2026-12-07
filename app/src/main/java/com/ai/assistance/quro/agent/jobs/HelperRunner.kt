@@ -429,6 +429,18 @@ object HelperRunner {
      * processes ended. Without this it would happily keep referring to a tab
      * that no longer exists.
      */
+    /**
+     * [T-subagent-continue] 给一个**已经跑完**的子代理追加工作时的开场说明。
+     *
+     * 与 [resumeNotice] 的区别不是措辞洁癖：resumeNotice 讲的是"中断后现场丢了"，
+     * 而续派时上一轮的结果是完整的、可用的。把两者混用会让模型以为要重开浏览器、
+     * 重跑命令，白烧一轮。这里明确"上一份结果仍然有效，这是在同一份记录上继续"。
+     */
+    fun followUpNotice(text: String): String =
+        "[Follow-up from the delegating agent on a run that already finished. Your previous result stands and the tool results above are still valid — do not redo finished work. Do this additional step now and report back with the same task.]" +
+            "\n\n" +
+            text
+
     fun resumeNotice(): String =
         "[This run was interrupted and has been resumed. The tool results above are still valid, but all live state is gone: browser tabs are closed, shell processes have ended, and anything unsaved is lost. Files in the workspace are still there. Continue from what the transcript already establishes — reopen pages or re-run commands when you need them, and do not assume anything is still open.]"
 
