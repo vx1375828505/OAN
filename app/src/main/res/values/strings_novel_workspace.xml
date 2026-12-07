@@ -78,4 +78,5 @@
     <string name="novel_session_picker_title">Choose a session for %1$s</string>
     <string name="novel_session_picker_empty">No chat sessions yet</string>
     <string name="novel_session_open_chapter">Session</string>
+    <string name="novel_session_bound">Session linked</string>
 </resources>

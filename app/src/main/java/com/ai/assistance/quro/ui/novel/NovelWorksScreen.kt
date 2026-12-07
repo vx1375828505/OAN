@@ -109,12 +109,22 @@ fun NovelWorksScreen(
                 works.forEachIndexed { index, work ->
                     SettingsRow(
                         title = work.title.ifBlank { work.id },
-                        subtitle = stringResource(
-                            R.string.novel_workspace_work_subtitle,
-                            work.volumes.size,
-                            work.chapters.size,
-                            work.totalWordCount(),
-                        ),
+                        subtitle = buildString {
+                            append(
+                                stringResource(
+                                    R.string.novel_workspace_work_subtitle,
+                                    work.volumes.size,
+                                    work.chapters.size,
+                                    work.totalWordCount(),
+                                ),
+                            )
+                            // [T-novel-session-binding] 绑定状态在列表上要看得见，否则用户
+                            // 只能点开 ⋯ 才知道这本书有没有会话。
+                            if (work.sessionId != null) {
+                                append(" · ")
+                                append(stringResource(R.string.novel_session_bound))
+                            }
+                        },
                         onClick = { onOpenWork(work.id) },
                         showDivider = index != works.lastIndex,
                         trailing = {
