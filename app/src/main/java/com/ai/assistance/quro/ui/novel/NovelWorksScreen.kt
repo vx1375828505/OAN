@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.ai.assistance.quro.MinisApp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWork
@@ -34,6 +35,8 @@ import kotlinx.coroutines.withContext
 fun NovelWorksScreen(
     onBack: () -> Unit,
     onOpenWork: (String) -> Unit,
+    /** [T-novel-session-binding] 跳到与该作品绑定的聊天会话。 */
+    onOpenSession: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -50,11 +53,29 @@ fun NovelWorksScreen(
     var deleteTarget by remember { mutableStateOf<NovelWork?>(null) }
     var isActing by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf<String?>(null) }
+    // [T-novel-session-binding] 绑定会话：picker 打开时现拉最近会话，页面不常驻订阅
+    var sessionPickerFor by remember { mutableStateOf<NovelWork?>(null) }
+    var sessionChoices by remember { mutableStateOf<List<SessionChoice>>(emptyList()) }
+    var isSessionLoading by remember { mutableStateOf(false) }
 
     suspend fun loadWorks(showLoading: Boolean) {
         if (showLoading) isLoading = true
         works = withContext(Dispatchers.IO) { repository.loadWorks() }
         if (showLoading) isLoading = false
+    }
+
+    suspend fun loadSessionChoices() {
+        isSessionLoading = true
+        val chat = (context.applicationContext as? MinisApp)?.chatRepositoryOrNull
+        sessionChoices = withContext(Dispatchers.IO) {
+            chat?.dao?.listSessions()
+                ?.filterNot { it.isChild }
+                ?.sortedByDescending { it.updatedAt }
+                ?.take(30)
+                ?.map { SessionChoice(it.id, it.title?.ifBlank { null } ?: it.id) }
+                ?: emptyList()
+        }
+        isSessionLoading = false
     }
 
     LaunchedEffect(Unit) { loadWorks(showLoading = true) }
@@ -99,23 +120,64 @@ fun NovelWorksScreen(
                         showDivider = index != works.lastIndex,
                         trailing = {
                             NovelActionsMenu(
-                                entries = listOf(
-                                    NovelActionEntry(
-                                        label = stringResource(R.string.novel_action_rename),
-                                        onClick = {
-                                            actionError = null
-                                            renameTarget = work
-                                        },
-                                    ),
-                                    NovelActionEntry(
-                                        label = stringResource(R.string.novel_action_delete),
-                                        destructive = true,
-                                        onClick = {
-                                            actionError = null
-                                            deleteTarget = work
-                                        },
-                                    ),
-                                ),
+                                entries = buildList {
+                                    if (work.sessionId == null) {
+                                        add(
+                                            NovelActionEntry(
+                                                label = stringResource(R.string.novel_session_bind),
+                                                onClick = {
+                                                    actionError = null
+                                                    sessionPickerFor = work
+                                                    scope.launch { loadSessionChoices() }
+                                                },
+                                            ),
+                                        )
+                                    } else {
+                                        add(
+                                            NovelActionEntry(
+                                                label = stringResource(R.string.novel_session_open),
+                                                onClick = { onOpenSession(work.sessionId) },
+                                            ),
+                                        )
+                                        add(
+                                            NovelActionEntry(
+                                                label = stringResource(R.string.novel_session_unbind),
+                                                onClick = {
+                                                    actionError = null
+                                                    scope.launch {
+                                                        runCatching {
+                                                            withContext(Dispatchers.IO) {
+                                                                repository.unbindSession(work.id)
+                                                            }
+                                                        }.onFailure {
+                                                            actionError = it.message ?: it.toString()
+                                                        }
+                                                        loadWorks(showLoading = false)
+                                                    }
+                                                },
+                                            ),
+                                        )
+                                    }
+                                    add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_rename),
+                                            onClick = {
+                                                actionError = null
+                                                renameTarget = work
+                                            },
+                                        ),
+                                    )
+                                    add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_delete),
+                                            destructive = true,
+                                            onClick = {
+                                                actionError = null
+                                                deleteTarget = work
+                                            },
+                                        ),
+                                    )
+                                },
                                 contentDescription = stringResource(R.string.novel_action_more),
                             )
                         },
@@ -231,4 +293,38 @@ fun NovelWorksScreen(
             },
         )
     }
+
+    val bindingTarget = sessionPickerFor
+    if (bindingTarget != null) {
+        NovelSessionPickerDialog(
+            title = stringResource(
+                R.string.novel_session_picker_title,
+                bindingTarget.title.ifBlank { bindingTarget.id },
+            ),
+            choices = sessionChoices.map { it.id to it.title },
+            isLoading = isSessionLoading,
+            errorMessage = actionError,
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            onDismiss = {
+                sessionPickerFor = null
+                actionError = null
+            },
+            onPick = { sessionId ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            repository.bindSession(bindingTarget.id, sessionId)
+                        }
+                    }.onSuccess {
+                        sessionPickerFor = null
+                        actionError = null
+                        loadWorks(showLoading = false)
+                    }.onFailure { actionError = it.message ?: it.toString() }
+                }
+            },
+        )
+    }
 }
+
+/** 会话选择器的轻量行：只带界面要用的两列。 */
+private data class SessionChoice(val id: String, val title: String)

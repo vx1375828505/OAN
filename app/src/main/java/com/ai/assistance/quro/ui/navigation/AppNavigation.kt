@@ -1457,6 +1457,10 @@ fun AppNavigation(
                 onOpenWork = { workId ->
                     navController.safeNavigate(Routes.novelChapters(workId))
                 },
+                // [T-novel-session-binding] 作品 ↔ 会话：从作品跳到它绑定的聊天
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
             )
         }
 
@@ -1492,6 +1496,9 @@ fun AppNavigation(
                 workId = workId,
                 chapterId = chapterId,
                 onBack = { navController.safePopBackStack() },
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
             )
         }
 

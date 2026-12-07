@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelChapterStatus
 import com.ai.assistance.quro.ui.components.MinisMenu
+import com.ai.assistance.quro.ui.settings.SettingsRow
 
 /**
  * 小说域三页（作品 / 章节目录 / 正文编辑器）共用的空态、加载态与状态色。
@@ -332,4 +336,59 @@ fun novelChapterStatusColor(status: NovelChapterStatus): Color = when (status) {
     NovelChapterStatus.DRAFT -> NovelAccent
     NovelChapterStatus.POLISHING -> NovelWarning
     NovelChapterStatus.COMPLETED -> NovelSuccess
+}
+
+/**
+ * [T-novel-session-binding] 会话选择器：把作品绑到一个已有聊天会话上。
+ *
+ * 只列最近 30 个非子会话，够用且不用分页；选中即绑定，绑定失败把错误显示在对话框里，
+ * 不关窗——用户能看清为什么失败再重选。
+ */
+@Composable
+fun NovelSessionPickerDialog(
+    title: String,
+    choices: List<Pair<String, String>>,
+    isLoading: Boolean,
+    errorMessage: String?,
+    cancelLabel: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 320.dp)) {
+                when {
+                    isLoading -> NovelLoadingState(label = null)
+                    choices.isEmpty() -> Text(
+                        text = stringResource(R.string.novel_session_picker_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NovelTextSecondary,
+                    )
+                    else -> Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        choices.forEach { (sessionId, label) ->
+                            SettingsRow(
+                                title = label,
+                                onClick = { onPick(sessionId) },
+                                showDivider = false,
+                            )
+                        }
+                    }
+                }
+                if (errorMessage != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NovelDanger,
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(cancelLabel) }
+        },
+    )
 }

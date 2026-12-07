@@ -76,6 +76,8 @@ fun NovelChapterEditorScreen(
     workId: String,
     chapterId: String,
     onBack: () -> Unit,
+    /** [T-novel-session-binding] 跳到该作品绑定的聊天会话；未绑定时不可用。 */
+    onOpenSession: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -98,16 +100,23 @@ fun NovelChapterEditorScreen(
     var isRenaming by remember { mutableStateOf(false) }
     var renameError by remember { mutableStateOf<String?>(null) }
     var metaError by remember { mutableStateOf<String?>(null) }
+    // [T-novel-session-binding] 作品绑定的会话 id（未绑定为 null），随章节一起读出来
+    var boundSessionId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
             val work = repository.loadWorks().firstOrNull { it.id == workId }
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
-            found to (if (found == null) "" else repository.readChapterContent(workId, chapterId))
+            Triple(
+                found,
+                if (found == null) "" else repository.readChapterContent(workId, chapterId),
+                work?.sessionId,
+            )
         }
         chapter = loaded.first
         content = loaded.second
+        boundSessionId = loaded.third
         isDirty = false
         saveState = NovelSaveState.SAVED
         isLoading = false
@@ -201,6 +210,12 @@ fun NovelChapterEditorScreen(
                     Icons.Default.Edit,
                     contentDescription = stringResource(R.string.novel_action_rename_chapter),
                 )
+            }
+            val sessionId = boundSessionId
+            if (sessionId != null) {
+                TextButton(onClick = { onOpenSession(sessionId) }) {
+                    Text(stringResource(R.string.novel_session_open_chapter))
+                }
             }
             TextButton(
                 onClick = { scope.launch { persist(force = true) } },
