@@ -2,7 +2,6 @@ package com.ai.assistance.quro.ui.novel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.i18n.uppercaseForDisplay
+import com.ai.assistance.quro.ui.theme.ChatColors
 
 /**
  * [T-novel-glass] 毛边玻璃：iOS 26 Liquid Glass 的 Compose 近似。
@@ -43,7 +43,9 @@ fun NovelGlassCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    // 必须用 App 内主题（ChatColors.isDark），不能用系统深色：用户在「外观」里选的
+    // 主题可以和系统不一致，InAppThemeSourceGuardTest 会拦下 isSystemInDarkTheme。
+    val dark = ChatColors.isDark
     val shape = RoundedCornerShape(NovelGlassRadius)
     val fill = Brush.verticalGradient(
         listOf(
