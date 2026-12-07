@@ -388,6 +388,47 @@ class NovelRepository(private val rootDir: File) {
             true
         }
 
+    // ─────────────────────── 会话绑定 ───────────────────────
+
+    /**
+     * [T-novel-session-binding] 把作品绑定到一个聊天会话。
+     *
+     * 一个会话只指向一个作品：同一会话若先绑了别的作品，先解绑那个，
+     * 否则「从会话打开面板」会出现两个候选，界面只能瞎猜。
+     * **不改 updatedAt**——绑定是导航元数据，不算写作，不能污染「近七天字数」。
+     */
+    fun bindSession(workId: String, sessionId: String): NovelWork = synchronized(lock) {
+        val target = sessionId.trim()
+        require(target.isNotEmpty()) { "sessionId must not be blank" }
+        val works = loadRawWorks()
+        val idx = works.indexOfFirst { it.id == workId }
+        require(idx >= 0) { "work not found: $workId" }
+        // mapIndexed 返回只读 List，不能按下标赋值；先落成可变副本再改。
+        val cleaned = works.mapIndexed { i, work ->
+            if (i != idx && work.sessionId == target) work.copy(sessionId = null) else work
+        }.toMutableList()
+        cleaned[idx] = cleaned[idx].copy(sessionId = target)
+        saveIndex(cleaned)
+        cleaned[idx]
+    }
+
+    /** 解除绑定；作品本来就没绑定时返回 false（幂等，不写盘）。 */
+    fun unbindSession(workId: String): Boolean = synchronized(lock) {
+        val works = loadRawWorks()
+        val idx = works.indexOfFirst { it.id == workId }
+        if (idx < 0) throw IllegalArgumentException("work not found: $workId")
+        if (works[idx].sessionId == null) return@synchronized false
+        works[idx] = works[idx].copy(sessionId = null)
+        saveIndex(works)
+        true
+    }
+
+    /** 反查：这个会话当前绑定的是哪个作品（没绑返回 null）。 */
+    fun findWorkBySession(sessionId: String): NovelWork? = synchronized(lock) {
+        val target = sessionId.trim()
+        if (target.isEmpty()) null else loadWorks().firstOrNull { it.sessionId == target }
+    }
+
     // ─────────────────────────── 内部 ───────────────────────────
 
     private fun chapterFile(workId: String, chapterId: String): File =

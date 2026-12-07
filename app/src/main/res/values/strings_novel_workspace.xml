@@ -72,4 +72,10 @@
     <string name="novel_editor_line_spacing_value">Line spacing · %1$.1f×</string>
     <string name="novel_editor_done">Done</string>
 
+    <string name="novel_session_bind">Bind chat session</string>
+    <string name="novel_session_open">Open chat session</string>
+    <string name="novel_session_unbind">Unbind session</string>
+    <string name="novel_session_picker_title">Choose a session for %1$s</string>
+    <string name="novel_session_picker_empty">No chat sessions yet</string>
+    <string name="novel_session_open_chapter">Session</string>
 </resources>

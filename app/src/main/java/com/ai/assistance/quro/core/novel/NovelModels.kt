@@ -108,6 +108,14 @@ data class NovelWork(
     val genre: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /**
+     * [T-novel-session-binding] 与本作品绑定的聊天会话 id（未绑定为 null）。
+     *
+     * 写进 works.json 的元数据，不新起一套存储：绑定关系天然跟着作品走，
+     * 作品删了绑定也就没了。一个会话只绑一个作品，由
+     * [com.ai.assistance.quro.core.novel.NovelRepository.bindSession] 保证。
+     */
+    val sessionId: String? = null,
     val volumes: List<NovelVolume> = emptyList(),
     val chapters: List<NovelChapter> = emptyList(),
 ) {
@@ -124,6 +132,8 @@ data class NovelWork(
         put("genre", genre)
         put("createdAt", createdAt)
         put("updatedAt", updatedAt)
+        // 只有绑定时才写这个键：老索引逐字节保持原样，回滚到旧版本也不会读不懂。
+        sessionId?.let { put("sessionId", it) }
         put("volumes", JSONArray().also { arr -> volumes.forEach { v -> arr.put(v.toJson()) } })
         put("chapters", JSONArray().also { arr -> chapters.forEach { c -> arr.put(c.toJson()) } })
     }
@@ -146,6 +156,7 @@ data class NovelWork(
                 genre = o.optString("genre", ""),
                 createdAt = o.optLong("createdAt", 0L),
                 updatedAt = o.optLong("updatedAt", 0L),
+                sessionId = o.optString("sessionId", "").takeIf { it.isNotBlank() },
                 volumes = volumes,
                 chapters = chapters,
             )

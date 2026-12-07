@@ -72,4 +72,10 @@
     <string name="novel_editor_line_spacing_value">行距 · %1$.1f 倍</string>
     <string name="novel_editor_done">完成</string>
 
+    <string name="novel_session_bind">绑定会话</string>
+    <string name="novel_session_open">打开会话</string>
+    <string name="novel_session_unbind">解除绑定</string>
+    <string name="novel_session_picker_title">为《%1$s》选择会话</string>
+    <string name="novel_session_picker_empty">还没有聊天会话</string>
+    <string name="novel_session_open_chapter">会话</string>
 </resources>

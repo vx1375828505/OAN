@@ -393,4 +393,14 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **CI**：`build.yml` 增加 `room-schemas` 产物上传（`if: always()`），后续版本升级可直接取回真实导出再提交，不必再开临时分支。
 - 红线照守：本地不编译，CI 是唯一判据；提交只 `git add` 明确路径（`mipmap-*/.trashed-*` 那批回收站副本不进树）。
 
-*最后更新：2026-12-07 · v15~v18 快照入库，schemas 基线补齐*
+*最后更新：2026-12-07 · v15~v18 快照入库，schemas 基线补齐*### 🔗 写作域界面 ↔ 会话绑定（2026-12-07 · 分支 `feature/novel-session-binding`）
+
+- **绑定存哪**：进 `works.json` 的 `NovelWork.sessionId`（未绑定时根本不写这个键，老索引逐字节不变）。不新起存储，作品删了绑定自然消失。
+- **数据层**：`bindSession(workId, sessionId)` / `unbindSession(workId)` / `findWorkBySession(sessionId)`。规则：**一个会话只指向一个作品**（同会话改绑别的作品时自动解绑旧的，避免「从会话打开面板」出现两个候选）；绑定**不改 `updatedAt`**——导航元数据不算写作，不能污染「近七天字数」。`NovelSessionBindingTest` 8 例覆盖重载、反查、互斥、改绑、解绑幂等、不动时间戳、未绑定不落键、空 id 被拒。
+- **作品页**：行尾 ⋯ 依绑定状态给不同入口——未绑定给「绑定会话」（弹会话选择器，现拉最近 30 个非子会话，选中即绑，失败把原因留在对话框里）；已绑定给「打开会话」+「解除绑定」。
+- **编辑器**：顶栏加「会话」，仅在该作品已绑定时出现，点了直接跳 `Routes.chat(sessionId)`；会话 id 与章节一起读出，不额外读一次索引。
+- **导航**：`AppNavigation` 里两处接线均指向 `Routes.chat(sessionId)`，`onOpenSession` 带默认值，其它调用点不受影响。
+- **文案**：`strings_novel_workspace.xml` 与 `values-zh/` 各加 6 键（绑定/打开/解除/选择器标题/空态/编辑器按钮），一一对齐。
+- `kt-selfcheck` 新增告警 0（`AppNavigation.kt` 与 `NovelChapterEditorScreen.kt` 各有一处改动前就存在的告警，未新增）。
+
+*最后更新：2026-12-07 · 作品页与编辑器的会话入口落地，待 CI*
