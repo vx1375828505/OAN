@@ -131,3 +131,17 @@ jobs:
             app/build/reports/tests/**
             app/build/test-results/**
           retention-days: 30
+
+      # Room 快照基线取回：`exportSchema = true` 会把每个数据库版本导出到
+      # app/schemas/<数据库类全名>/<version>.json。包名从 com.openminis.app 改成
+      # com.ai.assistance.quro 之后，v15~v19 的快照一直没进仓库（旧目录里只有 12/13/14），
+      # 于是「迁移写对没有」这件事 CI 完全看不见，只有 MigrationContractGuardTest 的
+      # 源码断言在兜底。这里先把产物取回，人工核对后提交入库，形成可比对的基线。
+      - name: 上传 Room schema 快照
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas/**/*.json
+          retention-days: 30
+          if-no-files-found: warn
