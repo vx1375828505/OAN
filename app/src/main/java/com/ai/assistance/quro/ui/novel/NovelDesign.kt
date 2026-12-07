@@ -46,6 +46,32 @@ val NovelSeparator: Color
 val NovelOutline: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
 
+
+// ─── 毛边玻璃（T-novel-glass；对齐上游 iOS 26 glassEffect 及其降级实现） ──────────
+
+/** 玻璃卡片圆角：与上游 `FolderSegmentBorder.radius = 16` 一致。 */
+val NovelGlassRadius: Dp = 16.dp
+
+/** 描边粗细：iOS 0.5pt 在 3x 屏上的观感，Android 取 0.75dp 才不会消失。 */
+val NovelGlassStrokeWidth: Dp = 0.75.dp
+
+/** 玻璃层阴影高度：只够把卡片托离页面底，不制造"浮起卡片"的错觉。 */
+val NovelGlassShadow: Dp = 10.dp
+
+/** 亮色：上沿更透、下沿更实，模拟玻璃厚度的透光衰减。 */
+internal val NovelGlassFillTopLight = Color.White.copy(alpha = 0.78f)
+internal val NovelGlassFillBottomLight = Color.White.copy(alpha = 0.58f)
+
+/** 暗色：白叠加一点就够，避免整块发灰。 */
+internal val NovelGlassFillTopDark = Color.White.copy(alpha = 0.14f)
+internal val NovelGlassFillBottomDark = Color.White.copy(alpha = 0.07f)
+
+/** 描边：上亮下暗 = "毛边"。 */
+internal val NovelGlassEdgeTopLight = Color.White.copy(alpha = 0.95f)
+internal val NovelGlassEdgeBottomLight = Color.White.copy(alpha = 0.35f)
+internal val NovelGlassEdgeTopDark = Color.White.copy(alpha = 0.28f)
+internal val NovelGlassEdgeBottomDark = Color.White.copy(alpha = 0.10f)
+
 // ─── 文本三级 ─────────────────────────────────────────────────────────────────
 
 /** 正文与行标题（亮 15.6:1 / 暗 14.2:1）。 */

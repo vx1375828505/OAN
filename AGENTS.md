@@ -32,6 +32,21 @@
 - 只改三层：**产品身份层**（app_name / rootProject.name / 仓库名）、**写作域增量层**（quro 包下代码）、**CI/工程层**
 - 包名 `com.ai.assistance.quro` 与签名**不动**（换钥后果：老用户无法覆盖安装、已装插件全失效）
 
+## 上游参考（2026-12-07 定：不存本地副本）
+
+- **基座**：`https://github.com/OpenMinis/OpenMinis`（GPL-3.0）。界面与实现的权威参考以它的**最新测试版**为准：tag `0-beta-build48`（Android 1.16-beta.10，2026-12-03）——这一版的界面效果比我们的新，移植时照它。
+- **本项目**：`https://github.com/vx1375828505/OpenAnise-Novel`。
+- **要参考就直接去地址找**，不必问、不必申请：
+  - 取单个文件：`https://api.github.com/repos/OpenMinis/OpenMinis/contents/<path>?ref=0-beta-build48`（base64 解码即得；`api.github.com` 比 `git clone` 稳，`github.com:443` 会间歇断）
+  - 要整仓对照、光看单文件看不懂时：**clone 到 `/tmp` 用，用完立刻删**，仓库里不留副本、不留 zip
+- 本仓没有 `src/ios`。iOS 侧参考在上游 `src/ios/`（`Views/`、`Shared/`、`NativeOffloads/`），别在本仓里找。
+
+## 代码来源构成（别把上游的当自己写的）
+
+- `app/src/main/java` 绝大多数是**上游基座**改包名而来；动它们要守上面「基座边界」三条。
+- **我们自己的写作域增量**（可以直接改）：`core/novel/**`、`ui/novel/**`、`tools/Novel*.kt`、`core/tools/novel/**`、`data/repository/SeedNovelSkills.kt`、`assets/novel-preset/`、`assets/skills-novel/`——约 44 个 kt、1.25 万行，占全仓 1577 个 kt 的 2.8%。
+- 判据：改文件前先看它在不在上面这份清单里；不在就按上游代码对待。
+
 ## 产品身份（2026-11-07 定）
 
 | 项 | 值 |

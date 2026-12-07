@@ -19,7 +19,6 @@ import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWork
 import com.ai.assistance.quro.ui.settings.SettingsRow
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
-import com.ai.assistance.quro.ui.settings.SettingsSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,7 +102,7 @@ fun NovelWorksScreen(
                 actionLabel = stringResource(R.string.novel_workspace_create_work),
                 onAction = { showCreate = true },
             )
-            else -> SettingsSection(
+            else -> NovelGlassSection(
                 header = stringResource(R.string.novel_workspace_section_works),
                 footer = stringResource(R.string.novel_workspace_section_works_footer),
             ) {
