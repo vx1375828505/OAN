@@ -384,3 +384,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 顺带记一句好笑的：`app/src/main/res/mipmap-*/.trashed-*` 那批回收站副本还在，提交前只 `git add` 明确路径，别 `git add -A`。
 
 *最后更新：2026-12-06 · main 红为 ProviderEditsTest 毫秒抖动，已钉死时间戳*
+### 🧱 补齐 app/schemas 迁移基线 v15~v18（2026-12-07 · 分支 `feature/schemas-baseline`）
+
+- **为什么**：包名改到 `com.ai.assistance.quro` 之后，`app/schemas/com.ai.assistance.quro.data.db.AppDatabase/` 下一直只有 `19.json`，v15~v18 没有导出快照。没有基线，CI 就无法用 Room 快照发现「迁移 SQL 写错」——只能靠 `MigrationContractGuardTest` 的源码断言兜底。
+- **取回方式**：临时分支 `feature/schema-export-v15…v18` 各在对应历史的提交上跑一次 CI，从 `room-schemas` 产物里取 `15/16/17/18.json`（`exportSchema = true` 的真实导出：有 `identityHash`、`entities`、`createSql`、`setupQueries`）。取完即删临时分支，不留僵尸。
+- **入库**：四份快照进 `app/schemas/com.ai.assistance.quro.data.db.AppDatabase/`，依次 10 / 12 / 12 / 12 张表，`database.version` 与文件名一致，identityHash 各自独立（15 `13aa5df6`、16 `650281a9`、17 `58fc4212`、18 `319d88be`、19 已入库）。
+- **守卫断言**（`MigrationContractGuardTest.committed schema snapshot exists for the current database version`）：加版本却漏提交对应快照 → 红；快照里的 `version` 与 `CODE_DB_VERSION` 不一致 → 红；占位文件（缺 `entities`/`createSql`） → 红。断言文案英文，为本仓既有约定。
+- **CI**：`build.yml` 增加 `room-schemas` 产物上传（`if: always()`），后续版本升级可直接取回真实导出再提交，不必再开临时分支。
+- 红线照守：本地不编译，CI 是唯一判据；提交只 `git add` 明确路径（`mipmap-*/.trashed-*` 那批回收站副本不进树）。
+
+*最后更新：2026-12-07 · v15~v18 快照入库，schemas 基线补齐*
