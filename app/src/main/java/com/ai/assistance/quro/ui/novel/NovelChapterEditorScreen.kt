@@ -78,6 +78,8 @@ fun NovelChapterEditorScreen(
     onBack: () -> Unit,
     /** [T-novel-session-binding] 跳到该作品绑定的聊天会话；未绑定时不可用。 */
     onOpenSession: (String) -> Unit = {},
+    /** [T-novel-editor-adjacent] 上一篇 / 下一篇：按卷序、章序取相邻章节。 */
+    onOpenChapter: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -102,21 +104,31 @@ fun NovelChapterEditorScreen(
     var metaError by remember { mutableStateOf<String?>(null) }
     // [T-novel-session-binding] 作品绑定的会话 id（未绑定为 null），随章节一起读出来
     var boundSessionId by remember { mutableStateOf<String?>(null) }
+    // [T-novel-editor-adjacent] 全书顺序里的相邻章节 id（null = 到头）
+    var prevChapterId by remember { mutableStateOf<String?>(null) }
+    var nextChapterId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
             val work = repository.loadWorks().firstOrNull { it.id == workId }
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
-            Triple(
-                found,
-                if (found == null) "" else repository.readChapterContent(workId, chapterId),
-                work?.sessionId,
+            // 阅读顺序由仓库统一给出（目录页与这里共用一份，避免两处排序错位）
+            val ordered = repository.orderedChapterIds(workId)
+            val index = ordered.indexOfFirst { it.id == chapterId }
+            Data(
+                chapter = found,
+                content = if (found == null) "" else repository.readChapterContent(workId, chapterId),
+                sessionId = work?.sessionId,
+                prevId = if (index > 0) ordered[index - 1].id else null,
+                nextId = if (index >= 0 && index < ordered.lastIndex) ordered[index + 1].id else null,
             )
         }
-        chapter = loaded.first
-        content = loaded.second
-        boundSessionId = loaded.third
+        chapter = loaded.chapter
+        content = loaded.content
+        boundSessionId = loaded.sessionId
+        prevChapterId = loaded.prevId
+        nextChapterId = loaded.nextId
         isDirty = false
         saveState = NovelSaveState.SAVED
         isLoading = false
@@ -211,12 +223,36 @@ fun NovelChapterEditorScreen(
                     contentDescription = stringResource(R.string.novel_action_rename_chapter),
                 )
             }
-            val sessionId = boundSessionId
-            if (sessionId != null) {
-                TextButton(onClick = { onOpenSession(sessionId) }) {
-                    Text(stringResource(R.string.novel_session_open_chapter))
-                }
-            }
+            NovelActionsMenu(
+                entries = buildList {
+                    val sessionId = boundSessionId
+                    if (sessionId != null) {
+                        add(
+                            NovelActionEntry(
+                                label = stringResource(R.string.novel_session_open_chapter),
+                                onClick = { onOpenSession(sessionId) },
+                            ),
+                        )
+                    }
+                    val prev = prevChapterId
+                    add(
+                        NovelActionEntry(
+                            label = stringResource(R.string.novel_editor_prev_chapter),
+                            enabled = prev != null,
+                            onClick = { prev?.let(onOpenChapter) },
+                        ),
+                    )
+                    val next = nextChapterId
+                    add(
+                        NovelActionEntry(
+                            label = stringResource(R.string.novel_editor_next_chapter),
+                            enabled = next != null,
+                            onClick = { next?.let(onOpenChapter) },
+                        ),
+                    )
+                },
+                contentDescription = stringResource(R.string.novel_action_more),
+            )
             TextButton(
                 onClick = { scope.launch { persist(force = true) } },
                 enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
@@ -439,3 +475,12 @@ private const val MAX_FONT_SIZE = 26f
 private const val MIN_LINE_SPACING = 1.2f
 private const val MAX_LINE_SPACING = 2.2f
 private const val AUTO_SAVE_DELAY_MS = 1_200L
+
+/** [T-novel-editor-adjacent] 一次 IO 读出的编辑器首屏数据。 */
+private data class Data(
+    val chapter: NovelChapter?,
+    val content: String,
+    val sessionId: String?,
+    val prevId: String?,
+    val nextId: String?,
+)

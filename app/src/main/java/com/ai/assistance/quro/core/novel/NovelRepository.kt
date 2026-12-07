@@ -388,6 +388,20 @@ class NovelRepository(private val rootDir: File) {
             true
         }
 
+    // ─────────────────────── 阅读顺序 ───────────────────────
+
+    /**
+     * [T-novel-editor-adjacent] 全书的阅读顺序（先卷 order，再章 order，同序按创建时间）。
+     *
+     * 目录页与编辑器的「上一篇 / 下一篇」共用这一份，避免两处各写一套排序后错位。
+     * 只返回 id，正文不碰。
+     */
+    fun orderedChapterIds(workId: String): List<String> = synchronized(lock) {
+        val work = loadWorks().firstOrNull { it.id == workId } ?: return@synchronized emptyList()
+        val volumes = work.volumes.sortedWith(compareBy({ it.order }, { it.createdAt }))
+        volumes.flatMap { volume -> work.chaptersOfVolume(volume.id) }.map { it.id }
+    }
+
     // ─────────────────────── 会话绑定 ───────────────────────
 
     /**

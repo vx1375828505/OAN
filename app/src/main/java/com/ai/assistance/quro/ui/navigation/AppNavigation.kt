@@ -1499,6 +1499,10 @@ fun AppNavigation(
                 onOpenSession = { sessionId ->
                     navController.safeNavigate(Routes.chat(sessionId))
                 },
+                // [T-novel-editor-adjacent] 上一篇/下一篇：同一个编辑器路由换章节 id
+                onOpenChapter = { chapterId ->
+                    navController.safeNavigate(Routes.novelEditor(workId, chapterId))
+                },
             )
         }
 
