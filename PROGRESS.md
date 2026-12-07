@@ -416,4 +416,11 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-07 · 作品页与编辑器的会话入口落地，待 CI*- **聊天侧反向入口**（2026-12-07 20:45）：新增 `ui/novel/NovelSessionNav.kt` 的 `rememberNovelWorkspaceClick`——点「小说工作台」时先按 `findWorkBySession(sessionId)` 反查当前会话绑的作品，绑了直达该书章节页，没绑或读失败才落作品列表；索引读取放 IO 线程。`ChatSplitScaffold` 的入口接线换成它，`AppNavigation` 里设置页那条仍是作品列表（设置页没有会话上下文）。
 
-*最后更新：2026-12-07 · 聊天侧反向入口接完，会话绑定这张卡收口*
+*最后更新：2026-12-07 · 聊天侧反向入口接完，会话绑定这张卡收口*### 🪟 毛边玻璃（2026-12-07 · 参考上游 `0-beta-build48`）
+
+- **上游怎么做的**（`src/ios/Views/ContentView/Sidebar/SidebarSurfaces.swift`）：iOS 26+ 直接用系统 `glassEffect`（Liquid Glass，连续圆角 radius 16）；更早的系统**主动降级**成「实色卡片 + 0.5pt 细边」，注释里写明不自己画模糊——模糊是离屏渲染，那个列表出过两次滚动性能事故。外框按行切成 top/middle/bottom 三段绘制，拼成一条连续圆角边、行间不画横线。
+- **Android 侧为什么是"近似"**：`Modifier.blur` 模糊的是自己不是背后，没有等价的后台模糊。所以只做三件廉价绘制：半透明竖向渐变填充（上亮下暗）、0.75dp 渐变描边（左上亮右下暗＝毛边）、一层柔和阴影。**不做 blur、不做 shader、不加动画**，列表滚动零额外开销。
+- **落地**：`NovelGlass.kt` 提供 `NovelGlassCard` / `NovelGlassSection`（版式与 `SettingsSection` 逐格对齐：标题 32dp 内缩、卡片 16dp、上方 24dp）；令牌进 `NovelDesign.kt`（`NovelGlassRadius 16dp` / `NovelGlassStrokeWidth 0.75dp` / `NovelGlassShadow 10dp` / 亮暗各两组填充与描边色）；作品列表已换成玻璃卡。
+- 标题大小写走 `uppercaseForDisplay()`（本地化安全），不用裸 `uppercase()`。
+
+*最后更新：2026-12-07 · 玻璃层落地到作品列表，待 CI*
