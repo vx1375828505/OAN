@@ -28,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,6 +202,19 @@ fun NovelChapterEditorScreen(
         persist(force = false)
     }
 
+    // [T-novel-editor-flush] 退到后台（Home / 切走 / 锁屏）先落盘。
+    // 只靠防抖窗口会漏掉「打到一半直接切走」——那时 1.2s 还没到，进程却可能再也回不来。
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && isDirty) {
+                scope.launch { persist(force = true) }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val saveAndBack: () -> Unit = {
         scope.launch {
             if (persist(force = false)) onBack()
@@ -205,7 +222,13 @@ fun NovelChapterEditorScreen(
     }
     BackHandler(enabled = !isLoading && chapter != null) { saveAndBack() }
 
-    val wordCount = remember(content) { countWords(content) }
+    // [T-novel-editor-perf] 字数是 O(n)：20 万字的章节如果每次按键都在主线程重算，
+    // 打字就会卡。改成防抖 + 后台计算，代价只是底栏数字晚 300ms 更新。
+    var wordCount by remember { mutableStateOf(0) }
+    LaunchedEffect(content) {
+        delay(WORD_COUNT_DEBOUNCE_MS)
+        wordCount = withContext(Dispatchers.Default) { countWords(content) }
+    }
 
     SettingsScaffold(
         title = chapter?.title.orEmpty(),
@@ -475,6 +498,7 @@ private const val MAX_FONT_SIZE = 26f
 private const val MIN_LINE_SPACING = 1.2f
 private const val MAX_LINE_SPACING = 2.2f
 private const val AUTO_SAVE_DELAY_MS = 1_200L
+private const val WORD_COUNT_DEBOUNCE_MS = 300L
 
 /** [T-novel-editor-adjacent] 一次 IO 读出的编辑器首屏数据。 */
 private data class Data(
