@@ -459,3 +459,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-08 · 子代理续派落地，steer 即时化留作下一小步*
 
+### 🔁 漏读的插话自动续下一轮（2026-12-08 · 同卡 bp_01a25224-f44a）
+
+- **原来的行为**：子代理正在写最终答案时收到的插话，赶不上本轮边界；任务收尾时 `drainMissedSteers` 把它记成 missed，只在结果里告诉父代理"子代理没看到"。父代理的意图是**改道**，收到"没赶上"通知等于白插。
+- **现在**：`AgentJobRegistry.finish` 在槽位释放之后，把没读到的插话交给新注册的续派处理器 → 走刚做好的**续派**通道（`resumeInterruptedChild(childId, followUp)`），在同一个子会话上把它当下一轮输入再跑一次。
+- **三条约束**：① 每个任务只触发一次（handler 是 `remove`，插话不能追出无限循环）；② 槽位不够就不硬塞，退回老行为只回报；③ 没注册处理器的路径行为完全不变（`recordMissedSteers` 照旧记）。
+- `resetForTest()` 补清 `missedSteers / missedSteerDrains / missedSteerContinues` 三张表，之前没清，测试之间会互相看见上一个的插话。
+- 测试 `AgentJobSteerContinueTest` 四条：漏读→只触发一次并带上原文；二次 finish 不重复触发；全读到就不触发；没注册处理器时行为不变。
+
+*最后更新：2026-12-08 · 插话"当下一轮插入"闭环完成*
+

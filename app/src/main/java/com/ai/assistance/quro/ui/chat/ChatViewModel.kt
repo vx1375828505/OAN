@@ -2823,6 +2823,18 @@ class ChatViewModel(
                 com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared.begin(childId, job.id, parentSid)
                 registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
                 registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
+        registry.registerMissedSteerContinue(job.id) { texts ->
+            if (com.ai.assistance.quro.agent.jobs.AgentJobRegistry.canStartChildJob(parentSid)) {
+                resumeInterruptedChild(child.id, texts.joinToString("\n\n"))
+            }
+        }
+                registry.registerMissedSteerContinue(job.id) { texts ->
+                    // 插话没赶上这一轮 → 当作下一轮输入再跑一次同一个子会话。
+                    // 槽位不够时不硬塞：那种情况仍按老行为只回报"没读到"。
+                    if (com.ai.assistance.quro.agent.jobs.AgentJobRegistry.canStartChildJob(parentSid)) {
+                        resumeInterruptedChild(childId, texts.joinToString("\n\n"))
+                    }
+                }
                 // [T-sub-agents-resume] Reattach the block to this run BEFORE
                 // it writes anything: the transcript button reads the child id
                 // off the block, and the first progress write overwrites the
