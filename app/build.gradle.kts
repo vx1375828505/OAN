@@ -406,6 +406,8 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    // [T-novel-ui-test] createComposeRule 需要这个 manifest 才能挂上测试 Activity
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Core
     implementation("androidx.core:core-ktx:1.15.0")
@@ -507,6 +509,8 @@ dependencies {
     // against a real SQLite in JVM tests; the same driver Room's compiler already uses.
     testImplementation("org.xerial:sqlite-jdbc:3.41.2.2")
     testImplementation("org.robolectric:robolectric:4.17")
+    // [T-novel-ui-test] 页面级测试：Robolectric 里跑 Compose 语义树（不需要真机）
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 
     // Testing — Instrumented (on-device) tests
     // [T-android-downgrade-compat] MigrationTestHelper replays the committed
