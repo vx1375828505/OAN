@@ -1638,6 +1638,8 @@
     <!-- [T-novel-workspace-scaffold] 绑定即铺目录（主人 2026-12-08 拍板第 2 条） -->
     <string name="mount_add_novel_workspace">作为小说写作工作区</string>
     <string name="mount_add_novel_workspace_desc">立即创建内置目录骨架：9 个顶层目录、89 个初始文件。不会覆盖任何东西——目录里已有文件时直接跳过。</string>
+    <string name="mount_add_project_dir_label">项目目录名（建在这个挂载文件夹里面）</string>
+    <string name="mount_add_project_dir_hint">目录预设铺在这个子文件夹里，例如「小说项目」。绝不会往挂载根目录里撒文件。</string>
     <string name="mount_scaffold_no_path">没能解析出这个目录的真实路径，未创建目录骨架。</string>
     <string name="mount_scaffold_refused">未创建目录骨架：%1$s</string>
     <string name="mount_scaffold_partial">目录骨架只铺了一部分（成功 %1$d 个，失败 %2$d 个）。重新绑定可补齐剩余部分。</string>

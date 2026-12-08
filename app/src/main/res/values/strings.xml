@@ -1793,6 +1793,8 @@
     <!-- [T-novel-workspace-scaffold] 绑定即铺目录（主人 2026-12-08 拍板第 2 条） -->
     <string name="mount_add_novel_workspace">Use as novel writing workspace</string>
     <string name="mount_add_novel_workspace_desc">Creates the built-in folder skeleton immediately — 9 top-level folders, 89 starter files. Nothing is overwritten: if the folder already holds files, the skeleton is skipped.</string>
+    <string name="mount_add_project_dir_label">Project folder name (inside this mount)</string>
+    <string name="mount_add_project_dir_hint">The preset skeleton is created inside this subfolder — e.g. 小说项目. Files are never scattered into the mount root itself.</string>
     <string name="mount_scaffold_no_path">Could not resolve this folder\'s real path, so the folder skeleton was not created.</string>
     <string name="mount_scaffold_refused">Folder skeleton not created: %1$s</string>
     <string name="mount_scaffold_partial">Folder skeleton only partly created (%1$d files written, %2$d failed). Re-add the folder to fill in the rest.</string>

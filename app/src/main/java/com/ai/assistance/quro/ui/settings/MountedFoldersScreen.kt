@@ -309,7 +309,7 @@ fun MountedFoldersScreen(
             sourceUri = pickedUri,
             initialName = pendingDefaultName,
             onDismiss = { pendingPickedUri = null },
-            onConfirm = { name, allowWrite, asNovel ->
+            onConfirm = { name, allowWrite, asNovel, projectDirName ->
                 scope.launch {
                     val added = store.add(pickedUri, name, allowWrite)
                     if (added == null) {
@@ -322,7 +322,9 @@ fun MountedFoldersScreen(
                         if (host.isNullOrBlank()) {
                             addError = context.getString(R.string.mount_scaffold_no_path)
                         } else {
-                            val r = NovelWorkspaceScaffold.scaffold(context, File(host))
+                            // 预设目录 = 挂载点下的项目子目录；没填就用默认名，绝不铺到挂载根目录
+                            val sub = projectDirName.ifBlank { DEFAULT_NOVEL_PROJECT_DIR }
+                            val r = NovelWorkspaceScaffold.scaffold(context, File(host, sub))
                             if (r.refused != null) {
                                 addError = context.getString(R.string.mount_scaffold_refused, r.refused)
                             } else if (r.failed > 0) {
@@ -626,11 +628,14 @@ private fun AccessBadge(entry: MountedFoldersStore.Entry) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/** 没填项目目录名时的默认名（挂在挂载点下，不是铺到挂载根目录）。 */
+private const val DEFAULT_NOVEL_PROJECT_DIR = "小说项目"
+
 private fun AddMountSheet(
     sourceUri: Uri,
     initialName: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, allowWrite: Boolean, asNovelWorkspace: Boolean) -> Unit,
+    onConfirm: (name: String, allowWrite: Boolean, asNovelWorkspace: Boolean, projectName: String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(initialName) }
@@ -638,6 +643,10 @@ private fun AddMountSheet(
     // [T-novel-workspace-scaffold] 默认关：只有用户明确把这里当小说工作区时才铺骨架，
     // 挂相册、挂下载目录不该被塞 89 个文件。
     var asNovelWorkspace by remember { mutableStateOf(false) }
+    // 预设目录是挂载点下的一个项目子目录（不是挂载根目录！）——
+    // 用户现在的库就在 /var/minis/mounts/小说/小说项目/ 这一层，铺到根目录会把
+    // 89 个文件撒进装着好几本书的文件夹里。
+    var projectName by remember { mutableStateOf("") }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -710,6 +719,27 @@ private fun AddMountSheet(
                 )
             }
 
+            if (asNovelWorkspace) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.mount_add_project_dir_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                DialogTextField(
+                    value = projectName,
+                    onValueChange = { projectName = it },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.mount_add_project_dir_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -741,7 +771,7 @@ private fun AddMountSheet(
                 }
                 Spacer(Modifier.width(8.dp))
                 MinisTextButton(
-                    onClick = { onConfirm(name.trim(), allowWrite, asNovelWorkspace) },
+                    onClick = { onConfirm(name.trim(), allowWrite, asNovelWorkspace, projectName.trim()) },
                     enabled = isValidMountName(name),
                 ) {
                     Text(stringResource(R.string.mount_add_confirm))
