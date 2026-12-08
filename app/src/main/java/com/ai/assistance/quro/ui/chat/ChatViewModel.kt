@@ -2535,6 +2535,8 @@ class ChatViewModel(
             memoryEnabled = _memoryEnabled.value,
             // [T-subagent-tool-gate] 子会话按定义裁剪工具；主会话 helperConfig 为空 = 不限制
             allowedTools = helperConfig?.allowedTools.orEmpty(),
+            // [T-subagent-write-gate] 无授权的子代理连写工具都看不到
+            helperWritePaths = helperConfig?.allowedWritePaths.orEmpty(),
             isHelper = isHelper,
             delegateEnabled = com.ai.assistance.quro.tools.AgentToolSwitch.AGENTS.isEnabled(context),
             browserEnabled = com.ai.assistance.quro.tools.AgentToolSwitch.BROWSER.isEnabled(context),
@@ -2685,6 +2687,9 @@ class ChatViewModel(
                 agentInstructions = subAgent.instructions,
                 // [T-subagent-tool-gate] 续派路径同样要带上白名单
                 allowedTools = subAgent.allowedTools,
+                // [T-subagent-write-gate] 续派不继承写入授权：要写就重新派活并带
+                // write_paths。宁可让它只读，也不让一次旧授权无限期生效。
+                allowedWritePaths = emptyList(),
                 depth = ((helperConfig?.depth ?: 0) + 1),
             )
             it.adoptBrowserTabPool(browserTabPool)
@@ -14176,11 +14181,19 @@ class ChatViewModel(
 
         // [T-novel-write-gate] 写前确认硬门：本轮没有 user_ask(confirm) 批准过这次写入的
         // 目标路径，写入类工具一律不落盘。提示词能被绕过，调度器不会。
+        // [T-subagent-write-gate] 子代理没有 user_ask，永远拿不到用户批准，
+        // 所以它的批准只能是父代理派活时划的目录（write_paths）；空 = 只读。
+        // 主对话不变：仍按本轮 user_ask(confirm) 批准过的路径判定。
+        val writeApprovals = if (isHelper) {
+            helperConfig?.allowedWritePaths.orEmpty().toSet()
+        } else {
+            synchronized(turnApprovals) { turnApprovals.toSet() }
+        }
         WriteConfirmationGate.check(
             name,
             argsJson,
-            synchronized(turnApprovals) { turnApprovals.toSet() },
-            userAskEnabled = UserAskSettings.isEnabled(context),
+            writeApprovals,
+            userAskEnabled = if (isHelper) true else UserAskSettings.isEnabled(context),
         )?.let {
             return ToolExecutionResult(it, false, toolTitle = toolTitle)
         }
@@ -14638,6 +14651,8 @@ class ChatViewModel(
                     agentInstructions = subAgent.instructions,
                     // [T-subagent-tool-gate] 这个代理能用的工具，空=不限制
                     allowedTools = subAgent.allowedTools,
+                    // [T-subagent-write-gate] 父代理这次划的地盘；没划 = 只读
+                    allowedWritePaths = args.writePaths,
                     depth = ((helperConfig?.depth ?: 0) + 1),
                 )
                 it.adoptBrowserTabPool(browserTabPool)

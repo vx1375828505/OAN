@@ -102,11 +102,41 @@ class SubAgentToolSchemaTest {
         assertEquals(
             listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "max_minutes", "wait", "progress_report", "job_id", "message",
+                "write_paths", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
             subAgentTool()!!.propertyOrdering,
         )
+    }
+
+    // ── [T-subagent-write-gate] 没拿到父代理授权的子代理 = 只读 ──────────────
+
+    @Test
+    fun `a helper without write grants sees no write tools`() {
+        val names = AgentTools.makeAgentTools(isHelper = true).map { it.name }
+        listOf(
+            "file_write", "file_edit", "novel_write", "novel_polish",
+            "novel_memory_save", "novel_db_maintenance",
+        ).forEach { assertFalse("只读子代理不该看到 $it", names.contains(it)) }
+        // 读与 shell 仍在：只读命令要用，写模式由执行层按授权目录拦
+        assertTrue(names.contains("file_read"))
+        assertTrue(names.contains("shell_execute"))
+    }
+
+    @Test
+    fun `a helper with a parent grant gets the write tools back`() {
+        val names = AgentTools.makeAgentTools(
+            isHelper = true,
+            helperWritePaths = listOf("/var/minis/mounts/小说/草稿"),
+        ).map { it.name }
+        assertTrue(names.contains("file_write"))
+        assertTrue(names.contains("novel_write"))
+    }
+
+    @Test
+    fun `the main conversation keeps its write tools`() {
+        val names = AgentTools.makeAgentTools().map { it.name }
+        assertTrue(names.contains("file_write"))
     }
 
     @Test

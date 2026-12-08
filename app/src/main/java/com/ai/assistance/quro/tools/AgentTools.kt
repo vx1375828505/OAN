@@ -66,6 +66,11 @@ object AgentTools {
          * 这比在规则文本里写"你不许用 novel_write"硬得多，模型想违规都没有那个工具。
          */
         allowedTools: List<String> = emptyList(),
+        /**
+         * [T-subagent-write-gate] 父代理授权的写入目录（HelperConfig.allowedWritePaths）。
+         * 子代理 + 空清单 = 只读：写工具连 schema 都不给，模型想违规也没有那把刀。
+         */
+        helperWritePaths: List<String> = emptyList(),
         // S5: peer messaging within one work topic (helpers only).
         p2pEnabled: Boolean = true,
     ): List<AgentToolDefinition> = buildList {
@@ -108,6 +113,19 @@ object AgentTools {
         }
         if (isHelper && p2pEnabled) add(AgentSendTool.definition())
         if (userAskExposed && !isHelper) add(com.ai.assistance.quro.agent.userask.UserAskPromptText.definition())
+    }.let { list ->
+        // [T-subagent-write-gate] 没拿到父代理授权的子代理 = 只读。口径与
+        // WriteConfirmationGate.WRITE_TOOLS 一致；shell_execute 留着（只读命令要用），
+        // 它的写模式由执行层那道门按授权目录拦。
+        if (isHelper && helperWritePaths.isEmpty()) {
+            val writers = setOf(
+                "file_write", "file_edit", "novel_write", "novel_polish",
+                "novel_memory_save", "novel_db_maintenance",
+            )
+            list.filter { it.name !in writers }
+        } else {
+            list
+        }
     }.let { list ->
         // 空清单 = 不限制（默认）。非空 = 硬裁剪，不给自己开后门。
         if (allowedTools.isEmpty()) list else list.filter { it.name in allowedTools }
@@ -153,6 +171,7 @@ object AgentTools {
             "agent" to AgentToolParam("string", "action=delegate only. Which sub agent runs this task. Pick the one whose description matches the work; omit it to use the general one.", enumValues = rosterNames),
             "model_choice" to AgentToolParam("string", "action=delegate only, and only when the chosen sub agent is set to Auto — one the user pinned to a group ignores it. DEFAULT TO \"same_as_me\". The user picked the model this conversation runs on, and that choice covers the work you delegate from it: a sub agent on a different model can cost far more, or be far weaker, than what they chose, and they never see it happen. Only depart from it when the task itself gives you a specific reason, judged by what the task demands and not by how long it will take. \"same_as_me\" (default): this conversation's model — anything continuing the work at hand, and every case where you are unsure. \"default_model\": the user's strongest group — only when this task clearly needs more capability than the current model, e.g. multi-step reasoning, design judgment, ambiguous requirements where a wrong answer is expensive. \"sub_model\": the user's light group — only when the task is clearly mechanical and well-bounded, verifiable at a glance (collecting files against a list, format conversion, fixed commands, lookups).", enumValues = listOf("same_as_me", "default_model", "sub_model")),
             "context" to AgentToolParam("string", "action=delegate only. Optional raw material to hand over verbatim (file excerpts, error output, a list of paths). Appended to the task."),
+            "write_paths" to AgentToolParam("string", "action=delegate only. The ONLY directories this sub agent may write to — absolute paths, comma-separated, at most 3. OMIT IT (the default) and the sub agent is READ-ONLY: write tools are not even in its schema and any write is refused. A sub agent cannot ask the user for permission, so this is how you authorise it: grant the narrowest directory that covers the deliverable (e.g. one book's 草稿 folder), never a whole mount or /var/minis. Reads are unaffected. Resume does not carry the grant — re-delegate with write_paths if the run needs to write."),
             "max_minutes" to AgentToolParam("integer", "action=delegate only. Wall-clock budget in minutes (default 10, maximum 60). The sub agent is stopped when it runs out and whatever it produced so far is returned with status=timeout."),
             "wait" to AgentToolParam("boolean", "action=delegate only. false (default): return at once with status=running; the result is posted here as a new message when done. true: block until it finishes and return the result here — only when the next step cannot proceed without it. If the user sends a message while you wait, the run moves to the background and the call returns status=running."),
             "progress_report" to AgentToolParam("string", "action=delegate only. Mid-run [Background task progress …] messages (status, current tool, elapsed, latest message). \"none\" (default): final result only. \"frequent\": every 15s when something changed. \"moderate\": once a minute. Each costs you a turn — leave at none unless the user asked to follow along or you must react mid-way. Answer one with at most a short sentence, or just carry on; never re-delegate or poll because of one. Ignored when wait=true.", enumValues = listOf("none", "frequent", "moderate")),
@@ -163,7 +182,7 @@ object AgentTools {
             required = listOf("tool_title"),
             propertyOrdering = listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "max_minutes", "wait", "progress_report", "job_id", "message",
+                "write_paths", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
         )

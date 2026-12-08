@@ -42,6 +42,15 @@ data class HelperConfig(
     val depth: Int = 1,
     /** [T-subagent-tool-gate] 这个子代理允许用的工具名；空 = 不限制。 */
     val allowedTools: List<String> = emptyList(),
+    /**
+     * [T-subagent-write-gate] 父代理派活时明确授权的写入目录（`write_paths`）。
+     *
+     * 空 = 这个子代理**只读**：写工具不进 schema，执行层也一律拒。
+     * 为什么要有它：子代理拿不到 `user_ask`（工具集里就没有），因此永远得不到
+     * 用户批准；而它此前完全绕开写前确认门，等于无授权动盘。现在它的"批准"
+     * 只能来自父代理划的地盘，且只在那几个目录之内。
+     */
+    val allowedWritePaths: List<String> = emptyList(),
 )
 
 data class DelegateTaskArgs(
@@ -67,6 +76,8 @@ data class DelegateTaskArgs(
     val wait: Boolean,
     /** none | frequent | moderate (background only). */
     val progressLevel: String,
+    /** [T-subagent-write-gate] 父代理授权的写入目录；空 = 只读。最多 3 个。 */
+    val writePaths: List<String> = emptyList(),
 )
 
 enum class HelperWrapUpReason { TURNS, BUDGET }
@@ -230,6 +241,14 @@ object HelperRunner {
         val modelChoice = SubAgentModelChoice.parse(o.optString("model_choice", "").trim())
         val minutesRaw = if (o.has("max_minutes")) o.optDouble("max_minutes", DEFAULT_MINUTES.toDouble()).toInt() else DEFAULT_MINUTES
         val level = o.optString("progress_report", "none").trim().lowercase()
+        // [T-subagent-write-gate] 只认绝对路径，最多 3 个；相对路径与空串一律丢掉，
+        // 免得 "." 或 "" 变成"整台机器都能写"的后门。
+        val writePaths = o.optString("write_paths", "")
+            .split(',', '\n', ';')
+            .map { it.trim().trimEnd('/') }
+            .filter { it.startsWith("/") && it.length > 1 }
+            .distinct()
+            .take(3)
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
@@ -246,6 +265,7 @@ object HelperRunner {
             // the opt-in for "the next step needs this result".
             wait = if (o.has("wait")) o.optBoolean("wait", false) else false,
             progressLevel = if (level in setOf("none", "frequent", "moderate")) level else "none",
+            writePaths = writePaths,
         )
     }
 
