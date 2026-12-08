@@ -1,0 +1,144 @@
+package com.ai.assistance.quro.core.novel
+
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * [T-novel-workspace-truth] 工作区目录 → 作品/卷/章 的**只读**映射。
+ *
+ * ## 为什么要有这一层
+ * 主人 2026-12-08 把一件事钉死：**用户在软件里创建一本小说，那本书就在工作区的目录里**。
+ * 不是存在软件肚子里的 `filesDir/novel/works.json` + `chapters/{uuid}/{uuid}.md`——那种存法
+ * 用户用文件管理器打开什么都看不见（全是 UUID），**不能自己查看、不能自己改、不能备份、
+ * 不能拷到电脑上**，而这三件事恰恰是一个写长篇的人每天要做的。
+ *
+ * 所以"作品"的正确定义是：**工作区里含 `正文/` 的那个目录本身**。
+ * 一本书 = 一个目录，AI 工具（`novel_write`）早就按这个在读写了，这一层让软件也读同一个事实。
+ *
+ * ## 只读，且刻意不做的事
+ * - **不写任何东西**：建章、改名、排序这些动作该由谁负责还没定（涉及文件命名规则与
+ *   卷的归属），这一层只负责"看得见"。写路径等定完再接，别在读取层里偷偷建目录。
+ * - **不猜章节状态**：`UNWRITTEN/DRAFT/POLISHING/COMPLETED` 是软件侧的写作流程元数据，
+ *   工作区的 txt 文件名里没有这个信息。这里只用"有没有内容"分 `UNWRITTEN` 与 `DRAFT`，
+ *   并且把这层妥协写在代码里，避免以后有人把它当成真实状态去统计。
+ * - **不猜卷**：工作区没有"卷"的实体（卷纲在 `02_核心资料库/卷纲/` 下，那是纲不是容器）。
+ *   所以映射出**一个合成卷**，章节全挂在它下面。真要多卷，得先定"卷在文件系统里长什么样"。
+ *
+ * ## id 的算法
+ * `"ws-" + sha1(挂载点相对路径) 前 12 位`。用路径哈希而不是目录名，是因为两个挂载点里
+ * 可以有同名项目（`小说/小说项目` 与 `备份/小说项目`），名字会撞、路径不会。
+ * 前缀 `ws-` 让日志与路由一眼分得清"这是工作区来的书"还是"软件私有目录里的旧书"。
+ */
+object WorkspaceNovelLibrary {
+
+    /** 正文目录的两种叫法：新约定 `正文/`，存量库 `03_正文/`（与 NovelTools 同一口径）。 */
+    private val TEXT_DIRS = listOf("正文", "03_正文")
+
+    /** 合成卷的标题——工作区里没有卷实体，见类注释。 */
+    const val SYNTHESIZED_VOLUME_TITLE = "默认卷"
+
+    /** 一个目录是不是"一本书"：看它有没有正文目录。 */
+    fun textDirOf(projectDir: File): File? =
+        TEXT_DIRS.map { File(projectDir, it) }.firstOrNull { it.isDirectory }
+
+    fun isProjectDir(dir: File): Boolean = textDirOf(dir) != null
+
+    /**
+     * 在一个挂载点里找出所有"书"。
+     *
+     * 三种真实形态都要顾上：
+     * - 挂载点本身就是项目（用户直接绑了 `小说项目/`）→ 返回它自己
+     * - 挂载点是仓库，书在下一层（`/var/minis/mounts/小说/小说项目/`）→ 返回子目录
+     * - 一个挂载点下放了好几本书 → 全部返回，按名字排序，界面顺序稳定
+     *
+     * 只往下看一层：再深就是"备份/归档"那种嵌套，自动当成书会把历史快照全列出来。
+     */
+    fun findProjectDirs(mountRoot: File): List<File> {
+        if (!mountRoot.isDirectory) return emptyList()
+        if (isProjectDir(mountRoot)) return listOf(mountRoot)
+        return mountRoot.listFiles()
+            ?.filter { it.isDirectory && isProjectDir(it) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+    }
+
+    /** 稳定 id：见类注释里的算法说明。 */
+    fun workIdFor(projectDir: File, mountRoot: File): String =
+        "ws-" + sha1Hex(relativeOf(projectDir, mountRoot)).take(12)
+
+    /**
+     * 把一个工作区项目目录映射成 [NovelWork]。
+     *
+     * @param mountRoot 该挂载点的根，用来算相对路径（id 与展示路径都靠它）
+     */
+    fun toWork(projectDir: File, mountRoot: File): NovelWork {
+        val workId = workIdFor(projectDir, mountRoot)
+        val volumeId = "$workId-v1"
+        val chapters = chaptersOf(textDirOf(projectDir), volumeId)
+        val stamp = projectDir.lastModified().coerceAtLeast(1L)
+        return NovelWork(
+            id = workId,
+            // 目录名就是书名——用户自己命名的那个，不是软件内部 id。
+            // 极端情况（挂载点本身是项目）用挂载点名字，别让书名空着。
+            title = projectDir.name.ifBlank { mountRoot.name },
+            genre = "",
+            createdAt = stamp,
+            updatedAt = maxOf(stamp, chapters.maxOfOrNull { it.updatedAt } ?: 0L),
+            volumes = listOf(
+                NovelVolume(
+                    id = volumeId,
+                    workId = workId,
+                    title = SYNTHESIZED_VOLUME_TITLE,
+                    order = 0,
+                    createdAt = stamp,
+                    updatedAt = stamp,
+                ),
+            ),
+            chapters = chapters,
+        )
+    }
+
+    /**
+     * 读 `正文/` 下的 `第NNN章：标题.txt`。
+     *
+     * 排序按**文件名里的数字**，不按字符串序：补零与否取决于作者习惯，
+     * `第9章` 与 `第10章` 用字符串排会颠倒（"1" < "9"），取数字才对。
+     * 数字相同或没有数字时，退回按文件名排，保证顺序稳定可复现。
+     */
+    fun chaptersOf(textDir: File?, volumeId: String): List<NovelChapter> {
+        if (textDir == null || !textDir.isDirectory) return emptyList()
+        val files = textDir.listFiles()?.filter { it.isFile && it.name.endsWith(".txt") }.orEmpty()
+        return files
+            .sortedWith(compareBy({ numberIn(it.name) }, { it.name }))
+            .mapIndexed { index, f ->
+                val stamp = f.lastModified().coerceAtLeast(1L)
+                NovelChapter(
+                    id = "$volumeId-c${numberIn(f.name).coerceAtLeast(index + 1)}",
+                    volumeId = volumeId,
+                    title = f.nameWithoutExtension,
+                    order = numberIn(f.name).takeIf { it > 0 } ?: (index + 1),
+                    // 工作区里没有状态字段：空文件算未写，有内容只算草稿，不当成已完成。
+                    status = if (f.length() > 0) NovelChapterStatus.DRAFT else NovelChapterStatus.UNWRITTEN,
+                    wordCount = 0,
+                    createdAt = stamp,
+                    updatedAt = stamp,
+                )
+            }
+    }
+
+    /** 文件名里的第一个数字；没有就返回 0（排到最后由调用方兜底）。 */
+    private fun numberIn(name: String): Int =
+        Regex("(\\d+)").find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+
+    /** 相对路径：拿不到就退回绝对路径，保证 id 永远算得出来。 */
+    private fun relativeOf(dir: File, root: File): String = runCatching {
+        val r = root.canonicalPath.trimEnd('/')
+        val d = dir.canonicalPath
+        if (d.startsWith("$r/")) d.removePrefix("$r/") else d
+    }.getOrDefault(dir.absolutePath)
+
+    private fun sha1Hex(text: String): String = runCatching {
+        MessageDigest.getInstance("SHA-1").digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }.getOrDefault(text.hashCode().toString(16))
+}
