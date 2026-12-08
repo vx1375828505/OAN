@@ -62,6 +62,7 @@ import com.ai.assistance.quro.terminal.MinisUrlMarker
 import com.ai.assistance.quro.tools.AgentTools
 import com.ai.assistance.quro.tools.FileEditTool
 import com.ai.assistance.quro.tools.NovelTools
+import com.ai.assistance.quro.tools.NovelLexiconTool
 import com.ai.assistance.quro.tools.NovelPolishTools
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryGraphTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
@@ -14187,6 +14188,8 @@ class ChatViewModel(
             // [T-anise-write] 审读/润色
             NovelReviewTools.NAME -> NovelReviewTools.execute(argsJson, fsSessionId, context)
             NovelPolishTools.NAME -> NovelPolishTools.execute(argsJson, fsSessionId, context)
+            // [T-novel-lexicon] 词库取用与使用记账（081 四条纪律的执行依据）
+            NovelLexiconTool.NAME -> NovelLexiconTool.execute(argsJson, fsSessionId, context)
             // [T-anise-write] 记忆双轨（不使用 sessionId，形参列表与调度器对齐）
             NovelMemoryTextTool.NAME -> NovelMemoryTextTool.execute(argsJson, fsSessionId, context)
             NovelMemoryLinkTool.NAME -> NovelMemoryLinkTool.execute(argsJson, fsSessionId, context)

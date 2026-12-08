@@ -70,6 +70,8 @@ object AgentTools {
         // [T-anise-write] 审读/润色（纯文件项目目录）
         add(NovelReviewTools.definition())
         add(NovelPolishTools.definition())
+        // [T-novel-lexicon] 词库取用：只读词造数据库 + 写一份使用账本
+        add(NovelLexiconTool.definition())
         // [T-anise-write] 记忆双轨（依赖 core/novel 数据层：NovelRepository/GraphStore/NovelMemoryStore 已随 17 文件交付）
         add(NovelMemoryTextTool.definition())
         add(NovelMemoryLinkTool.definition())
