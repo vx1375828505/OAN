@@ -54,7 +54,7 @@ internal object NovelSkillGuard {
      * 在升级后仍会执行一轮播种（已有的 25 个流派按 id 幂等跳过，只补父技能）。
      * 将来资产内容升级需要再次重播时，继续升版即可。
      */
-    const val KEY_SEEDED = "builtin_novel_skills_v2"
+    const val KEY_SEEDED = "builtin_novel_skills_v3"
 
     /** D1：流派技能 id 前缀，区别于基座 bundled 与用户导入技能。 */
     const val GENRE_ID_PREFIX = "genre-"
@@ -137,7 +137,61 @@ internal object NovelSkillPack {
     )
 
     /** 全量播种清单：25 流派（默认关）+ 1 父技能（默认开）。 */
-    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY
+    /**
+     * [T-tomato-craft] 番茄作家学堂公开课的要点卡（34 张），**默认关**。
+     *
+     * 为什么放内置：这是教「读者会在哪出戏」的通用引导，不是任何人的私有规则，
+     * 装软件的人一上手就能用。为什么默认关：33 张全塞进上下文会把判断搅糊，
+     * 用户按需要开，技能内部也写明「只挑 1–3 张读」。
+     */
+    val TOMATO_ENTRY = NovelSeedEntry(
+        id = "tomato-craft",
+        name = "番茄写作课要点",
+        assetPath = NovelSkillGuard.assetPath("tomato-craft"),
+        enabledByDefault = false,
+        siblingAssets = listOf(
+            "references/01-错别字.md",
+            "references/02-病句.md",
+            "references/03-指代混乱.md",
+            "references/04-章首模板化.md",
+            "references/05-章尾升华.md",
+            "references/06-内容干瘪.md",
+            "references/07-详略失当.md",
+            "references/08-节奏失衡.md",
+            "references/09-人设突变.md",
+            "references/10-反派降智.md",
+            "references/11-主角被动.md",
+            "references/12-配角工具人.md",
+            "references/13-火葬场拉扯.md",
+            "references/14-热门风向.md",
+            "references/15-开篇拉新.md",
+            "references/16-拉新题材.md",
+            "references/17-人物塑造.md",
+            "references/18-书名起法.md",
+            "references/19-长篇节奏.md",
+            "references/20-剧情节奏.md",
+            "references/21-代入感.md",
+            "references/22-群像塑造.md",
+            "references/23-CP塑造与人设不崩.md",
+            "references/24-人物设定全流程.md",
+            "references/25-告别卡文.md",
+            "references/26-稳定追读.md",
+            "references/27-拒绝流水账多维丰富故事.md",
+            "references/28-吸睛副本设计.md",
+            "references/29-质感飙升五步复盘.md",
+            "references/30-传统玄幻破局.md",
+            "references/31-单章修改与节奏.md",
+            "references/32-过渡章与冲突优化.md",
+            "references/33-自检改文稳节奏.md",
+            "references/34-活人感.md",
+        ),
+    )
+
+    /**
+     * 全部内置条目：25 个流派 + 父技能 + 番茄写作课要点。
+     */
+    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY + TOMATO_ENTRY
+
 
     /** id -> 显示名，供 UI 直接使用；流派映射请取 id_map.json。 */
     val NAMES_BY_ID: Map<String, String> = ENTRIES.associate { it.id to it.name }
