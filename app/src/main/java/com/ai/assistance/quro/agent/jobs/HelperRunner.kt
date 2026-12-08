@@ -51,6 +51,14 @@ data class HelperConfig(
      * 只能来自父代理划的地盘，且只在那几个目录之内。
      */
     val allowedWritePaths: List<String> = emptyList(),
+    /**
+     * [T-subagent-claim] 父代理派活时指定要认领的资料（绝对路径）。
+     *
+     * 只认沙箱看得见的三类根：工作区 `mounts/`、技能 `skills/`、共享 `workspace|shared/`。
+     * APK assets 里的预设与应用私有目录**不在其中**——那些内容要么在绑定工作区时
+     * 铺进了工作区，要么根本读不到，给一个读不到的路径只会让子代理空转。
+     */
+    val claimPaths: List<String> = emptyList(),
 )
 
 data class DelegateTaskArgs(
@@ -78,6 +86,8 @@ data class DelegateTaskArgs(
     val progressLevel: String,
     /** [T-subagent-write-gate] 父代理授权的写入目录；空 = 只读。最多 3 个。 */
     val writePaths: List<String> = emptyList(),
+    /** [T-subagent-claim] 要认领的资料路径；空 = 这次没有指定资料。最多 8 份。 */
+    val claimPaths: List<String> = emptyList(),
 )
 
 enum class HelperWrapUpReason { TURNS, BUDGET }
@@ -229,6 +239,21 @@ object HelperRunner {
         turnCap: Int,
     ): Boolean = isHelper && !alreadySent && !turnHasText && turn + 1 < turnCap
 
+    /**
+     * [T-subagent-claim] 沙箱能看见的根。APK assets（软件预设）和应用私有目录
+     * 不在这里：预设在绑定工作区时已铺进 mounts，内置技能要么播种到 skills，
+     * 要么子代理根本读不到——给读不到的路径等于让它空转。
+     */
+    val CLAIM_ROOTS = listOf(
+        "/var/minis/mounts/",
+        "/var/minis/skills/",
+        "/var/minis/workspace/",
+        "/var/minis/shared/",
+    )
+
+    /** [T-subagent-claim] 一次最多认领 8 份，防止把整个库塞进一个子会话。 */
+    const val MAX_CLAIM_PATHS = 8
+
     fun parseArgs(argsJson: String): DelegateTaskArgs {
         val o = runCatching { JSONObject(argsJson) }.getOrElse { JSONObject() }
         val title = o.optString("tool_title", "").trim()
@@ -249,6 +274,13 @@ object HelperRunner {
             .filter { it.startsWith("/") && it.length > 1 }
             .distinct()
             .take(3)
+        // [T-subagent-claim] 认领清单：只收沙箱可见的三类根下的绝对路径。
+        val claimPaths = o.optString("claim", "")
+            .split(',', '\n', ';')
+            .map { it.trim() }
+            .filter { p -> CLAIM_ROOTS.any { p.startsWith(it) } && p.length > 1 }
+            .distinct()
+            .take(MAX_CLAIM_PATHS)
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
@@ -266,13 +298,34 @@ object HelperRunner {
             wait = if (o.has("wait")) o.optBoolean("wait", false) else false,
             progressLevel = if (level in setOf("none", "frequent", "moderate")) level else "none",
             writePaths = writePaths,
+            claimPaths = claimPaths,
         )
     }
 
     /** The prompt the child receives: task + optional verbatim context. */
-    fun childPrompt(args: DelegateTaskArgs): String =
-        if (args.context.isEmpty()) args.task
+    fun childPrompt(args: DelegateTaskArgs): String {
+        val base = if (args.context.isEmpty()) args.task
         else args.task + "\n\n--- Context from the delegating agent ---\n" + args.context
+        // [T-subagent-claim] 认领清单放在任务最前面：先读，再动手。
+        if (args.claimPaths.isEmpty()) return base
+        return "--- Claimed material (read these FIRST) ---\n" +
+            args.claimPaths.joinToString("\n") { "- $it" } +
+            "\nRead every path above before doing anything else. If one cannot be read, " +
+            "say so explicitly in your deliverable instead of guessing its content.\n\n" + base
+    }
+
+    /**
+     * [T-subagent-deliverable] 交付三段式。主代理要能判断结论可不可信，
+     * 而不是照单全收——所以结论、证据、未决问题必须分开写。
+     */
+    fun deliverableSection(): String =
+        "\nDeliverable format — three parts, in this order:\n" +
+            "1. CONCLUSION: the answer itself, complete (no \"see above\", no pointer to a file).\n" +
+            "2. EVIDENCE: for each claim that rests on material, name the file and quote the " +
+            "line or give its line number. Claims you could not verify go in part 3, not here.\n" +
+            "3. OPEN: what you could not read, could not verify, or need the parent to decide. " +
+            "Write \"none\" only when it really is none.\n"
+
 
     /** The child session's title — the one place that spells the prefix. */
     /**
@@ -348,6 +401,7 @@ object HelperRunner {
             "A parent agent delegated ONE focused task to you: \"${cfg.title}\". You cannot see the parent conversation and it cannot see yours; everything you need is in the task text. Work the task to completion using your tools, then finish with a single clear final answer — that final message is returned verbatim to the parent agent as the result, and it is the ONLY thing the parent receives. So the final message must contain the complete deliverable itself: the full report, document, list, code or answer the task asked for, in full — never a summary of what you did, a pointer to a file you wrote, or \"see above\". If you produced a file, paste its full content into the final message as well. Do not ask the parent or the user questions; make reasonable assumptions and state them. Do not restate the task or add meta-commentary. Do not create scheduled tasks or delegate further.\n" +
             browserSharingSection(browserEnabled) +
             "You have at most ${cfg.maxTurns} tool rounds; on the last one tools are withdrawn and you are asked to write the deliverable from what you have, so start writing before you run out. If the task genuinely exceeds what you can do at your capability level, end your final message with a line `[ESCALATE] <one-line reason>` so the parent can rerun it on a stronger model.\n\n" +
+            deliverableSection() + "\n" +
             subAgentInstructionsSection(cfg.agentInstructions)
 
     /**

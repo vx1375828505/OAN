@@ -14653,6 +14653,8 @@ class ChatViewModel(
                     allowedTools = subAgent.allowedTools,
                     // [T-subagent-write-gate] 父代理这次划的地盘；没划 = 只读
                     allowedWritePaths = args.writePaths,
+                    // [T-subagent-claim] 这次要领的资料，子代理开工先读
+                    claimPaths = args.claimPaths,
                     depth = ((helperConfig?.depth ?: 0) + 1),
                 )
                 it.adoptBrowserTabPool(browserTabPool)
