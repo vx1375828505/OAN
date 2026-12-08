@@ -79,6 +79,7 @@
     <string name="novel_session_picker_empty">还没有聊天会话</string>
     <string name="novel_session_open_chapter">会话</string>
     <string name="novel_session_bound">已绑定会话</string>
+    <string name="novel_workspace_source">来自工作区</string>
     <string name="novel_editor_prev_chapter">上一章</string>
     <string name="novel_editor_next_chapter">下一章</string>
     <string name="novel_action_graph">关系图</string>

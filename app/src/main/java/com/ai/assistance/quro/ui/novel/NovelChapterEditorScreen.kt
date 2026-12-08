@@ -115,7 +115,8 @@ fun NovelChapterEditorScreen(
     LaunchedEffect(workId, chapterId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
-            val work = repository.loadWorks().firstOrNull { it.id == workId }
+            // [T-novel-workspace-truth] 同上：正文读取已在仓库里认 ws- 前缀，这里只负责找到书
+            val work = repository.findWorkAny(workId)
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
             // 阅读顺序由仓库统一给出（目录页与这里共用一份，避免两处排序错位）
             val ordered = repository.orderedChapterIds(workId)

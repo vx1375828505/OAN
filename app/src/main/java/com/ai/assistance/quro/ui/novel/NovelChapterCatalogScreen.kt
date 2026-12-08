@@ -67,7 +67,8 @@ fun NovelChapterCatalogScreen(
     suspend fun loadWork(showLoading: Boolean) {
         if (showLoading) isLoading = true
         work = withContext(Dispatchers.IO) {
-            repository.loadWorks().firstOrNull { it.id == workId }
+            // [T-novel-workspace-truth] 工作区的书也要能打开，否则从作品页点进来就是「找不到」
+            repository.findWorkAny(workId)
         }
         if (showLoading) isLoading = false
     }

@@ -66,7 +66,10 @@ fun NovelWorksScreen(
 
     suspend fun loadWorks(showLoading: Boolean) {
         if (showLoading) isLoading = true
-        works = withContext(Dispatchers.IO) { repository.loadWorks() }
+        // [T-novel-workspace-truth] 两份事实并列显示：软件私有索引里的旧书 + 工作区目录里的书。
+        // 合并只在这里做，绝不下沉进 loadWorks()——那条链会写回 works.json，
+        // 把工作区的书抄进私有索引就变成两边各写各的，正是要消灭的状态。
+        works = withContext(Dispatchers.IO) { repository.loadWorks() + repository.workspaceWorks() }
         if (showLoading) isLoading = false
     }
 
@@ -131,13 +134,23 @@ fun NovelWorksScreen(
                                 append(" · ")
                                 append(stringResource(R.string.novel_session_bound))
                             }
+                            // 工作区来的书要一眼认得出：它的写操作还没接，
+                            // 不标出来用户会以为点 ⋯ 就能改名删除。
+                            if (repository.isWorkspaceWork(work.id)) {
+                                append(" · ")
+                                append(stringResource(R.string.novel_workspace_source))
+                            }
                         },
                         onClick = { onOpenWork(work.id) },
                         showDivider = index != works.lastIndex,
                         trailing = {
                             NovelActionsMenu(
                                 entries = buildList {
-                                    if (work.sessionId == null) {
+                                    // [T-novel-workspace-truth] 工作区的书这一版只读：
+                                    // 改名/删除/绑会话/文艺字体都要写私有索引或写文件，
+                                    // 写路径没接之前不给入口——给了就是拿错地方去改用户的稿。
+                                    val wsWork = repository.isWorkspaceWork(work.id)
+                                    if (!wsWork && work.sessionId == null) {
                                         add(
                                             NovelActionEntry(
                                                 label = stringResource(R.string.novel_session_bind),
@@ -174,7 +187,7 @@ fun NovelWorksScreen(
                                             ),
                                         )
                                     }
-                                    add(
+if (!wsWork)                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),
                                             onClick = { onOpenGraph(work.id) },
@@ -183,7 +196,7 @@ fun NovelWorksScreen(
                                     // [T-novel-literary-font] 作品级开关。默认关——13MB 的下载
                                     // 不能在用户不知情时发生，所以这里只「打开对话框」，
                                     // 真正下载要他再点一次「下载并开启」。
-                                    add(
+if (!wsWork)                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_serif_font),
                                             onClick = {
@@ -193,7 +206,7 @@ fun NovelWorksScreen(
                                             },
                                         ),
                                     )
-                                    add(
+if (!wsWork)                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_rename),
                                             onClick = {
@@ -202,7 +215,7 @@ fun NovelWorksScreen(
                                             },
                                         ),
                                     )
-                                    add(
+if (!wsWork)                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_delete),
                                             destructive = true,
