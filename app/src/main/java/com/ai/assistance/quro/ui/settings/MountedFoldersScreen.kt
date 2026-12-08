@@ -68,6 +68,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ai.assistance.quro.core.novel.NovelWorkspaceScaffold
+import java.io.File
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.data.MountedFoldersStore
 import com.ai.assistance.quro.data.SafMountHelper
@@ -307,11 +309,26 @@ fun MountedFoldersScreen(
             sourceUri = pickedUri,
             initialName = pendingDefaultName,
             onDismiss = { pendingPickedUri = null },
-            onConfirm = { name, allowWrite ->
+            onConfirm = { name, allowWrite, asNovel ->
                 scope.launch {
                     val added = store.add(pickedUri, name, allowWrite)
                     if (added == null) {
                         addError = context.getString(R.string.mount_add_failed)
+                    } else if (asNovel) {
+                        // [T-novel-workspace-scaffold] 绑定那一刻就铺目录：不经 AI、不跑脚本。
+                        // 书名/流派等占位符这里不填——这一步只有目录与骨架是确定的，
+                        // 书的设定该由用户之后自己填（或走建书面板那条更完整的流程）。
+                        val host = added.resolvedHostPath
+                        if (host.isNullOrBlank()) {
+                            addError = context.getString(R.string.mount_scaffold_no_path)
+                        } else {
+                            val r = NovelWorkspaceScaffold.scaffold(context, File(host))
+                            if (r.refused != null) {
+                                addError = context.getString(R.string.mount_scaffold_refused, r.refused)
+                            } else if (r.failed > 0) {
+                                addError = context.getString(R.string.mount_scaffold_partial, r.written, r.failed)
+                            }
+                        }
                     }
                     pendingPickedUri = null
                 }
@@ -613,11 +630,14 @@ private fun AddMountSheet(
     sourceUri: Uri,
     initialName: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, allowWrite: Boolean) -> Unit,
+    onConfirm: (name: String, allowWrite: Boolean, asNovelWorkspace: Boolean) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf(initialName) }
     var allowWrite by remember { mutableStateOf(true) }
+    // [T-novel-workspace-scaffold] 默认关：只有用户明确把这里当小说工作区时才铺骨架，
+    // 挂相册、挂下载目录不该被塞 89 个文件。
+    var asNovelWorkspace by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -680,7 +700,35 @@ private fun AddMountSheet(
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                SettingsSwitch(checked = allowWrite, onCheckedChange = { allowWrite = it })
+                SettingsSwitch(
+                    checked = allowWrite,
+                    onCheckedChange = {
+                        allowWrite = it
+                        // 只读挂载铺不出文件，顺手取消勾选，别让开关停在骗人的状态
+                        if (!it) asNovelWorkspace = false
+                    },
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.mount_add_novel_workspace),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.mount_add_novel_workspace_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                SettingsSwitch(
+                    checked = asNovelWorkspace,
+                    enabled = allowWrite,
+                    onCheckedChange = { asNovelWorkspace = it },
+                )
             }
 
             Spacer(Modifier.height(20.dp))
@@ -693,7 +741,7 @@ private fun AddMountSheet(
                 }
                 Spacer(Modifier.width(8.dp))
                 MinisTextButton(
-                    onClick = { onConfirm(name.trim(), allowWrite) },
+                    onClick = { onConfirm(name.trim(), allowWrite, asNovelWorkspace) },
                     enabled = isValidMountName(name),
                 ) {
                     Text(stringResource(R.string.mount_add_confirm))

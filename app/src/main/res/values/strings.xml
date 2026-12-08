@@ -1790,6 +1790,12 @@
     <string name="mount_add_name_hint">This will be the folder name under /var/minis/mounts/</string>
     <string name="mount_add_allow_writes">Allow writes</string>
     <string name="mount_add_allow_writes_desc">When off, file_write/file_edit tools refuse writes; the shell can still bypass this.</string>
+    <!-- [T-novel-workspace-scaffold] 绑定即铺目录（主人 2026-12-08 拍板第 2 条） -->
+    <string name="mount_add_novel_workspace">Use as novel writing workspace</string>
+    <string name="mount_add_novel_workspace_desc">Creates the built-in folder skeleton immediately — 9 top-level folders, 89 starter files. Nothing is overwritten: if the folder already holds files, the skeleton is skipped.</string>
+    <string name="mount_scaffold_no_path">Could not resolve this folder\'s real path, so the folder skeleton was not created.</string>
+    <string name="mount_scaffold_refused">Folder skeleton not created: %1$s</string>
+    <string name="mount_scaffold_partial">Folder skeleton only partly created (%1$d files written, %2$d failed). Re-add the folder to fill in the rest.</string>
     <string name="mount_add_confirm">Add</string>
     <string name="mount_unmount_title">Unmount this folder?</string>
     <string name="mount_unmount_message">The source folder in Files will not be deleted, only the binding.</string>
