@@ -156,6 +156,8 @@ fun NovelChapterCatalogScreen(
                     chapters = work?.chaptersOfVolume(volume.id).orEmpty(),
                     // [T-novel-literary-font] 作品级开关：这本书开了，目录页的卷标题才换文艺字体
                     literary = work?.serifFont == true,
+                    // [T-novel-workspace-truth] 工作区的书写入还没接，先收掉入口
+                    readOnly = workId.startsWith(NovelRepository.WORKSPACE_ID_PREFIX),
                     onOpenChapter = onOpenChapter,
                     onAddChapter = {
                         createError = null
@@ -358,6 +360,14 @@ private fun VolumeSection(
     chapters: List<NovelChapter>,
     // [T-novel-literary-font] 本书是否启用文艺字体（作品级，默认关）
     literary: Boolean,
+    /**
+     * [T-novel-workspace-truth] 工作区来的书：这一版**只读**。
+     *
+     * 目录页的写操作（改名、上下移、移到别卷、状态、删除、新建章节）全部走私有索引，
+     * 对 `ws-` 书会抛「找不到作品」，被 runAction 兜成一行错误文字——不崩，但难看且误导。
+     * 与其让用户撞上去，不如把入口收掉，并在卡片脚注说明为什么没有这些操作。
+     */
+    readOnly: Boolean,
     onOpenChapter: (String) -> Unit,
     onAddChapter: () -> Unit,
     onRenameVolume: () -> Unit,
@@ -374,7 +384,11 @@ private fun VolumeSection(
     // [T-novel-glass] 与作品页同一种玻璃卡：目录页/编辑器是同一个写作流程，面上不能两套
     NovelGlassSection(
         header = volume.title,
-        footer = stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords),
+        footer = if (readOnly) {
+            stringResource(R.string.novel_chapters_workspace_readonly_hint, chapters.size, totalWords)
+        } else {
+            stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords)
+        },
         literary = literary,
     ) {
         chapters.forEachIndexed { index, chapter ->
@@ -417,7 +431,10 @@ private fun VolumeSection(
                 showDivider = index != chapters.lastIndex,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        NovelStatusChip(
+                        // [T-novel-workspace-truth] 只读行什么都不放——
+                        // 留个点了只会报错的按钮，比不放更坏
+                        if (!readOnly) {
+                            NovelStatusChip(
                             status = chapter.status,
                             menuDescription = stringResource(
                                 R.string.novel_action_set_status,
@@ -430,6 +447,7 @@ private fun VolumeSection(
                             entries = chapterEntries,
                             contentDescription = stringResource(R.string.novel_action_more),
                         )
+                        }
                     }
                 },
             )
@@ -437,6 +455,9 @@ private fun VolumeSection(
         // 卷级操作挂在卡片末行：分组卡片的标题行没有可挂的尾部插槽，
         // 而末行本来就是这一卷的收尾行（新建章节 / 空卷提示）。
         val lastRowMenu: @Composable () -> Unit = {
+            // 注意别写成 return@Composable：这个 lambda 的隐式标签是变量名 lastRowMenu，
+            // @Composable 是注解不是标签，写上去编译不过。
+            if (!readOnly) {
             NovelActionsMenu(
                 entries = listOf(
                     NovelActionEntry(
@@ -461,12 +482,13 @@ private fun VolumeSection(
                 ),
                 contentDescription = volumeMenuLabel,
             )
+            }
         }
         if (chapters.isEmpty()) {
             SettingsRow(
                 title = stringResource(R.string.novel_chapters_no_chapters),
                 subtitle = stringResource(R.string.novel_chapters_no_chapters_hint),
-                onClick = onAddChapter,
+                onClick = if (readOnly) null else onAddChapter,
                 showDivider = false,
                 showChevron = false,
                 trailing = lastRowMenu,

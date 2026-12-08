@@ -30,6 +30,7 @@
     <string name="novel_chapters_no_chapters">No chapters yet</string>
     <string name="novel_chapters_no_chapters_hint">Tap to create the first chapter in this volume.</string>
     <string name="novel_chapters_volume_footer">%1$d chapters · %2$d words</string>
+    <string name="novel_chapters_workspace_readonly_hint">%1$d chapters, %2$d characters. This book lives in your workspace folder, so editing is still read-only here — rename, reorder, status and new chapters are not wired to workspace files yet.</string>
     <string name="novel_chapters_word_count">%1$d words</string>
 
     <string name="novel_status_unwritten">Unwritten</string>
@@ -62,6 +63,7 @@
     <string name="novel_editor_not_found_body">It may have been deleted. Go back to the chapter catalog.</string>
     <string name="novel_editor_placeholder">Start writing…</string>
     <string name="novel_editor_save">Save</string>
+    <string name="novel_editor_workspace_readonly">This book lives in your workspace folder — saving here is disabled until the editor writes workspace files. Your changes are not saved.</string>
     <string name="novel_editor_saved">Saved</string>
     <string name="novel_editor_unsaved">Unsaved changes</string>
     <string name="novel_editor_saving">Saving…</string>
