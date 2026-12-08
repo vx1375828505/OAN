@@ -30,7 +30,7 @@
     <string name="novel_chapters_no_chapters">还没有章节</string>
     <string name="novel_chapters_no_chapters_hint">点此新建本卷的第一章。</string>
     <string name="novel_chapters_volume_footer">%1$d 章 · %2$d 字</string>
-    <string name="novel_chapters_workspace_readonly_hint">%1$d 章，%2$d 字。这本书在你的工作区目录里，这里暂时只读——改名、排序、状态、新建章节都还没接到工作区文件上。</string>
+    <string name="novel_chapters_workspace_hint">%1$d 章，%2$d 字。正文就在你的工作区目录里：改名、删除、新建章节都直接写那些文件。卷和状态是软件自己的账，这里不显示。</string>
     <string name="novel_chapters_word_count">%1$d 字</string>
 
     <string name="novel_status_unwritten">未写</string>
@@ -61,7 +61,6 @@
     <string name="novel_editor_loading">正在加载章节…</string>
     <string name="novel_editor_not_found_title">章节不存在</string>
     <string name="novel_editor_not_found_body">可能已被删除，返回章节目录。</string>
-    <string name="novel_editor_workspace_readonly">这本书在你的工作区目录里，编辑器暂时不能保存（等写入接到工作区文件上）。你的改动没有被保存。</string>
     <string name="novel_editor_placeholder">开始写作…</string>
     <string name="novel_editor_save">保存</string>
     <string name="novel_editor_saved">已保存</string>

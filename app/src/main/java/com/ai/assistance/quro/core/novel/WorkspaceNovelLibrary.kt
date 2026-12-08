@@ -34,6 +34,9 @@ object WorkspaceNovelLibrary {
     /** 正文目录的两种叫法：新约定 `正文/`，存量库 `03_正文/`（与 NovelTools 同一口径）。 */
     private val TEXT_DIRS = listOf("正文", "03_正文")
 
+    /** 超过这个体积就不数字数了（正常章节远到不了，只防异常文件把列表拖死）。 */
+    private const val MAX_COUNTED_BYTES = 4L * 1024 * 1024
+
     /** 合成卷的标题——工作区里没有卷实体，见类注释。 */
     const val SYNTHESIZED_VOLUME_TITLE = "默认卷"
 
@@ -107,6 +110,18 @@ object WorkspaceNovelLibrary {
         )
     }
 
+    /**
+     * 用 id 找回 (挂载点, 项目目录)。写路径需要挂载点来重算 id，所以返回成对。
+     */
+    fun locate(workId: String, mountRoots: List<File>): Pair<File, File>? {
+        mountRoots.forEach { root ->
+            findProjectDirs(root).forEach { dir ->
+                if (workIdFor(dir, root) == workId) return root to dir
+            }
+        }
+        return null
+    }
+
     /** 一次列出多个挂载点里的所有书（顺序=挂载顺序→目录名顺序，界面 key 才稳）。 */
     fun worksIn(mountRoots: List<File>): List<NovelWork> =
         mountRoots.flatMap { root -> findProjectDirs(root).map { toWork(it, root) } }
@@ -161,7 +176,13 @@ object WorkspaceNovelLibrary {
                     order = numberIn(f.name).takeIf { it > 0 } ?: (index + 1),
                     // 工作区里没有状态字段：空文件算未写，有内容只算草稿，不当成已完成。
                     status = if (f.length() > 0) NovelChapterStatus.DRAFT else NovelChapterStatus.UNWRITTEN,
-                    wordCount = 0,
+                    // 字数真算：以前这里写 0，界面就永远显示"0 字"。
+                    // 单章体积是几十 KB 量级，读一次可以接受；超过 4MB 的异常文件跳过，免得列表卡住。
+                    wordCount = if (f.length() in 1..MAX_COUNTED_BYTES) {
+                        runCatching { countWords(f.readText(Charsets.UTF_8)) }.getOrDefault(0)
+                    } else {
+                        0
+                    },
                     createdAt = stamp,
                     updatedAt = stamp,
                 )

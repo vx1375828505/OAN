@@ -141,14 +141,8 @@ fun NovelChapterEditorScreen(
 
     suspend fun persist(force: Boolean): Boolean {
         if (!force && !isDirty) return true
-        // [T-novel-workspace-truth] 工作区的书在这里**拒绝保存**。
-        // 写回 filesDir 等于凭空造出第二份稿子——工作区那份和私有目录那份都会说自己是真的，
-        // 这比"改动没保存"坏得多，所以宁可不写，把原因说清楚。
-        if (repository.isWorkspaceWork(workId)) {
-            saveState = NovelSaveState.UNSAVED
-            metaError = context.getString(R.string.novel_editor_workspace_readonly)
-            return false
-        }
+        // [T-novel-workspace-truth] 工作区的书现在能存了：
+        // repository.writeChapterContent 认 ws- 前缀，直接写工作区那个 txt（tmp+rename，不截断原稿）。
         val snapshot = content
         saveState = NovelSaveState.SAVING
         return try {

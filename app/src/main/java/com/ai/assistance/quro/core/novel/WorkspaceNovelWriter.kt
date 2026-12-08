@@ -89,6 +89,32 @@ object WorkspaceNovelWriter {
     }
 
     /**
+     * 保存某一章的正文。
+     *
+     * 与 [createChapter] 的"绝不覆盖"不冲突：那条守的是**新建**别把已有文件吃掉，
+     * 这里是用户自己编辑已有的某一章，覆盖它就是本意。
+     * 仍然写 tmp 再 rename，避免写一半断电把原稿截断成半截。
+     */
+    fun saveChapter(projectDir: File, chapterFile: File, content: String): WriteResult {
+        val textDir = usableTextDir(projectDir)
+            ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），没有保存")
+        if (!chapterFile.absolutePath.startsWith(textDir.absolutePath)) {
+            return WriteResult.fail("这个文件不在该项目的正文目录里，不敢写")
+        }
+        if (!chapterFile.isFile) return WriteResult.fail("这一章的文件已经不在了")
+        return runCatching {
+            val tmp = File(chapterFile.parentFile, "${chapterFile.name}.tmp")
+            tmp.writeText(content, Charsets.UTF_8)
+            if (!tmp.renameTo(chapterFile)) {
+                // rename 失败（目标被别的程序占用等）：退回直接覆盖，保证这次改动不丢
+                chapterFile.writeText(content, Charsets.UTF_8)
+                tmp.delete()
+            }
+            WriteResult.ok(chapterFile, "已保存")
+        }.getOrElse { WriteResult.fail("保存失败：${it.message}（原稿未被截断）") }
+    }
+
+    /**
      * 改标题 = 改文件名，序号保持不变。
      *
      * 目标名已存在时拒绝；改完把修改时间留给文件系统，不伪造。

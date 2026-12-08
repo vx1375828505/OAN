@@ -135,4 +135,31 @@ class WorkspaceNovelWriterTest {
         assertFalse(clean.contains(":"))
         assertFalse(clean.contains("\n"))
     }
+
+    @Test
+    fun `saveChapter writes into the existing chapter and keeps the file name`() {
+        val p = project(chapterFiles = arrayOf("第001章：甲.txt"))
+        val f = File(p, "正文/第001章：甲.txt")
+        val r = WorkspaceNovelWriter.saveChapter(p, f, "新的正文内容")
+        assertTrue(r.message, r.ok)
+        assertEquals("新的正文内容", f.readText(Charsets.UTF_8))
+        assertEquals("第001章：甲.txt", f.name)
+        // tmp 文件不能留在正文目录里冒充一章
+        assertEquals(1, File(p, "正文").listFiles()!!.size)
+    }
+
+    @Test
+    fun `saveChapter refuses files outside the text dir and missing chapters`() {
+        val p = project(chapterFiles = arrayOf("第001章：甲.txt"))
+        val outside = File(p, "别碰.txt").apply { writeText("原文", Charsets.UTF_8) }
+        assertFalse(WorkspaceNovelWriter.saveChapter(p, outside, "覆盖").ok)
+        assertEquals("原文", outside.readText(Charsets.UTF_8))
+        assertFalse(WorkspaceNovelWriter.saveChapter(p, File(p, "正文/第999章：不存在.txt"), "x").ok)
+    }
+
+    @Test
+    fun `saveChapter refuses when the folder is not a project`() {
+        val notProject = tmp()
+        assertFalse(WorkspaceNovelWriter.saveChapter(notProject, File(notProject, "a.txt"), "x").ok)
+    }
 }

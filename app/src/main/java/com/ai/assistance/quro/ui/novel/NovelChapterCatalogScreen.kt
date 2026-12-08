@@ -157,7 +157,7 @@ fun NovelChapterCatalogScreen(
                     // [T-novel-literary-font] 作品级开关：这本书开了，目录页的卷标题才换文艺字体
                     literary = work?.serifFont == true,
                     // [T-novel-workspace-truth] 工作区的书写入还没接，先收掉入口
-                    readOnly = workId.startsWith(NovelRepository.WORKSPACE_ID_PREFIX),
+                    workspace = workId.startsWith(NovelRepository.WORKSPACE_ID_PREFIX),
                     onOpenChapter = onOpenChapter,
                     onAddChapter = {
                         createError = null
@@ -227,7 +227,13 @@ fun NovelChapterCatalogScreen(
                                 loadWork(showLoading = false)
                             } else {
                                 val chapter = withContext(Dispatchers.IO) {
-                                    repository.createChapter(workId, volume.id, title)
+                                    // [T-novel-workspace-truth] 工作区的书新建章节直接落 正文/
+                                    // （映射时是合成卷，volume.id 对它没有意义）
+                                    if (repository.isWorkspaceWork(workId)) {
+                                        repository.createWorkspaceChapter(workId, title)
+                                    } else {
+                                        repository.createChapter(workId, volume.id, title)
+                                    }
                                 }
                                 addChapterToVolume = null
                                 onOpenChapter(chapter.id)
@@ -261,7 +267,11 @@ fun NovelChapterCatalogScreen(
                 if (title.isNotBlank()) {
                     runAction {
                         withContext(Dispatchers.IO) {
-                            repository.updateChapterTitle(workId, chapterToRename.id, title)
+                            if (repository.isWorkspaceWork(workId)) {
+                                repository.renameWorkspaceChapter(workId, chapterToRename.id, title)
+                            } else {
+                                repository.updateChapterTitle(workId, chapterToRename.id, title)
+                            }
                         }
                         renameChapter = null
                     }
@@ -289,7 +299,14 @@ fun NovelChapterCatalogScreen(
             },
             onConfirm = {
                 runAction {
-                    withContext(Dispatchers.IO) { repository.deleteChapter(workId, chapterToDelete.id) }
+                    withContext(Dispatchers.IO) {
+                        // 工作区的书：删=移到 草稿/删除备份/，永不物理删除
+                        if (repository.isWorkspaceWork(workId)) {
+                            repository.deleteWorkspaceChapter(workId, chapterToDelete.id)
+                        } else {
+                            repository.deleteChapter(workId, chapterToDelete.id)
+                        }
+                    }
                     deleteChapter = null
                 }
             },
@@ -361,13 +378,14 @@ private fun VolumeSection(
     // [T-novel-literary-font] 本书是否启用文艺字体（作品级，默认关）
     literary: Boolean,
     /**
-     * [T-novel-workspace-truth] 工作区来的书：这一版**只读**。
+     * [T-novel-workspace-truth] 工作区来的书。
      *
-     * 目录页的写操作（改名、上下移、移到别卷、状态、删除、新建章节）全部走私有索引，
-     * 对 `ws-` 书会抛「找不到作品」，被 runAction 兜成一行错误文字——不崩，但难看且误导。
-     * 与其让用户撞上去，不如把入口收掉，并在卡片脚注说明为什么没有这些操作。
+     * 章节能写（新建/改名/删除都落工作区那个 txt，走 WorkspaceNovelWriter 的守卫），
+     * 但**卷与状态不能**：工作区里没有卷实体（映射时合成一卷），也没有状态字段——
+     * 这两个是软件侧的写作流程元数据，硬写进文件名会破坏用户可读性。
+     * 所以只把这两类入口收掉，而不是整页只读。
      */
-    readOnly: Boolean,
+    workspace: Boolean,
     onOpenChapter: (String) -> Unit,
     onAddChapter: () -> Unit,
     onRenameVolume: () -> Unit,
@@ -384,8 +402,8 @@ private fun VolumeSection(
     // [T-novel-glass] 与作品页同一种玻璃卡：目录页/编辑器是同一个写作流程，面上不能两套
     NovelGlassSection(
         header = volume.title,
-        footer = if (readOnly) {
-            stringResource(R.string.novel_chapters_workspace_readonly_hint, chapters.size, totalWords)
+        footer = if (workspace) {
+            stringResource(R.string.novel_chapters_workspace_hint, chapters.size, totalWords)
         } else {
             stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords)
         },
@@ -398,18 +416,25 @@ private fun VolumeSection(
                     label = stringResource(R.string.novel_action_rename),
                     onClick = { onRenameChapter(chapter) },
                 ),
-                NovelActionEntry(
-                    label = stringResource(R.string.novel_action_move_up),
-                    enabled = index > 0,
-                    onClick = { onMoveChapter(chapter, -1) },
-                ),
-                NovelActionEntry(
-                    label = stringResource(R.string.novel_action_move_down),
-                    enabled = index != chapters.lastIndex,
-                    onClick = { onMoveChapter(chapter, 1) },
-                ),
             )
-            otherVolumes.forEach { target ->
+            // 顺序由文件名里的序号决定，工作区的书改排序就得改文件名，暂不支持
+            if (!workspace) {
+                chapterEntries.add(
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_move_up),
+                        enabled = index > 0,
+                        onClick = { onMoveChapter(chapter, -1) },
+                    ),
+                )
+                chapterEntries.add(
+                    NovelActionEntry(
+                        label = stringResource(R.string.novel_action_move_down),
+                        enabled = index != chapters.lastIndex,
+                        onClick = { onMoveChapter(chapter, 1) },
+                    ),
+                )
+            }
+            if (!workspace) otherVolumes.forEach { target ->
                 chapterEntries.add(
                     NovelActionEntry(
                         label = stringResource(R.string.novel_action_move_to, target.title),
@@ -431,9 +456,9 @@ private fun VolumeSection(
                 showDivider = index != chapters.lastIndex,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // [T-novel-workspace-truth] 只读行什么都不放——
-                        // 留个点了只会报错的按钮，比不放更坏
-                        if (!readOnly) {
+                        // [T-novel-workspace-truth] 状态是软件侧的流程元数据，
+                        // 工作区文件里没有这个信息，所以不给（给了就是骗人）
+                        if (!workspace) {
                             NovelStatusChip(
                             status = chapter.status,
                             menuDescription = stringResource(
@@ -457,7 +482,7 @@ private fun VolumeSection(
         val lastRowMenu: @Composable () -> Unit = {
             // 注意别写成 return@Composable：这个 lambda 的隐式标签是变量名 lastRowMenu，
             // @Composable 是注解不是标签，写上去编译不过。
-            if (!readOnly) {
+            if (!workspace) {
             NovelActionsMenu(
                 entries = listOf(
                     NovelActionEntry(
@@ -488,7 +513,7 @@ private fun VolumeSection(
             SettingsRow(
                 title = stringResource(R.string.novel_chapters_no_chapters),
                 subtitle = stringResource(R.string.novel_chapters_no_chapters_hint),
-                onClick = if (readOnly) null else onAddChapter,
+                onClick = onAddChapter,
                 showDivider = false,
                 showChevron = false,
                 trailing = lastRowMenu,

@@ -99,6 +99,45 @@ class NovelRepository(
         loadWorks().firstOrNull { it.id == workId }
             ?: workspaceWorks().firstOrNull { it.id == workId }
 
+    /**
+     * [T-novel-workspace-truth] 工作区的书：章节增删改落到工作区文件。
+     *
+     * 单独三个函数而不是给原函数加分支，是因为原有那三个是 `= synchronized(lock) { … }`
+     * 表达式体，要插分支就得改函数形状、还得准确找到块尾——我试过一次，用字符串切片
+     * 找不到块尾直接失败。加独立入口，调用点显式分流，读起来也更容易看出"这是动用户文件的路径"。
+     *
+     * 全部走 [WorkspaceNovelWriter] 的守卫：不覆盖已有文件、删除必留底、序号不回退。
+     */
+    fun createWorkspaceChapter(workId: String, title: String): NovelChapter {
+        val (root, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots())
+            ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+        val r = WorkspaceNovelWriter.createChapter(dir, title)
+        if (!r.ok) throw IllegalStateException(r.message)
+        val name = r.file?.nameWithoutExtension
+        return WorkspaceNovelLibrary.toWork(dir, root).chapters.firstOrNull { it.title == name }
+            ?: throw IllegalStateException("新建的章节没能重新读出来：${r.file?.name}")
+    }
+
+    fun renameWorkspaceChapter(workId: String, chapterId: String, title: String): NovelChapter {
+        val (root, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots())
+            ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
+            ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+        val r = WorkspaceNovelWriter.renameChapter(file, title)
+        if (!r.ok) throw IllegalStateException(r.message)
+        val name = r.file?.nameWithoutExtension
+        return WorkspaceNovelLibrary.toWork(dir, root).chapters.firstOrNull { it.title == name }
+            ?: throw IllegalStateException("改名后的章节没能重新读出来：${r.file?.name}")
+    }
+
+    fun deleteWorkspaceChapter(workId: String, chapterId: String): Boolean {
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots()) ?: return false
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId) ?: return false
+        val r = WorkspaceNovelWriter.deleteChapter(file, dir)
+        if (!r.ok) throw IllegalStateException(r.message)
+        return true
+    }
+
     /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
     fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
 
@@ -236,8 +275,24 @@ class NovelRepository(
      *
      * @return 更新后的章节元数据
      */
-    fun writeChapterContent(workId: String, chapterId: String, content: String): NovelChapter =
-        synchronized(lock) {
+    fun writeChapterContent(workId: String, chapterId: String, content: String): NovelChapter {
+        // [T-novel-workspace-truth] 工作区的书直接写它自己的 txt 文件——
+        // 绝不回落到私有目录，否则同一章会同时存在两份"真稿"。
+        if (workId.startsWith(WORKSPACE_ID_PREFIX)) {
+            val roots = workspaceRoots()
+            val (root, dir) = WorkspaceNovelLibrary.locate(workId, roots)
+                ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+            val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
+                ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+            val r = WorkspaceNovelWriter.saveChapter(dir, file, content)
+            if (!r.ok) throw IllegalStateException(r.message)
+            // 返回重新映射后的章节：字数/时间都从文件本身读回来，界面不用自己算
+            val work = WorkspaceNovelLibrary.toWork(dir, root)
+            return work.chapters.firstOrNull { it.id == chapterId }
+                ?: work.chapters.firstOrNull { it.title == file.nameWithoutExtension }
+                ?: throw IllegalStateException("刚保存的章节没能重新读出来：${file.name}")
+        }
+        return synchronized(lock) {
             val works = loadRawWorks()
             val idx = works.indexOfFirst { it.id == workId }
             if (idx < 0) throw IllegalArgumentException("作品不存在: $workId")
@@ -265,6 +320,7 @@ class NovelRepository(
             saveIndex(works)
             updated
         }
+    }
 
     /**
      * 更新作品元数据（书名 / 类型）。至少传入一项才会产生变更；title 传空白视为无效参数。
