@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ai.assistance.quro.MinisApp
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.NovelFontStore
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWork
 import com.ai.assistance.quro.ui.settings.SettingsRow
@@ -54,6 +55,10 @@ fun NovelWorksScreen(
     var deleteTarget by remember { mutableStateOf<NovelWork?>(null) }
     var isActing by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf<String?>(null) }
+    // [T-novel-literary-font] 作品级文艺字体：待确认的作品 + 下载进度（null=没在下）+ 失败原因
+    var serifTarget by remember { mutableStateOf<NovelWork?>(null) }
+    var serifProgress by remember { mutableStateOf<Float?>(null) }
+    var serifError by remember { mutableStateOf<String?>(null) }
     // [T-novel-session-binding] 绑定会话：picker 打开时现拉最近会话，页面不常驻订阅
     var sessionPickerFor by remember { mutableStateOf<NovelWork?>(null) }
     var sessionChoices by remember { mutableStateOf<List<SessionChoice>>(emptyList()) }
@@ -175,6 +180,19 @@ fun NovelWorksScreen(
                                             onClick = { onOpenGraph(work.id) },
                                         ),
                                     )
+                                    // [T-novel-literary-font] 作品级开关。默认关——13MB 的下载
+                                    // 不能在用户不知情时发生，所以这里只「打开对话框」，
+                                    // 真正下载要他再点一次「下载并开启」。
+                                    add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_serif_font),
+                                            onClick = {
+                                                serifError = null
+                                                serifProgress = null
+                                                serifTarget = work
+                                            },
+                                        ),
+                                    )
                                     add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_rename),
@@ -232,6 +250,68 @@ fun NovelWorksScreen(
                         } finally {
                             isCreating = false
                         }
+                    }
+                }
+            },
+        )
+    }
+
+    // [T-novel-literary-font] 一个对话框管两个方向：没开就「下载并开启」，
+    // 已开就「关闭」。下载进度写进正文而不是另起一个弹窗，避免两层浮层打架。
+    val serifWork = serifTarget
+    if (serifWork != null) {
+        val turningOn = !serifWork.serifFont
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_serif_dialog_title),
+            body = buildString {
+                append(stringResource(R.string.novel_serif_dialog_body))
+                serifProgress?.let {
+                    append('\n')
+                    append(stringResource(R.string.novel_serif_downloading, (it * 100f).toInt()))
+                }
+            },
+            confirmLabel = stringResource(
+                if (turningOn) R.string.novel_serif_enable else R.string.novel_serif_disable,
+            ),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            confirmEnabled = serifProgress == null,
+            errorMessage = serifError,
+            onDismiss = {
+                serifTarget = null
+                serifProgress = null
+                serifError = null
+            },
+            onConfirm = {
+                if (turningOn) {
+                    serifError = null
+                    serifProgress = 0f
+                    scope.launch {
+                        val res = NovelFontStore.download(context) { serifProgress = it }
+                        if (res.isSuccess) {
+                            withContext(Dispatchers.IO) {
+                                runCatching { repository.setSerifFont(serifWork.id, true) }
+                            }
+                            serifTarget = null
+                            serifProgress = null
+                            loadWorks(showLoading = false)
+                        } else {
+                            serifProgress = null
+                            val reason = res.exceptionOrNull()?.message
+                                ?: res.exceptionOrNull()?.javaClass?.simpleName
+                                ?: "unknown"
+                            serifError = context.getString(
+                                R.string.novel_serif_failed,
+                                reason,
+                            )
+                        }
+                    }
+                } else {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { repository.setSerifFont(serifWork.id, false) }
+                        }
+                        serifTarget = null
+                        loadWorks(showLoading = false)
                     }
                 }
             },

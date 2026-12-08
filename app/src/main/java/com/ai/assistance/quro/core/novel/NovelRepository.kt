@@ -443,6 +443,23 @@ class NovelRepository(private val rootDir: File) {
         if (target.isEmpty()) null else loadWorks().firstOrNull { it.sessionId == target }
     }
 
+    /**
+     * [T-novel-literary-font] 设置本书是否启用文艺（衬线）字体。幂等：
+     * 值没变就不写盘（字体开关不该刷掉「近七天字数」依赖的 updatedAt）。
+     *
+     * 这里只改**意愿**，不改字体本体——下载与缓存在
+     * [com.ai.assistance.quro.core.novel.NovelFontStore]，由 UI 在用户确认后触发。
+     */
+    fun setSerifFont(workId: String, enabled: Boolean): Boolean = synchronized(lock) {
+        val works = loadRawWorks()
+        val idx = works.indexOfFirst { it.id == workId }
+        if (idx < 0) throw IllegalArgumentException("work not found: $workId")
+        if (works[idx].serifFont == enabled) return@synchronized false
+        works[idx] = works[idx].copy(serifFont = enabled)
+        saveIndex(works)
+        true
+    }
+
     // ─────────────────────────── 内部 ───────────────────────────
 
     private fun chapterFile(workId: String, chapterId: String): File =

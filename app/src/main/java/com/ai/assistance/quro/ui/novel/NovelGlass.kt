@@ -111,16 +111,30 @@ fun NovelGlassSection(
     header: String?,
     footer: String? = null,
     modifier: Modifier = Modifier,
+    // [T-novel-literary-font] 本书开了文艺字体时，分组标题换成衬线族。
+    // 只换标题不换正文：阅读区的字该不该文艺是另一件事，别在这里顺手改掉。
+    literary: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val serifFamily = rememberNovelSerifFamily(literary)
+    // Text 的显式参数会盖过 style 里的同名值，所以字距在这里算好、只走一个出口，
+    // 别指望 style 里的 letterSpacing 生效。
+    val headerSpacing = if (literary) 1.2.sp else 0.5.sp
     Column(modifier = modifier.fillMaxWidth().padding(top = 24.dp)) {
         if (header != null) {
             Text(
                 text = header.uppercaseForDisplay(),
-                style = MaterialTheme.typography.labelSmall,
+                style = if (literary) {
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = serifFamily,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                } else {
+                    MaterialTheme.typography.labelSmall
+                },
                 color = NovelTextSecondary,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp,
+                letterSpacing = headerSpacing,
                 modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
             )
         }

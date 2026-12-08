@@ -82,4 +82,12 @@
     <string name="novel_editor_prev_chapter">上一章</string>
     <string name="novel_editor_next_chapter">下一章</string>
     <string name="novel_action_graph">关系图</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 13.3MB -->
+    <string name="novel_action_serif_font">文艺字体</string>
+    <string name="novel_serif_dialog_title">这本书启用文艺字体？</string>
+    <string name="novel_serif_dialog_body">标题和分组标题会换成霞鹜文楷（SIL Open Font License 1.1）。字体不打包在安装包里，是首次开启时下载一次，约 13.3 MB，存在本应用的外部目录。建议在 Wi-Fi 下进行。关掉或下载失败都不影响阅读：字体不在时，标题自动回退系统字体。</string>
+    <string name="novel_serif_enable">下载并开启</string>
+    <string name="novel_serif_disable">关闭</string>
+    <string name="novel_serif_downloading">正在下载字体… %1$d%%</string>
+    <string name="novel_serif_failed">字体下载失败：%1$s</string>
 </resources>

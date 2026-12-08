@@ -82,4 +82,12 @@
     <string name="novel_editor_prev_chapter">Previous chapter</string>
     <string name="novel_editor_next_chapter">Next chapter</string>
     <string name="novel_action_graph">Relationship graph</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 13.3MB -->
+    <string name="novel_action_serif_font">Literary font</string>
+    <string name="novel_serif_dialog_title">Use a literary font for this book?</string>
+    <string name="novel_serif_dialog_body">Titles and section headers switch to LXGW WenKai (SIL Open Font License 1.1). The font is not bundled with the app — it is downloaded once, about 13.3 MB, and cached in this app\'s external files folder. Wi-Fi recommended. Turning it off never breaks reading: if the font is missing, titles fall back to the system font.</string>
+    <string name="novel_serif_enable">Download and enable</string>
+    <string name="novel_serif_disable">Turn off</string>
+    <string name="novel_serif_downloading">Downloading font… %1$d%%</string>
+    <string name="novel_serif_failed">Font download failed: %1$s</string>
 </resources>

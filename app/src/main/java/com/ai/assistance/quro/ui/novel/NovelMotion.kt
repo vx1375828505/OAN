@@ -13,10 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ai.assistance.quro.core.novel.NovelFontStore
 
 /**
  * [T-novel-blur-text] 文字虚化聚焦：从雾里浮出来。
@@ -109,19 +112,38 @@ fun NovelStaggerReveal(
     ) { content() }
 }
 
-/** 供标题/书名/金句使用：衬线 + 半粗。中文是否真变宋体见 [NovelSerif] 的说明。 */
+/**
+ * [T-novel-literary-font] 解析本书该用的衬线族。
+ *
+ * 顺序：作品开了文艺字体且**字体已下载** → 用霞鹜文楷；否则回退 [NovelSerif]
+ * （`FontFamily.Serif`，中文在多数机器上仍是黑体）。回退是静默的、故意的：
+ * 没网、下载失败、用户刚关掉，都不该让标题变成空白或崩。
+ *
+ * `remember(enabled)` 是关键——`Typeface.createFromFile` 解析 13MB 字库有实测开销，
+ * 不能每次重组都建。开关一翻转，重组一次拿到新族，符合预期。
+ */
+@Composable
+fun rememberNovelSerifFamily(enabled: Boolean): FontFamily {
+    val context = LocalContext.current
+    val downloaded = if (enabled) remember(enabled) { NovelFontStore.fontFamily(context) } else null
+    return downloaded ?: NovelSerif
+}
+
+/** 供标题/书名/金句使用：衬线 + 半粗 + 一次虚化入场。 */
 @Composable
 fun NovelSerifTitle(
     text: String,
     modifier: Modifier = Modifier,
     size: androidx.compose.ui.unit.TextUnit = NovelType.title2,
     color: Color = Color.Unspecified,
+    literary: Boolean = false,
 ) {
+    val family = rememberNovelSerifFamily(literary)
     NovelBlurText(
         text = text,
         modifier = modifier,
         style = androidx.compose.ui.text.TextStyle(
-            fontFamily = NovelSerif,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
             fontSize = size,
             lineHeight = size * 1.35f,

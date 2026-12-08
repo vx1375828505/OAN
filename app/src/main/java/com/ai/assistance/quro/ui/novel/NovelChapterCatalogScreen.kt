@@ -153,6 +153,8 @@ fun NovelChapterCatalogScreen(
                     volumeCount = volumes.size,
                     otherVolumes = volumes.filterNot { it.id == volume.id },
                     chapters = work?.chaptersOfVolume(volume.id).orEmpty(),
+                    // [T-novel-literary-font] 作品级开关：这本书开了，目录页的卷标题才换文艺字体
+                    literary = work?.serifFont == true,
                     onOpenChapter = onOpenChapter,
                     onAddChapter = {
                         createError = null
@@ -353,6 +355,8 @@ private fun VolumeSection(
     volumeCount: Int,
     otherVolumes: List<NovelVolume>,
     chapters: List<NovelChapter>,
+    // [T-novel-literary-font] 本书是否启用文艺字体（作品级，默认关）
+    literary: Boolean,
     onOpenChapter: (String) -> Unit,
     onAddChapter: () -> Unit,
     onRenameVolume: () -> Unit,
@@ -370,6 +374,7 @@ private fun VolumeSection(
     NovelGlassSection(
         header = volume.title,
         footer = stringResource(R.string.novel_chapters_volume_footer, chapters.size, totalWords),
+        literary = literary,
     ) {
         chapters.forEachIndexed { index, chapter ->
             // 菜单项在这里拼好：Compose 插件不接受在 buildList 的构造器里调 stringResource
