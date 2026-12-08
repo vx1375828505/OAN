@@ -95,19 +95,14 @@ class AgentLifecyclePolicy(
                 else -> AgentDecision.Degraded(now - heartbeat)
             }
         }
-        AgentState.DEGRADED -> {
-            val heartbeat = agent.heartbeatAt ?: return AgentDecision.None
-            val due = heartbeat + staleMs + backoffFor(agent.restartCount)
-            when {
-                now < due -> AgentDecision.None
-                agent.restartCount >= maxRestarts ->
-                    AgentDecision.Failed("restart budget exhausted (${agent.restartCount})")
-                else -> AgentDecision.Restart(
-                    restartCount = agent.restartCount + 1,
-                    backoffMs = backoffFor(agent.restartCount),
-                )
-            }
-        }
+        // [T-assistant-owns-children] 掉线只标记 DEGRADED，**不自动重启**。
+        //
+        // 为什么改：这套系统只有一个 AI 助理面对用户，子代理是它的手。
+        // 手停了要不要接着干、要不要收掉，是助理的判断——它查 status 看到
+        // degraded，再决定 resume（带上下文继续）还是 cancel（收掉并留结果）。
+        // 巡检自动重启会绕过这个判断：任务可能已经被用户改口径、或该停了，
+        // 自动爬起来等于替助理做决定，还会在失败循环里烧 token。
+        AgentState.DEGRADED -> AgentDecision.None
         // Resident agents are never idle-stopped; an idle resident simply waits.
         AgentState.IDLE, AgentState.STOPPED, null -> AgentDecision.None
     }

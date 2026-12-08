@@ -77,7 +77,11 @@ object AgentDirectory {
                 state = existing?.state ?: AgentState.IDLE.wire,
                 heartbeatAt = existing?.heartbeatAt ?: now,
                 restartCount = existing?.restartCount ?: 0,
-                resident = if (def.resident) 1 else 0,
+                // [T-assistant-owns-children] 子代理一律常驻：会话不自动关、
+                // 不被 LRU 淘汰、空闲也不注销。生命周期只由主代理决定
+                // （subagent_task 的 status / resume / cancel），不是巡检说了算。
+                // 定义里的 resident 字段保留只为兼容老数据，不再参与判定。
+                resident = 1,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
             )
