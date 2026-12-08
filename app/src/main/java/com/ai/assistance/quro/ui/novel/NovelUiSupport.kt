@@ -94,11 +94,12 @@ fun NovelEmptyState(
             .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
+        // [T-novel-serif] 空状态标题走衬线 + 虚化聚焦：这是用户进来第一眼看到的那句话，
+        // 值得给一次入场动效（只播一次，见 NovelMotion 的说明）。
+        NovelSerifTitle(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            size = MaterialTheme.typography.titleMedium.fontSize,
             color = NovelTextPrimary,
-            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(

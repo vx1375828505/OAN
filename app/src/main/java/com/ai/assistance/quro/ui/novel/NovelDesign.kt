@@ -4,9 +4,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ai.assistance.quro.ui.theme.ChatColors
 import com.ai.assistance.quro.ui.theme.LocalChatPalette
 
 /**
@@ -26,9 +28,38 @@ import com.ai.assistance.quro.ui.theme.LocalChatPalette
 
 // ─── 分组表面（iOS grouped 语义，来自 MaterialTheme 的 Base 层） ─────────────────
 
-/** 页面底：iOS systemGroupedBackground（亮 #F2F2F7 / 暗 #000）。 */
+/** 页面底：iOS systemGroupedBackground（亮 #F2F2F7 / 暗 #000）。
+ *
+ * [T-novel-paper] 2026-12-08 起改为「纸感」底色：亮色 #F7F5F2（暖纸，比纯白柔），
+ * 暗色 #12100F（带一点暖的黑，不是纯黑）。中性灰白配衬线字会显得冷，
+ * 暖底色是「文艺感」成本最低的一步——纯色值改动，零绘制开销。
+ * 原值仍保留在 [NovelPageBackgroundNeutral]，需要回到 iOS 原样时切回去即可。
+ */
 val NovelPageBackground: Color
+    @Composable @ReadOnlyComposable get() = if (ChatColors.isDark) NovelPaperDark else NovelPaperLight
+
+/** 中性底色（改动前的取值），留作回退开关。 */
+val NovelPageBackgroundNeutral: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
+
+/** 暖纸底色（亮）。 */
+val NovelPaperLight = Color(0xFFF7F5F2)
+
+/** 暖黑底色（暗）。 */
+val NovelPaperDark = Color(0xFF12100F)
+
+/**
+ * [T-novel-serif] 文艺感的另一半：衬线字体族。
+ *
+ * ⚠️ **中文不保证生效**：Android 的 `serif` 家族对 CJK 没有系统级保证，
+ * 多数机器上中文会静默回退成黑体（Noto Sans CJK），只有拉丁字母与数字是衬线。
+ * 想让中文标题真正变成宋体/楷体，必须自带字体文件：
+ *  - 霞鹜文楷 LXGW WenKai（OFL-1.1，可商用）：Regular 单文件 24.7MB，全量打包会让 APK 翻倍，不可接受；
+ *  - 可行路线是**子集化**（只留常用 3500–7000 汉字 + 拉丁 + 标点，预计 2–4MB）或**首次使用时下载**。
+ * 在那之前，本族只对拉丁字符生效——**这是已知限制，不是 bug**，别把它当成功案例宣传。
+ * 正文一律不用衬线（阅读效率优先），只有标题、书名、金句用。
+ */
+val NovelSerif: FontFamily = FontFamily.Serif
 
 /** 分组卡片面：iOS secondarySystemGroupedBackground（亮 #FFFFFF / 暗 #1C1C1E）。 */
 val NovelCardSurface: Color
@@ -161,6 +192,22 @@ object NovelRhythm {
     val tabBarHeight: Dp = 49.dp
     val sheetCornerRadius: Dp = 10.dp
     val touchTargetMin: Dp = 44.dp
+
+    // ── [T-novel-dense] 密集档：只给「树 / 词库 / 长列表」用，设置页仍走上面那套 ──
+    // 视觉行高 32dp，但热区必须仍是 44dp（touchTargetMin）：行本身 32dp，
+    // 点击区上下各外扩 6dp，相邻行热区不重叠。密度与可点性可以同时成立。
+
+    /** 密集档行高：44 → 32，一屏可见行数约 9 → 13。 */
+    val rowMinHeightDense: Dp = 32.dp
+
+    /** 树的层级缩进：每深一层缩进 14dp，配合 1dp 竖向导线表达层级。 */
+    val treeIndent: Dp = 14.dp
+
+    /** 密集档的分组间距：24 → 12。 */
+    val sectionTopGapDense: Dp = 12.dp
+
+    /** 吸顶分组头高度。 */
+    val stickyHeaderHeight: Dp = 28.dp
 }
 
 // ─── 字阶（design_tokens.json §typography） ────────────────────────────────────
