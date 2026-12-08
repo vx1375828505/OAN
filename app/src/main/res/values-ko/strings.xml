@@ -1992,4 +1992,8 @@
     <string name="sub_agent_skills">이 에이전트가 사용할 스킬</string>
     <string name="sub_agent_skills_footer">이 스킬은 이 에이전트가 실행하는 하위 세션에서만 활성화됩니다. 규칙 본문은 계속 스킬 라이브러리에 남아 있으며 위의 설명에 복사되지 않습니다.</string>
     <string name="sub_agent_skills_count">%1$d / %2$d 선택됨</string>
+    <string name="sub_agent_tools">허용할 도구</string>
+    <string name="sub_agent_tools_footer">모두 선택하지 않으면 제한 없음(기존과 동일). 하나라도 선택하면 이 에이전트는 선택한 도구만 받습니다. 차단은 도구 스키마 단계에서 이루어지므로 모델은 나머지 도구 이름조차 볼 수 없습니다.</string>
+    <string name="sub_agent_tools_count">%1$d / %2$d 허용</string>
+    <string name="sub_agent_tools_unrestricted">제한 없음——모든 도구 사용 가능</string>
 </resources>

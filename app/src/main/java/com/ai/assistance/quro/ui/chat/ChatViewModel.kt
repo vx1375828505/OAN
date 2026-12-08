@@ -2533,6 +2533,8 @@ class ChatViewModel(
                 providerRepository, context,
             ),
             memoryEnabled = _memoryEnabled.value,
+            // [T-subagent-tool-gate] 子会话按定义裁剪工具；主会话 helperConfig 为空 = 不限制
+            allowedTools = helperConfig?.allowedTools.orEmpty(),
             isHelper = isHelper,
             delegateEnabled = com.ai.assistance.quro.tools.AgentToolSwitch.AGENTS.isEnabled(context),
             browserEnabled = com.ai.assistance.quro.tools.AgentToolSwitch.BROWSER.isEnabled(context),
@@ -2681,6 +2683,8 @@ class ChatViewModel(
                 tierUsed = com.ai.assistance.quro.agent.jobs.HelperModelTier.PRIMARY,
                 agentName = subAgent.name.takeIf { !subAgent.isBuiltIn },
                 agentInstructions = subAgent.instructions,
+                // [T-subagent-tool-gate] 续派路径同样要带上白名单
+                allowedTools = subAgent.allowedTools,
                 depth = ((helperConfig?.depth ?: 0) + 1),
             )
             it.adoptBrowserTabPool(browserTabPool)
@@ -14632,6 +14636,8 @@ class ChatViewModel(
                     // for this definition; the built-in carries none.
                     agentName = subAgent.name.takeIf { !subAgent.isBuiltIn },
                     agentInstructions = subAgent.instructions,
+                    // [T-subagent-tool-gate] 这个代理能用的工具，空=不限制
+                    allowedTools = subAgent.allowedTools,
                     depth = ((helperConfig?.depth ?: 0) + 1),
                 )
                 it.adoptBrowserTabPool(browserTabPool)

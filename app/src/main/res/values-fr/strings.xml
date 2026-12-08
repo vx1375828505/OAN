@@ -1994,4 +1994,8 @@
     <string name="sub_agent_skills">Skills utilisés par cet agent</string>
     <string name="sub_agent_skills_footer">Ces skills ne sont actifs que dans les sessions filles lancées par cet agent. Le texte des règles reste dans la bibliothèque de skills ; il ne passe jamais dans les instructions ci-dessus.</string>
     <string name="sub_agent_skills_count">%1$d sur %2$d sélectionnés</string>
+    <string name="sub_agent_tools">Outils autorisés</string>
+    <string name="sub_agent_tools_footer">Tout laisser décoché revient à aucune restriction (comportement inchangé). Si une seule case est cochée, cet agent ne reçoit que les outils cochés : le filtrage se fait au niveau du schéma, le modèle ne voit même pas les autres.</string>
+    <string name="sub_agent_tools_count">%1$d sur %2$d autorisés</string>
+    <string name="sub_agent_tools_unrestricted">Aucune restriction — tous les outils disponibles</string>
 </resources>

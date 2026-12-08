@@ -40,6 +40,8 @@ data class HelperConfig(
     val agentInstructions: String = "",
     /** S5: 1 for a direct child; incremented only when nested delegation is enabled. */
     val depth: Int = 1,
+    /** [T-subagent-tool-gate] 这个子代理允许用的工具名；空 = 不限制。 */
+    val allowedTools: List<String> = emptyList(),
 )
 
 data class DelegateTaskArgs(

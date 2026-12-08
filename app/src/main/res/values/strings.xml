@@ -2733,4 +2733,8 @@
     <string name="sub_agent_skills">Claimed skills</string>
     <string name="sub_agent_skills_footer">These skills are enabled only inside the child sessions this agent runs. The rule text stays in the skill library — it is never copied into the instructions above.</string>
     <string name="sub_agent_skills_count">%1$d of %2$d selected</string>
+    <string name="sub_agent_tools">Allowed tools</string>
+    <string name="sub_agent_tools_footer">Leave all unchecked to keep every tool available. Once you tick one, this agent only gets the ticked ones — the cut happens in the tool schema, so the model never even sees the rest.</string>
+    <string name="sub_agent_tools_count">%1$d of %2$d allowed</string>
+    <string name="sub_agent_tools_unrestricted">No restriction — every tool is available</string>
 </resources>

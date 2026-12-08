@@ -251,6 +251,8 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
     var instructions by remember(agentId) { mutableStateOf(original.instructions) }
     // [T-subagent-claim] 认领的技能 id 集合。规则全文不进 instructions，代理只带这几条指针。
     var claimed by remember(agentId) { mutableStateOf(original.claimedSkillIds.toSet()) }
+    // [T-subagent-tool-gate] 允许用的工具（空 = 不限制，沿用老行为）
+    var allowedTools by remember(agentId) { mutableStateOf(original.allowedTools.toSet()) }
     var groupId by remember(agentId) { mutableStateOf(original.modelGroupId) }
     var thinking by remember(agentId) { mutableStateOf(original.thinkingLevelOverride) }
     var error by remember(agentId) { mutableStateOf<String?>(null) }
@@ -266,6 +268,7 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                 original.copy(
                     instructions = instructions,
                     claimedSkillIds = claimed.toList(),
+                    allowedTools = allowedTools.toList(),
                     modelGroupId = groupId,
                     thinkingLevelOverride = thinking,
                 ),
@@ -288,6 +291,7 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                 description = description.trim(),
                 instructions = instructions,
                 claimedSkillIds = claimed.toList(),
+                allowedTools = allowedTools.toList(),
                 modelGroupId = groupId,
                 thinkingLevelOverride = thinking,
             ),
@@ -354,6 +358,47 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FieldCounter(instructions.length, SubAgentLimits.INSTRUCTIONS_MAX_LENGTH)
+            }
+        }
+
+        // [T-subagent-tool-gate] 允许用的工具。空 = 不限制（老行为），
+        // 一旦勾了任何一个，就只在清单里——裁剪在 schema 层，模型连名字都看不到。
+        val toolNames = remember { com.ai.assistance.quro.tools.AgentTools.allToolNames() }
+        SettingsSection(
+            header = stringResource(R.string.sub_agent_tools),
+            footer = stringResource(R.string.sub_agent_tools_footer),
+        ) {
+            Text(
+                text = if (allowedTools.isEmpty()) {
+                    stringResource(R.string.sub_agent_tools_unrestricted)
+                } else {
+                    stringResource(R.string.sub_agent_tools_count, allowedTools.size, toolNames.size)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            toolNames.forEach { name ->
+                val on = name in allowedTools
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            allowedTools = if (on) allowedTools - name else allowedTools + name
+                            persist()
+                        }
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = on, onCheckedChange = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 

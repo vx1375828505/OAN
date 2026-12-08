@@ -38,6 +38,9 @@ object SubAgentLimits {
      * it the whole library again.
      */
     const val MAX_CLAIMED_SKILLS = 8
+
+    /** [T-subagent-tool-gate] 一个 agent 最多能点名的工具数（够细，又不至于配出一张网）。 */
+    const val MAX_ALLOWED_TOOLS = 24
 }
 
 /**
@@ -127,6 +130,16 @@ data class SubAgentDefinition(
      * 空 = 不认领，沿用子会话当前的技能状态（即今天的既有行为）。
      */
     var claimedSkillIds: List<String> = emptyList(),
+    /**
+     * [T-subagent-tool-gate] 「这个代理能用哪些工具」。**空 = 不限制**（默认，老行为）。
+     *
+     * 为什么要有它：认领制解决了"读哪些规则"，但没解决"能不能动手"——
+     * 一个只负责读词库给建议的代理，理论上也能调 novel_write 改用户的稿子。
+     * 现在把它挡在 schema 层：不在清单里的工具，模型连名字都看不到。
+     *
+     * 与 claimedSkillIds 同一套做法：字段存 id、默认不填、同步时 clamp。
+     */
+    var allowedTools: List<String> = emptyList(),
 ) {
     /**
      * [T-sub-agents-v1] Localized label for the settings list and editor.
@@ -153,6 +166,12 @@ data class SubAgentDefinition(
         description = description.take(SubAgentLimits.DESCRIPTION_MAX_LENGTH),
         instructions = instructions.take(SubAgentLimits.INSTRUCTIONS_MAX_LENGTH),
         // 去空白、去重、保序、截断：同步来的数据可能带着手改的重复项。
+        allowedTools = allowedTools.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(SubAgentLimits.MAX_ALLOWED_TOOLS)
+            .toList(),
         claimedSkillIds = claimedSkillIds.asSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -166,7 +185,8 @@ data class SubAgentDefinition(
         get() = name.length > SubAgentLimits.NAME_MAX_LENGTH ||
             description.length > SubAgentLimits.DESCRIPTION_MAX_LENGTH ||
             instructions.length > SubAgentLimits.INSTRUCTIONS_MAX_LENGTH ||
-            claimedSkillIds.size > SubAgentLimits.MAX_CLAIMED_SKILLS
+            claimedSkillIds.size > SubAgentLimits.MAX_CLAIMED_SKILLS ||
+            allowedTools.size > SubAgentLimits.MAX_ALLOWED_TOOLS
 
     companion object {
         /**

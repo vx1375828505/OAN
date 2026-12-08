@@ -1994,4 +1994,8 @@
     <string name="sub_agent_skills">Vom Agent genutzte Skills</string>
     <string name="sub_agent_skills_footer">Diese Skills sind nur in den Sitzungen aktiv, die dieser Agent startet. Der Regeltext bleibt in der Skill-Bibliothek und wird nie oben in die Anweisungen kopiert.</string>
     <string name="sub_agent_skills_count">%1$d von %2$d ausgewählt</string>
+    <string name="sub_agent_tools">Erlaubte Tools</string>
+    <string name="sub_agent_tools_footer">Alles leer lassen heißt unbegrenzt (wie bisher). Sobald eines angehakt ist, bekommt dieser Agent nur die angehakten Tools — die Auswahl passiert im Tool-Schema, das Modell sieht die übrigen nicht einmal.</string>
+    <string name="sub_agent_tools_count">%1$d von %2$d erlaubt</string>
+    <string name="sub_agent_tools_unrestricted">Keine Einschränkung — alle Tools verfügbar</string>
 </resources>

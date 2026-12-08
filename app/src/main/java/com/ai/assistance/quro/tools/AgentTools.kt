@@ -58,6 +58,14 @@ object AgentTools {
         // S5: a helper's delegation depth. Depth 1 (default) keeps "a sub agent
         // cannot delegate"; AgentRuntimeConfig.maxDelegationDepth=2 opts in.
         helperDepth: Int = 1,
+        /**
+         * [T-subagent-tool-gate] 这个 agent 允许用的工具名。**空 = 不限制**（默认，老行为）。
+         *
+         * 子代理的允许清单来自 `SubAgentDefinition.allowedTools`，经 HelperConfig 传进来。
+         * 裁剪发生在**schema 层**：不在清单里的工具既不会出现在提示词里，也不会被分发——
+         * 这比在规则文本里写"你不许用 novel_write"硬得多，模型想违规都没有那个工具。
+         */
+        allowedTools: List<String> = emptyList(),
         // S5: peer messaging within one work topic (helpers only).
         p2pEnabled: Boolean = true,
     ): List<AgentToolDefinition> = buildList {
@@ -100,7 +108,20 @@ object AgentTools {
         }
         if (isHelper && p2pEnabled) add(AgentSendTool.definition())
         if (userAskExposed && !isHelper) add(com.ai.assistance.quro.agent.userask.UserAskPromptText.definition())
+    }.let { list ->
+        // 空清单 = 不限制（默认）。非空 = 硬裁剪，不给自己开后门。
+        if (allowedTools.isEmpty()) list else list.filter { it.name in allowedTools }
     }
+
+    /**
+     * [T-subagent-tool-gate] 全部工具名，给"允许哪些工具"的选择界面用。
+     *
+     * 用默认参数构建一次：这是**目录**不是实际下发的集合——
+     * 实际集合还要看模型有没有视觉、记忆开关、浏览器开关等运行时条件。
+     * 选单里多列一个不可用的工具不会造成误会（它本来就不存在），
+     * 少列一个才会让人以为没有这个能力。
+     */
+    fun allToolNames(): List<String> = makeAgentTools().map { it.name }.distinct().sorted()
 
     /**
      * [T-sub-agents-v1] The one sub agent tool: delegate, and inspect or stop

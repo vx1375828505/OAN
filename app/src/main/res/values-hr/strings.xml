@@ -2219,4 +2219,8 @@
     <string name="sub_agent_skills">Vještine koje ovaj agent koristi</string>
     <string name="sub_agent_skills_footer">Ove vještine aktivne su samo unutar podređenih sesija koje ovaj agent pokreće. Tekst pravila ostaje u biblioteci vještina i nikada se ne kopira u gornje upute.</string>
     <string name="sub_agent_skills_count">odabrano %1$d od %2$d</string>
+    <string name="sub_agent_tools">Dopušteni alati</string>
+    <string name="sub_agent_tools_footer">Ako ništa nije označeno, nema ograničenja (kao dosad). Kad označite barem jedan, ovaj agent dobiva samo označene alate — filtriranje je na razini sheme alata pa model ne vidi ostale.</string>
+    <string name="sub_agent_tools_count">dopušteno %1$d od %2$d</string>
+    <string name="sub_agent_tools_unrestricted">Bez ograničenja — svi alati su dostupni</string>
 </resources>
