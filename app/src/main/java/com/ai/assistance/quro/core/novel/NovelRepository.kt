@@ -145,15 +145,20 @@ class NovelRepository(
      * 多个候选时优先"已经放了几本书的那个挂载点"——用户的写作目录通常固定，
      * 这样新书跟旧书待在一起，而不是散落到另一个盘。
      */
-    fun preferredWorkspaceTarget(context: android.content.Context): Pair<String, File>? {
+    fun preferredWorkspaceTarget(context: android.content.Context): Pair<String, File>? =
+        workspaceCreateTargets(context).firstOrNull()
+
+    /**
+     * 所有可建书的挂载点，**按"已放书的数量"降序**——第一个就是默认目标。
+     * 界面有多个候选时可以拿这份列表让用户自己选，不必替他猜。
+     */
+    fun workspaceCreateTargets(context: android.content.Context): List<Pair<String, File>> {
         val refs = runCatching { WorkspaceMounts.refs(context) }.getOrDefault(emptyList())
             .filterNot { WorkspaceNovelLibrary.isProjectDir(it.hostDir) }
-        if (refs.isEmpty()) return null
         return refs
             .map { it to WorkspaceNovelLibrary.findProjectDirs(it.hostDir).size }
             .sortedByDescending { it.second }
-            .first()
-            .let { it.first.name to it.first.hostDir }
+            .map { it.first.name to it.first.hostDir }
     }
 
     /**

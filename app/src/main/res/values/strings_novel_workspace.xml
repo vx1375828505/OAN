@@ -11,6 +11,7 @@
     <string name="novel_workspace_section_works_footer">Tap a work to see its volumes and chapters.</string>
     <string name="novel_workspace_empty_title">No works yet</string>
     <string name="novel_workspace_empty_body">Create a work here, or ask the agent to set one up in the writing tools.</string>
+    <string name="novel_workspace_pick_target">Where should this book live?</string>
     <string name="novel_workspace_create_work">New work</string>
     <string name="novel_workspace_work_title_hint">Work title</string>
     <string name="novel_workspace_create">Create</string>

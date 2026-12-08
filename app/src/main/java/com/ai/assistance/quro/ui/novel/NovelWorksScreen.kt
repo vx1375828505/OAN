@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import com.ai.assistance.quro.MinisApp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelFontStore
+import java.io.File
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWork
 import com.ai.assistance.quro.ui.settings.SettingsRow
@@ -48,6 +49,11 @@ fun NovelWorksScreen(
     var works by remember { mutableStateOf<List<NovelWork>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showCreate by remember { mutableStateOf(false) }
+    // [T-novel-workspace-truth] 新书建在哪个工作区：候选为空=没绑工作区（退回私有索引）；
+    // 两个以上候选时先让用户选一次，不替他猜。
+    var createTargets by remember { mutableStateOf<List<Pair<String, File>>>(emptyList()) }
+    var showTargetPick by remember { mutableStateOf(false) }
+    var createTarget by remember { mutableStateOf<Pair<String, File>?>(null) }
     var isCreating by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<String?>(null) }
     // 行操作：重命名 / 删除的目标作品（同一时刻只可能有一个）
@@ -89,14 +95,26 @@ fun NovelWorksScreen(
 
     LaunchedEffect(Unit) { loadWorks(showLoading = true) }
 
+    // [T-novel-workspace-truth] 新建入口统一走这里：先算候选工作区（扫目录是文件 IO），
+    // 两个以上候选就先让用户选地点，只有一个就直接建，一个都没有则退回私有索引。
+    fun openCreate() {
+        actionError = null
+        scope.launch {
+            createTargets = withContext(Dispatchers.IO) { repository.workspaceCreateTargets(context) }
+            if (createTargets.size > 1) {
+                showTargetPick = true
+            } else {
+                createTarget = createTargets.firstOrNull()
+                showCreate = true
+            }
+        }
+    }
+
     SettingsScaffold(
         title = stringResource(R.string.novel_workspace_title),
         onBack = onBack,
         actions = {
-            IconButton(onClick = {
-                createError = null
-                showCreate = true
-            }) {
+            IconButton(onClick = { openCreate() }) {
                 Icon(
                     Icons.Default.Add,
                     contentDescription = stringResource(R.string.novel_workspace_create_work),
@@ -110,7 +128,7 @@ fun NovelWorksScreen(
                 title = stringResource(R.string.novel_workspace_empty_title),
                 body = stringResource(R.string.novel_workspace_empty_body),
                 actionLabel = stringResource(R.string.novel_workspace_create_work),
-                onAction = { showCreate = true },
+                onAction = { openCreate() },
             )
             else -> NovelGlassSection(
                 header = stringResource(R.string.novel_workspace_section_works),
@@ -260,7 +278,7 @@ fun NovelWorksScreen(
                             // 私有目录那份用户打不开、改不了、备份不了。只有完全没绑定工作区时
                             // 才退回私有索引，并在对话框里说明（见下面的提示文案）。
                             // 扫目录/读配置是文件 IO，别放主线程
-                            val target = withContext(Dispatchers.IO) {
+                            val target = createTarget ?: withContext(Dispatchers.IO) {
                                 repository.preferredWorkspaceTarget(context)
                             }
                             if (target != null) {
