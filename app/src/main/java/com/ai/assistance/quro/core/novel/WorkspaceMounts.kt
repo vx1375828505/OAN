@@ -26,9 +26,40 @@ object WorkspaceMounts {
     /** 与 [com.ai.assistance.quro.data.MountedFoldersStore] 的落盘位置同一处。 */
     private const val CONFIG_REL = "minis-config/mounted-folders.json"
 
+    /** 一个挂载点：用户在设置里起的名字 + 它的宿主机路径。 */
+    data class MountRef(val name: String, val hostDir: File)
+
     /** 读挂载配置，返回可访问的工作区根目录（顺序保持配置里的顺序）。 */
     fun roots(context: Context): List<File> =
         rootsFromFile(File(context.filesDir, CONFIG_REL))
+
+    /**
+     * 带名字的挂载点。工具侧需要把宿主路径还原成 `/var/minis/mounts/<name>`——
+     * 只有名字能还原，宿主机路径（/storage/emulated/0/...）在沙箱里是另一套。
+     */
+    fun refs(context: Context): List<MountRef> =
+        refsFromFile(File(context.filesDir, CONFIG_REL))
+
+    fun refsFromFile(storeFile: File): List<MountRef> =
+        entriesFrom(storeFile).mapNotNull { o ->
+            val name = o.optString("name").trim()
+            val host = o.optString("resolvedHostPath").trim()
+            if (name.isEmpty() || host.isEmpty()) null else MountRef(name, File(host)).takeIf { File(host).isDirectory }
+        }
+
+    private fun entriesFrom(storeFile: File): List<JSONObject> {
+        if (!storeFile.isFile) return emptyList()
+        val text = runCatching { storeFile.readText(Charsets.UTF_8) }.getOrNull() ?: return emptyList()
+        if (text.isBlank()) return emptyList()
+        return runCatching {
+            val arr: JSONArray = if (text.trimStart().startsWith("[")) {
+                JSONArray(text)
+            } else {
+                JSONObject(text).optJSONArray("entries") ?: JSONArray()
+            }
+            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        }.getOrDefault(emptyList())
+    }
 
     /** 纯函数版，给单测用——不碰 Android。 */
     fun rootsFromFile(storeFile: File): List<File> {
