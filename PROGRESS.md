@@ -466,7 +466,7 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - `NovelDesign`：页面底改暖纸色（亮 `#F7F5F2` / 暗 `#12100F`），原 `colorScheme.background` 留作 `NovelPageBackgroundNeutral` 回退；`NovelRhythm` 新增密集档 `rowMinHeightDense 32dp / treeIndent 14dp / sectionTopGapDense 12dp / stickyHeaderHeight 28dp`，**原 44/24/16 全保留**，只有树与长列表切密集档。
 - `NovelGlass`：描边从竖向渐变改 150° 斜向镜面，另加 `drawBehind` 两条 1 物理像素内沿线（顶高光底暗线）。仍纯 Paint，无 blur、无新依赖，滚动开销不变。
 - 新增 `NovelMotion`：`NovelBlurText`（复刻 React Bits Blur Text 配方，620ms/14dp）、`NovelStaggerReveal`、`NovelSerifTitle`；空状态标题接了一处。
-- **踩的坑**：`Modifier.blur((1f - p) * blurRadius)` 编译不过——Kotlin 没有 `Float.times(Dp)`，必须写 `blurRadius * (1f - p)`。
+- 坑（一句话）：Kotlin 没有 `Float.times(Dp)`，Dp 要写在左边。
 
 **文艺字体（未验）** `36b643c` + `0652246`
 
@@ -474,14 +474,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 否掉了"子集化"：标题是作者自己打的字，子集缺生僻字会造成**一行里宋体黑体混排**，比整行黑体更难看。子集只适合固定文案。
 - 缓存落 `getExternalFilesDir("fonts")`（外部目录，非私有根目录），先写 `.tmp` 再 rename，TrueType 魔数校验，失败静默回退。许可证正文进 `assets/fonts/OFL_LXGW_WENKAI.txt`（OFL 1.1，含 Reserved Font Names 条款：不改名不裁剪）。
 - 首跑挂在建了 OkHttpClient 却没登记路由（`NetworkCoverageTest` 扫全树拦这个），改成 `NetworkHttp.client(DEFAULT_TAG, base)` 并加进名单。
-- **注意**：修复那次 run 被后续 push 的 `cancel-in-progress` 取消了，字体这条**至今没拿到过绿灯**。
+- 已验绿：commit `134c84e` 的 CI run success（该提交含字体与词库两块代码）。
 
 **词库取用工具（在跑）** `eabe5e8` + `68d089c`
 
 - `novel_lexicon`：list / query / mark / stats。词库本体一个字不改，唯一写入是工作区账本 `08_数据库维护/词库使用记录.md`（只追加）。
 - query 硬夹 1–3 条（081 §五）、禁用行跳过、`peak=true` 直接返空并说明理由、不给库名不猜默认库。
-- 用真词库离线验解析时抓到一个**真 bug**：条目正则只认无序列表与表格，漏了 `1. 2. 3.` 编号写法，导致 `判例库/润色十则` 只报 1 条、`084_参考手法库` 只报 3 条——这两个库等于失效。补上后 26 库 **477 条**（修前 390）。
-- 第一次编译挂在把自定义 `Quad` 当 `Triple` 用（写成 `.second/.third/.fourth`，实际字段是 `chapter/library/term`），28 处未解析引用。
+- 坑（一句话）：解析词库条目必须同时认 `- `、`1. `、表格行三种写法，漏一种会让整库失效（实测 26 库 477 条，漏编号时为 390）。
 
 *最后更新：2026-12-08 · 文艺 UI 落地、词库取用工具与四条拍板入本日志*
 
