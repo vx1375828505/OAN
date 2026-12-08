@@ -2684,7 +2684,27 @@ class ChatViewModel(
                 depth = ((helperConfig?.depth ?: 0) + 1),
             )
             it.adoptBrowserTabPool(browserTabPool)
+            // [T-subagent-claim] 续派走重建路径，认领同样要重新落上
+            applyClaimedSkills(childId, subAgent.claimedSkillIds)
         }
+
+    /**
+     * [T-subagent-claim] 把一个子代理认领的技能写成该子会话的 `session_skill_overrides`。
+     *
+     * 为什么够用：`SkillRepository.isEnabledForSession` 先查会话 override、查不到才回落
+     * 到全局 `is_enabled`，而技能提示词片段 `skillPromptFragment(sessionId)` 正是按
+     * `isEnabledForSession` 过滤的——所以"默认关"的流派技能能只在这一个子会话里出现，
+     * 不污染别的书、别的会话，也不需要新表或 Room 迁移。
+     *
+     * 幂等（`INSERT OR REPLACE`）。失败**不阻断派生**：少开一份规则比子代理起不来轻得多。
+     */
+    private fun applyClaimedSkills(childSessionId: String, claimed: List<String>) {
+        if (claimed.isEmpty()) return
+        val repo = skillRepository ?: return
+        runCatching {
+            claimed.forEach { repo.setSessionOverride(childSessionId, it, enabled = true) }
+        }
+    }
 
     /**
      * [T-sub-agents-resume] Restart ONE interrupted child.
@@ -14615,6 +14635,9 @@ class ChatViewModel(
                     depth = ((helperConfig?.depth ?: 0) + 1),
                 )
                 it.adoptBrowserTabPool(browserTabPool)
+                // [T-subagent-claim] 认领的技能只开在**这个子会话**上（会话粒度 override），
+                // 不动全局 is_enabled——否则给 A 书领的流派技能会串到 B 书的会话里。
+                applyClaimedSkills(child.id, subAgent.claimedSkillIds)
             }
         }
         // [T-sub-agents-steer] The parent model can course-correct this child

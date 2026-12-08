@@ -500,3 +500,10 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-08 · 流派取用纪律落地*
 
+### 🧩 子代理认领制：claimedSkillIds（2026-12-08）
+
+- `SubAgentDefinition` 加 `claimedSkillIds`（上限 8）；派生子会话时写进该会话的 `session_skill_overrides`（delegate 与续派两条路径都落）。靠 `isEnabledForSession` 先查 override 的既有语义，**默认关的流派技能只在这一个子会话生效**，不动全局、不加表、不做 Room 迁移。单测 `SubAgentClaimedSkillsTest`。
+- 待接：设置页的认领选择 UI——`SubAgentsStringsCoverageTest` 要求该页每条文案在 9 个语言包齐全，所以下一轮连着翻译一起做。
+
+*最后更新：2026-12-08 · 子代理认领字段与子会话 override 落地*
+
