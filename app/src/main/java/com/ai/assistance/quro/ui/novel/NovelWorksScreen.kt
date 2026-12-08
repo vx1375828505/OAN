@@ -256,8 +256,19 @@ fun NovelWorksScreen(
                     createError = null
                     scope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
-                                repository.createWork(title, "", defaultVolumeTitle)
+                            // [T-novel-workspace-truth] 用户建的书就该在工作区里——
+                            // 私有目录那份用户打不开、改不了、备份不了。只有完全没绑定工作区时
+                            // 才退回私有索引，并在对话框里说明（见下面的提示文案）。
+                            // 扫目录/读配置是文件 IO，别放主线程
+                            val target = withContext(Dispatchers.IO) {
+                                repository.preferredWorkspaceTarget(context)
+                            }
+                            if (target != null) {
+                                repository.createWorkspaceWork(target, title)
+                            } else {
+                                withContext(Dispatchers.IO) {
+                                    repository.createWork(title, "", defaultVolumeTitle)
+                                }
                             }
                             showCreate = false
                             loadWorks(showLoading = false)

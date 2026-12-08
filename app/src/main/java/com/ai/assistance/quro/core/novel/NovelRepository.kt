@@ -138,6 +138,50 @@ class NovelRepository(
         return true
     }
 
+    /**
+     * [T-novel-workspace-truth] 在哪个工作区里建新书。返回 (挂载名, 宿主机目录) 或 null。
+     *
+     * 只在**没被书本身占用**的挂载点里建（挂载点自己就是项目时不再往里套一层）。
+     * 多个候选时优先"已经放了几本书的那个挂载点"——用户的写作目录通常固定，
+     * 这样新书跟旧书待在一起，而不是散落到另一个盘。
+     */
+    fun preferredWorkspaceTarget(context: android.content.Context): Pair<String, File>? {
+        val refs = runCatching { WorkspaceMounts.refs(context) }.getOrDefault(emptyList())
+            .filterNot { WorkspaceNovelLibrary.isProjectDir(it.hostDir) }
+        if (refs.isEmpty()) return null
+        return refs
+            .map { it to WorkspaceNovelLibrary.findProjectDirs(it.hostDir).size }
+            .sortedByDescending { it.second }
+            .first()
+            .let { it.first.name to it.first.hostDir }
+    }
+
+    /**
+     * 在工作区里新建一本书：建目录 + 铺内置骨架，最后按工作区规则读回来。
+     *
+     * 与私有索引的 [createWork] 是两条路：这边不写 works.json，
+     * 书就是那个目录本身——用户能自己打开、能改、能备份。
+     */
+    suspend fun createWorkspaceWork(
+        target: Pair<String, File>,
+        title: String,
+        values: Map<String, String> = emptyMap(),
+    ): NovelWork {
+        val (mountName, hostDir) = target
+        val safe = WorkspaceNovelWriter.sanitizeTitle(title)
+        require(safe.isNotEmpty()) { "书名是空的，不能建" }
+        val dir = File(hostDir, safe)
+        check(!dir.exists()) { "「$safe」这个目录已经存在了，换个书名或先处理它" }
+        val ctx = appContext ?: throw IllegalStateException("缺少应用上下文，无法铺目录骨架")
+        val result = NovelWorkspaceScaffold.scaffold(ctx, dir, values)
+        if (result.refused != null) throw IllegalStateException(result.refused)
+        if (result.written == 0) throw IllegalStateException("目录骨架一个文件都没写出来")
+        return WorkspaceNovelLibrary.toWork(dir, hostDir).also {
+            // mountName 目前只用于日志；id 由相对路径算，不需要它
+            android.util.Log.i("NovelRepo", "workspace work created: $mountName/$safe, ${result.written} files")
+        }
+    }
+
     /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
     fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
 
