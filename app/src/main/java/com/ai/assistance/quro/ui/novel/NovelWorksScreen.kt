@@ -165,7 +165,10 @@ fun NovelWorksScreen(
                                         add(
                                             NovelActionEntry(
                                                 label = stringResource(R.string.novel_session_open),
-                                                onClick = { onOpenSession(work.sessionId) },
+                                                // 这里不能直接传 work.sessionId：条件加了 !wsWork 之后，
+                                                // else 分支不再保证它非空，智能类型推断会断掉
+                                                // （CI: actual String? but String expected）。
+                                            onClick = { work.sessionId?.let(onOpenSession) },
                                             ),
                                         )
                                         add(
@@ -187,7 +190,7 @@ fun NovelWorksScreen(
                                             ),
                                         )
                                     }
-if (!wsWork)                                     add(
+                                    if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),
                                             onClick = { onOpenGraph(work.id) },
@@ -196,7 +199,7 @@ if (!wsWork)                                     add(
                                     // [T-novel-literary-font] 作品级开关。默认关——13MB 的下载
                                     // 不能在用户不知情时发生，所以这里只「打开对话框」，
                                     // 真正下载要他再点一次「下载并开启」。
-if (!wsWork)                                     add(
+                                    if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_serif_font),
                                             onClick = {
@@ -206,7 +209,7 @@ if (!wsWork)                                     add(
                                             },
                                         ),
                                     )
-if (!wsWork)                                     add(
+                                    if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_rename),
                                             onClick = {
@@ -215,7 +218,7 @@ if (!wsWork)                                     add(
                                             },
                                         ),
                                     )
-if (!wsWork)                                     add(
+                                    if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_delete),
                                             destructive = true,
