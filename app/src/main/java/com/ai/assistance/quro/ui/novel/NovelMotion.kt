@@ -67,8 +67,9 @@ fun NovelBlurText(
                 alpha = p
                 translationY = (1f - p) * distance.toPx()
             }
-            // 进度到 1 时半径为 0，等于不加模糊层，稳态零开销
-            .blur((1f - p) * blurRadius),
+            // 进度到 1 时半径为 0，等于不加模糊层，稳态零开销。
+            // 注意是 Dp * Float，不是 Float * Dp——后者没有 times 重载，编译不过。
+            .blur(blurRadius * (1f - p)),
         style = style,
         color = color,
     )
