@@ -449,3 +449,36 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-08 · 关系图入口接上*
 
+### 🎨 文艺 UI + 词库取用工具 + 四条拍板入库（2026-12-08）
+
+**主人今日拍板（记录在此，别只留在对话里）**
+
+- **数据库 = 只读展示区**：不给任何编辑/删除/新增入口；改资料一律回工作区。软件内置的东西（技能、工具、预设）虽在 APK 里不在工作区，也要在树上**看得见名字**——"不是文件也可以，但要展现它的名字"。
+- **目录预设写进 App 代码**：绑定工作区那一刻自动铺目录，不经 AI、不跑脚本。现状确认：绑定流程里**零铺骨架代码**（`SessionMounts.kt:126` 的 `mkdirs()` 只建挂载点本身），现在是 AI 跑 `init_project.py` 做的，要换成 App 侧执行。
+- **题材内容保留，判据条件化**：模板里"病娇/修罗场/都市修真"这套**不删**。但 `012_场景卡` 十五问 Q4「病娇/修罗场≥2」与 00 卡「病娇四条≥2」是**验收门禁**，对所有新建书籍无条件生效——写悬疑的用户会被自己的软件判不合格。改法只是给这两句加前提（"按本书题材标志取对应判据"），**纯文本改动，代码里没有实现这套判据**（已 grep 确认）。
+- **总线归 agent，App 不联网调它**：云服务器（任务看板/房间/文件）是给豆包、Claude、千问跨设备协作用的，**软件代码里不出现服务器地址与 token**。App 与 agent 之间唯一的桥是**工作区文件**（同一条挂载路径），不是 API。先前"要定认领记录权威源"的说法作废——那是把两个不同层的东西当成同一份数据，伪问题。
+
+**界面改动（已绿灯）** `1b75b06` + `b57a48a`，CI run `47957076240` success
+
+- `NovelDesign`：页面底改暖纸色（亮 `#F7F5F2` / 暗 `#12100F`），原 `colorScheme.background` 留作 `NovelPageBackgroundNeutral` 回退；`NovelRhythm` 新增密集档 `rowMinHeightDense 32dp / treeIndent 14dp / sectionTopGapDense 12dp / stickyHeaderHeight 28dp`，**原 44/24/16 全保留**，只有树与长列表切密集档。
+- `NovelGlass`：描边从竖向渐变改 150° 斜向镜面，另加 `drawBehind` 两条 1 物理像素内沿线（顶高光底暗线）。仍纯 Paint，无 blur、无新依赖，滚动开销不变。
+- 新增 `NovelMotion`：`NovelBlurText`（复刻 React Bits Blur Text 配方，620ms/14dp）、`NovelStaggerReveal`、`NovelSerifTitle`；空状态标题接了一处。
+- **踩的坑**：`Modifier.blur((1f - p) * blurRadius)` 编译不过——Kotlin 没有 `Float.times(Dp)`，必须写 `blurRadius * (1f - p)`。
+
+**文艺字体（未验）** `36b643c` + `0652246`
+
+- 走**按需下载**而非打包：霞鹜文楷轻量版 v1.530，`content-length` 实测 13,949,472 ≈ 13.3MB；全量版 24.7MB，现 APK 39.1MB——打包不可接受。
+- 否掉了"子集化"：标题是作者自己打的字，子集缺生僻字会造成**一行里宋体黑体混排**，比整行黑体更难看。子集只适合固定文案。
+- 缓存落 `getExternalFilesDir("fonts")`（外部目录，非私有根目录），先写 `.tmp` 再 rename，TrueType 魔数校验，失败静默回退。许可证正文进 `assets/fonts/OFL_LXGW_WENKAI.txt`（OFL 1.1，含 Reserved Font Names 条款：不改名不裁剪）。
+- 首跑挂在建了 OkHttpClient 却没登记路由（`NetworkCoverageTest` 扫全树拦这个），改成 `NetworkHttp.client(DEFAULT_TAG, base)` 并加进名单。
+- **注意**：修复那次 run 被后续 push 的 `cancel-in-progress` 取消了，字体这条**至今没拿到过绿灯**。
+
+**词库取用工具（在跑）** `eabe5e8` + `68d089c`
+
+- `novel_lexicon`：list / query / mark / stats。词库本体一个字不改，唯一写入是工作区账本 `08_数据库维护/词库使用记录.md`（只追加）。
+- query 硬夹 1–3 条（081 §五）、禁用行跳过、`peak=true` 直接返空并说明理由、不给库名不猜默认库。
+- 用真词库离线验解析时抓到一个**真 bug**：条目正则只认无序列表与表格，漏了 `1. 2. 3.` 编号写法，导致 `判例库/润色十则` 只报 1 条、`084_参考手法库` 只报 3 条——这两个库等于失效。补上后 26 库 **477 条**（修前 390）。
+- 第一次编译挂在把自定义 `Quad` 当 `Triple` 用（写成 `.second/.third/.fourth`，实际字段是 `chapter/library/term`），28 处未解析引用。
+
+*最后更新：2026-12-08 · 文艺 UI 落地、词库取用工具与四条拍板入本日志*
+
