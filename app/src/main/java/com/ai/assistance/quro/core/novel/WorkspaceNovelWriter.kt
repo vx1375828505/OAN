@@ -1,0 +1,163 @@
+package com.ai.assistance.quro.core.novel
+
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * [T-novel-workspace-truth] 往工作区写章节的唯一入口。
+ *
+ * ## 为什么单独一个类，而不是塞进 [WorkspaceNovelLibrary]
+ * 读是安全的，写会动用户的真实文件。分开放，是为了让"哪段代码会碰你的书"这件事
+ * 在文件层面就一目了然——审计时只看这一个文件就够了。
+ *
+ * ## 四条硬规矩（都写在代码里，不靠调用方自觉）
+ * 1. **只在正文目录里写**：目标必须是某个"含 `正文/` 的项目目录"下的正文目录。
+ *    路径不对直接拒绝——不给软件把文件写到用户相册或系统目录的机会。
+ * 2. **绝不覆盖**：目标文件名已存在就拒绝，让用户改名或先删。写长篇的人最怕的
+ *    就是"第 12 章没了"，任何自动覆盖都是灾难。
+ * 3. **删除必先备份**：删章节等于移动到项目的 `草稿/删除备份/`（旧库 `05_草稿/`）下，
+ *    带时间戳，**永不物理删除**。这条对齐你项目自己的规矩（改章前先 backup）。
+ * 4. **序号只增不回退**：新章序号 = 现有最大序号 + 1，不从 1 重新开始，
+ *    否则写到第 200 章的书会立刻撞名。
+ *
+ * ## 命名沿用你库里的既有约定
+ * `第NNN章：标题.txt`，三位补零，**全角冒号**——你现有 107 个文件就是这个样子，
+ * AI 工具（`novel_write`）也按这个读写。这里不发明新格式。
+ * 标题里出现 `/`、`\`、半角 `:`、控制字符或换行时会被清掉：这些字符做不了文件名。
+ */
+object WorkspaceNovelWriter {
+
+    /** 一次写入的结果。[ok] 为假时 [message] 一定是给人看的一句话。 */
+    data class WriteResult(
+        val ok: Boolean,
+        val file: File? = null,
+        val message: String,
+    ) {
+        companion object {
+            fun ok(file: File, message: String) = WriteResult(true, file, message)
+            fun fail(message: String) = WriteResult(false, null, message)
+        }
+    }
+
+    /** 备份子目录：新约定 `草稿/`，存量旧库 `05_草稿/`。 */
+    private val BACKUP_DIRS = listOf("草稿", "05_草稿")
+    private const val BACKUP_LEAF = "删除备份"
+
+    /** 文件名里不能出现的字符（全角冒号是约定的一部分，不在禁止之列）。 */
+    private val ILLEGAL = Regex("""[/\\:*?"<>|\r\n\t\u0000-\u001F]""")
+
+    /**
+     * 校验并返回可用的正文目录：必须存在、且它的父目录确实是"一本书"。
+     * 这一关挡住的是"调用方传了个乱七八糟的路径进来"——那种情况下宁可不写。
+     */
+    fun usableTextDir(projectDir: File): File? =
+        WorkspaceNovelLibrary.textDirOf(projectDir)?.takeIf { WorkspaceNovelLibrary.isProjectDir(projectDir) }
+
+    /** 现有最大章节序号；空库返回 0。 */
+    fun nextChapterNumber(textDir: File): Int =
+        WorkspaceNovelLibrary.chaptersOf(textDir, "").maxOfOrNull { numberIn(it.title) }?.plus(1) ?: 1
+
+    /**
+     * 新建一章：`第NNN章：标题.txt`，内容为空或传入的初稿。
+     *
+     * 已存在同名文件时**拒绝**，不自动顺延序号去"避开"——顺延会让用户以为写进去了，
+     * 实际上生成的是另一章，比报错更难查。
+     */
+    fun createChapter(
+        projectDir: File,
+        title: String,
+        content: String = "",
+        number: Int? = null,
+    ): WriteResult {
+        val textDir = usableTextDir(projectDir)
+            ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），没有往里写东西")
+        val clean = sanitizeTitle(title)
+        if (clean.isEmpty()) return WriteResult.fail("章节标题是空的，不能建")
+        val n = number?.takeIf { it > 0 } ?: nextChapterNumber(textDir)
+        val name = "第%03d章：%s.txt".format(n, clean)
+        val target = File(textDir, name)
+        if (target.exists()) {
+            return WriteResult.fail("「$name」已经存在，不覆盖。请换个标题，或先处理已有那一章。")
+        }
+        return runCatching {
+            target.createNewFile()
+            if (content.isNotEmpty()) target.writeText(content, Charsets.UTF_8)
+            WriteResult.ok(target, "已创建 $name")
+        }.getOrElse { WriteResult.fail("创建「$name」失败：${it.message}") }
+    }
+
+    /**
+     * 改标题 = 改文件名，序号保持不变。
+     *
+     * 目标名已存在时拒绝；改完把修改时间留给文件系统，不伪造。
+     */
+    fun renameChapter(chapterFile: File, newTitle: String): WriteResult {
+        if (!chapterFile.isFile) return WriteResult.fail("找不到这一章的文件")
+        val clean = sanitizeTitle(newTitle)
+        if (clean.isEmpty()) return WriteResult.fail("新标题是空的，不能改")
+        val n = numberIn(chapterFile.nameWithoutExtension)
+        val name = if (n > 0) "第%03d章：%s.txt".format(n, clean) else "$clean.txt"
+        val target = File(chapterFile.parentFile, name)
+        if (target.exists() && target.absolutePath != chapterFile.absolutePath) {
+            return WriteResult.fail("「$name」已经存在，不覆盖")
+        }
+        return runCatching {
+            if (!chapterFile.renameTo(target)) {
+                // rename 失败常见于跨挂载点或权限；明确报错，绝不退化成"复制一份留两份"
+                error("重命名没成功（可能被别的程序占用）")
+            }
+            WriteResult.ok(target, "已改名为 $name")
+        }.getOrElse { WriteResult.fail("改名失败：${it.message}") }
+    }
+
+    /**
+     * "删除"一章：移动到项目的 `草稿/删除备份/` 下并加时间戳，**原文件不物理删除**。
+     *
+     * 为什么不用回收站/系统 API：这一层只处理文件，且必须保证在任何机器上
+     * 都能找回——落在项目里的备份目录，用户自己也能看见、能拷走。
+     */
+    fun deleteChapter(chapterFile: File, projectDir: File): WriteResult {
+        if (!chapterFile.isFile) return WriteResult.fail("找不到这一章的文件")
+        // 守卫写成显式两步：上一版用 ?.parentFile!! 会在"不是小说项目"时直接抛异常，
+        // 而不是给出人话拒绝——这种写法自己就是个 bug。
+        val textDir = usableTextDir(projectDir)
+            ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），不敢动里面的文件")
+        if (!chapterFile.absolutePath.startsWith(textDir.absolutePath)) {
+            return WriteResult.fail("这个文件不在该项目的正文目录里，不敢动")
+        }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val backupLeaf = BACKUP_DIRS.firstOrNull { File(projectDir, it).isDirectory } ?: BACKUP_DIRS.first()
+        val dest = File(File(File(projectDir, backupLeaf), BACKUP_LEAF), "${chapterFile.nameWithoutExtension}.$stamp.txt")
+        return runCatching {
+            dest.parentFile.mkdirs()
+            if (!chapterFile.copyTo(dest, overwrite = false).exists()) error("备份没写成")
+            if (!chapterFile.delete()) {
+                // 备份成功但原文件删不掉：留着，明确告知，不假装删过了
+                return@runCatching WriteResult.ok(dest, "已备份到 ${relOf(dest, projectDir)}，但原文件没能删除（可能被占用）")
+            }
+            WriteResult.ok(dest, "已删除，原文备份在 ${relOf(dest, projectDir)}")
+        }.getOrElse { WriteResult.fail("删除失败：${it.message}（原文件未动）") }
+    }
+
+    /** 标题清洗：去掉做不了文件名的字符，压掉首尾空白，限长，防止路径穿越。 */
+    internal fun sanitizeTitle(raw: String): String =
+        raw.trim()
+            .replace(ILLEGAL, " ")
+            .replace(Regex("""\s+"""), " ")
+            .replace(".", "．") // 全角点：点号会让 "第001章..txt" 变成相对路径的一部分
+            .trim()
+            .take(60)
+
+    /** 取字符串里的第一个数字；没有返回 0。 */
+    internal fun numberIn(name: String): Int =
+        Regex("(\\d+)").find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+
+    private fun relOf(file: File, base: File): String =
+        if (file.absolutePath.startsWith(base.absolutePath)) {
+            file.absolutePath.removePrefix(base.absolutePath).trimStart('/')
+        } else {
+            file.name
+        }
+}
