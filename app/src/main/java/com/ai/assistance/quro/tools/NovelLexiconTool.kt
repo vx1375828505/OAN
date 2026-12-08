@@ -253,8 +253,8 @@ object NovelLexiconTool {
         sb.append("）\n取用 ").append(picked.size).append(" 条：\n")
         picked.forEach { (lineNo, text) ->
             sb.append("  · L").append(lineNo).append(' ').append(clip(text)).append('\n')
-            val history = used.filter { it.third == label && matchesTerm(it.fourth, text) }
-                .map { it.second }
+            val history = used.filter { it.library == label && matchesTerm(it.term, text) }
+                .map { it.chapter }
                 .distinct()
             if (history.isNotEmpty()) {
                 sb.append("      ⚠ 已用过：").append(history.joinToString("、")).append("——同梗不跨章重复\n")
@@ -278,7 +278,7 @@ object NovelLexiconTool {
             return ToolExecutionResult("mark 需要 library 与 term 两个参数", false, toolTitle = toolTitle)
         }
         val file = ledgerFile(project)
-        val prior = ledger(project).filter { it.third == library && matchesTerm(it.fourth, term) }
+        val prior = ledger(project).filter { it.library == library && matchesTerm(it.term, term) }
         val reason = args.optString("skip_reason", "").trim().ifEmpty { null }
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val line = "- $today · 第%03d章 · $library · $term"
@@ -295,8 +295,8 @@ object NovelLexiconTool {
         }.onFailure {
             return ToolExecutionResult("Error: 账本写入失败——${it.message}", false, toolTitle = toolTitle)
         }
-        val dup = prior.filter { it.second != chapter }.map { it.second }.distinct()
-        val inChapter = prior.count { it.second == chapter }
+        val dup = prior.filter { it.chapter != chapter }.map { it.chapter }.distinct()
+        val inChapter = prior.count { it.chapter == chapter }
         val sb = StringBuilder("已记账：").append(line.drop(2)).append('\n')
         if (dup.isNotEmpty()) {
             sb.append("⚠ 跨章重复：这条已在 ").append(dup.joinToString("、")).append(" 用过。")
@@ -314,7 +314,7 @@ object NovelLexiconTool {
     private fun stats(lexRoot: File, project: File, toolTitle: String): ToolExecutionResult {
         val libs = libraries(lexRoot)
         val used = ledger(project)
-        val usedKeys = used.map { it.third to it.fourth }.toSet()
+        val usedKeys = used.map { it.library to it.term }.toSet()
         val sb = StringBuilder("词库体检\n")
         var never = 0
         var stale = 0
@@ -324,7 +324,7 @@ object NovelLexiconTool {
             total += items.size
             val staleHere = items.count { it.second.contains(STALE_MARK) }
             stale += staleHere
-            val usedHere = used.count { it.third == label }
+            val usedHere = used.count { it.library == label }
             val cold = items.count { e -> !usedKeys.any { (l, t) -> l == label && matchesTerm(t, e.second) } }
             never += cold
             if (items.isNotEmpty()) {
@@ -427,5 +427,6 @@ object NovelLexiconTool {
 
     private fun clip(s: String): String = if (s.length <= 120) s else s.take(120) + "…"
 
+    /** 账本一行的字段名是 date/chapter/library/term——**不是** first/second/third/fourth，别按 Triple 的习惯写。 */
     private data class Quad(val date: String, val chapter: Int, val library: String, val term: String)
 }
