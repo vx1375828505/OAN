@@ -626,11 +626,11 @@ private fun AccessBadge(entry: MountedFoldersStore.Entry) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /** 没填项目目录名时的默认名（挂在挂载点下，不是铺到挂载根目录）。 */
 private const val DEFAULT_NOVEL_PROJECT_DIR = "小说项目"
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun AddMountSheet(
     sourceUri: Uri,
     initialName: String,
