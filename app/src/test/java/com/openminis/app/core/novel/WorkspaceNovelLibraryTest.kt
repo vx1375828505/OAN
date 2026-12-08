@@ -101,10 +101,20 @@ class WorkspaceNovelLibraryTest {
             WorkspaceNovelLibrary.workIdFor(a1, mountA),
             WorkspaceNovelLibrary.workIdFor(a2, mountA),
         )
-        // 不同挂载点里的同名项目 → 不同 id
+        // 不同挂载点里的同名项目 → 不同 id。
+        // 这条曾经真的撞过：只用相对路径算哈希，两边都是「小说项目」，一模一样。
         assertNotEquals(
             WorkspaceNovelLibrary.workIdFor(a1, mountA),
             WorkspaceNovelLibrary.workIdFor(b, mountB),
+        )
+        // 同一相对路径、不同挂载名 → 必须不同；挂载名相同则 id 必须相同（重绑不换 key）
+        assertNotEquals(
+            WorkspaceNovelLibrary.workIdFor(a1, mountA, "甲挂载"),
+            WorkspaceNovelLibrary.workIdFor(a1, mountA, "乙挂载"),
+        )
+        assertEquals(
+            WorkspaceNovelLibrary.workIdFor(a1, mountA, "甲挂载"),
+            WorkspaceNovelLibrary.workIdFor(a1, mountA, "甲挂载"),
         )
         assertTrue(WorkspaceNovelLibrary.workIdFor(a1, mountA).startsWith("ws-"))
     }

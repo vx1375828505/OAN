@@ -62,9 +62,18 @@ object WorkspaceNovelLibrary {
             .orEmpty()
     }
 
-    /** 稳定 id：见类注释里的算法说明。 */
-    fun workIdFor(projectDir: File, mountRoot: File): String =
-        "ws-" + sha1Hex(relativeOf(projectDir, mountRoot)).take(12)
+    /**
+     * 稳定 id：见类注释里的算法说明。
+     *
+     * **必须带挂载点身份一起算**，只用相对路径会撞：两个挂载点里各有一个 `小说项目` 时，
+     * 相对路径都是 `小说项目`，哈希完全相同——两本不同的书会在界面里合成一本。
+     * 这个坑是我自己写的单测 `同名项目在不同挂载点不撞` 抓出来的，不是我想到要防的。
+     *
+     * 用挂载点名（`小说`、`Ai`）而不是挂载根的绝对路径：根路径会因重新绑定而变，
+     * 名字是用户自己起的、跨重绑稳定，id 才不会一重绑就全变、把列表 key 打散。
+     */
+    fun workIdFor(projectDir: File, mountRoot: File, mountKey: String = mountRoot.name): String =
+        "ws-" + sha1Hex("$mountKey/${relativeOf(projectDir, mountRoot)}").take(12)
 
     /**
      * 把一个工作区项目目录映射成 [NovelWork]。
