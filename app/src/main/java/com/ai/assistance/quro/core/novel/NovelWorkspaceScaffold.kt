@@ -49,6 +49,14 @@ object NovelWorkspaceScaffold {
     private val TEXT_SUFFIXES = listOf(".md", ".txt")
 
     /**
+     * 骨架里**没有文件但要有目录**的那几处。
+     *
+     * git 不跟踪空目录，assets 里也就不会有它；而「思维导图」正是主人要留的空位，
+     * 所以铺完文件后由这里补建。路径相对工作区根，用 `/` 分隔。
+     */
+    private val EXTRA_EMPTY_DIRS = listOf("000_项目中枢/思维导图")
+
+    /**
      * 一次铺骨架的结果。
      *
      * @param written 新写入的文件数
@@ -122,6 +130,9 @@ object NovelWorkspaceScaffold {
                     failed++
                 }
             }
+            // 补建空目录：没有文件，但用户在树里应该看得见这个位置
+            EXTRA_EMPTY_DIRS.forEach { rel -> runCatching { File(target, rel).mkdirs() } }
+
             Result(written, skipped, failed)
         }
 
