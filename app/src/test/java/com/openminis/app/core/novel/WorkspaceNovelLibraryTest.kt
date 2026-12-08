@@ -128,4 +128,41 @@ class WorkspaceNovelLibraryTest {
         assertEquals(WorkspaceNovelLibrary.SYNTHESIZED_VOLUME_TITLE, work.volumes.first().title)
         assertTrue(work.chapters.all { it.volumeId == work.volumes.first().id })
     }
+
+    @Test
+    fun `workId can be reversed back to its project dir`() {
+        val mount = tmp()
+        val dir = makeProject(mount, "小说项目")
+        val id = WorkspaceNovelLibrary.workIdFor(dir, mount)
+        assertEquals(dir, WorkspaceNovelLibrary.projectDirFor(id, listOf(mount)))
+        // 认不出来的 id 返回 null，不能瞎猜一个目录
+        assertEquals(null, WorkspaceNovelLibrary.projectDirFor("ws-ffffffffffff", listOf(mount)))
+    }
+
+    @Test
+    fun `chapterId resolves to the right txt file`() {
+        val mount = tmp()
+        val dir = makeProject(mount, "小说项目")
+        val work = WorkspaceNovelLibrary.toWork(dir, mount)
+        val byTitle = work.chapters.associateBy({ it.title }, { it.id })
+        val f9 = WorkspaceNovelLibrary.chapterFileFor(dir, byTitle.getValue("第9章：堵门"))
+        assertEquals("第9章：堵门.txt", f9?.name)
+        val f10 = WorkspaceNovelLibrary.chapterFileFor(dir, byTitle.getValue("第10章：三千年寻夫"))
+        assertEquals("第10章：三千年寻夫.txt", f10?.name)
+        // 坏 id 不抛异常，返回 null
+        assertEquals(null, WorkspaceNovelLibrary.chapterFileFor(dir, "ws-x-v1-c"))
+    }
+
+    @Test
+    fun `worksIn spans several mounts in mount order`() {
+        val m1 = tmp(); val m2 = tmp()
+        makeProject(m1, "甲书"); makeProject(m2, "乙书"); makeProject(m2, "丙书")
+        val titles = WorkspaceNovelLibrary.worksIn(listOf(m1, m2)).map { it.title }
+        // 只断言"三个挂载点里的书都被列出来、跨挂载点合并"——
+        // 同目录内的中文名顺序由 Unicode 码位决定，不是本层要保证的事，断言它等于自己埋雷
+        assertEquals(setOf("甲书", "乙书", "丙书"), titles.toSet())
+        assertEquals(3, titles.size)
+        // 第一个必须来自 m1（挂载顺序是保证得了的）
+        assertEquals("甲书", titles.first())
+    }
 }

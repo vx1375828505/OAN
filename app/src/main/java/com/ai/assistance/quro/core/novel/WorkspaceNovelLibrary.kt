@@ -107,6 +107,39 @@ object WorkspaceNovelLibrary {
         )
     }
 
+    /** 一次列出多个挂载点里的所有书（顺序=挂载顺序→目录名顺序，界面 key 才稳）。 */
+    fun worksIn(mountRoots: List<File>): List<NovelWork> =
+        mountRoots.flatMap { root -> findProjectDirs(root).map { toWork(it, root) } }
+
+    /**
+     * 用 id 找回它对应的项目目录。
+     *
+     * 反向查找只能靠重算 id：id 是路径哈希，不可逆。书量级是"几本到几十本"，
+     * 重算一次的开销可以忽略，也比另建一份索引文件诚实——**多一个索引就多一个会说谎的地方**。
+     */
+    fun projectDirFor(workId: String, mountRoots: List<File>): File? {
+        mountRoots.forEach { root ->
+            findProjectDirs(root).forEach { dir ->
+                if (workIdFor(dir, root) == workId) return dir
+            }
+        }
+        return null
+    }
+
+    /**
+     * 用章节 id 找回正文文件。
+     *
+     * id 形如 `<workId>-v1-c<序号>`，序号来自文件名里的数字，所以这里按序号匹配。
+     * 序号相同的多章（作者手写出过重复号）取文件名排序后的第一个，并在注释里承认这件事，
+     * 不假装它不会发生。
+     */
+    fun chapterFileFor(projectDir: File, chapterId: String): File? {
+        val textDir = textDirOf(projectDir) ?: return null
+        val n = chapterId.substringAfterLast("-c", "").toIntOrNull() ?: return null
+        val files = textDir.listFiles()?.filter { it.isFile && it.name.endsWith(".txt") }.orEmpty()
+        return files.sortedBy { it.name }.firstOrNull { numberIn(it.name) == n }
+    }
+
     /**
      * 读 `正文/` 下的 `第NNN章：标题.txt`。
      *

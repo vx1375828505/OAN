@@ -28,7 +28,14 @@ import java.util.UUID
  *   在 Phase 3+ 落地，版本号 version 字段为那时的迁移预留）。
  * - 富文本编辑器（:novel-editor，Phase 7）落盘后同样是一个 `.md` 文件，与本层无耦合。
  */
-class NovelRepository(private val rootDir: File) {
+class NovelRepository(
+    private val rootDir: File,
+    /**
+     * [T-novel-workspace-truth] 用来读挂载配置，从而看见工作区里的书。
+     * 允许为空：单测与旧调用方只关心私有索引时不需要它，为空时工作区那半边就是空列表。
+     */
+    private val appContext: android.content.Context? = null,
+) {
 
     private val lock = Any()
 
@@ -61,10 +68,41 @@ class NovelRepository(private val rootDir: File) {
     }
 
     /** 读取章节正文；未写过的章节返回空串（文件不存在是正常态，不是错误）。 */
-    fun readChapterContent(workId: String, chapterId: String): String = synchronized(lock) {
-        val f = chapterFile(workId, chapterId)
-        if (!f.exists()) "" else runCatching { f.readText(Charsets.UTF_8) }.getOrDefault("")
+    fun readChapterContent(workId: String, chapterId: String): String {
+        // [T-novel-workspace-truth] ws- 前缀的书不在私有索引里，正文就是工作区那个 txt 文件。
+        // 读走工作区，写仍只走私有目录——写路径没接之前，绝不让这条线碰用户文件。
+        if (workId.startsWith(WORKSPACE_ID_PREFIX)) {
+            val dir = WorkspaceNovelLibrary.projectDirFor(workId, workspaceRoots()) ?: return ""
+            val f = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId) ?: return ""
+            return runCatching { f.readText(Charsets.UTF_8) }.getOrDefault("")
+        }
+        return synchronized(lock) {
+            val f = chapterFile(workId, chapterId)
+            if (!f.exists()) "" else runCatching { f.readText(Charsets.UTF_8) }.getOrDefault("")
+        }
     }
+
+    /**
+     * [T-novel-workspace-truth] 工作区里的书（**只读视图**）。
+     *
+     * 刻意不并进 [loadWorks]：`loadWorks → loadRawWorks → saveIndex` 这条链会把结果写回
+     * `works.json`。把工作区的书混进去，等于把用户目录里的书"抄一份"进软件私有索引——
+     * 从此两边各写各的、再也对不上，正是这次要消灭的状态。
+     *
+     * 所以这里只提供第二份独立事实，合并由界面层显式做（谁显示谁负责合）。
+     */
+    fun workspaceWorks(): List<NovelWork> =
+        WorkspaceNovelLibrary.worksIn(workspaceRoots())
+
+    /** 先查私有索引，再查工作区；都没有返回 null。给目录页/编辑器找书用。 */
+    fun findWorkAny(workId: String): NovelWork? =
+        loadWorks().firstOrNull { it.id == workId }
+            ?: workspaceWorks().firstOrNull { it.id == workId }
+
+    /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
+    fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
+
+    private fun workspaceRoots(): List<File> = appContext?.let { WorkspaceMounts.roots(it) }.orEmpty()
 
     // ─────────────────────────── 作品 ───────────────────────────
 
@@ -499,6 +537,9 @@ class NovelRepository(private val rootDir: File) {
 
         /** 基座约定：数据落 `filesDir/novel/`（同 quro_conversations.json 的 filesDir JSON 风格）。 */
         fun fromContext(context: Context): NovelRepository =
-            NovelRepository(File(context.filesDir, "novel"))
+            NovelRepository(File(context.filesDir, "novel"), context.applicationContext)
+
+        /** [T-novel-workspace-truth] 工作区书的 id 前缀，与 [WorkspaceNovelLibrary.workIdFor] 对齐。 */
+        const val WORKSPACE_ID_PREFIX = "ws-"
     }
 }
