@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.util.Log
 import androidx.compose.ui.text.font.FontFamily
+import com.ai.assistance.quro.network.NetworkHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -63,14 +64,23 @@ object NovelFontStore {
     /** 低于这个长度一定是截断或错误页，直接当失败。 */
     private const val MIN_VALID_BYTES = 1_000_000L
 
-    /** 读超时放宽：13MB 在弱网下会很久，30 秒会误判失败。 */
-    private val client: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(20L, TimeUnit.SECONDS)
-            .readTimeout(180L, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .build()
-    }
+    /**
+     * 读超时放宽：13MB 在弱网下会很久，30 秒会误判失败。
+     *
+     * **必须走路由**：`NetworkCoverageTest.everyHttpClientInTheAppIsAccountedFor` 会扫全树，
+     * 凡是自建 `OkHttpClient.Builder()` 的文件都必须在「已路由」名单里登记，否则新客户端
+     * 悄悄直连——用户在「设置 > 网络」里配的代理/Tailscale 会对他看不见的流量失效。
+     * 这里照 [com.ai.assistance.quro.data.UpdateChecker] 的做法：建一个 baseClient，
+     * 每次经 `NetworkHttp.client(DEFAULT_TAG, base)` 取路由后的实例。
+     */
+    private val baseClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(20L, TimeUnit.SECONDS)
+        .readTimeout(180L, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+
+    private val client: OkHttpClient
+        get() = NetworkHttp.client(NetworkHttp.DEFAULT_TAG, baseClient)
 
     /** 缓存目录；外部存储不可用（极少数机器）时返回 null，调用方按未就绪处理。 */
     fun cacheDir(context: Context): File? =
