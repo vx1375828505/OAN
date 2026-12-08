@@ -1988,4 +1988,8 @@
     <string name="mcp_signin_not_signed_in">로그인되지 않음</string>
     <string name="mcp_signin_sign_in">로그인</string>
     <string name="mcp_signin_reset_confirm">초기화</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">이 에이전트가 사용할 스킬</string>
+    <string name="sub_agent_skills_footer">이 스킬은 이 에이전트가 실행하는 하위 세션에서만 활성화됩니다. 규칙 본문은 계속 스킬 라이브러리에 남아 있으며 위의 설명에 복사되지 않습니다.</string>
+    <string name="sub_agent_skills_count">%1$d / %2$d 선택됨</string>
 </resources>

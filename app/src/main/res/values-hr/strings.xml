@@ -2215,4 +2215,8 @@
     <string name="mcp_signin_not_signed_in">Niste prijavljeni</string>
     <string name="mcp_signin_sign_in">Prijava</string>
     <string name="mcp_signin_reset_confirm">Poništi</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">Vještine koje ovaj agent koristi</string>
+    <string name="sub_agent_skills_footer">Ove vještine aktivne su samo unutar podređenih sesija koje ovaj agent pokreće. Tekst pravila ostaje u biblioteci vještina i nikada se ne kopira u gornje upute.</string>
+    <string name="sub_agent_skills_count">odabrano %1$d od %2$d</string>
 </resources>

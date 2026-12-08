@@ -1990,4 +1990,8 @@
     <string name="mcp_signin_not_signed_in">Non connecté</string>
     <string name="mcp_signin_sign_in">Se connecter</string>
     <string name="mcp_signin_reset_confirm">Réinitialiser</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">Skills utilisés par cet agent</string>
+    <string name="sub_agent_skills_footer">Ces skills ne sont actifs que dans les sessions filles lancées par cet agent. Le texte des règles reste dans la bibliothèque de skills ; il ne passe jamais dans les instructions ci-dessus.</string>
+    <string name="sub_agent_skills_count">%1$d sur %2$d sélectionnés</string>
 </resources>

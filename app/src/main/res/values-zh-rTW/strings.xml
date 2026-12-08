@@ -2510,4 +2510,8 @@
     <string name="mcp_dcr_registration_unreadable">無法讀取註冊回應。</string>
     <string name="mcp_dcr_http_status">%1$s 回傳了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 回傳的資料無法讀取。</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">認領的技能</string>
+    <string name="sub_agent_skills_footer">這些技能只在该代理執行的子工作階段生效。規則本文始終留在技能庫，不會複製進上方的說明。</string>
+    <string name="sub_agent_skills_count">已選 %1$d / %2$d 個</string>
 </resources>

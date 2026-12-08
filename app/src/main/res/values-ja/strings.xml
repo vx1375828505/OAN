@@ -2028,4 +2028,8 @@
     <string name="mcp_signin_not_signed_in">サインインしていません</string>
     <string name="mcp_signin_sign_in">サインイン</string>
     <string name="mcp_signin_reset_confirm">リセット</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">このエージェントが使うスキル</string>
+    <string name="sub_agent_skills_footer">これらのスキルはこのエージェントが起動するサブセッションでのみ有効です。ルールの本文はスキルライブラリに置いたまま、上の説明にコピーされることはありません。</string>
+    <string name="sub_agent_skills_count">%1$d / %2$d 件を選択中</string>
 </resources>

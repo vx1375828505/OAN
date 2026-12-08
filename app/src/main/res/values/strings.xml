@@ -2729,4 +2729,8 @@
     <string name="mcp_dcr_registration_unreadable">The registration response could not be read.</string>
     <string name="mcp_dcr_http_status">%1$s returned HTTP %2$d.</string>
     <string name="mcp_dcr_unreadable">%1$s returned data that could not be read.</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">Claimed skills</string>
+    <string name="sub_agent_skills_footer">These skills are enabled only inside the child sessions this agent runs. The rule text stays in the skill library — it is never copied into the instructions above.</string>
+    <string name="sub_agent_skills_count">%1$d of %2$d selected</string>
 </resources>

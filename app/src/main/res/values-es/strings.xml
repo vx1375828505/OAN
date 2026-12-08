@@ -1990,4 +1990,8 @@
     <string name="mcp_signin_not_signed_in">Sesión no iniciada</string>
     <string name="mcp_signin_sign_in">Iniciar sesión</string>
     <string name="mcp_signin_reset_confirm">Restablecer</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">Skills que usa este agente</string>
+    <string name="sub_agent_skills_footer">Estas skills solo están activas dentro de las sesiones hijas que ejecuta este agente. El texto de las reglas permanece en la biblioteca de skills y nunca se copia en las instrucciones de arriba.</string>
+    <string name="sub_agent_skills_count">%1$d de %2$d seleccionados</string>
 </resources>

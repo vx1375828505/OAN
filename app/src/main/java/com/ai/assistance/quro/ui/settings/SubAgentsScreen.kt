@@ -21,6 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.collectAsState
+import com.ai.assistance.quro.data.repository.SkillRepository
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -246,6 +249,8 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
     var name by remember(agentId) { mutableStateOf(original.name) }
     var description by remember(agentId) { mutableStateOf(original.description) }
     var instructions by remember(agentId) { mutableStateOf(original.instructions) }
+    // [T-subagent-claim] 认领的技能 id 集合。规则全文不进 instructions，代理只带这几条指针。
+    var claimed by remember(agentId) { mutableStateOf(original.claimedSkillIds.toSet()) }
     var groupId by remember(agentId) { mutableStateOf(original.modelGroupId) }
     var thinking by remember(agentId) { mutableStateOf(original.thinkingLevelOverride) }
     var error by remember(agentId) { mutableStateOf<String?>(null) }
@@ -260,6 +265,7 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
             repo.upsertSubAgent(
                 original.copy(
                     instructions = instructions,
+                    claimedSkillIds = claimed.toList(),
                     modelGroupId = groupId,
                     thinkingLevelOverride = thinking,
                 ),
@@ -281,6 +287,7 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                 name = trimmed,
                 description = description.trim(),
                 instructions = instructions,
+                claimedSkillIds = claimed.toList(),
                 modelGroupId = groupId,
                 thinkingLevelOverride = thinking,
             ),
@@ -347,6 +354,51 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FieldCounter(instructions.length, SubAgentLimits.INSTRUCTIONS_MAX_LENGTH)
+            }
+        }
+
+        // [T-subagent-claim] 认领清单。
+        // 勾选结果不是全局开关——它落到**子会话**的 session_skill_overrides
+        // （见 ChatViewModel.applyClaimedSkills），控制的是「这个代理开工时能看见哪些技能」。
+        // 因此一个默认关着的流派技能，可以只给某个代理开起来，不污染别的书、别的会话。
+        val skillRepository = (context.applicationContext as? MinisApp)?.skillRepository
+        val allSkills = skillRepository?.skills?.collectAsState()?.value
+            ?: emptyList<SkillRepository.Skill>()
+        SettingsSection(
+            header = stringResource(R.string.sub_agent_skills),
+            footer = stringResource(R.string.sub_agent_skills_footer),
+        ) {
+            Text(
+                text = stringResource(R.string.sub_agent_skills_count, claimed.size, SubAgentLimits.MAX_CLAIMED_SKILLS),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            allSkills.sortedBy { it.name }.forEach { skill ->
+                val on = skill.id in claimed
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            claimed = if (on) {
+                                claimed - skill.id
+                            } else {
+                                (claimed + skill.id).take(SubAgentLimits.MAX_CLAIMED_SKILLS).toSet()
+                            }
+                            persist()
+                        }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = on, onCheckedChange = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = skill.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
