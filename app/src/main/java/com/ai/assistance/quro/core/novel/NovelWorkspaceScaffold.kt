@@ -54,7 +54,11 @@ object NovelWorkspaceScaffold {
      * git 不跟踪空目录，assets 里也就不会有它；而「思维导图」正是主人要留的空位，
      * 所以铺完文件后由这里补建。路径相对工作区根，用 `/` 分隔。
      */
-    private val EXTRA_EMPTY_DIRS = listOf("000_项目中枢/思维导图", "草稿")
+    private val EXTRA_EMPTY_DIRS = listOf(
+        "000_项目中枢/思维导图",
+        "草稿",
+        "参考资料",
+    )
 
     /**
      * 一次铺骨架的结果。
