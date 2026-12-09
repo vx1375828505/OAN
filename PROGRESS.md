@@ -15,6 +15,10 @@
 > | `89881fa` | 内置番茄写作课要点 34 卡（默认关） |
 > | `90b6f428` | 代理互聊上限 10 条/任务，到线必须汇报主代理 |
 >
+> **CI 修复（2026-12-09 14:50，分支 `claude/project-thread-f0zspi`，已推送，PR #1 待 CI 验证）**：`9edc2f6` 的 CI run `48243951859` 红在 `compileGithubDebugUnitTestKotlin`——`AgentP2PTest` 报 `Unresolved reference 'PeerTaskBudget'`。原因：`90b6f428` 把 `PeerTaskBudget` 误插进 `object AgentP2P { }` 花括号内，成了嵌套对象 `AgentP2P.PeerTaskBudget`，主代码在对象内部引用能过，单测按顶层导入找不到。修法：原样挪到 `AgentP2P.kt` 末尾作为顶层 `internal object`，逻辑未改（commit `1364197`）。编译修好后 PR #1 的 CI run `48247266417` 暴露出之前被编译错误挡住的 7 个单测失败（6363 个测试中）：
+> - `SeedNovelSkillsTest` ×6：`fcaa102` 新增第 27 个内置技能「番茄写作课要点」（默认关，带 references），单测仍按 26 个、只有父技能复制 references 断言。改测试对齐新清单（27 条，番茄默认关，两条复制 references）。
+> - `SubAgentClaimMaterialTest` ×1：`HelperRunner.childPrompt` 写的是 "cannot be read"，单测要求 "could not be read"。改提示词措辞对齐。
+>
 > **待执行（只登记，主人说不执行）**：压缩 headless 自动压 / 429 退避 / 400 与 401 不换模型 / 常驻数量上限。卡 `bp_01a25979`
 >
 > **真活 10 项（板卡 open）**：任务栏 · 助理跨天接续 · 取消私有目录兜底 · 工作区板块页 · per-agent 工具开关 + workId 继承 · 子代理角色规划表 · 字体落码 · 压缩改法 · 语音（搁置）· 待执行四项
