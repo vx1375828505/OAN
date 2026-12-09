@@ -54,7 +54,7 @@ internal object NovelSkillGuard {
      * 在升级后仍会执行一轮播种（已有的 25 个流派按 id 幂等跳过，只补父技能）。
      * 将来资产内容升级需要再次重播时，继续升版即可。
      */
-    const val KEY_SEEDED = "builtin_novel_skills_v3"
+    const val KEY_SEEDED = "builtin_novel_skills_v4"
 
     /** D1：流派技能 id 前缀，区别于基座 bundled 与用户导入技能。 */
     const val GENRE_ID_PREFIX = "genre-"
@@ -190,9 +190,21 @@ internal object NovelSkillPack {
     )
 
     /**
-     * 全部内置条目：25 个流派 + 父技能 + 番茄写作课要点。
+     * [T-novel-supervisor] 总管模式，**默认关**。用户在会话技能里打开后，助理只拆活、派活、
+     * 验收、汇报，不亲自写正文（见 core/novel/NovelSupervisorMode）。
+     * 守卫升到 v4，让已经播种过的设备也补上这一条（已有的按 id 跳过）。
      */
-    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY + TOMATO_ENTRY
+    val SUPERVISOR_ENTRY = NovelSeedEntry(
+        id = "novel-supervisor",
+        name = "总管模式",
+        assetPath = NovelSkillGuard.assetPath("novel-supervisor"),
+        enabledByDefault = false,
+    )
+
+    /**
+     * 全部内置条目：25 个流派 + 父技能 + 番茄写作课要点 + 总管模式。
+     */
+    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY + TOMATO_ENTRY + SUPERVISOR_ENTRY
 
 
     /** id -> 显示名，供 UI 直接使用；流派映射请取 id_map.json。 */

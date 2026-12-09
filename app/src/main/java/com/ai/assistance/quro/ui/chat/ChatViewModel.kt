@@ -5569,10 +5569,17 @@ class ChatViewModel(
             // request that tripped the threshold still went out over-length —
             // the warning arrived alongside the failure it was meant to avoid.
             ContextPolicy.CheckResult.NEEDS_COMPACT -> {
-                if (com.ai.assistance.quro.data.AutoCompactPrefs.isEnabled()) {
+                // [T-subagent-auto-compact] 子代理背后没人点弹窗：不看全局开关，一律压缩再发
+                // （主人 12-09 拍板，见 SubAgentContextPolicy）。用户自己的会话行为不变。
+                if (com.ai.assistance.quro.agent.jobs.SubAgentContextPolicy.autoCompactBeforeSend(
+                        autoCompactPref = com.ai.assistance.quro.data.AutoCompactPrefs.isEnabled(),
+                        isHelper = isHelper,
+                    )
+                ) {
                     AppLogger.info(
                         TAG,
-                        "[Context] pre-send near capacity ($tokens / $window) — auto-compacting (pref on)",
+                        "[Context] pre-send near capacity ($tokens / $window) — auto-compacting " +
+                            "(pref=${com.ai.assistance.quro.data.AutoCompactPrefs.isEnabled()}, helper=$isHelper)",
                     )
                     PreSendContextAction.COMPACT_THEN_SEND
                 } else {
@@ -16613,6 +16620,13 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         // see SkillRepository.requestReload. The old per-send
         // reloadFromDisk() cost ~2 s per send for a user with 490 skills.
         val skillFragment = skillRepository?.skillPromptFragment(activeSessionId)
+        // [T-novel-supervisor] 总管模式开着时，把它的全文常驻进主对话的系统提示（子代理不注入）。
+        val supervisorFragment = if (isHelper) null else skillRepository?.let { repo ->
+            repo.skills.value
+                .firstOrNull { it.id == com.ai.assistance.quro.core.novel.NovelSupervisorMode.SKILL_ID }
+                ?.takeIf { repo.isEnabledForSession(it.id, activeSessionId) && it.body.isNotBlank() }
+                ?.let { com.ai.assistance.quro.core.novel.NovelSupervisorMode.promptBlock(it.body) }
+        }
         // [T-mcp-integration-android] Re-read servers.json (the CLI / file
         // browser may have changed it out-of-band) then build the Top-20
         // enabled-MCP disclosure, injected right after the skills fragment.
@@ -16646,6 +16660,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             if (skillFragment != null) {
                 append("\n\n")
                 append(skillFragment)
+            }
+            if (supervisorFragment != null) {
+                append("\n\n")
+                append(supervisorFragment)
             }
             if (mcpFragment != null) {
                 append("\n\n")

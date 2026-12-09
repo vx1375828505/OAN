@@ -164,6 +164,18 @@ object NovelTools {
         val contentFile = PRootKernel.resolveSessionHostPath(sessionId, contentFileArg, context)
             ?: return ToolExecutionResult("Error: Cannot resolve content_file: $contentFileArg", false, toolTitle = toolTitle)
         if (!contentFile.isFile) return ToolExecutionResult("Error: content_file 不存在: $contentFileArg", false, toolTitle = toolTitle)
+        // [T-novel-supervisor] 总管模式：正文只能从这本书的 草稿/ 搬进来（写手子代理写、用户点头后搬），
+        // 助理自己现写的内容进不了正文。
+        if (com.ai.assistance.quro.core.novel.NovelSupervisorMode.isOn(context, sessionId) &&
+            !com.ai.assistance.quro.core.novel.NovelSupervisorMode.isDraftFile(project, contentFile)
+        ) {
+            return ToolExecutionResult(
+                "Error: 总管模式下不亲自写正文。请把这章派给写手子代理（write_paths 只给本书的 " +
+                    "${com.ai.assistance.quro.core.novel.NovelSupervisorMode.DRAFT_DIR}/），验收合格并经用户点头后，" +
+                    "再用 content_file 指向那份草稿写入。",
+                false, toolTitle = toolTitle,
+            )
+        }
         val content = contentFile.readText()
         // 空内容保护：content_file 指向空文件/纯空白文件时会把正文清空（数据损坏）。
         if (content.trim().isEmpty()) {
