@@ -61,7 +61,7 @@ object NovelShortcuts {
         ),
     )
 
-    /** 这本书自己的快捷指令：规则目录下 `快捷指令/*.md`，按文件名排序，最多 [MAX_COUNT] 条。 */
+    /** 这本书自己的快捷指令：规则目录下 `快捷指令/` 下的 `.md`，按文件名排序，最多 [MAX_COUNT] 条。 */
     fun fromBook(projectDir: File): List<Shortcut> {
         val hub = com.ai.assistance.quro.tools.NovelTools.resolveDir(
             projectDir, com.ai.assistance.quro.tools.NovelTools.RULE_DIR,
