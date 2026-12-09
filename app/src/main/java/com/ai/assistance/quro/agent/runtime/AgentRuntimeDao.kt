@@ -52,6 +52,14 @@ interface AgentRuntimeDao : CheckpointStore {
     @Query("UPDATE agents SET home_session_id = :sessionId, updated_at = :now WHERE id = :id")
     suspend fun updateAgentHomeSession(id: String, sessionId: String, now: Long)
 
+    /** [T-task-board] 任务栏：最近的任务，新的在前。 */
+    @Query("SELECT * FROM agent_tasks ORDER BY created_at DESC LIMIT :limit")
+    suspend fun recentTasks(limit: Int): List<AgentTaskEntity>
+
+    /** [T-task-board] 某类事件，限定在给定的一批任务里（任务栏读 task.grant 用）。 */
+    @Query("SELECT * FROM agent_events WHERE type = :type AND task_id IN (:taskIds) ORDER BY created_at ASC")
+    suspend fun eventsOfType(type: String, taskIds: List<String>): List<AgentEventEntity>
+
     @Query("SELECT * FROM agent_tasks WHERE state = 'running'")
     suspend fun runningTasks(): List<AgentTaskEntity>
 

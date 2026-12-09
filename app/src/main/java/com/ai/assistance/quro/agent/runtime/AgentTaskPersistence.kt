@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -97,6 +98,25 @@ object AgentTaskPersistence {
                     .put("state", job.state.wire)
                     .put("resultChars", job.resultText?.length ?: 0)
                     .put("elapsedMs", job.elapsedMs ?: 0L),
+            ),
+        )
+    }
+
+    /**
+     * [T-task-board] 派活时的授权：认领了哪些资料、允许写哪些目录。
+     *
+     * 这两样只在派活参数里，`agent_tasks` 没有对应列；加列要做 Room 迁移，
+     * 而事件表本来就是"任务生命周期的追加日志"，记一条 `task.grant` 正合适，
+     * 任务栏页按任务 id 读回来即可，不动表结构。
+     */
+    fun onGrant(job: AgentJob, claimPaths: List<String>, writePaths: List<String>) = mirror(job) { d ->
+        d.insertEvent(
+            job.event(
+                type = TaskBoard.EVENT_GRANT,
+                nowMs = System.currentTimeMillis(),
+                payload = JSONObject()
+                    .put("claim", JSONArray(claimPaths))
+                    .put("write_paths", JSONArray(writePaths)),
             ),
         )
     }

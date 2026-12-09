@@ -2,6 +2,7 @@ package com.ai.assistance.quro.ui.novel
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -47,6 +48,8 @@ fun NovelWorksScreen(
     onOpenMountSettings: () -> Unit,
     /** [T-novel-workspace-sections] 工作区的书 → 资料板块页（目录树，只读）。 */
     onOpenSections: (String) -> Unit,
+    /** [T-task-board] 顶栏 → 任务栏（助理派给子代理的活）。 */
+    onOpenTasks: () -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -125,6 +128,12 @@ fun NovelWorksScreen(
         title = stringResource(R.string.novel_workspace_title),
         onBack = onBack,
         actions = {
+            IconButton(onClick = onOpenTasks) {
+                Icon(
+                    Icons.Default.Groups,
+                    contentDescription = stringResource(R.string.novel_tasks_title),
+                )
+            }
             IconButton(onClick = { openCreate() }) {
                 Icon(
                     Icons.Default.Add,

@@ -111,4 +111,29 @@
     <string name="novel_serif_disable">Turn off</string>
     <string name="novel_serif_downloading">Downloading font… %1$d%%</string>
     <string name="novel_serif_failed">Font download failed: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Task board</string>
+    <string name="novel_tasks_refresh">Refresh</string>
+    <string name="novel_tasks_section">Recent tasks</string>
+    <string name="novel_tasks_footer">Work the assistant handed to sub agents. View only: cancelling or resuming is still done by the assistant. Tap a task to see everything.</string>
+    <string name="novel_tasks_empty_title">No tasks yet</string>
+    <string name="novel_tasks_empty_body">When the assistant hands work to a sub agent, it shows up here.</string>
+    <string name="novel_tasks_error_title">Cannot read tasks</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Assistant helper</string>
+    <string name="novel_tasks_claim">Material</string>
+    <string name="novel_tasks_claim_none">none claimed</string>
+    <string name="novel_tasks_count">%1$d files</string>
+    <string name="novel_tasks_write">Writes to</string>
+    <string name="novel_tasks_read_only">read-only</string>
+    <string name="novel_tasks_no_record">not recorded (older task)</string>
+    <string name="novel_tasks_open_transcript">See how it ran</string>
+    <string name="novel_tasks_status_pending">Waiting</string>
+    <string name="novel_tasks_status_running">Running</string>
+    <string name="novel_tasks_status_done">Done</string>
+    <string name="novel_tasks_status_failed">Failed</string>
+    <string name="novel_tasks_status_cancelled">Cancelled</string>
+    <string name="novel_tasks_status_timeout">Timed out</string>
+    <string name="novel_tasks_status_unknown">Unknown</string>
 </resources>

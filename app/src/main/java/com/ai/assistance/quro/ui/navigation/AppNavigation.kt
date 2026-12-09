@@ -232,6 +232,9 @@ object Routes {
     const val NOVEL_EDITOR = "novel_editor/{workId}/{chapterId}"
     fun novelChapters(workId: String) = "novel_chapters/${android.net.Uri.encode(workId)}"
 
+    /** [T-task-board] 任务栏：助理派给子代理的活。 */
+    const val NOVEL_TASKS = "novel_tasks"
+
     // [T-novel-workspace-sections] 工作区板块页（资料目录树）与其中一个资料文件的只读查看。
     const val NOVEL_SECTIONS = "novel_sections/{workId}"
     const val NOVEL_SECTION_FILE = "novel_section_file/{workId}?path={path}"
@@ -1480,6 +1483,17 @@ fun AppNavigation(
                 // [T-novel-workspace-sections] 工作区的书 → 资料板块页
                 onOpenSections = { sectionsWorkId ->
                     navController.safeNavigate(Routes.novelSections(sectionsWorkId))
+                },
+                // [T-task-board] 顶栏 → 任务栏
+                onOpenTasks = { navController.safeNavigate(Routes.NOVEL_TASKS) },
+            )
+        }
+
+        composable(Routes.NOVEL_TASKS) {
+            com.ai.assistance.quro.ui.novel.NovelTaskBoardScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenTranscript = { sessionId ->
+                    navController.safeNavigate(Routes.agentTranscript(sessionId))
                 },
             )
         }

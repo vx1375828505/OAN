@@ -111,4 +111,29 @@
     <string name="novel_serif_disable">关闭</string>
     <string name="novel_serif_downloading">正在下载字体… %1$d%%</string>
     <string name="novel_serif_failed">字体下载失败：%1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">任务栏</string>
+    <string name="novel_tasks_refresh">刷新</string>
+    <string name="novel_tasks_section">最近的任务</string>
+    <string name="novel_tasks_footer">助理派给子代理的活。这里只能看：取消、续跑仍由助理来做。点一件任务看全部内容。</string>
+    <string name="novel_tasks_empty_title">还没有任务</string>
+    <string name="novel_tasks_empty_body">助理把活派给子代理后，会出现在这里。</string>
+    <string name="novel_tasks_error_title">读不到任务</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">助理的手</string>
+    <string name="novel_tasks_claim">领料</string>
+    <string name="novel_tasks_claim_none">没领资料</string>
+    <string name="novel_tasks_count">%1$d 份</string>
+    <string name="novel_tasks_write">写到</string>
+    <string name="novel_tasks_read_only">只读</string>
+    <string name="novel_tasks_no_record">没有记录（较早的任务）</string>
+    <string name="novel_tasks_open_transcript">看它是怎么做的</string>
+    <string name="novel_tasks_status_pending">等待中</string>
+    <string name="novel_tasks_status_running">进行中</string>
+    <string name="novel_tasks_status_done">已完成</string>
+    <string name="novel_tasks_status_failed">失败</string>
+    <string name="novel_tasks_status_cancelled">已取消</string>
+    <string name="novel_tasks_status_timeout">超时</string>
+    <string name="novel_tasks_status_unknown">未知</string>
 </resources>
