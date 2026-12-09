@@ -103,10 +103,10 @@
     <string name="novel_sections_file_missing">这个文件已经不在这本书的文件夹里了。</string>
     <string name="novel_sections_file_error_title">打不开这个文件</string>
     <string name="novel_sections_file_empty">（空文件）</string>
-    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 13.3MB -->
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
     <string name="novel_action_serif_font">文艺字体</string>
     <string name="novel_serif_dialog_title">这本书启用文艺字体？</string>
-    <string name="novel_serif_dialog_body">标题和分组标题会换成霞鹜文楷（SIL Open Font License 1.1）。字体不打包在安装包里，是首次开启时下载一次，约 13.3 MB，存在本应用的外部目录。建议在 Wi-Fi 下进行。关掉或下载失败都不影响阅读：字体不在时，标题自动回退系统字体。</string>
+    <string name="novel_serif_dialog_body">标题和分组标题会换成霞鹜文楷（SIL Open Font License 1.1）。字体不打包在安装包里，是首次开启时下载一次，约 24.7 MB，存在本应用的外部目录。建议在 Wi-Fi 下进行。关掉或下载失败都不影响阅读：字体不在时，标题自动回退系统字体。</string>
     <string name="novel_serif_enable">下载并开启</string>
     <string name="novel_serif_disable">关闭</string>
     <string name="novel_serif_downloading">正在下载字体… %1$d%%</string>

@@ -92,7 +92,10 @@ class NovelRepository(
      * 所以这里只提供第二份独立事实，合并由界面层显式做（谁显示谁负责合）。
      */
     fun workspaceWorks(): List<NovelWork> =
-        WorkspaceNovelLibrary.worksIn(workspaceRoots())
+        WorkspaceNovelLibrary.worksIn(workspaceRoots()).map { w ->
+            // [T-novel-font-full] 工作区的书没有 works.json 那一行，文艺字体开关记在应用偏好里。
+            if (workspaceSerif(w.id)) w.copy(serifFont = true) else w
+        }
 
     /** 先查私有索引，再查工作区；都没有返回 null。给目录页/编辑器找书用。 */
     fun findWorkAny(workId: String): NovelWork? =
@@ -195,6 +198,12 @@ class NovelRepository(
 
     /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
     fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
+
+    private fun workspacePrefs(): android.content.SharedPreferences? =
+        appContext?.getSharedPreferences(WORKSPACE_PREFS, Context.MODE_PRIVATE)
+
+    private fun workspaceSerif(workId: String): Boolean =
+        workspacePrefs()?.getBoolean(SERIF_PREF_PREFIX + workId, false) ?: false
 
     private fun workspaceRoots(): List<File> = appContext?.let { WorkspaceMounts.roots(it) }.orEmpty()
 
@@ -600,6 +609,14 @@ class NovelRepository(
      * [com.ai.assistance.quro.core.novel.NovelFontStore]，由 UI 在用户确认后触发。
      */
     fun setSerifFont(workId: String, enabled: Boolean): Boolean = synchronized(lock) {
+        // [T-novel-font-full] 工作区的书：开关是软件自己的显示偏好，不该写进用户的书目录，
+        // 也不该为它在私有索引里造一行假书，所以单独记在 SharedPreferences。
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: throw IllegalStateException("缺少应用上下文，无法保存字体开关")
+            if (prefs.getBoolean(SERIF_PREF_PREFIX + workId, false) == enabled) return@synchronized false
+            prefs.edit().putBoolean(SERIF_PREF_PREFIX + workId, enabled).apply()
+            return@synchronized true
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         if (idx < 0) throw IllegalArgumentException("work not found: $workId")
@@ -652,5 +669,9 @@ class NovelRepository(
 
         /** [T-novel-workspace-truth] 工作区书的 id 前缀，与 [WorkspaceNovelLibrary.workIdFor] 对齐。 */
         const val WORKSPACE_ID_PREFIX = "ws-"
+
+        /** [T-novel-font-full] 工作区书的显示偏好（目前只有文艺字体开关）。 */
+        private const val WORKSPACE_PREFS = "novel_workspace_prefs"
+        private const val SERIF_PREF_PREFIX = "serif:"
     }
 }

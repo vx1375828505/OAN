@@ -185,7 +185,7 @@ fun NovelWorksScreen(
                             NovelActionsMenu(
                                 entries = buildList {
                                     // [T-novel-workspace-truth] 工作区的书这一版只读：
-                                    // 改名/删除/绑会话/文艺字体都要写私有索引或写文件，
+                                    // 改名/删除/绑会话都要写私有索引或写文件（文艺字体例外，见下），
                                     // 写路径没接之前不给入口——给了就是拿错地方去改用户的稿。
                                     val wsWork = repository.isWorkspaceWork(work.id)
                                     if (!wsWork && work.sessionId == null) {
@@ -241,10 +241,11 @@ fun NovelWorksScreen(
                                             onClick = { onOpenGraph(work.id) },
                                         ),
                                     )
-                                    // [T-novel-literary-font] 作品级开关。默认关——13MB 的下载
+                                    // [T-novel-literary-font] 作品级开关。默认关——几十 MB 的下载
                                     // 不能在用户不知情时发生，所以这里只「打开对话框」，
                                     // 真正下载要他再点一次「下载并开启」。
-                                    if (!wsWork) add(
+                                    // [T-novel-font-full] 工作区的书也给：开关记在应用偏好里，不写书目录。
+                                    add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_serif_font),
                                             onClick = {

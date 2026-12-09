@@ -15,6 +15,12 @@ import java.util.concurrent.TimeUnit
 /**
  * [T-novel-literary-font] 文艺字体的按需下载与缓存。
  *
+ * ## 2026-12-09 改为全量版（[T-novel-font-full]）
+ * 12-09 设计定稿「字体全量版按需下载」：轻量版只收常用字，书名人名里的生僻字会掉回系统字体，
+ * 正是当初否掉子集化的那个毛病。改下**全量版** `LXGWWenKai-Regular.ttf`（约 24.7MB）。
+ * 已经下过轻量版的用户不用重下也能继续用：全量版不在时先找轻量版那份缓存（[cachedFile]）。
+ * 下面「用的字体」一节是 12-08 的原始记录，保留不删。
+ *
  * ## 为什么是「下载」而不是「打包」
  * 主人 2026-12-08 拍板走按需下载。**子集化这条路被我否掉了**：这是写作 App，
  * 标题、书名、金句全是用户自己打的字，子集只收常用字，一旦标题里出现生僻字
@@ -45,18 +51,25 @@ object NovelFontStore {
     /** 外部缓存子目录名。 */
     private const val FONT_DIR = "fonts"
 
-    /** 官方 release 资源名；缓存文件名与它一致，便于用户自己核对。 */
-    const val FONT_FILE_NAME = "LXGWWenKaiLite-Regular.ttf"
+    /** 官方 release 资源名；缓存文件名与它一致，便于用户自己核对。[T-novel-font-full] 全量版。 */
+    const val FONT_FILE_NAME = "LXGWWenKai-Regular.ttf"
 
-    /** 下载地址（GitHub release 直链，会 302 到 CDN，OkHttp 默认跟随）。 */
+    /** 12-08 版下的轻量版缓存名：全量版不在时拿它顶上，不逼老用户重下。 */
+    const val LEGACY_LITE_FILE_NAME = "LXGWWenKaiLite-Regular.ttf"
+
+    /**
+     * 下载地址（GitHub release 直链，会 302 到 CDN，OkHttp 默认跟随）。
+     * 版本号与轻量版对齐 v1.530；本会话网络够不到 github.com，地址未能实测，
+     * 万一 404，下载会失败并原样报错，标题照旧回退系统字体，不影响阅读。
+     */
     const val FONT_URL =
-        "https://github.com/lxgw/LxgwWenKai-Lite/releases/download/v1.530/$FONT_FILE_NAME"
+        "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/$FONT_FILE_NAME"
 
-    /** 官方实测字节数，仅用于 UI 提示与完整性参考，不作为硬失败条件。 */
-    const val EXPECTED_BYTES = 13_949_472L
+    /** 约数（12-08 记录全量版 24.7MB），仅用于没有 content-length 时估进度，不作为硬失败条件。 */
+    const val EXPECTED_BYTES = 25_900_000L
 
-    /** 给人看的体积文案（13.3MB，别写 13949472 字节那种不人话的数）。 */
-    const val SIZE_LABEL = "13.3 MB"
+    /** 给人看的体积文案。 */
+    const val SIZE_LABEL = "24.7 MB"
 
     /** 许可证正文在 APK 里的位置。 */
     const val LICENSE_ASSET = "fonts/OFL_LXGW_WENKAI.txt"
@@ -86,10 +99,20 @@ object NovelFontStore {
     fun cacheDir(context: Context): File? =
         runCatching { context.getExternalFilesDir(FONT_DIR) }.getOrNull()
 
-    /** 已就绪的字体文件；不存在或明显不完整时返回 null。 */
+    /**
+     * 已就绪的字体文件；不存在或明显不完整时返回 null。
+     * [T-novel-font-full] 先找全量版，没有再找 12-08 下过的轻量版。
+     */
     fun cachedFile(context: Context): File? {
         val dir = cacheDir(context) ?: return null
-        val f = File(dir, FONT_FILE_NAME)
+        return validFont(File(dir, FONT_FILE_NAME)) ?: validFont(File(dir, LEGACY_LITE_FILE_NAME))
+    }
+
+    /** 全量版是否已就绪（下载入口据此判断要不要再下，轻量版不算）。 */
+    private fun fullFile(context: Context): File? =
+        cacheDir(context)?.let { validFont(File(it, FONT_FILE_NAME)) }
+
+    private fun validFont(f: File): File? {
         if (!f.isFile || f.length() < MIN_VALID_BYTES) return null
         // TrueType 轮廓的魔数是 0x00010000；被网关替换成 HTML 错误页时首字节不对。
         return runCatching {
@@ -117,7 +140,7 @@ object NovelFontStore {
      */
     suspend fun download(context: Context, onProgress: (Float) -> Unit = {}): Result<File> =
         withContext(Dispatchers.IO) {
-            cachedFile(context)?.let { return@withContext Result.success(it) }
+            fullFile(context)?.let { return@withContext Result.success(it) }
             val dir = cacheDir(context)
                 ?: return@withContext Result.failure(IllegalStateException("外部存储不可用"))
             if (!dir.exists() && !dir.mkdirs()) {
@@ -162,20 +185,24 @@ object NovelFontStore {
                         tmpFile.copyTo(outFile, overwrite = true)
                         tmpFile.delete()
                     }
-                    cachedFile(context) ?: error("字体文件校验未通过")
+                    fullFile(context) ?: error("字体文件校验未通过")
                 }
             }.onFailure {
                 Log.w(TAG, "download: 字体下载失败", it)
                 tmpFile.delete()
+            }.recoverCatching { e ->
+                // [T-novel-font-full] 全量版没下成，但手里有 12-08 的轻量版：先用它，开关照样能开。
+                cachedFile(context) ?: throw e
             }
         }
 
-    /** 删除缓存（关闭作品级开关时可选调用，把 13MB 还给用户）。 */
+    /** 删除缓存（关闭作品级开关时可选调用，把空间还给用户）。全量版与轻量版一起删。 */
     fun clear(context: Context): Boolean {
-        val f = File(cacheDir(context) ?: return false, FONT_FILE_NAME)
-        val existed = f.isFile
-        if (existed && !f.delete()) return false
-        return !existed || !f.exists()
+        val dir = cacheDir(context) ?: return false
+        return listOf(FONT_FILE_NAME, LEGACY_LITE_FILE_NAME).all { name ->
+            val f = File(dir, name)
+            !f.isFile || f.delete()
+        }
     }
 
     /**
