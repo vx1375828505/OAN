@@ -116,7 +116,8 @@ class SubAgentWriteGateTest {
         assertNotNull(WriteConfirmationGate.check("shell_execute", rmBook, approvals))
         val rmVar = """{"command":"rm -rf /var"}"""
         assertNotNull(WriteConfirmationGate.check("shell_execute", rmVar, approvals))
-        val edit = """{"command":"sed -i s/a/b/ /var/minis/mounts/小说/书/正文/第3章.txt"}"""
+        // 表达式别用 s/a/b/：门会把里面的 /a/b/ 当成路径（宁可多问，见 SHELL_PATH_TOKEN）。
+        val edit = """{"command":"sed -i 's|a|b|' /var/minis/mounts/小说/书/正文/第3章.txt"}"""
         assertNull("批准的那一章本身照常能改", WriteConfirmationGate.check("shell_execute", edit, approvals))
     }
 
