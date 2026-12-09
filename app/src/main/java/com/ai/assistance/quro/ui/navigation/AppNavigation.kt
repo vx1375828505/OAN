@@ -1468,6 +1468,8 @@ fun AppNavigation(
                 onOpenGraph = { graphWorkId ->
                     navController.safeNavigate(Routes.novelGraph(graphWorkId))
                 },
+                // [T-novel-no-private-fallback] 没绑文件夹时新建作品引导到这里
+                onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
             )
         }
 

@@ -40,20 +40,25 @@ fun NovelWorksScreen(
     onOpenSession: (String) -> Unit,
     /** [T-novel-graph-entry] 跳到该书的关系图。 */
     onOpenGraph: (String) -> Unit,
+    /**
+     * [T-novel-no-private-fallback] 跳到「挂载外部文件夹」设置页。
+     * 没有可建书的工作区时，新建入口只引导用户去绑文件夹，不再悄悄存进软件私有目录。
+     */
+    onOpenMountSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
     val scope = rememberCoroutineScope()
-    val defaultVolumeTitle = stringResource(R.string.novel_workspace_default_volume)
 
     var works by remember { mutableStateOf<List<NovelWork>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showCreate by remember { mutableStateOf(false) }
-    // [T-novel-workspace-truth] 新书建在哪个工作区：候选为空=没绑工作区（退回私有索引）；
-    // 两个以上候选时先让用户选一次，不替他猜。
+    // [T-novel-workspace-truth] 新书建在哪个工作区：两个以上候选时先让用户选一次，不替他猜。
+    // [T-novel-no-private-fallback] 候选为空 = 没有能放新书的文件夹 → 只弹引导，不建书。
     var createTargets by remember { mutableStateOf<List<Pair<String, File>>>(emptyList()) }
     var showTargetPick by remember { mutableStateOf(false) }
     var createTarget by remember { mutableStateOf<Pair<String, File>?>(null) }
+    var showNeedWorkspace by remember { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<String?>(null) }
     // 行操作：重命名 / 删除的目标作品（同一时刻只可能有一个）
@@ -96,12 +101,16 @@ fun NovelWorksScreen(
     LaunchedEffect(Unit) { loadWorks(showLoading = true) }
 
     // [T-novel-workspace-truth] 新建入口统一走这里：先算候选工作区（扫目录是文件 IO），
-    // 两个以上候选就先让用户选地点，只有一个就直接建，一个都没有则退回私有索引。
+    // 两个以上候选就先让用户选地点，只有一个就直接建，一个都没有就引导去绑定文件夹。
+    // [T-novel-no-private-fallback] 2026-12-09 定稿「存储一律手动选文件夹」：以前没绑文件夹时
+    // 会退回私有索引 filesDir/novel，书建在用户看不见、备份不了的地方，这条退路取消。
     fun openCreate() {
         actionError = null
         scope.launch {
             createTargets = withContext(Dispatchers.IO) { repository.workspaceCreateTargets(context) }
-            if (createTargets.size > 1) {
+            if (createTargets.isEmpty()) {
+                showNeedWorkspace = true
+            } else if (createTargets.size > 1) {
                 showTargetPick = true
             } else {
                 createTarget = createTargets.firstOrNull()
@@ -275,19 +284,18 @@ fun NovelWorksScreen(
                     scope.launch {
                         try {
                             // [T-novel-workspace-truth] 用户建的书就该在工作区里——
-                            // 私有目录那份用户打不开、改不了、备份不了。只有完全没绑定工作区时
-                            // 才退回私有索引，并在对话框里说明（见下面的提示文案）。
+                            // 私有目录那份用户打不开、改不了、备份不了。
+                            // [T-novel-no-private-fallback] 不再退回私有索引：对话框打开后文件夹
+                            // 被解绑了（极少见）就原样报错，让用户去绑，不偷偷换地方存。
                             // 扫目录/读配置是文件 IO，别放主线程
                             val target = createTarget ?: withContext(Dispatchers.IO) {
                                 repository.preferredWorkspaceTarget(context)
                             }
-                            if (target != null) {
-                                repository.createWorkspaceWork(target, title)
-                            } else {
-                                withContext(Dispatchers.IO) {
-                                    repository.createWork(title, "", defaultVolumeTitle)
-                                }
+                            if (target == null) {
+                                createError = context.getString(R.string.novel_workspace_need_folder_body)
+                                return@launch
                             }
+                            withContext(Dispatchers.IO) { repository.createWorkspaceWork(target, title) }
                             showCreate = false
                             loadWorks(showLoading = false)
                         } catch (e: Exception) {
@@ -297,6 +305,21 @@ fun NovelWorksScreen(
                         }
                     }
                 }
+            },
+        )
+    }
+
+    // [T-novel-no-private-fallback] 没有能放新书的文件夹：说清楚原因，给一个直达按钮。
+    if (showNeedWorkspace) {
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_workspace_need_folder_title),
+            body = stringResource(R.string.novel_workspace_need_folder_body),
+            confirmLabel = stringResource(R.string.novel_workspace_need_folder_go),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            onDismiss = { showNeedWorkspace = false },
+            onConfirm = {
+                showNeedWorkspace = false
+                onOpenMountSettings()
             },
         )
     }

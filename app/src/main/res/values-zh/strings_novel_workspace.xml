@@ -12,6 +12,9 @@
     <string name="novel_workspace_empty_title">还没有作品</string>
     <string name="novel_workspace_empty_body">可以在这里新建作品，也可以让智能体在写作工具里建一本。</string>
     <string name="novel_workspace_pick_target">这本新书建在哪个工作区？</string>
+    <string name="novel_workspace_need_folder_title">先选一个文件夹</string>
+    <string name="novel_workspace_need_folder_body">新书只存在你自己选的文件夹里，这样你能自己打开、修改、备份。请先在「挂载外部文件夹」里绑定一个可写的文件夹，再回来新建。</string>
+    <string name="novel_workspace_need_folder_go">去绑定文件夹</string>
     <string name="novel_workspace_create_work">新建作品</string>
     <string name="novel_workspace_work_title_hint">作品名</string>
     <string name="novel_workspace_create">新建</string>

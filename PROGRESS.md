@@ -19,6 +19,8 @@
 > - `SeedNovelSkillsTest` ×6：`fcaa102` 新增第 27 个内置技能「番茄写作课要点」（默认关，带 references），单测仍按 26 个、只有父技能复制 references 断言。改测试对齐新清单（27 条，番茄默认关，两条复制 references）。
 > - `SubAgentClaimMaterialTest` ×1：`HelperRunner.childPrompt` 写的是 "cannot be read"，单测要求 "could not be read"。改提示词措辞对齐。
 >
+> **取消私有目录兜底（2026-12-09 17:45，分支 `claude/project-thread-3381cb`，接在 PR #1 之上，CI 待验）**：作品页「新建作品」在没有可放新书的文件夹时，不再退回软件私有目录 `filesDir/novel`，改为弹「先选一个文件夹」并直达「挂载外部文件夹」页；私有目录里的旧书照常显示、不删不搬。明细见文末「🚫 取消私有目录兜底」。
+>
 > **待执行（只登记，主人说不执行）**：压缩 headless 自动压 / 429 退避 / 400 与 401 不换模型 / 常驻数量上限。卡 `bp_01a25979`
 >
 > **真活 10 项（板卡 open）**：任务栏 · 助理跨天接续 · 取消私有目录兜底 · 工作区板块页 · per-agent 工具开关 + workId 继承 · 子代理角色规划表 · 字体落码 · 压缩改法 · 语音（搁置）· 待执行四项
@@ -616,3 +618,11 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-08 · 写路径底座落地*
 
+### 🚫 取消私有目录兜底（2026-12-09 · 分支 `claude/project-thread-3381cb`）
+
+- 依据：12-09 设计定稿「存储一律手动选文件夹，取消私有目录兜底」。
+- 改了什么：`NovelWorksScreen.openCreate` 候选工作区为空时只弹引导框（新文案 `novel_workspace_need_folder_*`，中英两份），确认后跳 `Routes.MOUNTED_FOLDERS`；建书对话框里删掉 `repository.createWork(...)` 那条退路，目标为空时直接报错不建。`createWorkspaceWork` 顺手挪到 IO 线程（原来在主线程铺 89 个文件）。
+- 刻意没动：私有索引里的旧书照常列出、可读可改（不删用户数据）；`NovelRepository.createWork` 本身保留（单测与旧书的卷/章操作还在用）；只读挂载是否该排除出候选，留待后续。
+- 本地不能编译，CI 待验。
+
+*最后更新：2026-12-09 · 新建作品不再落私有目录*

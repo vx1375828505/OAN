@@ -12,6 +12,9 @@
     <string name="novel_workspace_empty_title">No works yet</string>
     <string name="novel_workspace_empty_body">Create a work here, or ask the agent to set one up in the writing tools.</string>
     <string name="novel_workspace_pick_target">Where should this book live?</string>
+    <string name="novel_workspace_need_folder_title">Pick a folder first</string>
+    <string name="novel_workspace_need_folder_body">New works are saved in a folder you choose, so you can open, edit and back them up yourself. Bind a folder under Mounted folders first, then come back to create the work.</string>
+    <string name="novel_workspace_need_folder_go">Bind a folder</string>
     <string name="novel_workspace_create_work">New work</string>
     <string name="novel_workspace_work_title_hint">Work title</string>
     <string name="novel_workspace_create">Create</string>
