@@ -75,6 +75,8 @@ class HeadlessAttachmentsTest {
         // 这条 grep 断言跟着改：仍然要求走 childVm.submitPrompt(...)，且两种开场白都在。
         assertTrue(vm.contains("if (!followUp.isNullOrBlank()) hr.followUpNotice(followUp) else hr.resumeNotice()"))
         assertTrue(vm.contains("childVm.submitPrompt(opening)"))
+        // 续派不是中断恢复：结果里不能挂"上下文已丢失"的 resumed_note。
+        assertTrue(vm.contains("wasResumed = followUp.isNullOrBlank()"))
         assertTrue(vm.contains("childVm.submitPrompt(hr.childPrompt(args))"))
         assertTrue(vm.contains("val outcome = submitPrompt(text)"))
         // The deferred answer.

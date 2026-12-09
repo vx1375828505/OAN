@@ -421,15 +421,6 @@ object HelperRunner {
     fun isQueuedLive(toolUseId: String): Boolean = AgentJobRegistry.isQueued(toolUseId)
 
     /**
-     * [T-sub-agents-resume] What a resumed child is told on its first turn.
-     *
-     * States plainly what did and did not survive the restart, because the
-     * child's transcript still shows tool results whose side effects are gone:
-     * files it wrote are still there, but browser tabs were closed and shell
-     * processes ended. Without this it would happily keep referring to a tab
-     * that no longer exists.
-     */
-    /**
      * [T-subagent-continue] 给一个**已经跑完**的子代理追加工作时的开场说明。
      *
      * 与 [resumeNotice] 的区别不是措辞洁癖：resumeNotice 讲的是"中断后现场丢了"，
@@ -441,6 +432,15 @@ object HelperRunner {
             "\n\n" +
             text
 
+    /**
+     * [T-sub-agents-resume] What a resumed child is told on its first turn.
+     *
+     * States plainly what did and did not survive the restart, because the
+     * child's transcript still shows tool results whose side effects are gone:
+     * files it wrote are still there, but browser tabs were closed and shell
+     * processes ended. Without this it would happily keep referring to a tab
+     * that no longer exists.
+     */
     fun resumeNotice(): String =
         "[This run was interrupted and has been resumed. The tool results above are still valid, but all live state is gone: browser tabs are closed, shell processes have ended, and anything unsaved is lost. Files in the workspace are still there. Continue from what the transcript already establishes — reopen pages or re-run commands when you need them, and do not assume anything is still open.]"
 

@@ -469,3 +469,12 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 *最后更新：2026-12-08 · 插话"当下一轮插入"闭环完成*
 
+### 🩹 续派合并前审查修正（2026-12-09 · 同卡 bp_01a25224-f44a）
+
+- **审查结论**：分支基于 main 最新提交 `2182bee`，可快进合并；分支顶 `0ccd803` 的 CI run `47930188051` 通过。
+- **修 1（行为）**：续派（`resume` 带 `message`、以及漏读插话自动续跑）原先也按 `wasResumed = true` 注册和回报，父代理收到的结果会带 `resumed_note`——"这次运行被中断，工具上下文已丢失"。这和 `followUpNotice` 告诉子代理的"上一份结果有效、现场都在"正好相反。现改为 `wasResumed = followUp.isNullOrBlank()`：只有真正的中断恢复才挂这条提示。`HeadlessAttachmentsTest` 加一条源码断言钉住。
+- **修 2（文档）**：`followUpNotice` 的 KDoc 插在了 `resumeNotice` 原有 KDoc 与函数之间，导致 `resumeNotice` 的说明挂空。已把两段文档各归其位，不改代码。
+- **已知、未改**：漏读插话触发自动续跑时，`agent_status` 里仍会显示 `missed_steer_note`"结果没反映这些插话"——对本轮结果来说没错，但不会提示"已自动续跑"。留作后续小改。
+- **合并提示**：`feature/novel-literary-ui` 也在 PROGRESS.md 末尾追加了内容，两边合并时该文件会有一处追加型冲突，保留双方即可。
+
+*最后更新：2026-12-09 · 续派合并前审查*

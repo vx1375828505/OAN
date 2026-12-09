@@ -2800,7 +2800,9 @@ class ChatViewModel(
             // [T-android-subagent-prompt-parity] This IS the resume path, so the
             // final payload must carry the caveat about lost tool context and
             // partial elapsed/turn counts.
-            wasResumed = true,
+            // [T-subagent-continue] 续派（带 followUp）不是中断恢复：现场没丢，
+            // 不能给父代理挂"工具上下文已丢失"的 resumed_note。
+            wasResumed = followUp.isNullOrBlank(),
         )
         registry.registerInterruptedCounter(parentSid) { countInterruptedChildren(parentSid) }
         registry.registerQueuedStarter(parentSid) { item ->
@@ -2866,7 +2868,7 @@ class ChatViewModel(
                             facts.turns, finished.elapsedMs ?: 0L, childId, finished.id,
                             summary, deliveredAs = "new turn in this conversation",
                             agentName = subAgent.name.takeIf { !subAgent.isBuiltIn },
-                            wasResumed = true,
+                            wasResumed = followUp.isNullOrBlank(),
                             errorText = childVm.messages.value.lastOrNull { it.role == "assistant" }?.error,
                             thinkingLevel = chatRepository.getSession(childId)?.thinkingOverride,
                             termination = termination,
