@@ -310,7 +310,7 @@ object HelperRunner {
         if (args.claimPaths.isEmpty()) return base
         return "--- Claimed material (read these FIRST) ---\n" +
             args.claimPaths.joinToString("\n") { "- $it" } +
-            "\nRead every path above before doing anything else. If one cannot be read, " +
+            "\nRead every path above before doing anything else. If one could not be read, " +
             "say so explicitly in your deliverable instead of guessing its content.\n\n" + base
     }
 
