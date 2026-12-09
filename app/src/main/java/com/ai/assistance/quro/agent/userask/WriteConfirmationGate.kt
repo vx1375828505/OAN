@@ -14,7 +14,7 @@ import org.json.JSONObject
  * 1. 不在 [WRITE_TOOLS] 里的工具一律放行（读工具、浏览器都不受影响）；`shell_execute` 例外，
  *    见第 6 条——它不在 [WRITE_TOOLS] 里，但可能是最顺手的一把写文件的刀。
  * 2. 从参数里取目标路径：先 `path`（file_write / file_edit），再 `project_path`
- *    （novel_write / novel_polish / novel_memory_save / novel_db_maintenance），
+ *    （novel_write / novel_polish / novel_memory_save），
  *    取到后先做 `..` 归一化，归一化失败直接拒绝（否则 `/a/书/../书2/x` 能绕过前缀判定）。
  * 3. 本轮批准过的条目只要有一条**就是**目标路径、**覆盖**目标路径（批准的是目录），
  *    或**落在**目标路径之下，就放行。比较按路径分段（[isSameOrUnder]），不再裸比字符串：
@@ -42,15 +42,12 @@ object WriteConfirmationGate {
         "novel_write",
         "novel_polish",
         "novel_memory_save",
-        "novel_db_maintenance",
     )
 
     /** 这些工具的部分 action 是只读的，不该被写前确认拦住。 */
     private val READ_ONLY_ACTIONS = mapOf(
         "novel_write" to setOf("list", "read", "search", "stats", "rule", "versions"),
         "novel_polish" to setOf("prepare"),
-        // 体检只扫描、不落盘业务文件（只写一份体检报告），不该要求批准。
-        "novel_db_maintenance" to setOf("checkup"),
     )
 
     /**
@@ -152,7 +149,7 @@ object WriteConfirmationGate {
 
     /** 目标是 `project_path`（整本书）的写工具：批准书里任一文件/目录，就等于允许它动这本书。 */
     private val NOVEL_PROJECT_TOOLS = setOf(
-        "novel_write", "novel_polish", "novel_memory_save", "novel_db_maintenance",
+        "novel_write", "novel_polish", "novel_memory_save",
     )
 
     /**

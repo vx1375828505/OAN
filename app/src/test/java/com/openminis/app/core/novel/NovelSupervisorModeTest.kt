@@ -38,6 +38,16 @@ class NovelSupervisorModeTest {
     }
 
     @Test
+    fun `new template draft folder 05_草稿 is accepted`() {
+        val dir = Files.createTempDirectory("sup2").toFile().apply { deleteOnExit() }
+        File(dir, "05_草稿").mkdirs()
+        val f = File(dir, "05_草稿/第003章_初稿.txt").apply { writeText("稿") }
+        val outside = File(dir, "03_正文/第003章.txt").apply { parentFile.mkdirs(); writeText("x") }
+        assertTrue(NovelSupervisorMode.isDraftFile(dir, f))
+        assertFalse(NovelSupervisorMode.isDraftFile(dir, outside))
+    }
+
+    @Test
     fun `prompt block wraps the skill body`() {
         val block = NovelSupervisorMode.promptBlock("\n# 总管模式\n只拆活派活\n")
         assertTrue(block.startsWith("<supervisor_mode>"))

@@ -177,7 +177,7 @@ object NovelTools {
         ) {
             return ToolExecutionResult(
                 "Error: 总管模式下不亲自写正文。请把这章派给写手子代理（write_paths 只给本书的 " +
-                    "${com.ai.assistance.quro.core.novel.NovelSupervisorMode.DRAFT_DIR}/），验收合格并经用户点头后，" +
+                    "${com.ai.assistance.quro.core.novel.ChapterVersions.draftDir(project).name}/），验收合格并经用户点头后，" +
                     "再用 content_file 指向那份草稿写入。",
                 false, toolTitle = toolTitle,
             )

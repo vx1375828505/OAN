@@ -63,8 +63,8 @@ def main():
     dest = os.path.abspath(args.dest)
     if not os.path.isdir(tpl):
         sys.exit(f"[x] 模板目录不存在：{tpl}")
-    if not os.path.isdir(os.path.join(tpl, "项目导引")):
-        sys.exit(f"[x] 模板结构异常（缺 项目导引/）：{tpl}")
+    if not os.path.isfile(os.path.join(tpl, "00_项目铁律.md")):
+        sys.exit(f"[x] 模板结构异常（缺 00_项目铁律.md）：{tpl}")
 
     values = {
         "title": args.title.strip(),
@@ -109,6 +109,10 @@ def main():
             f.write(text)
         copied += 1
 
+    # 模板里没有文件、但新书要有的空目录（与 App 内 NovelWorkspaceScaffold.EXTRA_EMPTY_DIRS 一致）
+    for d in ("05_草稿", "07_参考资料", "99_历史归档"):
+        os.makedirs(os.path.join(dest, d), exist_ok=True)
+
     # 统计剩余占位符
     left = {}
     for f in iter_files(dest):
@@ -126,7 +130,7 @@ def main():
         print("待你后续填写：")
         for ph, c in sorted(left.items(), key=lambda x: -x[1]):
             print(f"  {ph}  x{c}")
-    print("\n下一步：先读 项目导引/001_总路由.md 与 项目中枢/006_进度.md，再按 061 路由选一份规则。")
+    print("\n下一步：先读 00_项目铁律.md 与 01_项目中枢/005_项目核心.md，把 {{此处填写}} 补上，再开始写第一章。")
 
 
 if __name__ == "__main__":

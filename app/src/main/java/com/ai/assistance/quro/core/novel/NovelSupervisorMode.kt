@@ -24,7 +24,7 @@ object NovelSupervisorMode {
     /** 内置技能 id（ASCII，与 SeedNovelSkills 里的条目一致）。 */
     const val SKILL_ID = "novel-supervisor"
 
-    /** 写手子代理落稿的目录名（模板里的 `草稿/`）。 */
+    /** 写手子代理落稿的目录名（旧模板 `草稿/`，新模板 `05_草稿/`；实际用哪个看 [ChapterVersions.draftDir]）。 */
     const val DRAFT_DIR = "草稿"
 
     /** 这段对话是否开着总管模式。拿不到技能库（极早期、测试）时一律当关。 */
@@ -40,9 +40,12 @@ object NovelSupervisorMode {
             skillBody.trim() +
             "\n</supervisor_mode>"
 
-    /** 文件是否在这本书的 `草稿/` 目录（含子目录）里。符号链接、`..` 一律按真实路径判断。 */
+    /**
+     * 文件是否在这本书的草稿目录（`草稿/` 或 `05_草稿/`，含子目录）里。
+     * 符号链接、`..` 一律按真实路径判断。
+     */
     fun isDraftFile(projectDir: File, file: File): Boolean = runCatching {
-        val draft = File(projectDir, DRAFT_DIR).canonicalFile
+        val draft = ChapterVersions.draftDir(projectDir).canonicalFile
         val target = file.canonicalFile
         target.path.startsWith(draft.path + File.separator)
     }.getOrDefault(false)

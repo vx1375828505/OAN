@@ -5,7 +5,6 @@ import com.ai.assistance.quro.data.model.AgentToolDefinition
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryGraphTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryTextTool
-import com.ai.assistance.quro.tools.novel.NovelDbMaintenanceTool
 import com.ai.assistance.quro.tools.novel.NovelGraphTools
 import com.ai.assistance.quro.data.model.AgentToolParam
 import com.ai.assistance.quro.data.model.SubAgentDefinition
@@ -92,8 +91,8 @@ object AgentTools {
         // [T-novel-write-gate] 文本库记忆读写：落 /var/minis/mounts 下项目目录的 019/020 两份 md
         add(NovelGraphTools.saveDefinition())
         add(NovelGraphTools.queryDefinition())
-        // [T-novel-db-maintenance] 数据库维护：体检 / 度量 / 变更日志 / 退役归档
-        add(NovelDbMaintenanceTool.definition())
+        // [T-novel-template-v2] 数据库维护工具（novel_db_maintenance）已于 2026-12-10 按主人决定移除，
+        // 旧资料进书里的 99_历史归档/ 即可，软件不再带这把工具。
         if (supportsImageInput || visionGroupConfigured) {
             add(ReadImageTool.definition())
         }
@@ -120,7 +119,7 @@ object AgentTools {
         if (isHelper && helperWritePaths.isEmpty()) {
             val writers = setOf(
                 "file_write", "file_edit", "novel_write", "novel_polish",
-                "novel_memory_save", "novel_db_maintenance",
+                "novel_memory_save",
             )
             list.filter { it.name !in writers }
         } else {

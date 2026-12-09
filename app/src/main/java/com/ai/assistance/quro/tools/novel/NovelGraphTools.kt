@@ -268,7 +268,7 @@ object NovelGraphTools {
     }
 
     /**
-     * 项目根解析（**NovelGraphTools 与 NovelDbMaintenanceTool 共用**，别再各写一份）。
+     * 项目根解析（NovelGraphTools 内共用，别再各写一份）。
      *
      * `/var/minis/...` 按挂载表落到宿主文件系统（与 NovelTools 同一套解析）。
      * 解析不出来就返回 null，由调用方拒绝——**不再回退到裸 File(projectPath)**：

@@ -69,7 +69,6 @@ import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryTextTool
 import com.ai.assistance.quro.agent.userask.UserAskSettings
 import com.ai.assistance.quro.agent.userask.WriteConfirmationGate
-import com.ai.assistance.quro.tools.novel.NovelDbMaintenanceTool
 import com.ai.assistance.quro.tools.novel.NovelGraphTools
 import com.ai.assistance.quro.tools.NovelReviewTools
 import com.ai.assistance.quro.tools.FileReadTool
@@ -14260,7 +14259,6 @@ class ChatViewModel(
             // [T-novel-write-gate] 文本库记忆读写：直接落 project_path 下的项目目录
             NovelGraphTools.NAME_SAVE -> NovelGraphTools.executeSave(argsJson)
             NovelGraphTools.NAME_QUERY -> NovelGraphTools.executeQuery(argsJson)
-            NovelDbMaintenanceTool.NAME -> NovelDbMaintenanceTool.execute(argsJson)
             // S5: helper-only peer messaging on the same work topic.
             com.ai.assistance.quro.tools.AgentSendTool.NAME -> {
                 val out = com.ai.assistance.quro.tools.AgentSendTool.execute(argsJson, activeSessionId)

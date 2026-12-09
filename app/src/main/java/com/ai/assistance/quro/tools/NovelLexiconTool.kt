@@ -22,7 +22,9 @@ import java.util.Locale
  * ## 只读库 + 一个账本，别的一律不写
  * 词库本体是**工作区里的 markdown**，本工具**不改它一个字**（主人拍板：改资料回工作区，
  * 而且 081 规定刷新只追加、由刷库轮负责）。唯一写入的是账本
- * `08_数据库维护/词库使用记录.md`，且**只追加行**，符合「只追加不删改」。
+ * `<项目中枢>/词库使用记录.md`（词库目录的上一层，不混进词库本身），且**只追加行**，
+ * 符合「只追加不删改」。2026-12-10 数据库维护工具从软件里移除后，旧书的
+ * `08_数据库维护/词库使用记录.md` 若还在原处就继续沿用（断点续跑，不另起一本账）。
  *
  * ## 为什么不解析成结构化条目
  * 26 份文件的写法各不相同（有的列表、有的表格、有的带四档分节）。硬造一个解析器
@@ -43,10 +45,13 @@ object NovelLexiconTool {
     /** 词库目录的两种父路径（新库 `01_项目中枢/`，存量旧库 `项目中枢/`）。 */
     private val LEX_PARENTS = listOf("01_项目中枢", "项目中枢", "000_项目中枢")
 
-    /** 使用账本的相对路径（同样兼容新旧两种维护目录名）。 */
-    private val LEDGER_RELS = listOf(
-        "08_数据库维护/词库使用记录.md",
-        "数据库维护/词库使用记录.md",
+    /** 使用账本的文件名。 */
+    private const val LEDGER_NAME = "词库使用记录.md"
+
+    /** 旧书的账本位置（数据库维护目录时代）。还在就接着用。 */
+    private val LEGACY_LEDGER_RELS = listOf(
+        "08_数据库维护/$LEDGER_NAME",
+        "数据库维护/$LEDGER_NAME",
     )
 
     /** 峰值场景：081 §二 + 072 §二 口径，非梗位不取库。 */
@@ -400,9 +405,16 @@ object NovelLexiconTool {
         return ((System.currentTimeMillis() - newest) / 86_400_000L).toInt()
     }
 
-    private fun ledgerFile(project: File): File {
-        val existing = LEDGER_RELS.map { File(project, it) }.firstOrNull { it.isFile }
-        return existing ?: File(project, LEDGER_RELS.first())
+    /**
+     * 账本位置：旧位置有现成账本就接着用；否则放在项目中枢根下（词库目录的上一层）。
+     * 找不到词库时按第一个存在的项目中枢目录算，都没有就用新模板名 `01_项目中枢`。
+     */
+    internal fun ledgerFile(project: File): File {
+        LEGACY_LEDGER_RELS.map { File(project, it) }.firstOrNull { it.isFile }?.let { return it }
+        val hub = lexDir(project)?.parentFile
+            ?: LEX_PARENTS.map { File(project, it) }.firstOrNull { it.isDirectory }
+            ?: File(project, LEX_PARENTS.first())
+        return File(hub, LEDGER_NAME)
     }
 
     /** 账本记录：(日期, 章号, 库, 条目)。 */
