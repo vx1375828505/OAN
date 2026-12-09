@@ -230,7 +230,8 @@ private fun TaskCardRow(
         if (result != null) {
             if (expanded) {
                 SelectionContainer {
-                    Text(
+                    // [T-novel-xuanzhi] 展开结果时打字机 + 朱砂笔尖播一次（长文压在 1.5 秒内），播完是普通文字。
+                    NovelTypewriterText(
                         text = result,
                         style = MaterialTheme.typography.bodySmall,
                         color = NovelTextPrimary,
@@ -295,7 +296,7 @@ private fun statusLabel(s: TaskBoard.Status): String = stringResource(
 
 @Composable
 private fun statusColor(s: TaskBoard.Status): Color = when (s) {
-    TaskBoard.Status.RUNNING, TaskBoard.Status.PENDING -> MaterialTheme.colorScheme.primary
+    TaskBoard.Status.RUNNING, TaskBoard.Status.PENDING -> NovelAccent
     TaskBoard.Status.DONE -> NovelTextSecondary
     TaskBoard.Status.FAILED, TaskBoard.Status.TIMEOUT -> MaterialTheme.colorScheme.error
     TaskBoard.Status.CANCELLED, TaskBoard.Status.UNKNOWN -> NovelTextTertiary

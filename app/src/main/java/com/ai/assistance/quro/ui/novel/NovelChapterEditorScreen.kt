@@ -126,6 +126,8 @@ fun NovelChapterEditorScreen(
     var versionError by remember { mutableStateOf<String?>(null) }
     // [T-novel-undo] 保存时发现这章刚被别处（多半是 AI）改过：那一版已存进历史版本，弹一句告诉用户。
     var showExternalChange by remember { mutableStateOf(false) }
+    // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
+    var sealTick by remember { mutableStateOf(0) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
@@ -319,7 +321,7 @@ fun NovelChapterEditorScreen(
                 contentDescription = stringResource(R.string.novel_action_more),
             )
             TextButton(
-                onClick = { scope.launch { persist(force = true) } },
+                onClick = { scope.launch { if (persist(force = true)) sealTick++ } },
                 enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
             ) {
                 Text(stringResource(R.string.novel_editor_save))
@@ -334,6 +336,7 @@ fun NovelChapterEditorScreen(
                     saveState = saveState,
                     wordCount = wordCount,
                     metaError = metaError,
+                    sealTick = sealTick,
                     onSetStatus = { applyStatus(it) },
                     onOpenDisplay = { showDisplaySheet = true },
                 )
@@ -538,6 +541,7 @@ private fun EditorStatusBar(
     saveState: NovelSaveState,
     wordCount: Int,
     metaError: String?,
+    sealTick: Int,
     onSetStatus: (NovelChapterStatus) -> Unit,
     onOpenDisplay: () -> Unit,
 ) {
@@ -580,6 +584,10 @@ private fun EditorStatusBar(
             style = MaterialTheme.typography.labelSmall,
             color = saveColor,
         )
+        if (sealTick > 0 && metaError == null) {
+            Spacer(Modifier.width(6.dp))
+            NovelSealStamp(trigger = sealTick)
+        }
         Spacer(Modifier.weight(1f))
         Text(
             text = stringResource(R.string.novel_editor_word_count, wordCount),

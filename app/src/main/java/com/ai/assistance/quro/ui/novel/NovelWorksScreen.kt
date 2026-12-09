@@ -182,6 +182,8 @@ fun NovelWorksScreen(
                 footer = stringResource(R.string.novel_workspace_section_works_footer),
             ) {
                 works.forEachIndexed { index, work ->
+                  // [T-novel-xuanzhi] 书架错开浮现：首屏每本书错开 90ms 从下往上浮出（第 9 本起不再加延迟）。
+                  NovelStaggerReveal(index = index.coerceAtMost(8)) {
                     SettingsRow(
                         title = work.title.ifBlank { work.id },
                         subtitle = buildString {
@@ -327,6 +329,7 @@ fun NovelWorksScreen(
                             )
                         },
                     )
+                  }
                 }
             }
         }

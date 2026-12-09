@@ -119,9 +119,16 @@ val NovelTextTertiary: Color
 
 // ─── 强调与状态 ────────────────────────────────────────────────────────────────
 
-/** 主色：选中态、链接、分组标题（亮 #528AD2 / 暗 #6A94CE）。 */
+/**
+ * 主色「朱砂」：选中态、链接、分组标题、印章（亮 #B5402E / 暗 #E5735F）。
+ *
+ * [T-novel-xuanzhi] 2026-12-10 主人选「宣纸墨韵」方向：小说页的主色从基座的 Material 蓝
+ * （`colorScheme.primary`，亮 #528AD2 / 暗 #6A94CE）换成朱砂红，只影响用 [NovelAccent] 的小说页，
+ * 聊天、设置等基座页面不变。亮色在宣纸底 #F7F5F2 上对比度约 5.3:1，暗色在 #12100F 上约 5.6:1，
+ * 都过 WCAG AA 正文线。
+ */
 val NovelAccent: Color
-    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+    @Composable @ReadOnlyComposable get() = if (isDark) Color(0xFFE5735F) else Color(0xFFB5402E)
 
 /**
  * 伏笔已回收、章节完成（design_tokens.json §2.3 success：亮 #34C759 / 暗 #30D158）。

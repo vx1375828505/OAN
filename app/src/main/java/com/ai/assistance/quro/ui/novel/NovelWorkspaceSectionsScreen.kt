@@ -152,7 +152,7 @@ private fun SectionRow(
             icon,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
-            tint = if (node.isDirectory) MaterialTheme.colorScheme.primary else NovelTextSecondary,
+            tint = if (node.isDirectory) NovelAccent else NovelTextSecondary,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(

@@ -1545,6 +1545,20 @@ fun AppNavigation(
             arguments = listOf(
                 navArgument("workId") { type = NavType.StringType },
             ),
+            // [T-novel-xuanzhi] 宣纸墨韵「展卷」：点开一本书，目录页从略小处放大浮出（像把书拿近），
+            // 返回时缩回去。只这一个小说路由覆盖默认滑动，其余页面不变。
+            enterTransition = {
+                androidx.compose.animation.scaleIn(
+                    initialScale = 0.9f,
+                    animationSpec = tween(360, easing = EmphasizedDecelerate),
+                ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+            },
+            popExitTransition = {
+                androidx.compose.animation.scaleOut(
+                    targetScale = 0.9f,
+                    animationSpec = tween(220, easing = EmphasizedAccelerate),
+                ) + fadeOut(animationSpec = tween(220, easing = EmphasizedAccelerate))
+            },
         ) { backStackEntry ->
             val workId = backStackEntry.arguments?.getString("workId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable

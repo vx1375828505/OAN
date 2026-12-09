@@ -2,23 +2,39 @@ package com.ai.assistance.quro.ui.novel
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.ai.assistance.quro.core.novel.NovelFontStore
 
 /**
@@ -139,7 +155,8 @@ fun NovelSerifTitle(
     literary: Boolean = false,
 ) {
     val family = rememberNovelSerifFamily(literary)
-    NovelBlurText(
+    // [T-novel-xuanzhi] 宣纸墨韵：标题改成逐字「墨迹晕开」，不再整句虚化。
+    NovelInkText(
         text = text,
         modifier = modifier,
         style = androidx.compose.ui.text.TextStyle(
@@ -151,3 +168,120 @@ fun NovelSerifTitle(
         color = color,
     )
 }
+
+// ─── [T-novel-xuanzhi] 宣纸墨韵第一批（2026-12-10，主人选定方向）──────────────────
+
+/**
+ * 墨迹浮现：一个字一个字从淡到浓，整句同时由微糊变清，像墨落在宣纸上慢慢晕开。
+ *
+ * 做法是给每个字单独一段颜色透明度（`AnnotatedString`），不是每个字一个 `Text`——
+ * 这样换行、对齐、选中都和普通文字一样。每字错开 [perCharMillis]，单字晕开 [fadeMillis]；
+ * 标题再长，整段也不超过约 1.4 秒（长了就自动缩短每字间隔）。只播一次。
+ * 模糊同 [NovelBlurText]：API 31 以下没有模糊，只剩逐字淡入。
+ */
+@Composable
+fun NovelInkText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.titleLarge,
+    color: Color = Color.Unspecified,
+    perCharMillis: Int = 55,
+    fadeMillis: Int = 420,
+    blurRadius: Dp = 6.dp,
+) {
+    val step = if (text.length <= 1) perCharMillis else minOf(perCharMillis, 1000 / (text.length - 1)).coerceAtLeast(8)
+    val total = (text.length - 1).coerceAtLeast(0) * step + fadeMillis
+    val progress = remember(text) { Animatable(0f) }
+    LaunchedEffect(text) {
+        progress.animateTo(1f, animationSpec = tween(durationMillis = total, easing = LinearEasing))
+    }
+    val base = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+    val p = progress.value
+    val elapsed = p * total
+    val annotated = buildAnnotatedString {
+        text.forEachIndexed { i, ch ->
+            val local = ((elapsed - i * step) / fadeMillis).coerceIn(0f, 1f)
+            val ink = FastOutSlowInEasing.transform(local)
+            withStyle(SpanStyle(color = base.copy(alpha = base.alpha * ink))) { append(ch) }
+        }
+    }
+    Text(
+        text = annotated,
+        modifier = modifier.blur(blurRadius * (1f - p)),
+        style = style,
+    )
+}
+
+/**
+ * 打字机 + 笔尖：AI 写的字按顺序出现，末尾跟一个朱砂色的笔尖「▎」，写完笔尖收起。
+ *
+ * 只在第一次显示时播（[text] 变了会重播）；字多时整段压在约 [maxMillis] 内播完，
+ * 不让用户干等。播完就是普通文字。
+ */
+@Composable
+fun NovelTypewriterText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = Color.Unspecified,
+    charsPerSecond: Int = 60,
+    maxMillis: Int = 1500,
+) {
+    val total = minOf(maxMillis, (text.length * 1000) / charsPerSecond.coerceAtLeast(1)).coerceAtLeast(1)
+    val progress = remember(text) { Animatable(0f) }
+    LaunchedEffect(text) {
+        progress.animateTo(1f, animationSpec = tween(durationMillis = total, easing = LinearEasing))
+    }
+    val shown = (progress.value * text.length).toInt().coerceIn(0, text.length)
+    val typing = shown < text.length
+    val pen = NovelAccent
+    val annotated = buildAnnotatedString {
+        append(text.substring(0, shown))
+        if (typing) withStyle(SpanStyle(color = pen)) { append("▎") }
+    }
+    Text(text = annotated, modifier = modifier, style = style, color = color)
+}
+
+/**
+ * 落款印章：保存成功时盖一个朱砂小印「存」，从大到小「啪」地按下，停一会儿再淡出。
+ *
+ * [trigger] 每变一次（且大于 0）盖一次；为 0 时什么都不画，也不占位。
+ */
+@Composable
+fun NovelSealStamp(
+    trigger: Int,
+    modifier: Modifier = Modifier,
+    label: String = "存",
+) {
+    if (trigger <= 0) return
+    val scale = remember { Animatable(1.8f) }
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(trigger) {
+        scale.snapTo(1.8f)
+        alpha.snapTo(0f)
+        launch { alpha.animateTo(1f, tween(durationMillis = 120)) }
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        delay(900)
+        alpha.animateTo(0f, tween(durationMillis = 420))
+    }
+    val ink = NovelAccent
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                rotationZ = -8f
+                this.alpha = alpha.value
+            }
+            .size(20.dp)
+            .border(1.5.dp, ink, RoundedCornerShape(3.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = ink,
+            style = TextStyle(fontFamily = NovelSerif, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 12.sp),
+        )
+    }
+}
+
