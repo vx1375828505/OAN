@@ -6421,6 +6421,8 @@ class ChatViewModel(
     }.getOrDefault(false)
 
     private fun loadSession(): kotlinx.coroutines.Job? {
+        // [T-novel-book-rules] 进对话就在后台把本书规矩读进缓存，第一次发送就能带上。
+        runCatching { com.ai.assistance.quro.core.novel.NovelBookRules.prefetch(context, fsSessionId) }
         // T-android-crash-detected-halt: when CrashFrequencyDetector
         // tripped (#459, ≥3 crashes in last hour), skip the heavy
         // session-restore path entirely. Re-running the same persisted
@@ -16629,6 +16631,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                 ?.takeIf { repo.isEnabledForSession(it.id, activeSessionId) && it.body.isNotBlank() }
                 ?.let { com.ai.assistance.quro.core.novel.NovelSupervisorMode.promptBlock(it.body) }
         }
+        // [T-novel-book-rules] 对话绑了书就常驻这本书的规矩（00_项目铁律.md / 005_项目核心.md）。
+        // 子代理用父会话 id，守同一套规矩。只读内存缓存，不在主线程碰磁盘。
+        val bookRulesFragment = com.ai.assistance.quro.core.novel.NovelBookRules.peek(context, fsSessionId)
         // [T-mcp-integration-android] Re-read servers.json (the CLI / file
         // browser may have changed it out-of-band) then build the Top-20
         // enabled-MCP disclosure, injected right after the skills fragment.
@@ -16666,6 +16671,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             if (supervisorFragment != null) {
                 append("\n\n")
                 append(supervisorFragment)
+            }
+            if (bookRulesFragment != null) {
+                append("\n\n")
+                append(bookRulesFragment)
             }
             if (mcpFragment != null) {
                 append("\n\n")

@@ -625,6 +625,9 @@ class NovelRepository(
                 saveIndex(raw.map { if (it.sessionId == target) it.copy(sessionId = null) else it })
             }
             prefs.edit().putString(BIND_PREF_PREFIX + workId, target).apply()
+            // [T-novel-book-rules] 换了书，规矩也要换：下次拼提示前重新读。
+            NovelBookRules.invalidate(target)
+            appContext?.let { NovelBookRules.prefetch(it, target) }
             return@synchronized workspaceWorks().firstOrNull { it.id == workId }
                 ?: throw IllegalArgumentException("work not found: $workId")
         }
@@ -645,6 +648,7 @@ class NovelRepository(
         if (isWorkspaceWork(workId)) {
             val prefs = workspacePrefs() ?: return@synchronized false
             if (!prefs.contains(BIND_PREF_PREFIX + workId)) return@synchronized false
+            prefs.getString(BIND_PREF_PREFIX + workId, null)?.let { NovelBookRules.invalidate(it) }
             prefs.edit().remove(BIND_PREF_PREFIX + workId).apply()
             return@synchronized true
         }
