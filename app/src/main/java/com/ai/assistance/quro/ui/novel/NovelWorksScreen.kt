@@ -79,6 +79,8 @@ fun NovelWorksScreen(
     var serifError by remember { mutableStateOf<String?>(null) }
     // [T-novel-session-binding] 绑定会话：picker 打开时现拉最近会话，页面不常驻订阅
     var sessionPickerFor by remember { mutableStateOf<NovelWork?>(null) }
+    // [T-novel-packs] 写作插件包对话框：哪本书（工作区的书才有）
+    var packsTarget by remember { mutableStateOf<Pair<File, String?>?>(null) }
     var sessionChoices by remember { mutableStateOf<List<SessionChoice>>(emptyList()) }
     var isSessionLoading by remember { mutableStateOf(false) }
 
@@ -262,6 +264,25 @@ fun NovelWorksScreen(
                                             onClick = { onOpenSections(work.id) },
                                         ),
                                     )
+                                    // [T-novel-packs] 写作插件包：按题材装流派技能 + 快捷指令
+                                    if (wsWork) add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_packs_title),
+                                            onClick = {
+                                                actionError = null
+                                                scope.launch {
+                                                    val dir = withContext(Dispatchers.IO) {
+                                                        repository.workspaceProjectDir(work.id)
+                                                    }
+                                                    if (dir == null) {
+                                                        actionError = context.getString(R.string.novel_packs_no_dir)
+                                                    } else {
+                                                        packsTarget = dir to work.sessionId
+                                                    }
+                                                }
+                                            },
+                                        ),
+                                    )
                                     if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),
@@ -373,6 +394,10 @@ fun NovelWorksScreen(
     // [T-novel-literary-font] 一个对话框管两个方向：没开就「下载并开启」，
     // 已开就「关闭」。下载进度写进正文而不是另起一个弹窗，避免两层浮层打架。
     val serifWork = serifTarget
+    packsTarget?.let { (dir, sid) ->
+        NovelPacksDialog(projectDir = dir, sessionId = sid, onDismiss = { packsTarget = null })
+    }
+
     if (serifWork != null) {
         val turningOn = !serifWork.serifFont
         NovelConfirmDialog(

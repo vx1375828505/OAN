@@ -75,7 +75,8 @@ object NovelShortcuts {
             val name = f.nameWithoutExtension.trim()
             if (name.isEmpty()) return@mapNotNull null
             val firstLine = body.lineSequence().map { it.trim().trimStart('#', '>', ' ') }.firstOrNull { it.isNotEmpty() }.orEmpty()
-            Shortcut(name, firstLine.take(40), body, builtIn = false)
+            // 说明行里的 {{输入}} 是给展开用的，菜单上不显示。
+            Shortcut(name, firstLine.replace(INPUT, "").trim().trimEnd('：', ':').take(40), body, builtIn = false)
         }
     }
 

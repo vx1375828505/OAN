@@ -636,6 +636,14 @@ class NovelRepository(
             // [T-novel-book-rules] 换了书，规矩也要换：下次拼提示前重新读。
             NovelBookRules.invalidate(target)
             appContext?.let { NovelBookRules.prefetch(it, target) }
+            // [T-novel-packs] 书里装过写作插件包：在这段对话里打开包里的流派技能。
+            // 开技能失败不影响绑定本身（绑定已落盘），只记日志。
+            appContext?.let { ctx ->
+                workspaceProjectDir(workId)?.let { dir ->
+                    runCatching { NovelPacks.applyToSession(ctx, dir, target) }
+                        .onFailure { Log.w(TAG, "bindSession: 打开插件包技能失败", it) }
+                }
+            }
             return@synchronized workspaceWorks().firstOrNull { it.id == workId }
                 ?: throw IllegalArgumentException("work not found: $workId")
         }

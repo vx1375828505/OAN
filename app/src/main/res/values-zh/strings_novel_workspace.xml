@@ -152,4 +152,11 @@
     <string name="novel_external_change_body">编辑页开着的时候，这一章在别处（多半是 AI）被改过。你现在的内容已经保存；被盖掉的那一版存进了「历史版本」，想要随时能退回。</string>
     <string name="novel_external_change_view">看历史版本</string>
     <string name="novel_external_change_ok">知道了</string>
+    <string name="novel_packs_title">写作插件包</string>
+    <string name="novel_packs_intro">每个包会打开几个流派技能，再给这本书加几条写作快捷指令（输入框打 / 就能用）。不会覆盖你自己的文件；卸下时没改过的文件挪进 99_历史归档。</string>
+    <string name="novel_packs_install">装上</string>
+    <string name="novel_packs_uninstall">卸下</string>
+    <string name="novel_packs_done">完成</string>
+    <string name="novel_packs_bind_hint">这本书还没绑对话，流派技能等绑上对话时自动打开。</string>
+    <string name="novel_packs_no_dir">找不到这本书的文件夹。</string>
 </resources>

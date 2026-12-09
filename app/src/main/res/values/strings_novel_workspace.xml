@@ -152,4 +152,11 @@
     <string name="novel_external_change_body">While this page was open, the chapter was changed somewhere else (often by the AI). Your text has been saved; the version it replaced is kept in History, so you can switch back any time.</string>
     <string name="novel_external_change_view">Open History</string>
     <string name="novel_external_change_ok">Got it</string>
+    <string name="novel_packs_title">Writing packs</string>
+    <string name="novel_packs_intro">Each pack turns on genre skills and adds a few writing shortcuts (type / in the chat box). Your own files are never overwritten; removing a pack moves its unchanged files into 99_历史归档.</string>
+    <string name="novel_packs_install">Add</string>
+    <string name="novel_packs_uninstall">Remove</string>
+    <string name="novel_packs_done">Done</string>
+    <string name="novel_packs_bind_hint">This book is not linked to a chat yet. The genre skills will turn on when you link one.</string>
+    <string name="novel_packs_no_dir">Could not find this book\'s folder.</string>
 </resources>
