@@ -512,3 +512,74 @@ private fun countHits(content: String, words: List<String>): Map<String, Int> = 
 /** 命中表 → "词×n" 紧凑串（空则 "无"）。 */
 private fun hitsToText(hits: Map<String, Int>): String =
     if (hits.isEmpty()) "无" else hits.entries.sortedByDescending { it.value }.joinToString("、") { "${it.key}×${it.value}" }
+
+/**
+ * [T-novel-post-write-check] 写完自动检查（对应 Claude Code 的「钩子」）。
+ *
+ * AI 用 `novel_write action=write` 写进正文、或 `novel_polish action=apply` 写回之后，
+ * 工具结果后面自动附一份自检：字数变化、AI 味快检、章尾钩子、禁词、该更新的记忆。
+ * AI 读到结果就能顺手汇报或修，不用用户再喊一次「检查一下」。只报不改，纯文本统计，不联网不花模型钱。
+ *
+ * 禁词：书的规则目录下 `禁词表.txt`（或 `禁词表.md`），一行一个或用顿号/逗号/空格隔开，
+ * `#`、`>` 开头的行当注释。没有这个文件就跳过这一项。
+ */
+internal object NovelPostWriteCheck {
+
+    const val BANNED_FILE_TXT = "禁词表.txt"
+    const val BANNED_FILE_MD = "禁词表.md"
+    private const val MAX_BANNED = 500
+    /** 与 novel_review humanize 的阈值一致（每千字过渡词）。 */
+    private const val TRANSITION_DENSITY_LIMIT = 3.0
+
+    fun report(projectDir: File, chapterName: String, before: String?, after: String): String {
+        val stats = analyze(after, chapterName)
+        val words = NovelEnhanceSupport.countWords(after)
+        val sb = StringBuilder("\n\n【写后自检】$chapterName\n")
+        if (before != null) {
+            val old = NovelEnhanceSupport.countWords(before)
+            val diff = words - old
+            sb.append("- 字数：$words（上一版 $old，${if (diff >= 0) "+" else ""}$diff）\n")
+        } else {
+            sb.append("- 字数：$words\n")
+        }
+        val clicheTotal = stats.clicheHits.values.sum()
+        val transitionTotal = stats.transitionHits.values.sum()
+        val density = if (stats.chars == 0) 0.0 else transitionTotal * 1000.0 / stats.chars
+        val problems = mutableListOf<String>()
+        if (clicheTotal > 0) problems += "套话 $clicheTotal 处（${hitsToText(stats.clicheHits.entries.sortedByDescending { it.value }.take(5).associate { it.key to it.value })}）"
+        if (density > TRANSITION_DENSITY_LIMIT) problems += "过渡词偏多（${String.format(java.util.Locale.ROOT, "%.1f", density)}/千字）"
+        if (stats.duplicateSentences.isNotEmpty()) problems += "重复句 ${stats.duplicateSentences.size} 句"
+        if (stats.repeatedParagraphStarts.isNotEmpty()) problems += "重复段首 ${stats.repeatedParagraphStarts.size} 组"
+        sb.append("- AI 味：").append(if (problems.isEmpty()) "未见明显问题" else problems.joinToString("；")).append('\n')
+        sb.append("- 章尾钩子：").append(if (stats.hasCliffhanger) "有" else "最后 100 字没有悬念信号，检查一下结尾").append('\n')
+        val banned = bannedWords(projectDir)
+        if (banned == null) {
+            sb.append("- 禁词：书里没有 $BANNED_FILE_TXT，跳过\n")
+        } else {
+            val hits = countHits(after, banned)
+            sb.append("- 禁词：").append(if (hits.isEmpty()) "没有命中" else "命中 ${hitsToText(hits)}").append('\n')
+        }
+        sb.append("- 接下来：用 novel_memory_save 更新剧情记忆（当前卷、人物状态、伏笔），在进度/日志里记一笔。")
+        if (problems.isNotEmpty() || !stats.hasCliffhanger) {
+            sb.append("把上面的问题用一两句话告诉用户，问要不要改，不要自己直接改正文。")
+        }
+        return sb.toString()
+    }
+
+    /** 书里的禁词表；没有这个文件返回 null。 */
+    fun bannedWords(projectDir: File): List<String>? {
+        val hub = NovelTools.resolveDir(projectDir, NovelTools.RULE_DIR)
+        val file = listOf(File(hub, BANNED_FILE_TXT), File(hub, BANNED_FILE_MD), File(projectDir, BANNED_FILE_TXT))
+            .firstOrNull { it.isFile } ?: return null
+        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        return text.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith(">") }
+            .flatMap { line -> line.trimStart('-', '*', ' ').split('、', '，', ',', ' ', '\t', '；', ';').asSequence() }
+            .map { it.trim() }
+            .filter { it.length in 1..20 }
+            .distinct()
+            .take(MAX_BANNED)
+            .toList()
+    }
+}

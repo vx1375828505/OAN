@@ -45,6 +45,8 @@
 >
 > **自定义快捷指令（2026-12-10 02:00，同分支，CI 待验，清单第 3 项）**：对话绑了书，输入框打 `/` 最上面出现写作快捷指令：内置「写下一章、去AI味、审本章、更新记忆」，外加书里规则目录下 `快捷指令/*.md`（文件名=指令名，内容=整段话）。点一下把整段话填进输入框，可改再发；`{{输入}}` 换成打 `/` 前已写的字。明细见文末「⚡ 自定义快捷指令」。
 >
+> **写完自动检查（2026-12-10 02:20，同分支，CI 待验，清单第 4 项）**：AI 每次用 `novel_write` 写进正文、或 `novel_polish` 写回，工具结果后面自动附「写后自检」：字数变化、AI 味快检、章尾钩子、禁词（书里有 `禁词表.txt` 才查），并提醒更新剧情记忆和日志；只报不改。明细见文末「🔍 写完自动检查」。
+>
 > **看板**：`brd_01a24662`（done 39 / closed 19 / open 17，其中 7 张是索引卡）
 >
 > **规矩**：**同步 = 三件事都做完**——① 板卡状态更新 ② 本文件这一节更新 ③ `git push` 到远端。少一件都不算同步。板卡管任务状态，本文件管已发生的事实；旧日志不删，只追加或就地更新。冲突以代码事实为准。
@@ -769,4 +771,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **点下去发生什么**：整段话填进输入框，用户看得见、能改，再按发送；不往系统提示里加东西，不额外花上下文。指令里写 `{{输入}}` 的地方换成打 `/` 之前输入框里已有的字（比如先写「第 12 章」再打 `/去AI味`）。
 - **不卡主线程**：快捷指令和「本书规矩」一起在后台读、存内存，菜单只读内存。
 - 代码：`core/novel/NovelShortcuts.kt`（新）、`NovelBookRules` 缓存加快捷指令、上游 `ChatModels.SlashCommand` 加一个可选字段 `shortcutBody`、`ChatViewModelSlashExt.filteredSlashCommands` 加一组行、`ChatViewModel.executeSlashCommand` 加一个分支；测试 `NovelShortcutsTest`。
+
+## 🔍 写完自动检查（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+清单第 4 项（像 Claude Code 的「钩子」）。
+
+- **什么时候跑**：`novel_write action=write` 写进正文成功后、`novel_polish action=apply` 写回成功后，自动跑，结果附在工具结果后面，AI 读到就能顺手汇报。
+- **查什么**：① 字数和上一版比多了少了多少；② AI 味快检（套话、过渡词密度、重复句、重复段首，和 `novel_review humanize` 同一套词表和阈值）；③ 章尾 100 字有没有悬念信号；④ 禁词：书的规则目录下 `禁词表.txt`（或 `.md`），一行一个或顿号/逗号/空格隔开，`#`、`>` 开头的行是注释，没有这个文件就跳过；⑤ 提醒用 `novel_memory_save` 更新剧情记忆、在日志里记一笔。
+- **只报不改**：有问题时提示 AI「用一两句话告诉用户，问要不要改，不要自己直接改正文」。纯文本统计，不联网、不花模型钱。
+- 代码：`tools/NovelReviewTools.kt` 末尾 `NovelPostWriteCheck`（复用同文件的 `analyze` / `countHits`）、`NovelTools.writeChapter`、`NovelPolishTools` apply；测试 `NovelPostWriteCheckTest`。
 

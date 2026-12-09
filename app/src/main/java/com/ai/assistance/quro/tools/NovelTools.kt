@@ -191,6 +191,7 @@ object NovelTools {
                 false, toolTitle = toolTitle,
             )
         }
+        val before = runCatching { chapter.readText() }.getOrNull()
         // [T-novel-undo] 覆盖前先存旧版；旧版存不下来就不动正文。
         val saved = try {
             com.ai.assistance.quro.core.novel.ChapterVersions.snapshot(
@@ -212,7 +213,9 @@ object NovelTools {
             "；旧版已存到 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}，" +
                 "要退回就用 action=undo"
         }.orEmpty()
-        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint", true, toolTitle = toolTitle)
+        // [T-novel-post-write-check] 写完自动检查：结果后面附一份自检，AI 顺手汇报。
+        val check = runCatching { NovelPostWriteCheck.report(project, chapter.nameWithoutExtension, before, content) }.getOrDefault("")
+        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint$check", true, toolTitle = toolTitle)
     }
 
     /** [T-novel-undo] 列出某章的历史版本（只读）。 */

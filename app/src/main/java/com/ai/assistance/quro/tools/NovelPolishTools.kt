@@ -300,6 +300,9 @@ object NovelPolishTools {
         sb.append("【修改说明】\n")
         sb.append(changes ?: "（content_file 未按契约带【修改说明】标记，本次无修改说明）")
         sb.append('\n')
+        // [T-novel-post-write-check] 写回后同样自动自检。
+        runCatching { NovelPostWriteCheck.report(projectDir, chapter.nameWithoutExtension, original, polished) }
+            .getOrNull()?.let { sb.append(it.trimStart('\n')).append('\n') }
         return ToolExecutionResult(sb.toString(), true, toolTitle = toolTitle)
     }
 
