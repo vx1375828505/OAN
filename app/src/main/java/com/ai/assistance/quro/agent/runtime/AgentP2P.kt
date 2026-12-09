@@ -78,7 +78,41 @@ object AgentP2P {
         guard.reset()
     }
 
-    /** Pure rule evaluation; null = allowed. */
+    /**
+ * [T-peer-chat-budget] 一次任务里，代理之间互发消息的总额度。
+ *
+ * 为什么单开一个计数器：`SendGuard` 是**按回合**清零的，只防"一回合刷屏"。
+ * 主人要的是"整个任务最多 10 条"，所以按 correlationId 累计，跨回合不清零；
+ * 到线后 `send` 返回 task_limit，并明确要求汇报主代理。
+ */
+internal object PeerTaskBudget {
+    private val used = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    fun usedOf(key: String): Int = used[key] ?: 0
+
+    /** true = 额度还有，已扣一条；false = 到线。 */
+    fun tryTake(key: String): Boolean = synchronized(used) {
+        val cur = used[key] ?: 0
+        if (cur >= AgentRuntimeConfig.maxPeerMessagesPerTask) {
+            false
+        } else {
+            used[key] = cur + 1
+            true
+        }
+    }
+
+    /** 消息没发出去（总线不可用等）时退回额度，不冤枉调用方。 */
+    fun refund(key: String) = synchronized(used) {
+        val cur = used[key] ?: 0
+        if (cur > 0) used[key] = cur - 1
+    }
+
+    fun reset(key: String) { used.remove(key) }
+
+    fun clearAll() { used.clear() }
+}
+
+/** Pure rule evaluation; null = allowed. */
     internal fun rejectionReason(sender: AgentPeer, target: AgentPeer?, capability: String?): String? {
         if (sender.workId.isBlank()) return "not_bound"
         if (target == null) return "unknown_target"
@@ -117,6 +151,15 @@ object AgentP2P {
             return blocked(it, receiver, "单回合消息数或循环上限", senderSessionId)
         }
         val traceId = correlationId ?: sender.sessionId
+        // [T-peer-chat-budget] 整个任务最多 10 条；到线就停手并汇报主代理。
+        if (!PeerTaskBudget.tryTake(traceId)) {
+            return blocked(
+                "task_limit", receiver,
+                "本次任务互聊已达上限（${AgentRuntimeConfig.maxPeerMessagesPerTask} 条）：" +
+                    "停止互聊，立刻把结论、证据和未决问题汇报给主代理",
+                senderSessionId,
+            )
+        }
         val msgId = AgentBus.publishPeerMessage(
             fromAgent = sender.agentId,
             toAgent = receiver.agentId,
@@ -128,6 +171,7 @@ object AgentP2P {
             hop = sender.hop + 1,
         )
         if (msgId == null) {
+            PeerTaskBudget.refund(traceId)
             guard.rollback(turnKey)
             return blocked("bus_unavailable", receiver, "总线未安装，消息未发送", senderSessionId)
         }

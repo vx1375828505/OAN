@@ -19,6 +19,14 @@ object AgentRuntimeConfig {
 
     @Volatile
     var maxMessagesPerTurn: Int = 8
+
+    /**
+     * [T-peer-chat-budget] 主人 12-09 拍板：子代理之间**可以互聊，但一次任务最多 10 条**，
+     * 到线必须停手，把结论与未决问题汇报给主代理。
+     * 按 correlationId（一次父任务）累计，**不按回合重置**——否则爱聊的代理每回合从 0 开始，
+     * 这个上限就形同虚设。
+     */
+    var maxPeerMessagesPerTask: Int = 10
         set(value) { field = value.coerceIn(1, 64) }
 
     fun canDelegateFrom(depth: Int): Boolean = depth < maxDelegationDepth
@@ -27,4 +35,5 @@ object AgentRuntimeConfig {
         .put("maxDelegationDepth", maxDelegationDepth)
         .put("maxHops", maxHops)
         .put("maxMessagesPerTurn", maxMessagesPerTurn)
+        .put("maxPeerMessagesPerTask", maxPeerMessagesPerTask)
 }

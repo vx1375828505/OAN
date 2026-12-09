@@ -1,6 +1,7 @@
 package com.openminis.app.agent.runtime
 
 import com.ai.assistance.quro.agent.runtime.AgentP2P
+import com.ai.assistance.quro.agent.runtime.PeerTaskBudget
 import com.ai.assistance.quro.agent.runtime.AgentPeer
 import com.ai.assistance.quro.agent.runtime.AgentRuntimeConfig
 import com.ai.assistance.quro.tools.AgentSendTool
@@ -72,5 +73,30 @@ class AgentP2PTest {
         AgentP2P.unbind("s1")
         assertNull(AgentP2P.peer("s1"))
         assertNull(AgentP2P.peerByAgent("a"))
+    }
+
+    // ── [T-peer-chat-budget] 互聊上限 10 条，跨回合不重置 ──────────────────
+
+    @Test
+    fun `peer chat is capped at ten per task and does not reset per turn`() {
+        PeerTaskBudget.clearAll()
+        val cap = AgentRuntimeConfig.maxPeerMessagesPerTask
+        assertEquals("主人拍板的上限是 10 条", 10, cap)
+        repeat(cap) { i ->
+            assertTrue("第 ${i + 1} 条应放行", PeerTaskBudget.tryTake("task-A"))
+        }
+        assertTrue("第 ${cap + 1} 条必须被拒", !PeerTaskBudget.tryTake("task-A"))
+        assertTrue("另一个任务是独立额度", PeerTaskBudget.tryTake("task-B"))
+        PeerTaskBudget.clearAll()
+    }
+
+    @Test
+    fun `a message that never left refunds its budget`() {
+        PeerTaskBudget.clearAll()
+        assertTrue(PeerTaskBudget.tryTake("task-C"))
+        assertEquals(1, PeerTaskBudget.usedOf("task-C"))
+        PeerTaskBudget.refund("task-C")
+        assertEquals("没发出去不该占额度", 0, PeerTaskBudget.usedOf("task-C"))
+        PeerTaskBudget.clearAll()
     }
 }
