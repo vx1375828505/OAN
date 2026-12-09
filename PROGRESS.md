@@ -447,5 +447,14 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 之前关系图只能从设置/聊天菜单进，进去还要再选一次作品；作品页 ⋯ 里没有入口。
 - `NovelRelationshipGraphScreen` 本来就支持 `initialWorkId`，只是路由没接。现在 `Routes.NOVEL_GRAPH` 改成带可选 `workId` 查询参数，新增 `Routes.novelGraph(workId)`，作品页 ⋯ 加「关系图」直达该书画布。
 
-*最后更新：2026-12-08 · 关系图入口接上*
+### 🧹 过期分支评估：`feature/unit-test-reenable`（2026-12-09）
+
+- **结论：建议删除，不 rebase、不挑拣。** 删除前等用户确认。
+- **历史已断开**：该分支止于 2026-11-09（tip `f6753ec`），而 main 在那之后被重写，两者**没有共同祖先**（`git merge-base` 为空）。所以「落后 main 101 提交」这类计数没有意义，只能按内容比。
+- **唯一实质改动已在 main**：`f6753ec` 只改 `.github/workflows/build.yml`，把注释掉的 `testGithubDebugUnitTest` 步骤打开。main 的 `build.yml` 已启用同一步骤，且测试源码已适配 Kotlin 2.1.20。
+- **没有独有内容**：与 main 的内容对比中，该分支没有任何 main 缺少的文件；其余 221 个差异文件都是 main 更新过的旧版本（例如 `UsageVectorsTest` 在 main 上已改为缺数据时跳过）。
+- **没有 PR 引用该分支**。
+- 若日后需要找回：提交号 `f6753ec3ad4feac06029099ffd97b0f7a0889a35`。
+
+*最后更新：2026-12-09 · 评估 feature/unit-test-reenable（建议删除）*
 
