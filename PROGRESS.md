@@ -49,6 +49,8 @@
 >
 > **新书模板 v2 + 移除数据库维护工具（2026-12-10，同分支，CI 待验，主人 12-10 确认目录、说「数据库维护工具不需要留在软件里」）**：绑定工作区铺的新书骨架换成主人确认的简化版 13 个文件（`00_项目铁律` / `01_项目中枢` / `02_核心资料库` / `03_正文` / `04_人物卡`，外加空的 `05_草稿` / `07_参考资料` / `99_历史归档`）；`novel_db_maintenance` 工具整个删掉；词库账本挪到项目中枢根下；总管模式认 `05_草稿/`。老书目录名照样认。明细见文末「📂 新书模板 v2」。
 >
+> **体检补两处（2026-12-10，同分支，CI 待验）**：① AI 读写文件时路径里的 `..` 先按 Linux 规则算清楚再找手机上的真实位置，`/var/minis/mounts/书/../../..` 再也跳不出挂载文件夹（以前能读到软件自己的私有配置）；只读挂载的判断也先算清楚 `..`。② 编辑页开着时这章被 AI 改过，保存时弹「这章刚被别处改过」，告诉用户被盖掉的那版在「历史版本」里，可一键打开。明细见文末「🧷 体检补两处」。
+>
 > **看板**：`brd_01a24662`（done 39 / closed 19 / open 17，其中 7 张是索引卡）
 >
 > **规矩**：**同步 = 三件事都做完**——① 板卡状态更新 ② 本文件这一节更新 ③ `git push` 到远端。少一件都不算同步。板卡管任务状态，本文件管已发生的事实；旧日志不删，只追加或就地更新。冲突以代码事实为准。
@@ -794,4 +796,11 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **词库账本挪位置**：`novel_lexicon mark` 的使用账本原来记在 `08_数据库维护/词库使用记录.md`，现在默认放项目中枢根下（词库目录的上一层，不混进词库）；老书原位置还有账本就接着用，不另起一本。
 - **其他文档**：`novel-writing/references/role-plan.md` 示例路径、`novel-supervisor/SKILL.md` 的日志与草稿目录改成新名字。
 - 测试：`NovelSupervisorModeTest`（+1 条 `05_草稿`）、`NovelLexiconLedgerTest`（新，3 条）、`SubAgentToolSchemaTest` 名单同步。
+
+## 🧷 体检补两处（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+主人 12-10「既然调查好了，就执行吧」，体检里 Claude 推荐做的两项落地。
+
+- **AI 读写文件不许跳出挂载文件夹**（上游文件，最小改动）：`PRootKernel.resolveSessionHostPath` / `resolveHostPath` 以前把 `/var/minis/...` 路径的尾巴原样拼到手机上的目录后面，`..` 不处理，`/var/minis/mounts/书/../../../x` 会在手机上往上爬，跳出挂载点读到软件私有目录（里面有 API 配置）。现在先按 Linux 语义归一化（`.`、`..`、重复斜杠），再去匹配挂载点；相对路径带 `..` 直接拒绝。`file_read`、`file_write`、`file_edit`、小说工具等 60 多处调用都经过这两个函数，一处修全覆盖。只读挂载判断（`PRootKernel.isLinuxPathUnderReadOnlyMount`、`MountedFolderCoordinator.isLinuxPathUnderReadOnlyMount`）也先归一化，防 `可写挂载/../只读挂载/x` 绕过。新增 `PRootKernel.normalizeLinuxPath`；测试 `SandboxPathEscapeTest`。
+- **编辑页提示「这章刚被别处改过」**：保存时发现磁盘上的正文和编辑页上次读到的不一样（多半是 AI 用 `novel_write` 改过），原来只会悄悄把那一版存进历史版本；现在弹窗告诉用户，按钮「看历史版本」直接打开列表。`NovelRepository.writeChapterContent` 加可选回调 `onExternalChange`；新增 4 条中英文字符串。
 

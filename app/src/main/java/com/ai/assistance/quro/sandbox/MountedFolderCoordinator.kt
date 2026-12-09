@@ -42,7 +42,9 @@ object MountedFolderCoordinator {
      * read-only contract — let other layers decide), and for fully
      * writable mounts.
      */
-    fun isLinuxPathUnderReadOnlyMount(linuxPath: String, store: MountedFoldersStore): Boolean {
+    fun isLinuxPathUnderReadOnlyMount(rawLinuxPath: String, store: MountedFoldersStore): Boolean {
+        // [T-audit] 先归一化 `..`，`/var/minis/mounts/可写/../只读/x` 要按「只读」那个挂载判。
+        val linuxPath = PRootKernel.normalizeLinuxPath(rawLinuxPath) ?: return false
         if (!linuxPath.startsWith(MOUNTS_PREFIX)) return false
         val tail = linuxPath.substring(MOUNTS_PREFIX.length)
         // Match `<name>` or `<name>/...` exactly — don't treat

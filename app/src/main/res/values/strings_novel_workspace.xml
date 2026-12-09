@@ -148,4 +148,8 @@
     <string name="novel_versions_restore_title">Restore this version?</string>
     <string name="novel_versions_restore_body">Replace the chapter with the version saved %2$s (%1$s). The current text is kept as a version too, so you can switch back.</string>
     <string name="novel_versions_restore_confirm">Restore</string>
+    <string name="novel_external_change_title">This chapter was changed elsewhere</string>
+    <string name="novel_external_change_body">While this page was open, the chapter was changed somewhere else (often by the AI). Your text has been saved; the version it replaced is kept in History, so you can switch back any time.</string>
+    <string name="novel_external_change_view">Open History</string>
+    <string name="novel_external_change_ok">Got it</string>
 </resources>

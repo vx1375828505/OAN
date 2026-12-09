@@ -124,6 +124,8 @@ fun NovelChapterEditorScreen(
     var versions by remember { mutableStateOf<List<ChapterVersions.Version>>(emptyList()) }
     var pendingRestore by remember { mutableStateOf<ChapterVersions.Version?>(null) }
     var versionError by remember { mutableStateOf<String?>(null) }
+    // [T-novel-undo] 保存时发现这章刚被别处（多半是 AI）改过：那一版已存进历史版本，弹一句告诉用户。
+    var showExternalChange by remember { mutableStateOf(false) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
@@ -166,6 +168,7 @@ fun NovelChapterEditorScreen(
                     workId, chapterId, snapshot,
                     expectedOnDisk = diskBaseline,
                     snapshotReason = if (firstSaveDone) null else ChapterVersions.REASON_EDITOR,
+                    onExternalChange = { showExternalChange = true },
                 )
             }
             diskBaseline = snapshot
@@ -448,6 +451,31 @@ fun NovelChapterEditorScreen(
             errorMessage = versionError,
             onPick = { pendingRestore = it },
             onDismiss = { showVersions = false },
+        )
+    }
+
+    if (showExternalChange) {
+        AlertDialog(
+            onDismissRequest = { showExternalChange = false },
+            title = { Text(stringResource(R.string.novel_external_change_title)) },
+            text = { Text(stringResource(R.string.novel_external_change_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExternalChange = false
+                    versionError = null
+                    scope.launch {
+                        versions = withContext(Dispatchers.IO) {
+                            runCatching { repository.chapterVersions(workId, chapterId) }.getOrDefault(emptyList())
+                        }
+                        showVersions = true
+                    }
+                }) { Text(stringResource(R.string.novel_external_change_view)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExternalChange = false }) {
+                    Text(stringResource(R.string.novel_external_change_ok))
+                }
+            },
         )
     }
 

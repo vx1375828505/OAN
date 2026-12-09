@@ -148,4 +148,8 @@
     <string name="novel_versions_restore_title">退回到这一版？</string>
     <string name="novel_versions_restore_body">用 %2$s 存下的那一版（%1$s）替换现在的正文。现在的内容也会先存一份，随时能换回来。</string>
     <string name="novel_versions_restore_confirm">退回</string>
+    <string name="novel_external_change_title">这章刚被别处改过</string>
+    <string name="novel_external_change_body">编辑页开着的时候，这一章在别处（多半是 AI）被改过。你现在的内容已经保存；被盖掉的那一版存进了「历史版本」，想要随时能退回。</string>
+    <string name="novel_external_change_view">看历史版本</string>
+    <string name="novel_external_change_ok">知道了</string>
 </resources>

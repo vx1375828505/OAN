@@ -376,6 +376,11 @@ class NovelRepository(
         expectedOnDisk: String? = null,
         /** [T-novel-undo] 不为 null 时，覆盖前先按这个原因存一份旧版（编辑页每次打开后的第一次保存用）。 */
         snapshotReason: String? = null,
+        /**
+         * [T-novel-undo] 发现磁盘上的正文和 [expectedOnDisk] 对不上、并已把那一版存进历史版本时回调，
+         * 编辑页据此告诉用户「这章刚被别处改过，原版在历史版本里」。
+         */
+        onExternalChange: (() -> Unit)? = null,
     ): NovelChapter {
         // [T-novel-workspace-truth] 工作区的书直接写它自己的 txt 文件——
         // 绝不回落到私有目录，否则同一章会同时存在两份"真稿"。
@@ -388,7 +393,10 @@ class NovelRepository(
             if (expectedOnDisk != null) {
                 val disk = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
                 if (disk != null && disk != expectedOnDisk) {
-                    ChapterVersions.snapshot(dir, file, ChapterVersions.REASON_EXTERNAL)
+                    // 存旧版失败会抛异常、不会往下覆盖（无兜底）；磁盘上是空白时没东西可存，返回 null。
+                    if (ChapterVersions.snapshot(dir, file, ChapterVersions.REASON_EXTERNAL) != null) {
+                        onExternalChange?.invoke()
+                    }
                 }
             }
             if (snapshotReason != null) ChapterVersions.snapshot(dir, file, snapshotReason)
