@@ -173,7 +173,7 @@
     <string name="novel_collab_summary">总管说</string>
     <string name="novel_collab_result">结果</string>
     <string name="novel_collab_exchange_section">原话往来</string>
-    <string name="novel_collab_exchange_footer">系统自动记下的：总管交代的话、子代理回的话、你的留言。中间用了哪些工具，点「看它是怎么做的」。</string>
+    <string name="novel_collab_exchange_footer">系统自动记下的：总管交代的话、子代理回的话、中途申请和开了哪些工具、你的留言。中间用了哪些工具，点「看它是怎么做的」。</string>
     <string name="novel_collab_exchange_empty">还没有原话（较早的活，或子代理还没开口）。</string>
     <string name="novel_collab_speaker_supervisor">总管</string>
     <string name="novel_collab_speaker_user">你</string>
@@ -182,4 +182,6 @@
     <string name="novel_collab_note_hint">比如：这章节奏太慢，让它重写开头</string>
     <string name="novel_collab_note_send">留言</string>
     <string name="novel_collab_note_failed">没留上：%1$s</string>
+    <string name="novel_collab_tool_request">申请开：%1$s</string>
+    <string name="novel_collab_tool_grant">开了：%1$s</string>
 </resources>

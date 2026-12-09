@@ -23,7 +23,11 @@ object TaskBoard {
     const val EVENT_USER_NOTE = "collab.user_note"
 
     /** 读卡片要用到的全部事件类型。 */
-    val CARD_EVENT_TYPES = listOf(EVENT_GRANT, EVENT_COLLAB_NOTE, EVENT_USER_NOTE)
+    val CARD_EVENT_TYPES = listOf(
+        EVENT_GRANT, EVENT_COLLAB_NOTE, EVENT_USER_NOTE,
+        // [T-subagent-tool-request] 子代理中途申请、总管批准
+        ToolGrantHub.EVENT_TOOL_REQUEST, ToolGrantHub.EVENT_TOOL_GRANT,
+    )
 
     /**
      * [T-collab-feed] 协作动态上给用户看的状态：主人 12-10 定的「完成 / 卡住 / 等你」，
@@ -110,12 +114,16 @@ object TaskBoard {
         val (grantByTask, grantByCorr) = lastOf(EVENT_GRANT)
         val (noteByTask, noteByCorr) = lastOf(EVENT_COLLAB_NOTE)
         val userNotes = grants.filter { it.type == EVENT_USER_NOTE }
+        // [T-subagent-tool-request] 中途批的工具 / 目录，加到派活时给的后面。
+        val midRunGrants = grants.filter { it.type == ToolGrantHub.EVENT_TOOL_GRANT }.sortedBy { it.createdAt }
         return tasks
             .sortedByDescending { it.createdAt }
             .map { t ->
                 val grantJson = (grantByTask[t.id] ?: grantByCorr[t.correlationId])?.payloadJson
                 val g = grantJson?.let { parseGrant(it) }
                 val note = (noteByTask[t.id] ?: noteByCorr[t.correlationId])?.payloadJson?.let { parseNote(it) }
+                val extra = midRunGrants.filter { it.taskId == t.id || it.correlationId == t.correlationId }
+                    .mapNotNull { e -> e.payloadJson?.let { json -> parseGrant(json)?.let { (_, paths) -> parseGrantTools(json) to paths } } }
                 Card(
                     taskId = t.id,
                     correlationId = t.correlationId,
@@ -123,14 +131,14 @@ object TaskBoard {
                     title = t.title,
                     status = statusOf(t.state),
                     claimPaths = g?.first.orEmpty(),
-                    writePaths = g?.second.orEmpty(),
+                    writePaths = (g?.second.orEmpty() + extra.flatMap { it.second }).distinct(),
                     grantKnown = g != null,
                     result = (t.lastError ?: t.resultText)?.ifBlank { null },
                     createdAt = t.createdAt,
                     finishedAt = t.finishedAt,
                     runSessionId = t.runSessionId,
                     parentSessionId = t.parentSessionId,
-                    tools = grantJson?.let { parseGrantTools(it) }.orEmpty(),
+                    tools = (grantJson?.let { parseGrantTools(it) }.orEmpty() + extra.flatMap { it.first }).distinct(),
                     summary = note?.first,
                     waitingOnUser = note?.second ?: false,
                     userNoteCount = userNotes.count { it.taskId == t.id || it.correlationId == t.correlationId },

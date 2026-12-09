@@ -158,6 +158,14 @@ object AgentTaskPersistence {
         }
     }
 
+    /**
+     * [T-subagent-tool-request] 协作动态里和某次派活挂钩的一条记录（子代理申请、总管批准），
+     * 关联 id 与派活授权同一个口径，续跑也归到同一张卡上。
+     */
+    fun onCollabEvent(job: AgentJob, type: String, payload: JSONObject) = mirror(job) { d ->
+        d.insertEvent(job.event(type = type, nowMs = System.currentTimeMillis(), payload = payload))
+    }
+
     private fun mirror(job: AgentJob, block: suspend (AgentRuntimeDao) -> Unit) {
         val target = dao ?: return
         scope.launch {

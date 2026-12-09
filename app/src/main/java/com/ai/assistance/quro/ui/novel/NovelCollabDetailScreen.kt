@@ -309,10 +309,28 @@ private fun ExchangeLine(line: CollabLog.Line, agentName: String) {
                 color = NovelTextTertiary,
             )
         }
-        Text(
-            text = line.text,
-            style = MaterialTheme.typography.bodySmall,
-            color = NovelTextPrimary,
-        )
+        // [T-subagent-tool-request] 申请 / 批准工具单独成行，一眼看出要了什么、给了什么。
+        when (line.kind) {
+            CollabLog.Kind.TOOL_REQUEST -> Text(
+                text = stringResource(R.string.novel_collab_tool_request, line.items.joinToString("、")),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = NovelAccent,
+            )
+            CollabLog.Kind.TOOL_GRANT -> Text(
+                text = stringResource(R.string.novel_collab_tool_grant, line.items.joinToString("、")),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = NovelSuccess,
+            )
+            CollabLog.Kind.TEXT -> Unit
+        }
+        if (line.text.isNotEmpty()) {
+            Text(
+                text = line.text,
+                style = MaterialTheme.typography.bodySmall,
+                color = NovelTextPrimary,
+            )
+        }
     }
 }

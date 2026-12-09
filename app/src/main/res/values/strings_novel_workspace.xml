@@ -182,4 +182,6 @@
     <string name="novel_collab_note_hint">e.g. the pacing is slow, have it rewrite the opening</string>
     <string name="novel_collab_note_send">Leave note</string>
     <string name="novel_collab_note_failed">Note not saved: %1$s</string>
+    <string name="novel_collab_tool_request">Asked for: %1$s</string>
+    <string name="novel_collab_tool_grant">Granted: %1$s</string>
 </resources>

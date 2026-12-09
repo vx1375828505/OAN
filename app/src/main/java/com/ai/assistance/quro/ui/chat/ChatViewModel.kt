@@ -2705,6 +2705,115 @@ class ChatViewModel(
         }
 
     /**
+     * [T-subagent-tool-request] 总管批准子代理的申请。成功返回 null（调用方接着把通知 steer 过去），
+     * 失败返回给总管的拒绝结果。联网的工具和写入目录必须本轮 `user_ask` 批准过（硬门，不靠提示词）。
+     */
+    private fun grantToRunningChild(
+        target: com.ai.assistance.quro.agent.jobs.AgentJob?,
+        jobIdArg: String,
+        tools: List<String>,
+        paths: List<String>,
+        toolTitle: String,
+    ): ToolExecutionResult? {
+        fun fail(reason: String, detail: String) = ToolExecutionResult(
+            JSONObject().put("ok", false).put("status", "rejected").put("job_id", target?.id ?: jobIdArg)
+                .put("reason", reason).put("detail", detail).toString(),
+            false, toolTitle = toolTitle,
+        )
+        if (target == null) return fail("job_not_found", "No sub agent with that job_id.")
+        if (!target.isActive) return fail("already_finished", "That sub agent has already finished. Delegate a new task with the tools it needs.")
+        unknownGrantedTools(tools)?.let { return fail("unknown_tools", it) }
+        val hub = com.ai.assistance.quro.agent.runtime.ToolGrantHub
+        val mcpIds = mcpRepository?.servers?.value?.map { it.id }?.toSet().orEmpty()
+        val riskyTools = hub.riskyTools(tools, mcpIds)
+        if (riskyTools.isNotEmpty() || paths.isNotEmpty()) {
+            if (!UserAskSettings.isEnabled(context)) {
+                return fail(
+                    "needs_user_approval",
+                    "Network tools and write access need the user's OK, but user_ask is turned off in Settings. Tell the user in plain words what the sub agent asked for and why; nothing was granted.",
+                )
+            }
+            val approvals = synchronized(turnApprovals) { turnApprovals.toSet() }
+            val missing = hub.unapproved(riskyTools, paths, approvals)
+            if (missing.isNotEmpty()) {
+                return fail(
+                    "needs_user_approval",
+                    "Ask the user first with user_ask (confirm), naming each of these in the question: ${missing.joinToString(", ")}. " +
+                        "If they approve, repeat this steer in the same turn. Skills need no approval.",
+                )
+            }
+        }
+        if (!hub.grant(target.id, tools, paths)) return fail("child_not_running", "That sub agent has no live session to grant to.")
+        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onCollabEvent(
+            target, hub.EVENT_TOOL_GRANT,
+            JSONObject().put("tools", org.json.JSONArray(tools)).put("write_paths", org.json.JSONArray(paths)),
+        )
+        AppLogger.info(TAG, "[subagent_task] granted ${target.id.take(8)} tools=$tools paths=${paths.size}")
+        return null
+    }
+
+    /**
+     * [T-subagent-tool-request] 给一个子代理接上「申请 / 批准」两条线：
+     * 它的 `request_tools` 送到这段对话（总管），总管 steer 带 `tools` / `write_paths` 时给它开。
+     */
+    private fun registerToolGrantChannel(
+        job: com.ai.assistance.quro.agent.jobs.AgentJob,
+        childId: String,
+        childVm: ChatViewModel,
+    ) {
+        val hub = com.ai.assistance.quro.agent.runtime.ToolGrantHub
+        hub.registerRequestHandler(childId) { req -> onChildToolRequest(job, childId, req) }
+        hub.registerGrantHook(job.id) { tools, paths ->
+            // 只加不减：开点名的技能 / MCP，浏览器和写入目录记进子代理的配置，下一轮的工具清单就带上。
+            skillRepository?.let { repo ->
+                runCatching { tools.filter { t -> repo.skills.value.any { it.id == t } }.forEach { repo.setSessionOverride(childId, it, enabled = true) } }
+            }
+            mcpRepository?.let { repo ->
+                runCatching { tools.filter { t -> repo.servers.value.any { it.id == t } }.forEach { repo.setSessionOverride(childId, it, enabled = true) } }
+            }
+            childVm.helperConfig = childVm.helperConfig?.let { cfg ->
+                cfg.copy(
+                    grantedTools = cfg.grantedTools?.let { (it + tools).distinct() },
+                    allowedWritePaths = (cfg.allowedWritePaths + paths).distinct(),
+                )
+            }
+        }
+    }
+
+    /** [T-subagent-tool-request] 子代理的申请：核对名字、记进协作动态、送一段话给总管。返回给子代理的回执。 */
+    private fun onChildToolRequest(
+        job: com.ai.assistance.quro.agent.jobs.AgentJob,
+        childId: String,
+        req: com.ai.assistance.quro.agent.runtime.ToolGrantHub.Request,
+    ): String {
+        unknownGrantedTools(req.tools)?.let { return "Not sent: $it" }
+        val hub = com.ai.assistance.quro.agent.runtime.ToolGrantHub
+        val mcpIds = mcpRepository?.servers?.value?.map { it.id }?.toSet().orEmpty()
+        val risky = hub.riskyTools(req.tools, mcpIds) + req.writePaths
+        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onCollabEvent(
+            job, hub.EVENT_TOOL_REQUEST,
+            JSONObject()
+                .put("tools", org.json.JSONArray(req.tools))
+                .put("write_paths", org.json.JSONArray(req.writePaths))
+                .put("reason", req.reason),
+        )
+        val live = com.ai.assistance.quro.agent.jobs.AgentJobRegistry.job(job.id) ?: job
+        val text = com.ai.assistance.quro.agent.jobs.AgentCallback(
+            kind = com.ai.assistance.quro.agent.jobs.AgentCallback.Kind.PROGRESS,
+            jobId = job.id, childSessionId = childId, title = live.title, status = "running",
+            tier = live.tierUsed, activity = "tool_request", agentName = live.agentName,
+            body = hub.leadNotice(job.id, req, risky),
+        ).xml
+        viewModelScope.launch(Dispatchers.Main) {
+            val outcome = submitPrompt(text)
+            AppLogger.info(TAG, "[subagent_task] tool request ${job.id.take(8)} tools=${req.tools} paths=${req.writePaths.size} outcome=$outcome")
+        }
+        return "Sent to the lead" +
+            (if (risky.isNotEmpty()) " (it has to ask the user about: ${risky.joinToString(", ")})" else "") +
+            ". Keep working on what you can; if it is granted, a message from the lead will say so and it works from your next turn."
+    }
+
+    /**
      * [T-subagent-tools-grant] 认不出的工具名；全认得返回 null。
      * 认得的 = 已安装的技能 id、MCP 服务器 id、`browser`（且设置里浏览器没关）。
      */
@@ -2888,6 +2997,8 @@ class ChatViewModel(
                 com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared.begin(childId, job.id, parentSid)
                 registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
                 registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
+                // [T-subagent-tool-request] 续跑的子代理一样能申请、能被批
+                registerToolGrantChannel(job, childId, childVm)
                 // [T-sub-agents-resume] Reattach the block to this run BEFORE
                 // it writes anything: the transcript button reads the child id
                 // off the block, and the first progress write overwrites the
@@ -14305,6 +14416,26 @@ class ChatViewModel(
             // [T-collab-feed] 协作动态：总管补一句话状态
             com.ai.assistance.quro.tools.NovelCollabTool.NAME ->
                 com.ai.assistance.quro.tools.NovelCollabTool.execute(argsJson, activeSessionId, context)
+            // [T-subagent-tool-request] 子代理向总管申请工具 / 写入权限
+            com.ai.assistance.quro.tools.NovelToolRequestTool.NAME -> {
+                val req = com.ai.assistance.quro.tools.NovelToolRequestTool.parse(argsJson)
+                if (req == null) {
+                    ToolExecutionResult(
+                        "Error: name at least one tool in `tools` (skill id, MCP server id or \"browser\") or a folder under /var/minis/mounts/ in `write_paths`.",
+                        false, toolTitle = toolTitle,
+                    )
+                } else {
+                    val reply = com.ai.assistance.quro.agent.runtime.ToolGrantHub.request(activeSessionId, req)
+                    if (reply == null) {
+                        ToolExecutionResult(
+                            "Not sent: the lead is not listening (the app was restarted). Finish with what you have and list what was missing under open questions.",
+                            false, toolTitle = toolTitle,
+                        )
+                    } else {
+                        ToolExecutionResult(reply, !reply.startsWith("Not sent"), toolTitle = toolTitle)
+                    }
+                }
+            }
             // [T-anise-write] 记忆双轨（不使用 sessionId，形参列表与调度器对齐）
             NovelMemoryTextTool.NAME -> NovelMemoryTextTool.execute(argsJson, fsSessionId, context)
             NovelMemoryLinkTool.NAME -> NovelMemoryLinkTool.execute(argsJson, fsSessionId, context)
@@ -14752,6 +14883,8 @@ class ChatViewModel(
         // call in flight is not interrupted and its work is kept.
         registry.registerSteerHook(job.id) { msg -> childVm.enqueueSteer(msg) }
         registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
+        // [T-subagent-tool-request] 子代理中途申请工具 → 送到这段对话；总管批了 → 给它开。
+        registerToolGrantChannel(job, child.id, childVm)
         // [T-android-browser-tab-ownership] Give this child's tabs back when its
         // job ends, whatever the outcome. Fired from AgentJobRegistry.finish so
         // a cancelled or timed-out agent releases too, not just a clean one.
@@ -15302,12 +15435,21 @@ class ChatViewModel(
         // stopping it. Distinct from cancel-then-re-delegate precisely because
         // the work already done is kept.
         if (action == "steer") {
-            val message = o.optString("message", "").trim()
+            var message = o.optString("message", "").trim()
+            // [T-subagent-tool-request] steer 顺带批子代理申请的工具 / 写入目录。
+            val grantTools = com.ai.assistance.quro.agent.runtime.ToolGrantHub.parseNames(o.optString("tools", ""))
+            val grantPaths = com.ai.assistance.quro.agent.runtime.ToolGrantHub.parseWritePaths(o.optString("write_paths", ""))
             if (jobIdArg.isEmpty()) {
                 return ToolExecutionResult(
                     JSONObject().put("ok", false).put("error", "job_id_required_for_steer").toString(),
                     false, toolTitle = toolTitle,
                 )
+            }
+            if (grantTools.isNotEmpty() || grantPaths.isNotEmpty()) {
+                grantToRunningChild(jobs.firstOrNull(), jobIdArg, grantTools, grantPaths, toolTitle)?.let { return it }
+                val granted = (grantTools + grantPaths).joinToString(", ")
+                message = "${com.ai.assistance.quro.agent.runtime.CollabLog.GRANT_NOTICE_PREFIX} $granted. It is available from now on." +
+                    (if (message.isNotEmpty()) "\n$message" else "")
             }
             if (message.isEmpty()) {
                 return ToolExecutionResult(
