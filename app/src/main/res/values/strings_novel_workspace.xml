@@ -88,6 +88,21 @@
     <string name="novel_editor_prev_chapter">Previous chapter</string>
     <string name="novel_editor_next_chapter">Next chapter</string>
     <string name="novel_action_graph">Relationship graph</string>
+    <string name="novel_action_sections">Project files</string>
+    <string name="novel_sections_title">Project files</string>
+    <string name="novel_sections_header">Sections</string>
+    <string name="novel_sections_footer">Read-only view of this work\'s folder. Ask the agent to change these files, or edit them in your file manager.</string>
+    <string name="novel_sections_not_found_body">This work\'s folder could not be found. The mounted folder may have been unbound or moved.</string>
+    <string name="novel_sections_empty_title">The folder is empty</string>
+    <string name="novel_sections_empty_body">There is nothing in this work\'s folder yet.</string>
+    <string name="novel_sections_text_dir_hint">Chapters, opens the chapter list</string>
+    <string name="novel_sections_truncated">Too many items, only part is shown</string>
+    <string name="novel_sections_not_viewable">Cannot be previewed here</string>
+    <string name="novel_sections_read_only">Read-only</string>
+    <string name="novel_sections_file_too_big">This file is larger than 1 MB and cannot be shown here.</string>
+    <string name="novel_sections_file_missing">This file is no longer in the work\'s folder.</string>
+    <string name="novel_sections_file_error_title">Cannot open the file</string>
+    <string name="novel_sections_file_empty">(empty file)</string>
     <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 13.3MB -->
     <string name="novel_action_serif_font">Literary font</string>
     <string name="novel_serif_dialog_title">Use a literary font for this book?</string>

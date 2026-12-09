@@ -187,6 +187,12 @@ class NovelRepository(
         }
     }
 
+    /**
+     * [T-novel-workspace-sections] 工作区书的项目目录（板块页用）。私有索引里的书没有目录，返回 null。
+     */
+    fun workspaceProjectDir(workId: String): File? =
+        if (!isWorkspaceWork(workId)) null else WorkspaceNovelLibrary.projectDirFor(workId, workspaceRoots())
+
     /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
     fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
 

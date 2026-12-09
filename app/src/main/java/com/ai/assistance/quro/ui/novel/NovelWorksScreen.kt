@@ -45,6 +45,8 @@ fun NovelWorksScreen(
      * 没有可建书的工作区时，新建入口只引导用户去绑文件夹，不再悄悄存进软件私有目录。
      */
     onOpenMountSettings: () -> Unit,
+    /** [T-novel-workspace-sections] 工作区的书 → 资料板块页（目录树，只读）。 */
+    onOpenSections: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -217,6 +219,13 @@ fun NovelWorksScreen(
                                             ),
                                         )
                                     }
+                                    // [T-novel-workspace-sections] 工作区的书才有资料目录可看
+                                    if (wsWork) add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_sections),
+                                            onClick = { onOpenSections(work.id) },
+                                        ),
+                                    )
                                     if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),

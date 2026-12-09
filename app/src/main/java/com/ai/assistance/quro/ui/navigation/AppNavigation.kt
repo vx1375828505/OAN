@@ -231,6 +231,13 @@ object Routes {
     const val NOVEL_CHAPTERS = "novel_chapters/{workId}"
     const val NOVEL_EDITOR = "novel_editor/{workId}/{chapterId}"
     fun novelChapters(workId: String) = "novel_chapters/${android.net.Uri.encode(workId)}"
+
+    // [T-novel-workspace-sections] 工作区板块页（资料目录树）与其中一个资料文件的只读查看。
+    const val NOVEL_SECTIONS = "novel_sections/{workId}"
+    const val NOVEL_SECTION_FILE = "novel_section_file/{workId}?path={path}"
+    fun novelSections(workId: String) = "novel_sections/${android.net.Uri.encode(workId)}"
+    fun novelSectionFile(workId: String, path: String) =
+        "novel_section_file/${android.net.Uri.encode(workId)}?path=${android.net.Uri.encode(path)}"
     fun novelEditor(workId: String, chapterId: String) =
         "novel_editor/${android.net.Uri.encode(workId)}/${android.net.Uri.encode(chapterId)}"
 
@@ -1470,6 +1477,48 @@ fun AppNavigation(
                 },
                 // [T-novel-no-private-fallback] 没绑文件夹时新建作品引导到这里
                 onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
+                // [T-novel-workspace-sections] 工作区的书 → 资料板块页
+                onOpenSections = { sectionsWorkId ->
+                    navController.safeNavigate(Routes.novelSections(sectionsWorkId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_SECTIONS,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelWorkspaceSectionsScreen(
+                workId = workId,
+                onBack = { navController.safePopBackStack() },
+                onOpenChapters = { navController.safeNavigate(Routes.novelChapters(workId)) },
+                onOpenFile = { path ->
+                    navController.safeNavigate(Routes.novelSectionFile(workId, path))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_SECTION_FILE,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+                navArgument("path") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            val path = backStackEntry.arguments?.getString("path").orEmpty()
+            com.ai.assistance.quro.ui.novel.NovelWorkspaceFileScreen(
+                workId = workId,
+                relativePath = path,
+                onBack = { navController.safePopBackStack() },
             )
         }
 

@@ -88,6 +88,21 @@
     <string name="novel_editor_prev_chapter">上一章</string>
     <string name="novel_editor_next_chapter">下一章</string>
     <string name="novel_action_graph">关系图</string>
+    <string name="novel_action_sections">资料板块</string>
+    <string name="novel_sections_title">资料板块</string>
+    <string name="novel_sections_header">板块</string>
+    <string name="novel_sections_footer">这里只能看，不能改。要改资料可以让 AI 改，或用文件管理器自己改。</string>
+    <string name="novel_sections_not_found_body">找不到这本书的文件夹，可能挂载的文件夹被解绑或挪走了。</string>
+    <string name="novel_sections_empty_title">文件夹是空的</string>
+    <string name="novel_sections_empty_body">这本书的文件夹里还什么都没有。</string>
+    <string name="novel_sections_text_dir_hint">正文，点开进章节目录</string>
+    <string name="novel_sections_truncated">内容太多，只列出了一部分</string>
+    <string name="novel_sections_not_viewable">这里打不开这种文件</string>
+    <string name="novel_sections_read_only">只读</string>
+    <string name="novel_sections_file_too_big">这个文件超过 1MB，这里不显示。</string>
+    <string name="novel_sections_file_missing">这个文件已经不在这本书的文件夹里了。</string>
+    <string name="novel_sections_file_error_title">打不开这个文件</string>
+    <string name="novel_sections_file_empty">（空文件）</string>
     <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 13.3MB -->
     <string name="novel_action_serif_font">文艺字体</string>
     <string name="novel_serif_dialog_title">这本书启用文艺字体？</string>
