@@ -16,6 +16,21 @@ object TaskBoard {
     /** 派活授权事件的类型名，写入方 [AgentTaskPersistence.onGrant] 与读取方共用这一处。 */
     const val EVENT_GRANT = "task.grant"
 
+    /** [T-collab-feed] 总管用 `collab_note` 补的一句话状态摘要（负载：summary、waiting_on_user）。 */
+    const val EVENT_COLLAB_NOTE = "collab.note"
+
+    /** [T-collab-feed] 用户在协作动态卡片里的留言（负载：text）。 */
+    const val EVENT_USER_NOTE = "collab.user_note"
+
+    /** 读卡片要用到的全部事件类型。 */
+    val CARD_EVENT_TYPES = listOf(EVENT_GRANT, EVENT_COLLAB_NOTE, EVENT_USER_NOTE)
+
+    /**
+     * [T-collab-feed] 协作动态上给用户看的状态：主人 12-10 定的「完成 / 卡住 / 等你」，
+     * 加上还在跑的「进行中」。
+     */
+    enum class BoardState { RUNNING, WAITING, STUCK, DONE }
+
     /** 任务栏一次最多列多少条：只看最近的，历史太长没意义。 */
     const val DEFAULT_LIMIT = 50
 
@@ -47,7 +62,24 @@ object TaskBoard {
         val runSessionId: String?,
         /** 父会话：是哪段对话里派出去的。 */
         val parentSessionId: String?,
+        /** [T-subagent-tools-grant] 总管这次点名给的工具（技能 id / MCP 服务器 id / browser）。 */
+        val tools: List<String> = emptyList(),
+        /** [T-collab-feed] 总管补的一句话摘要（最新一条）；没补过为 null。 */
+        val summary: String? = null,
+        /** [T-collab-feed] 总管标了「等你拍板」（最新一条摘要为准）。 */
+        val waitingOnUser: Boolean = false,
+        /** [T-collab-feed] 用户在这张卡上的留言条数。 */
+        val userNoteCount: Int = 0,
     ) {
+        /** [T-collab-feed] 给用户看的状态。还在跑的一律「进行中」；失败、超时 =「卡住」。 */
+        val boardState: BoardState
+            get() = when (status) {
+                Status.PENDING, Status.RUNNING -> BoardState.RUNNING
+                Status.FAILED, Status.TIMEOUT -> BoardState.STUCK
+                Status.DONE, Status.CANCELLED, Status.UNKNOWN ->
+                    if (waitingOnUser) BoardState.WAITING else BoardState.DONE
+            }
+
         /** 卡片上的结果预览：压成一行、截断。 */
         val resultPreview: String?
             get() = result?.replace(Regex("\\s+"), " ")?.trim()?.let {
@@ -70,14 +102,20 @@ object TaskBoard {
      * 万一同一任务有多条，取**最后一条**，以最新授权为准。
      */
     fun cards(tasks: List<AgentTaskEntity>, grants: List<AgentEventEntity>): List<Card> {
-        val lastGrant = grants
-            .filter { it.type == EVENT_GRANT }
-            .sortedBy { it.createdAt }
-            .associateBy { it.taskId }
+        // 同一种事件多条时取最后一条；先按任务 id 找，找不到再按同一次派活（续跑）的 correlationId 找。
+        fun lastOf(type: String): Pair<Map<String, AgentEventEntity>, Map<String, AgentEventEntity>> {
+            val sorted = grants.filter { it.type == type }.sortedBy { it.createdAt }
+            return sorted.associateBy { it.taskId } to sorted.filter { it.correlationId != null }.associateBy { it.correlationId!! }
+        }
+        val (grantByTask, grantByCorr) = lastOf(EVENT_GRANT)
+        val (noteByTask, noteByCorr) = lastOf(EVENT_COLLAB_NOTE)
+        val userNotes = grants.filter { it.type == EVENT_USER_NOTE }
         return tasks
             .sortedByDescending { it.createdAt }
             .map { t ->
-                val g = lastGrant[t.id]?.payloadJson?.let { parseGrant(it) }
+                val grantJson = (grantByTask[t.id] ?: grantByCorr[t.correlationId])?.payloadJson
+                val g = grantJson?.let { parseGrant(it) }
+                val note = (noteByTask[t.id] ?: noteByCorr[t.correlationId])?.payloadJson?.let { parseNote(it) }
                 Card(
                     taskId = t.id,
                     correlationId = t.correlationId,
@@ -92,9 +130,33 @@ object TaskBoard {
                     finishedAt = t.finishedAt,
                     runSessionId = t.runSessionId,
                     parentSessionId = t.parentSessionId,
+                    tools = grantJson?.let { parseGrantTools(it) }.orEmpty(),
+                    summary = note?.first,
+                    waitingOnUser = note?.second ?: false,
+                    userNoteCount = userNotes.count { it.taskId == t.id || it.correlationId == t.correlationId },
                 )
             }
     }
+
+    /**
+     * [T-collab-feed] 同一次派活续跑过会有多行：协作动态每件活只放一张卡，取最新那行。
+     */
+    fun latestPerTask(cards: List<Card>): List<Card> =
+        cards.groupBy { it.correlationId }.values
+            .map { g -> g.maxByOrNull { it.createdAt }!! }
+            .sortedByDescending { it.createdAt }
+
+    /** [T-subagent-tools-grant] grant 负载里的工具清单；老记录没有这一项 = 空。 */
+    fun parseGrantTools(json: String): List<String> = runCatching {
+        val arr = JSONObject(json).optJSONArray("tools") ?: return@runCatching emptyList<String>()
+        (0 until arr.length()).mapNotNull { arr.optString(it).trim().ifEmpty { null } }
+    }.getOrDefault(emptyList())
+
+    /** [T-collab-feed] 摘要负载 → (一句话, 是否等用户)。坏 JSON 当没有。 */
+    fun parseNote(json: String): Pair<String?, Boolean>? = runCatching {
+        val o = JSONObject(json)
+        o.optString("summary", "").trim().ifEmpty { null } to o.optBoolean("waiting_on_user", false)
+    }.getOrNull()
 
     /** [T-assistant-carry-over] 只回看这么多天：太久的失败不该天天来提醒。 */
     const val CARRY_OVER_DAYS = 7

@@ -113,15 +113,15 @@
     <string name="novel_serif_failed">字体下载失败：%1$s</string>
 
     <!-- [T-task-board] 任务栏 -->
-    <string name="novel_tasks_title">任务栏</string>
+    <string name="novel_tasks_title">协作动态</string>
     <string name="novel_tasks_refresh">刷新</string>
-    <string name="novel_tasks_section">最近的任务</string>
-    <string name="novel_tasks_footer">助理派给子代理的活。这里只能看：取消、续跑仍由助理来做。点一件任务看全部内容。</string>
-    <string name="novel_tasks_empty_title">还没有任务</string>
-    <string name="novel_tasks_empty_body">助理把活派给子代理后，会出现在这里。</string>
-    <string name="novel_tasks_error_title">读不到任务</string>
+    <string name="novel_tasks_section">最近的活</string>
+    <string name="novel_tasks_footer">总管派给子代理的每件活，系统自动记录。点一张卡，看他们之间的原话。</string>
+    <string name="novel_tasks_empty_title">还没有动态</string>
+    <string name="novel_tasks_empty_body">总管把活派给子代理后，会出现在这里。</string>
+    <string name="novel_tasks_error_title">读不到协作动态</string>
     <string name="novel_tasks_who_when">%1$s · %2$s</string>
-    <string name="novel_tasks_default_agent">助理的手</string>
+    <string name="novel_tasks_default_agent">总管的帮手</string>
     <string name="novel_tasks_claim">领料</string>
     <string name="novel_tasks_claim_none">没领资料</string>
     <string name="novel_tasks_count">%1$d 份</string>
@@ -137,10 +137,10 @@
     <string name="novel_tasks_status_timeout">超时</string>
     <string name="novel_tasks_status_unknown">未知</string>
     <string name="novel_tasks_carry_over_section">上次没做完</string>
-    <string name="novel_tasks_carry_over_footer">今天之前派出去、一直没做完的活（失败、超时，或软件关掉时被打断）。回到那段对话，让助理接着做。</string>
+    <string name="novel_tasks_carry_over_footer">今天之前派出去、一直没做完的活（失败、超时，或软件关掉时被打断）。回到那段对话，让总管接着做。</string>
     <string name="novel_tasks_continue">回到那段对话</string>
     <string name="novel_tasks_carry_over_banner">上次有 %1$d 件活没做完</string>
-    <string name="novel_tasks_carry_over_banner_hint">点开任务栏，接着做</string>
+    <string name="novel_tasks_carry_over_banner_hint">点开协作动态，接着做</string>
     <!-- [T-novel-undo] 章节历史版本 -->
     <string name="novel_versions_title">历史版本</string>
     <string name="novel_versions_empty">还没有旧版。以后 AI 或你自己每次改这一章，改之前的样子都会存在这里。</string>
@@ -159,4 +159,27 @@
     <string name="novel_packs_done">完成</string>
     <string name="novel_packs_bind_hint">这本书还没绑对话，流派技能等绑上对话时自动打开。</string>
     <string name="novel_packs_no_dir">找不到这本书的文件夹。</string>
+    <!-- [T-collab-feed] 协作动态 -->
+    <string name="novel_collab_tools">工具</string>
+    <string name="novel_collab_tools_none">没给工具</string>
+    <string name="novel_collab_note_count">你留了 %1$d 句话</string>
+    <string name="novel_collab_state_running">进行中</string>
+    <string name="novel_collab_state_waiting">等你</string>
+    <string name="novel_collab_state_stuck">卡住</string>
+    <string name="novel_collab_state_done">完成</string>
+    <string name="novel_collab_entry">协作动态</string>
+    <string name="novel_collab_detail_title">这件活</string>
+    <string name="novel_collab_not_found">找不到这件活，可能已经被清掉了。</string>
+    <string name="novel_collab_summary">总管说</string>
+    <string name="novel_collab_result">结果</string>
+    <string name="novel_collab_exchange_section">原话往来</string>
+    <string name="novel_collab_exchange_footer">系统自动记下的：总管交代的话、子代理回的话、你的留言。中间用了哪些工具，点「看它是怎么做的」。</string>
+    <string name="novel_collab_exchange_empty">还没有原话（较早的活，或子代理还没开口）。</string>
+    <string name="novel_collab_speaker_supervisor">总管</string>
+    <string name="novel_collab_speaker_user">你</string>
+    <string name="novel_collab_note_section">留句话</string>
+    <string name="novel_collab_note_footer">留给总管的。总管下次回话时会看到，并照着处理。要你拍板的事，总管会在对话里问你。</string>
+    <string name="novel_collab_note_hint">比如：这章节奏太慢，让它重写开头</string>
+    <string name="novel_collab_note_send">留言</string>
+    <string name="novel_collab_note_failed">没留上：%1$s</string>
 </resources>

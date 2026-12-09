@@ -943,6 +943,8 @@ fun ChatSplitScaffoldRoute(
                     onOpenWork = { workId -> navController.safeNavigate(Routes.novelChapters(workId)) },
                     onOpenList = { navController.safeNavigate(Routes.NOVEL_WORKS) },
                 ),
+                // [T-collab-feed] 首页 → 协作动态
+                onCollabClick = { navController.safeNavigate(Routes.NOVEL_TASKS) },
                 onNetworkPageClick = { route -> navController.safeNavigate(route) },
                 selectedSessionId = selectedSessionId,
                 // [T-android-draft-placeholder-row] Synthetic "New Chat" row,

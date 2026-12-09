@@ -52,6 +52,13 @@ data class HelperConfig(
      */
     val allowedWritePaths: List<String> = emptyList(),
     /**
+     * [T-subagent-tools-grant] 总管派活时点名给的工具。null = 老路子（恢复中断的旧任务、
+     * 或功能上线前派的活）：不额外收工具；非 null = 只开这几样，浏览器不在里面就不给 `browser_use`。
+     * 技能 / MCP 的开关落在子会话的会话级开关上（见 ChatViewModel.applyGrantedTools），
+     * 所以中断后续跑也还是那几样。
+     */
+    val grantedTools: List<String>? = null,
+    /**
      * [T-subagent-claim] 父代理派活时指定要认领的资料（绝对路径）。
      *
      * 只认沙箱看得见的三类根：工作区 `mounts/`、技能 `skills/`、共享 `workspace|shared/`。
@@ -88,6 +95,11 @@ data class DelegateTaskArgs(
     val writePaths: List<String> = emptyList(),
     /** [T-subagent-claim] 要认领的资料路径；空 = 这次没有指定资料。最多 8 份。 */
     val claimPaths: List<String> = emptyList(),
+    /**
+     * [T-subagent-tools-grant] 总管这次点名给的工具（技能 id、MCP 服务器 id、`browser`）。
+     * 空 = 一样都不给。名字在派活时对照技能库 / MCP 列表校验，认不出就整单拒绝。
+     */
+    val tools: List<String> = emptyList(),
 )
 
 enum class HelperWrapUpReason { TURNS, BUDGET }
@@ -254,6 +266,12 @@ object HelperRunner {
     /** [T-subagent-claim] 一次最多认领 8 份，防止把整个库塞进一个子会话。 */
     const val MAX_CLAIM_PATHS = 8
 
+    /** [T-subagent-tools-grant] 一次派活最多点名几样工具。 */
+    const val MAX_GRANTED_TOOLS = 8
+
+    /** [T-subagent-tools-grant] 浏览器在「工具」名单里的名字（对应内置的 browser_use）。 */
+    const val BROWSER_TOOL_GRANT = "browser"
+
     fun parseArgs(argsJson: String): DelegateTaskArgs {
         val o = runCatching { JSONObject(argsJson) }.getOrElse { JSONObject() }
         val title = o.optString("tool_title", "").trim()
@@ -281,6 +299,19 @@ object HelperRunner {
             .filter { p -> CLAIM_ROOTS.any { p.startsWith(it) } && p.length > 1 }
             .distinct()
             .take(MAX_CLAIM_PATHS)
+        // [T-subagent-tools-grant] 点名给的工具：去空、去重，最多 MAX_GRANTED_TOOLS 个。
+        // 模型偶尔会传 JSON 数组或用中文逗号分隔，一并接住。
+        val rawTools = o.opt("tools")
+        val toolNames = if (rawTools is org.json.JSONArray) {
+            (0 until rawTools.length()).map { rawTools.optString(it, "") }
+        } else {
+            o.optString("tools", "").split(',', '\n', ';', '，', '、')
+        }
+        val tools = toolNames
+            .map { it.trim().trim('"', '\'', '[', ']', '`').trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(MAX_GRANTED_TOOLS)
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
@@ -299,6 +330,7 @@ object HelperRunner {
             progressLevel = if (level in setOf("none", "frequent", "moderate")) level else "none",
             writePaths = writePaths,
             claimPaths = claimPaths,
+            tools = tools,
         )
     }
 

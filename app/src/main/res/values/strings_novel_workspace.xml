@@ -113,15 +113,15 @@
     <string name="novel_serif_failed">Font download failed: %1$s</string>
 
     <!-- [T-task-board] 任务栏 -->
-    <string name="novel_tasks_title">Task board</string>
+    <string name="novel_tasks_title">Team activity</string>
     <string name="novel_tasks_refresh">Refresh</string>
-    <string name="novel_tasks_section">Recent tasks</string>
-    <string name="novel_tasks_footer">Work the assistant handed to sub agents. View only: cancelling or resuming is still done by the assistant. Tap a task to see everything.</string>
-    <string name="novel_tasks_empty_title">No tasks yet</string>
-    <string name="novel_tasks_empty_body">When the assistant hands work to a sub agent, it shows up here.</string>
-    <string name="novel_tasks_error_title">Cannot read tasks</string>
+    <string name="novel_tasks_section">Recent work</string>
+    <string name="novel_tasks_footer">Every job the lead hands to a sub agent, recorded automatically. Tap a card to read what they said to each other.</string>
+    <string name="novel_tasks_empty_title">No activity yet</string>
+    <string name="novel_tasks_empty_body">When the lead hands work to a sub agent, it shows up here.</string>
+    <string name="novel_tasks_error_title">Cannot read team activity</string>
     <string name="novel_tasks_who_when">%1$s · %2$s</string>
-    <string name="novel_tasks_default_agent">Assistant helper</string>
+    <string name="novel_tasks_default_agent">Lead\'s helper</string>
     <string name="novel_tasks_claim">Material</string>
     <string name="novel_tasks_claim_none">none claimed</string>
     <string name="novel_tasks_count">%1$d files</string>
@@ -137,10 +137,10 @@
     <string name="novel_tasks_status_timeout">Timed out</string>
     <string name="novel_tasks_status_unknown">Unknown</string>
     <string name="novel_tasks_carry_over_section">Left unfinished</string>
-    <string name="novel_tasks_carry_over_footer">Work handed out before today that never finished (failed, timed out, or cut off when the app closed). Go back to that chat and ask the assistant to carry on.</string>
+    <string name="novel_tasks_carry_over_footer">Work handed out before today that never finished (failed, timed out, or cut off when the app closed). Go back to that chat and ask the lead to carry on.</string>
     <string name="novel_tasks_continue">Back to that chat</string>
     <string name="novel_tasks_carry_over_banner">%1$d task(s) left unfinished last time</string>
-    <string name="novel_tasks_carry_over_banner_hint">Open the task board to pick them up</string>
+    <string name="novel_tasks_carry_over_banner_hint">Open Team activity to pick them up</string>
     <!-- [T-novel-undo] chapter history -->
     <string name="novel_versions_title">History</string>
     <string name="novel_versions_empty">No earlier versions yet. Every time the AI or you overwrite this chapter, the old text is kept here.</string>
@@ -159,4 +159,27 @@
     <string name="novel_packs_done">Done</string>
     <string name="novel_packs_bind_hint">This book is not linked to a chat yet. The genre skills will turn on when you link one.</string>
     <string name="novel_packs_no_dir">Could not find this book\'s folder.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Tools</string>
+    <string name="novel_collab_tools_none">no tools given</string>
+    <string name="novel_collab_note_count">You left %1$d note(s)</string>
+    <string name="novel_collab_state_running">Running</string>
+    <string name="novel_collab_state_waiting">Needs you</string>
+    <string name="novel_collab_state_stuck">Stuck</string>
+    <string name="novel_collab_state_done">Done</string>
+    <string name="novel_collab_entry">Team activity</string>
+    <string name="novel_collab_detail_title">This job</string>
+    <string name="novel_collab_not_found">Cannot find this job. It may have been cleared.</string>
+    <string name="novel_collab_summary">Lead says</string>
+    <string name="novel_collab_result">Result</string>
+    <string name="novel_collab_exchange_section">What they said</string>
+    <string name="novel_collab_exchange_footer">Recorded automatically: the lead\'s instructions, the sub agent\'s replies, and your notes. To see which tools it used, tap \"See how it ran\".</string>
+    <string name="novel_collab_exchange_empty">Nothing said yet (an older job, or the sub agent has not replied).</string>
+    <string name="novel_collab_speaker_supervisor">Lead</string>
+    <string name="novel_collab_speaker_user">You</string>
+    <string name="novel_collab_note_section">Leave a note</string>
+    <string name="novel_collab_note_footer">For the lead. It sees the note next time it replies and acts on it. Anything that needs your decision, the lead asks you in the chat.</string>
+    <string name="novel_collab_note_hint">e.g. the pacing is slow, have it rewrite the opening</string>
+    <string name="novel_collab_note_send">Leave note</string>
+    <string name="novel_collab_note_failed">Note not saved: %1$s</string>
 </resources>

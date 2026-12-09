@@ -2546,7 +2546,15 @@ class ChatViewModel(
             rosterNames = providerRepository.subAgents.map { it.name },
             userAskExposed = userAskExposedThisRun,
             helperDepth = helperConfig?.depth ?: 1,
-        )
+        ).let { list ->
+            // [T-subagent-tools-grant] 浏览器也算「工具」：子代理没被点名给 browser 就不给 browser_use。
+            val granted = helperConfig?.grantedTools
+            if (granted != null && com.ai.assistance.quro.agent.jobs.HelperRunner.BROWSER_TOOL_GRANT !in granted) {
+                list.filter { it.name != "browser_use" }
+            } else {
+                list
+            }
+        }
 
     /**
      * [T-sub-agents-resume] Restart sub agent runs the app lost when it was
@@ -2695,6 +2703,46 @@ class ChatViewModel(
             // [T-subagent-claim] 续派走重建路径，认领同样要重新落上
             applyClaimedSkills(childId, subAgent.claimedSkillIds)
         }
+
+    /**
+     * [T-subagent-tools-grant] 认不出的工具名；全认得返回 null。
+     * 认得的 = 已安装的技能 id、MCP 服务器 id、`browser`（且设置里浏览器没关）。
+     */
+    private fun unknownGrantedTools(names: List<String>): String? {
+        if (names.isEmpty()) return null
+        val skillIds = skillRepository?.skills?.value?.map { it.id }?.toSet().orEmpty()
+        val mcpIds = mcpRepository?.servers?.value?.map { it.id }?.toSet().orEmpty()
+        val browserOn = com.ai.assistance.quro.tools.AgentToolSwitch.BROWSER.isEnabled(context)
+        val browser = com.ai.assistance.quro.agent.jobs.HelperRunner.BROWSER_TOOL_GRANT
+        val unknown = names.filter { n ->
+            n !in skillIds && n !in mcpIds && !(n == browser && browserOn)
+        }
+        if (unknown.isEmpty()) return null
+        return "Unknown tools: ${unknown.joinToString(", ")}. " +
+            "Valid: skills [${skillIds.sorted().joinToString(", ")}]; " +
+            "MCP servers [${mcpIds.sorted().joinToString(", ")}]" +
+            (if (browserOn) "; \"$browser\"" else "; the browser is turned off in Settings") +
+            ". Re-delegate with only valid names, or omit `tools`."
+    }
+
+    /**
+     * [T-subagent-tools-grant] 子会话的工具开关：全部技能、全部 MCP 先关，[granted] 里的再打开。
+     * 只写这个子会话的会话级开关（session overrides），全局开关和主对话不受影响；
+     * 开关落在数据库里，所以中断后续跑也还是这几样。
+     */
+    private fun applyGrantedTools(childSessionId: String, granted: List<String>) {
+        val want = granted.toSet()
+        skillRepository?.let { repo ->
+            runCatching {
+                repo.skills.value.forEach { repo.setSessionOverride(childSessionId, it.id, enabled = it.id in want) }
+            }.onFailure { AppLogger.warning(TAG, "[subagent_task] skill grants not applied: ${it.message}") }
+        }
+        mcpRepository?.let { repo ->
+            runCatching {
+                repo.servers.value.forEach { repo.setSessionOverride(childSessionId, it.id, enabled = it.id in want) }
+            }.onFailure { AppLogger.warning(TAG, "[subagent_task] MCP grants not applied: ${it.message}") }
+        }
+    }
 
     /**
      * [T-subagent-claim] 把一个子代理认领的技能写成该子会话的 `session_skill_overrides`。
@@ -6437,6 +6485,8 @@ class ChatViewModel(
     private fun loadSession(): kotlinx.coroutines.Job? {
         // [T-novel-book-rules] 进对话就在后台把本书规矩读进缓存，第一次发送就能带上。
         runCatching { com.ai.assistance.quro.core.novel.NovelBookRules.prefetch(context, fsSessionId) }
+        // [T-collab-feed] 协作动态里给这段对话派出去的活留的言，后台读进缓存。
+        runCatching { com.ai.assistance.quro.agent.runtime.CollabInbox.refresh(context, activeSessionId) }
         // T-android-crash-detected-halt: when CrashFrequencyDetector
         // tripped (#459, ≥3 crashes in last hour), skip the heavy
         // session-restore path entirely. Re-running the same persisted
@@ -14252,6 +14302,9 @@ class ChatViewModel(
             NovelPolishTools.NAME -> NovelPolishTools.execute(argsJson, fsSessionId, context)
             // [T-novel-lexicon] 词库取用与使用记账（081 四条纪律的执行依据）
             NovelLexiconTool.NAME -> NovelLexiconTool.execute(argsJson, fsSessionId, context)
+            // [T-collab-feed] 协作动态：总管补一句话状态
+            com.ai.assistance.quro.tools.NovelCollabTool.NAME ->
+                com.ai.assistance.quro.tools.NovelCollabTool.execute(argsJson, activeSessionId, context)
             // [T-anise-write] 记忆双轨（不使用 sessionId，形参列表与调度器对齐）
             NovelMemoryTextTool.NAME -> NovelMemoryTextTool.execute(argsJson, fsSessionId, context)
             NovelMemoryLinkTool.NAME -> NovelMemoryLinkTool.execute(argsJson, fsSessionId, context)
@@ -14495,6 +14548,9 @@ class ChatViewModel(
                     "Available: ${roster.joinToString(", ") { it.name }}. " +
                     "Omit `agent` to use the general one.",
             )
+        // [T-subagent-tools-grant] 点名的工具逐个对照技能库 / MCP 列表 / 浏览器开关；
+        // 有一个认不出就整单拒绝（不猜、不悄悄跳过），并把能用的名字列给总管。
+        unknownGrantedTools(args.tools)?.let { return reject("unknown_tools", it) }
         val parentSid = activeSessionId
         val registry = com.ai.assistance.quro.agent.jobs.AgentJobRegistry
         // [T-sub-agents-queue] A delegation arriving back FROM the queue has
@@ -14659,7 +14715,7 @@ class ChatViewModel(
         registry.setTierUsed(job.id, resolution.tierUsed.wire)
         registry.setProgressLevel(job.id, if (args.wait) "none" else args.progressLevel)
         // [T-task-board] 认领资料与写入授权记进事件表，任务栏要显示"领了什么料、写到哪"。
-        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onGrant(job, args.claimPaths, args.writePaths)
+        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onGrant(job, args.claimPaths, args.writePaths, args.tools)
 
         // ── Child vm: helper config, no memory, parent's browser tabs ───
         val childVm = withContext(Dispatchers.Main) {
@@ -14681,12 +14737,14 @@ class ChatViewModel(
                     allowedWritePaths = args.writePaths,
                     // [T-subagent-claim] 这次要领的资料，子代理开工先读
                     claimPaths = args.claimPaths,
+                    // [T-subagent-tools-grant] 这次点名给的工具；没点名 = 一样不给
+                    grantedTools = args.tools,
                     depth = ((helperConfig?.depth ?: 0) + 1),
                 )
                 it.adoptBrowserTabPool(browserTabPool)
-                // [T-subagent-claim] 认领的技能只开在**这个子会话**上（会话粒度 override），
-                // 不动全局 is_enabled——否则给 A 书领的流派技能会串到 B 书的会话里。
-                applyClaimedSkills(child.id, subAgent.claimedSkillIds)
+                // [T-subagent-tools-grant] 先把所有技能 / MCP 在这个子会话上关掉，再开点名的那几样；
+                // 用户在子代理设置里给它配的技能（claimedSkillIds）也算点名。只写会话级开关，不动全局。
+                applyGrantedTools(child.id, args.tools + subAgent.claimedSkillIds)
             }
         }
         // [T-sub-agents-steer] The parent model can course-correct this child
@@ -16647,6 +16705,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         // [T-novel-book-rules] 对话绑了书就常驻这本书的规矩（00_项目铁律.md / 005_项目核心.md）。
         // 子代理用父会话 id，守同一套规矩。只读内存缓存，不在主线程碰磁盘。
         val bookRulesFragment = com.ai.assistance.quro.core.novel.NovelBookRules.peek(context, fsSessionId)
+        // [T-collab-feed] 用户在协作动态里给这段对话派出去的活留的言（还没回应的）；只读内存。
+        val collabNotesFragment = if (isHelper) null else com.ai.assistance.quro.agent.runtime.CollabInbox.peek(activeSessionId)
         // [T-mcp-integration-android] Re-read servers.json (the CLI / file
         // browser may have changed it out-of-band) then build the Top-20
         // enabled-MCP disclosure, injected right after the skills fragment.
@@ -16688,6 +16748,10 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             if (bookRulesFragment != null) {
                 append("\n\n")
                 append(bookRulesFragment)
+            }
+            if (collabNotesFragment != null) {
+                append("\n\n")
+                append(collabNotesFragment)
             }
             if (mcpFragment != null) {
                 append("\n\n")

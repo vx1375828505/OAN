@@ -2529,11 +2529,11 @@
     <string name="mcp_dcr_http_status">%1$s 返回了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 返回的数据无法读取。</string>
     <!-- [T-subagent-claim] 认领的技能 -->
-    <string name="sub_agent_skills">认领的技能</string>
-    <string name="sub_agent_skills_footer">这些技能只在该代理运行的子会话里生效。规则正文始终留在技能库，不会抄进上面的说明。</string>
+    <string name="sub_agent_skills">常备工具</string>
+    <string name="sub_agent_skills_footer">这个代理每次干活都自带这些工具；总管派活时点名给的会再加上。没列在这里、总管也没给的工具，它一样都用不上。只在它干活的那段对话里生效。</string>
     <string name="sub_agent_skills_count">已选 %1$d / %2$d 个</string>
-    <string name="sub_agent_tools">允许使用的工具</string>
-    <string name="sub_agent_tools_footer">全部不勾=不限制（默认，与以前一样）。一旦勾了任意一个，这个代理只拿到勾选的工具——裁剪发生在工具清单层，模型连名字都看不到。</string>
+    <string name="sub_agent_tools">允许使用的内置能力</string>
+    <string name="sub_agent_tools_footer">读写文件、小说助手这类软件自带的能力，不算工具。全部不勾=不限制（默认）。勾了任意一个，这个代理只拿到勾选的。</string>
     <string name="sub_agent_tools_count">已允许 %1$d / %2$d 个</string>
-    <string name="sub_agent_tools_unrestricted">不限制——所有工具都可用</string>
+    <string name="sub_agent_tools_unrestricted">不限制——所有内置能力都可用</string>
 </resources>

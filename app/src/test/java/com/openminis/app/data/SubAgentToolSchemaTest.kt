@@ -102,7 +102,7 @@ class SubAgentToolSchemaTest {
         assertEquals(
             listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "claim", "write_paths", "max_minutes", "wait", "progress_report", "job_id", "message",
+                "claim", "write_paths", "tools", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
             subAgentTool()!!.propertyOrdering,

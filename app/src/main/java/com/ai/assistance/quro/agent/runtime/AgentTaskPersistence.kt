@@ -109,16 +109,53 @@ object AgentTaskPersistence {
      * 而事件表本来就是"任务生命周期的追加日志"，记一条 `task.grant` 正合适，
      * 任务栏页按任务 id 读回来即可，不动表结构。
      */
-    fun onGrant(job: AgentJob, claimPaths: List<String>, writePaths: List<String>) = mirror(job) { d ->
+    fun onGrant(
+        job: AgentJob,
+        claimPaths: List<String>,
+        writePaths: List<String>,
+        /** [T-subagent-tools-grant] 总管这次点名给的工具；协作动态卡片上显示。 */
+        tools: List<String> = emptyList(),
+    ) = mirror(job) { d ->
         d.insertEvent(
             job.event(
                 type = TaskBoard.EVENT_GRANT,
                 nowMs = System.currentTimeMillis(),
                 payload = JSONObject()
                     .put("claim", JSONArray(claimPaths))
-                    .put("write_paths", JSONArray(writePaths)),
+                    .put("write_paths", JSONArray(writePaths))
+                    .put("tools", JSONArray(tools)),
             ),
         )
+    }
+
+    /**
+     * [T-collab-feed] 协作动态的一条记录（AI 的一句话摘要、用户的留言）。直接写事件表，
+     * 不经过内存里的任务表：任务结束以后也能补记。
+     */
+    fun recordCollab(
+        taskId: String,
+        correlationId: String?,
+        type: String,
+        payload: JSONObject,
+        /** 写入成功后回调（在写库线程上）：比如刷新总管那段对话的留言缓存。 */
+        then: (() -> Unit)? = null,
+    ) {
+        val target = dao ?: return
+        scope.launch {
+            runCatching {
+                target.insertEvent(
+                    AgentEventEntity(
+                        id = UUID.randomUUID().toString(),
+                        taskId = taskId,
+                        correlationId = correlationId,
+                        type = type,
+                        payloadJson = payload.toString(),
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+                then?.invoke()
+            }.onFailure { AppLogger.warning(TAG, "collab $type ${taskId.take(8)} failed: ${it.message}") }
+        }
     }
 
     private fun mirror(job: AgentJob, block: suspend (AgentRuntimeDao) -> Unit) {

@@ -59,6 +59,8 @@
 >
 > **收紧不加密的 http（2026-12-10，同分支，CI 待验，主人 12-10：现在不用本地模型，以后出电脑端可能用）**：模型服务的请求如果带着 API 密钥、又是 `http://` 发往公网地址，在发出去之前就拦下并提示改成 `https://`；本机和局域网地址（192.168.x.x、10.x、localhost、`.local`、Tailscale 等）照常放行，以后接电脑端 Ollama 不受影响；不带密钥的请求（图片、内置浏览器网页）也不受影响。明细见文末「🔒 收紧不加密的 http」。
 >
+> **工具默认关 + 协作动态（2026-12-10，同分支，CI 待验，主人 12-10 定的设计）**：① 技能、MCP、浏览器统称「工具」，子代理默认一样都没有，总管派活时点名给（`subagent_task` 新参数 `tools`），名字写错整单退回并列出能用的；读写文件这类内置能力不算工具，照常有。② 「任务栏」改名「协作动态」，从首页顶栏（书本图标旁边）进；每件活一张卡：谁在做、做什么、给了哪些工具、一句话状态（进行中 / 等你 / 卡住 / 完成）。点开看总管和子代理的原话往来（系统自动记录），可以留言，总管下次回话时会看到并处理。AI 只补一句话（新工具 `collab_note`）；要你拍板的问题仍在对话里弹。明细见文末「🤝 工具默认关 + 协作动态」。
+>
 > **看板**：`brd_01a24662`（done 39 / closed 19 / open 17，其中 7 张是索引卡）
 >
 > **规矩**：**同步 = 三件事都做完**——① 板卡状态更新 ② 本文件这一节更新 ③ `git push` 到远端。少一件都不算同步。板卡管任务状态，本文件管已发生的事实；旧日志不删，只追加或就地更新。冲突以代码事实为准。
@@ -846,3 +848,27 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **以后要放开**：电脑端 Ollama 走局域网地址，本来就放行；真要明文连公网，改这个拦截器即可。
 - 测试：`CleartextSecretGuardTest`（地址判断、拦/放行、接进真客户端连本机）。
 
+## 🤝 工具默认关 + 协作动态（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+主人 12-10 定：原先想做「资料库让子代理认领工具」，觉得绕、费时间，作废；改成 ① 所有工具默认关、总管按角色规划表派活时点名给；② 任务栏改叫「协作动态」，做成独立板块，记录总管和子代理之间的往来，她看了好做判断；记录由系统自动做，AI 只补一句话状态；要她拍板的问题不放这里，照常在对话里弹；她可以在卡片上留言（次要）。
+
+**查明的原状**：写文件已经由总管的 `write_paths` 管着；但技能、MCP、浏览器是跟全局开关走的，子代理能用哪些取决于用户在设置里怎么开，总管管不到。
+
+**工具默认关**（`[T-subagent-tools-grant]`）
+- `subagent_task` 加参数 `tools`（技能 id / MCP 服务器 id / `browser`，逗号分隔，≤8，也接受数组和中文逗号）。`HelperRunner.parseArgs` 解析，`DelegateTaskArgs.tools`。
+- 派活时 `ChatViewModel.applyGrantedTools`：在**子会话**上把所有技能、所有 MCP 的会话级开关先关、点名的再开（用户在子代理设置里配的「常备工具」也算点名）。只写会话级开关，全局和主对话不变；开关存库，续跑沿用。
+- 浏览器：`HelperConfig.grantedTools` 不含 `browser` 时，子代理的工具清单里去掉 `browser_use`。
+- 名字认不出（没装的技能、没有的 MCP、浏览器在设置里关着）→ 整单拒绝（`unknown_tools`），把能用的 id 全列给总管，不猜、不悄悄跳过。
+- 授权记录（`task.grant` 事件）加 `tools` 一项，协作动态卡片上显示。
+- 子代理设置页两处文字改成主人的叫法：「认领的技能」→「常备工具」；原「允许使用的工具」（读写文件这类软件自带功能）→「允许使用的内置能力」，免得和「工具」撞名。只改了中文和英文，另外 9 个语言包没动。
+- 已知局限：① MCP 是子代理通过命令行调用的，会话开关只决定系统提示里告不告诉它有这个服务器，命令行那头没再拦一道；② App 被杀后自动续跑的子代理（重建路径）沿用存库的技能/MCP 开关，但浏览器按旧规矩放行（重建时拿不到当初点名的清单）。
+
+**协作动态**（`[T-collab-feed]`）
+- 改名：「任务栏」→「协作动态」（英文 Team activity），相关提示文字里的「助理」统一成「总管」。入口从小说作品页顶栏挪到**首页顶栏**（书本图标右边，`Icons.Outlined.Groups`）；作品页只保留「上次有 N 件活没做完」横幅。
+- 卡片（`TaskBoard`）：每件活一张（续跑过的按同一次派活合并、取最新），显示做什么、状态、谁·什么时候、总管那句话（没有就显示结果开头）、工具、留言条数。状态只有四种：进行中 / 等你 / 卡住（失败、超时）/ 完成。「等你」由总管 `collab_note waiting_on_user=true` 标。
+- 点开（新页 `NovelCollabDetailScreen`，路由 `novel_collab/{taskId}`）：概况（总管说、工具、领料、写到）+ **原话往来**（`CollabLog`：子代理隐藏子会话里「用户角色」= 总管交代和中途纠偏，「助手角色」= 子代理的话；软件自动加的提醒和工具调用不列，单条超 1500 字截断）+ 留言框。还有「看它是怎么做的」（完整过程）和「回到那段对话」。
+- 一句话摘要：新工具 `collab_note`（`tools/NovelCollabTool.kt`，只给主对话，子代理没有），≤80 字，写进事件表 `collab.note`。只能给自己这段对话派出去的活写。
+- 留言送达：留言写进事件表 `collab.user_note`。`CollabInbox` 在后台读出「晚于最新一句摘要的留言」放进内存，总管那段对话拼系统提示时附上 `<user_notes_on_tasks>`；总管处理完补一句 `collab_note` 就算回应过了，不另记已读。
+- 总管技能 `novel-supervisor` 升 1.1.0：派活带 `tools`、用 `collab_note` 补一句话、看到留言怎么办。角色规划表 `role-plan.md` 加「派活时给的工具」一栏（各角色默认 `novel-writing`，大纲/润色加本书流派技能，润色/审读加 `tomato-craft`，查资料才给 `browser`）。⚠️ 已装过的手机按 id 跳过播种，这两份文字不会自动更新；新参数和新工具的说明写在工具自己的描述里，不靠技能文字也能用对。
+- 代码：`agent/runtime/TaskBoard.kt`、`CollabLog.kt`（新）、`CollabInbox.kt`（新）、`AgentRuntimeDao.kt`（5 个查询）、`AgentTaskPersistence.kt`（`recordCollab`）、`tools/NovelCollabTool.kt`（新）、`tools/AgentTools.kt`、`agent/jobs/HelperRunner.kt`、`ui/chat/ChatViewModel.kt`、`ui/novel/NovelTaskBoardScreen.kt`（重写）、`ui/novel/NovelCollabDetailScreen.kt`（新）、`AppNavigation` / `ChatSplitScaffold` / `SessionListScreen`（首页入口，上游文件各几行）、`NovelWorksScreen`（去掉顶栏图标）；中英文字符串。没有改数据库表结构（都用已有的 `agent_events`）。
+- 测试：`CollabFeedTest`（四种状态、摘要取最新、工具解析、续跑合并、原话过滤与排序、留言已读判断、`tools` 参数解析）；`SubAgentToolSchemaTest` 参数顺序加 `tools`。

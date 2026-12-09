@@ -2,7 +2,6 @@ package com.ai.assistance.quro.ui.novel
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -144,12 +143,7 @@ fun NovelWorksScreen(
         title = stringResource(R.string.novel_workspace_title),
         onBack = onBack,
         actions = {
-            IconButton(onClick = onOpenTasks) {
-                Icon(
-                    Icons.Default.Groups,
-                    contentDescription = stringResource(R.string.novel_tasks_title),
-                )
-            }
+            // [T-collab-feed] 协作动态改从首页进，这里只留「上次没做完」横幅。
             IconButton(onClick = { openCreate() }) {
                 Icon(
                     Icons.Default.Add,

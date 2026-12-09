@@ -232,8 +232,11 @@ object Routes {
     const val NOVEL_EDITOR = "novel_editor/{workId}/{chapterId}"
     fun novelChapters(workId: String) = "novel_chapters/${android.net.Uri.encode(workId)}"
 
-    /** [T-task-board] 任务栏：助理派给子代理的活。 */
+    /** [T-collab-feed] 协作动态（原任务栏）：总管派给子代理的活；从首页进入。 */
     const val NOVEL_TASKS = "novel_tasks"
+    /** [T-collab-feed] 协作动态里的一件活：原话往来 + 留言。 */
+    const val NOVEL_COLLAB = "novel_collab/{taskId}"
+    fun novelCollab(taskId: String) = "novel_collab/${android.net.Uri.encode(taskId)}"
 
     // [T-novel-workspace-sections] 工作区板块页（资料目录树）与其中一个资料文件的只读查看。
     const val NOVEL_SECTIONS = "novel_sections/{workId}"
@@ -1484,7 +1487,7 @@ fun AppNavigation(
                 onOpenSections = { sectionsWorkId ->
                     navController.safeNavigate(Routes.novelSections(sectionsWorkId))
                 },
-                // [T-task-board] 顶栏 → 任务栏
+                // [T-collab-feed] 「上次没做完」横幅 → 协作动态
                 onOpenTasks = { navController.safeNavigate(Routes.NOVEL_TASKS) },
             )
         }
@@ -1492,10 +1495,29 @@ fun AppNavigation(
         composable(Routes.NOVEL_TASKS) {
             com.ai.assistance.quro.ui.novel.NovelTaskBoardScreen(
                 onBack = { navController.safePopBackStack() },
+                // [T-collab-feed] 点卡片 → 这件活的原话往来
+                onOpenCard = { taskId ->
+                    navController.safeNavigate(Routes.novelCollab(taskId))
+                },
+                // [T-assistant-carry-over] 回到派活的那段对话，让总管接着做
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_COLLAB,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val taskId = backStackEntry.arguments?.getString("taskId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelCollabDetailScreen(
+                taskId = taskId,
+                onBack = { navController.safePopBackStack() },
                 onOpenTranscript = { sessionId ->
                     navController.safeNavigate(Routes.agentTranscript(sessionId))
                 },
-                // [T-assistant-carry-over] 回到派活的那段对话，让助理接着做
                 onOpenSession = { sessionId ->
                     navController.safeNavigate(Routes.chat(sessionId))
                 },
