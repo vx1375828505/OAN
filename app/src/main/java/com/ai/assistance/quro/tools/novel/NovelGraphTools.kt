@@ -41,8 +41,12 @@ object NovelGraphTools {
     private const val SECTION_CHARACTER_STATES = "character_states"
     private val SECTIONS = listOf(SECTION_CURRENT_VOLUME, SECTION_CHARACTER_STATES)
 
-    /** 记忆文件所在目录（相对项目根）。 */
-    private const val MEMORY_DIR = "项目中枢/剧情记忆"
+    /**
+     * [T-audit] 剧情记忆的真实目录：跟着规则目录走（`项目中枢` / `000_项目中枢` / `01_项目中枢`）。
+     * 以前写死 `项目中枢/剧情记忆`，模板铺出来的书（`000_项目中枢`）会被另建一份记忆。
+     */
+    private fun memoryDir(projectDir: File): File =
+        File(com.ai.assistance.quro.tools.NovelTools.resolveDir(projectDir, com.ai.assistance.quro.tools.NovelTools.RULE_DIR), "剧情记忆")
 
     /** 写前备份根目录（相对项目根）。 */
     private const val BACKUP_ROOT = "草稿/归档备份"
@@ -159,7 +163,7 @@ object NovelGraphTools {
             return ToolExecutionResult("Error: 项目目录不存在：$projectPath", false, toolTitle = toolTitle)
         }
 
-        val target = File(File(projectDir, MEMORY_DIR), fileName)
+        val target = File(memoryDir(projectDir), fileName)
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
 
         // 写前备份：原文存在才需要备份；备份失败一律中止，不进入写入。
@@ -197,7 +201,7 @@ object NovelGraphTools {
         val bytes = runCatching { target.length() }.getOrDefault(content.toByteArray(Charsets.UTF_8).size.toLong())
         val sb = StringBuilder()
         sb.append("已写入 $fileName（$bytes 字节，${content.length} 字符）\n")
-        sb.append("目标：$projectPath/$MEMORY_DIR/$fileName\n")
+        sb.append("目标：$projectPath/${memoryDir(projectDir).relativeTo(projectDir).path}/$fileName\n")
         if (backupRelPath != null) {
             sb.append("备份：$projectPath/$backupRelPath")
         } else {
@@ -238,10 +242,10 @@ object NovelGraphTools {
             return ToolExecutionResult("Error: 项目目录不存在：$projectPath", false, toolTitle = toolTitle)
         }
 
-        val target = File(File(projectDir, MEMORY_DIR), fileName)
+        val target = File(memoryDir(projectDir), fileName)
         if (!target.isFile) {
             return ToolExecutionResult(
-                "尚未写入 $fileName（$projectPath/$MEMORY_DIR/$fileName 不存在）。" +
+                "尚未写入 $fileName（$projectPath/${memoryDir(projectDir).relativeTo(projectDir).path}/$fileName 不存在）。" +
                     "先用 novel_memory_save 记录；若文件已手工创建，可用 file_read 确认路径。",
                 true, toolTitle = toolTitle,
             )

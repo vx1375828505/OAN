@@ -25,6 +25,8 @@ object NovelTools {
 
     private const val TEXT_DIR_LEGACY = "03_正文"
     private const val RULE_DIR_LEGACY = "01_项目中枢"
+    /** [T-audit] 绑定工作区自动铺的模板叫 `000_项目中枢`：以前工具只认上面两种，新书查规则全落空。 */
+    private const val RULE_DIR_TEMPLATE = "000_项目中枢"
     private const val BACKUP_DIR_LEGACY = "05_草稿"
 
     /**
@@ -38,14 +40,13 @@ object NovelTools {
     fun resolveDir(project: File, dirName: String): File {
         val primary = File(project, dirName)
         if (primary.isDirectory) return primary
-        val legacyName = when (dirName) {
-            TEXT_DIR -> TEXT_DIR_LEGACY
-            RULE_DIR -> RULE_DIR_LEGACY
-            BACKUP_DIR -> BACKUP_DIR_LEGACY
+        val legacyNames = when (dirName) {
+            TEXT_DIR -> listOf(TEXT_DIR_LEGACY)
+            RULE_DIR -> listOf(RULE_DIR_TEMPLATE, RULE_DIR_LEGACY)
+            BACKUP_DIR -> listOf(BACKUP_DIR_LEGACY)
             else -> return primary
         }
-        val legacy = File(project, legacyName)
-        return if (legacy.isDirectory) legacy else primary
+        return legacyNames.map { File(project, it) }.firstOrNull { it.isDirectory } ?: primary
     }
 
     private val ACTIONS = listOf("list", "read", "write", "search", "stats", "rule", "backup", "versions", "undo")

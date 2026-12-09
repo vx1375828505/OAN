@@ -41,7 +41,7 @@ object NovelLexiconTool {
     private const val LEX_DIR_NAME = "词造数据库"
 
     /** 词库目录的两种父路径（新库 `01_项目中枢/`，存量旧库 `项目中枢/`）。 */
-    private val LEX_PARENTS = listOf("01_项目中枢", "项目中枢")
+    private val LEX_PARENTS = listOf("01_项目中枢", "项目中枢", "000_项目中枢")
 
     /** 使用账本的相对路径（同样兼容新旧两种维护目录名）。 */
     private val LEDGER_RELS = listOf(
