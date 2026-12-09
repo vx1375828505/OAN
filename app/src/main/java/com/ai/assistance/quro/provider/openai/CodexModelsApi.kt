@@ -76,6 +76,8 @@ object CodexModelsApi {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+        .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
         .build()
 
     /**

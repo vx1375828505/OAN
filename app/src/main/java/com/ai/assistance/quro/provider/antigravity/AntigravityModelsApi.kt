@@ -32,7 +32,7 @@ import org.json.JSONObject
  */
 object AntigravityModelsApi {
     private const val USER_AGENT = "antigravity/1.107.0 android/aarch64"
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard).build() // [T-audit-cleartext]
     private val cache = ProviderModelsCache("antigravity")
 
     /**

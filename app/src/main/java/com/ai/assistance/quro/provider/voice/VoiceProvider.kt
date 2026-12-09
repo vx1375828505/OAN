@@ -70,6 +70,8 @@ open class VoiceProvider(
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
+            // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+            .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
             .build()
 
         /**

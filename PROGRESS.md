@@ -57,6 +57,8 @@
 >
 > **CI 结果（2026-12-10 00:55 北京时间）**：以上 12-10 各批（新书模板 v2 至宣纸墨韵）合在一起**CI 已绿**：commit `80e96bd`，run `48352587727`。中途修了两处：`NovelShortcuts` 注释里 `快捷指令/*.md` 被当成嵌套注释开头（编译失败）；`SubAgentWriteGateTest` 里 sed 表达式 `s/a/b/` 被写前确认门当成路径（测试写法问题，改用 `|` 分隔）。
 >
+> **收紧不加密的 http（2026-12-10，同分支，CI 待验，主人 12-10：现在不用本地模型，以后出电脑端可能用）**：模型服务的请求如果带着 API 密钥、又是 `http://` 发往公网地址，在发出去之前就拦下并提示改成 `https://`；本机和局域网地址（192.168.x.x、10.x、localhost、`.local`、Tailscale 等）照常放行，以后接电脑端 Ollama 不受影响；不带密钥的请求（图片、内置浏览器网页）也不受影响。明细见文末「🔒 收紧不加密的 http」。
+>
 > **看板**：`brd_01a24662`（done 39 / closed 19 / open 17，其中 7 张是索引卡）
 >
 > **规矩**：**同步 = 三件事都做完**——① 板卡状态更新 ② 本文件这一节更新 ③ `git push` 到远端。少一件都不算同步。板卡管任务状态，本文件管已发生的事实；旧日志不删，只追加或就地更新。冲突以代码事实为准。
@@ -832,4 +834,15 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **落款印章**（`NovelSealStamp`）：编辑页点「保存」成功，保存状态旁边「啪」地盖一个朱砂小印「存」，停一秒淡出。自动保存不盖，免得打字时一直闪。
 - **打字机 + 笔尖**（`NovelTypewriterText`）：任务栏里展开子代理的结果时，字按顺序打出来，末尾跟一个朱砂笔尖，长文压在 1.5 秒内播完。聊天页 AI 回复属于基座代码，这一批没动。
 - 代码：`ui/novel/NovelMotion.kt`（加 3 个组件，标题换墨迹）、`NovelDesign.kt`（主色）、`NovelWorksScreen` / `NovelChapterEditorScreen` / `NovelTaskBoardScreen` / `NovelWorkspaceSectionsScreen` 各接一处、`AppNavigation` 小说目录路由加转场。没有单测（纯动画）；手机上的观感需要主人装上看。
+
+## 🔒 收紧不加密的 http（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+体检第 4 项待定问题。主人 12-10 答：本地模型「可能会用，但不是我在用」，现在还没有电脑端，等出了再说；协调方转述可以先收紧、但要给以后留余地（设置开关或只放行局域网二选一）。Claude 选「只放行局域网」。
+
+- **原状**：`res/xml/network_security_config.xml` 全局允许明文 http（为了局域网模型服务和自签证书），只有 OpenAI、Anthropic 等官方域名单独禁明文。自填的中转地址如果手误写成 `http://`，API 密钥会明文走公网。
+- **为什么不改 XML**：安卓的网络安全配置只能列具体域名，表达不了「局域网 IP 段」；全局关掉明文会连局域网 Ollama 和内置浏览器里的 http 网页一起断掉。
+- **改法**：新增 `network/CleartextSecretGuard.kt`（OkHttp 拦截器）：请求是 `http://`、带着密钥（`Authorization` / `x-api-key` / `x-goog-api-key` / `api-key` 头，或 `key` / `api_key` / `apikey` / `access_token` 参数）、目标又不是本机或局域网地址，就在发出前抛错，提示改成 `https://`。放行范围：`localhost`、127.x、10.x、172.16–31.x、192.168.x、169.254.x、100.64–127.x（Tailscale）、IPv6 本机 / fc00::/7 / fe80::/10、`.local` `.lan` `.home.arpa` `.internal` `.ts.net` 结尾的名字和不带点的单名（如 `nas`）。只看字符串，不查 DNS。
+- **接在哪**：模型对话（OpenAI / Anthropic / Gemini 三个 Provider）、拉模型列表（6 个 ModelsApi + ModelsDev）、语音、额度查询的 OkHttp 客户端各加一行 `.addInterceptor(...)`（上游文件，每处一行）。`NetworkHttp` 路由那层不动（它有「无路由时原样返回同一个客户端」的单测契约）。
+- **以后要放开**：电脑端 Ollama 走局域网地址，本来就放行；真要明文连公网，改这个拦截器即可。
+- 测试：`CleartextSecretGuardTest`（地址判断、拦/放行、接进真客户端连本机）。
 
