@@ -111,9 +111,10 @@ object AgentTools {
             add(subAgentTaskDefinition(rosterNames))
         }
         if (isHelper && p2pEnabled) add(AgentSendTool.definition())
-        if (userAskExposed && !isHelper) add(com.ai.assistance.quro.agent.userask.UserAskPromptText.definition())
         // [T-collab-feed] 总管给派出去的活补一句话状态（协作动态卡片上显示）；子代理不需要。
+        // 放在 user_ask 前面：user_ask 按约定排最后。
         if (!isHelper && delegateEnabled) add(NovelCollabTool.definition())
+        if (userAskExposed && !isHelper) add(com.ai.assistance.quro.agent.userask.UserAskPromptText.definition())
     }.let { list ->
         // [T-subagent-write-gate] 没拿到父代理授权的子代理 = 只读。口径与
         // WriteConfirmationGate.WRITE_TOOLS 一致；shell_execute 留着（只读命令要用），
@@ -190,7 +191,7 @@ object AgentTools {
             required = listOf("tool_title"),
             propertyOrdering = listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "claim", "write_paths", "max_minutes", "wait", "progress_report", "job_id", "message",
+                "claim", "write_paths", "tools", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
         )
