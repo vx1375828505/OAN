@@ -15,6 +15,8 @@
 > | `89881fa` | 内置番茄写作课要点 34 卡（默认关） |
 > | `90b6f428` | 代理互聊上限 10 条/任务，到线必须汇报主代理 |
 >
+> **CI 修复（2026-12-09 14:50，分支 `claude/project-thread-f0zspi`，待推送/待 CI 验证）**：`9edc2f6` 的 CI run `48243951859` 红在 `compileGithubDebugUnitTestKotlin`——`AgentP2PTest` 报 `Unresolved reference 'PeerTaskBudget'`。原因：`90b6f428` 把 `PeerTaskBudget` 误插进 `object AgentP2P { }` 花括号内，成了嵌套对象 `AgentP2P.PeerTaskBudget`，主代码在对象内部引用能过，单测按顶层导入找不到。修法：原样挪到 `AgentP2P.kt` 末尾作为顶层 `internal object`，逻辑未改（commit `1364197`）。
+>
 > **待执行（只登记，主人说不执行）**：压缩 headless 自动压 / 429 退避 / 400 与 401 不换模型 / 常驻数量上限。卡 `bp_01a25979`
 >
 > **真活 10 项（板卡 open）**：任务栏 · 助理跨天接续 · 取消私有目录兜底 · 工作区板块页 · per-agent 工具开关 + workId 继承 · 子代理角色规划表 · 字体落码 · 压缩改法 · 语音（搁置）· 待执行四项
