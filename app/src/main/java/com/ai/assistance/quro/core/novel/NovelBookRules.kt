@@ -31,7 +31,12 @@ object NovelBookRules {
 
     private const val TTL_MS = 60_000L
 
-    private data class Entry(val fragment: String?, val at: Long)
+    /** [fragment] 规矩那段提示；[shortcuts] 这本书可用的快捷指令（没绑书 = 空）。 */
+    private data class Entry(
+        val fragment: String?,
+        val shortcuts: List<NovelShortcuts.Shortcut>,
+        val at: Long,
+    )
 
     private val cache = ConcurrentHashMap<String, Entry>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
@@ -45,14 +50,25 @@ object NovelBookRules {
         return e?.fragment
     }
 
+    /**
+     * [T-novel-shortcuts] 这段对话可用的快捷指令（输入框 `/` 菜单用）：没绑书 = 空。
+     * 同样只读内存，打字时每次按键都会调到。
+     */
+    fun shortcuts(context: Context, sessionId: String): List<NovelShortcuts.Shortcut> {
+        if (sessionId.isBlank()) return emptyList()
+        val e = cache[sessionId]
+        if (e == null || System.currentTimeMillis() - e.at > TTL_MS) prefetch(context, sessionId)
+        return e?.shortcuts.orEmpty()
+    }
+
     /** 进对话时先读一次（后台）。 */
     fun prefetch(context: Context, sessionId: String) {
         if (sessionId.isBlank() || !inFlight.add(sessionId)) return
         val app = context.applicationContext
         scope.launch {
             try {
-                val fragment = runCatching { load(app, sessionId) }.getOrNull()
-                cache[sessionId] = Entry(fragment, System.currentTimeMillis())
+                val loaded = runCatching { load(app, sessionId) }.getOrNull()
+                cache[sessionId] = Entry(loaded?.first, loaded?.second.orEmpty(), System.currentTimeMillis())
             } finally {
                 inFlight.remove(sessionId)
             }
@@ -64,13 +80,15 @@ object NovelBookRules {
         cache.remove(sessionId)
     }
 
-    private fun load(context: Context, sessionId: String): String? {
+    /** 后台读：(规矩提示, 快捷指令)。没绑书返回 null。 */
+    private fun load(context: Context, sessionId: String): Pair<String?, List<NovelShortcuts.Shortcut>>? {
         val dir = NovelRepository.fromContext(context).workspaceProjectDirForSession(sessionId) ?: return null
-        val file = rulesFileOf(dir) ?: return null
-        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        val shortcuts = NovelShortcuts.merged(runCatching { NovelShortcuts.fromBook(dir) }.getOrDefault(emptyList()))
+        val file = rulesFileOf(dir) ?: return null to shortcuts
+        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null to shortcuts
         val refs = runCatching { WorkspaceMounts.refs(context) }.getOrDefault(emptyList())
         val sandbox = com.ai.assistance.quro.tools.NovelProjectLocator.sandboxPathFor(file, refs)
-        return promptBlock(file.name, text, sandbox)
+        return promptBlock(file.name, text, sandbox) to shortcuts
     }
 
     /** 这本书的规矩文件：先 `00_项目铁律.md`，再规则目录里的 `005_项目核心.md`。 */

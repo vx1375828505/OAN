@@ -3907,6 +3907,21 @@ class ChatViewModel(
         // but never the dispatch, leaving [isMcp] write-only for three months.
         // The branch body already implements the exact iOS semantics, so MCP
         // inherits prefix-prepend, caret placement and menu dismissal for free.
+        // [T-novel-shortcuts] 写作快捷指令：把整段话填进输入框（用户看得见、能改，再发送）。
+        // 打 `/` 之前已经写在输入框里的字，填进指令里的 {{输入}}，没有占位就接在末尾。
+        val shortcutBody = cmd.shortcutBody
+        if (shortcutBody != null) {
+            AppLogger.info(TAG, "[Slash] tap novel shortcut title=${cmd.title} → composer fill")
+            savedInputBeforeSlash = null
+            _showSlashMenu.value = false
+            _slashMenuSelectedIndex.value = -1
+            val expanded = com.ai.assistance.quro.core.novel.NovelShortcuts.expand(
+                com.ai.assistance.quro.core.novel.NovelShortcuts.Shortcut(cmd.title, cmd.subtitle, shortcutBody, builtIn = false),
+                saved,
+            )
+            _pendingCaret.value = expanded.length
+            return expanded
+        }
         if (cmd.isSkill || cmd.isMcp) {
             val kind = if (cmd.isMcp) "mcp" else "skill"
             AppLogger.info(TAG, "[Slash] tap $kind id=${cmd.id} title=${cmd.title} → composer fill only")

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
 import com.ai.assistance.quro.data.BPETokenizer
 import com.ai.assistance.quro.data.ContextOffload
@@ -163,7 +164,19 @@ internal fun ChatViewModel.filteredSlashCommands(): List<SlashCommand> {
                 isMcp = true,
             )
         } ?: emptyList()
-    val all = base + skillRows + mcpRows
+    // [T-novel-shortcuts] 对话绑了书：写作快捷指令排在最前（书里自定义的 + 内置的）。只读内存缓存。
+    val shortcutRows: List<SlashCommand> = com.ai.assistance.quro.core.novel.NovelBookRules
+        .shortcuts(context, fsSessionId)
+        .map { sc ->
+            SlashCommand(
+                id = "novel-shortcut:${sc.name}",
+                icon = Icons.Outlined.Edit,
+                title = sc.name,
+                subtitle = sc.subtitle,
+                shortcutBody = sc.body,
+            )
+        }
+    val all = shortcutRows + base + skillRows + mcpRows
     return if (filter.isEmpty()) all else all.filter { it.title.lowercase().contains(filter) }
 }
 

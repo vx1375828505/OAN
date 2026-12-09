@@ -383,6 +383,11 @@ data class SlashCommand(
      * review and to the type system alike.
      */
     val isMcp: Boolean = false,
+    /**
+     * [T-novel-shortcuts] 写作快捷指令：不为 null 时，点下去把这段话（展开后）填进输入框。
+     * 读者：`ChatViewModel.executeSlashCommand` 开头的分支。
+     */
+    val shortcutBody: String? = null,
 )
 
 data class AssistantBlock(
