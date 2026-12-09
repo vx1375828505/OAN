@@ -54,15 +54,11 @@ class FileChapterSink(private val root: File) : ChapterSink {
         }
         val file = File(dir, "${safe(chapterId)}.md")
         val created = !file.exists()
-        val tmp = File(dir, "${file.name}.tmp")
-        tmp.writeText(content)
-        if (file.exists() && !file.delete()) {
-            tmp.delete()
-            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法替换 ${file.name}")
-        }
-        if (!tmp.renameTo(file)) {
-            tmp.delete()
-            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法提交 ${file.name}")
+        // [T-audit] 旧写法先删原章节再换名，换名失败就连原稿一起丢；改成一步顶替，失败原稿不动。
+        try {
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(file, content)
+        } catch (e: java.io.IOException) {
+            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法提交 ${file.name}: ${e.message}", e)
         }
         return DeliveryResult(
             chapterId = chapterId,

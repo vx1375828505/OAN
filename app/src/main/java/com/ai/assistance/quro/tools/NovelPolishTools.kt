@@ -262,10 +262,12 @@ object NovelPolishTools {
         val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
             .format(java.time.LocalDateTime.now())
         val backupName = "${chapter.nameWithoutExtension}_润色前_${stamp}.txt"
-        val backupFile = File(backupDir, backupName)
+        backupDir.mkdirs()
+        val backupFile = com.ai.assistance.quro.core.novel.NovelFileSafety.uniqueFile(
+            backupDir, backupName.removeSuffix(".txt"), "txt",
+        )
         val backupOk = runCatching {
-            backupDir.mkdirs()
-            backupFile.writeText(original)
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(backupFile, original)
         }.isSuccess
         if (!backupOk) {
             return ToolExecutionResult(
@@ -274,10 +276,13 @@ object NovelPolishTools {
                 toolTitle = toolTitle,
             )
         }
-        val writeOk = runCatching { chapter.writeText(polished) }.isSuccess
+        // [T-audit] 原子顶替：写到一半断电/被杀也不会留下半截正文。
+        val writeOk = runCatching {
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(chapter, polished)
+        }.isSuccess
         if (!writeOk) {
             return ToolExecutionResult(
-                "Error: 润色结果写入章节失败：${chapter.name}。原稿备份在 ${NovelTools.BACKUP_DIR}/$backupName，" +
+                "Error: 润色结果写入章节失败：${chapter.name}。原稿备份在 ${NovelTools.BACKUP_DIR}/${backupFile.name}，" +
                     "可用 novel_write action=write 将该备份写回（覆盖前先确认）。",
                 false,
                 toolTitle = toolTitle,
@@ -291,7 +296,7 @@ object NovelPolishTools {
             sb.append("｜注意：润色结果与原文一致（无变化）")
         }
         sb.append('\n')
-        sb.append("【原稿备份】${NovelTools.BACKUP_DIR}/$backupName\n")
+        sb.append("【原稿备份】${NovelTools.BACKUP_DIR}/${backupFile.name}\n")
         sb.append("【修改说明】\n")
         sb.append(changes ?: "（content_file 未按契约带【修改说明】标记，本次无修改说明）")
         sb.append('\n')

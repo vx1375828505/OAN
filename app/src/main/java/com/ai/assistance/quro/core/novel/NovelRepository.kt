@@ -333,6 +333,30 @@ class NovelRepository(
         true
     }
 
+    /** [T-novel-undo] 某章的历史版本（最新在前）。只有工作区的书有；其它返回空。 */
+    fun chapterVersions(workId: String, chapterId: String): List<ChapterVersions.Version> {
+        if (!workId.startsWith(WORKSPACE_ID_PREFIX)) return emptyList()
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots()) ?: return emptyList()
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId) ?: return emptyList()
+        return ChapterVersions.list(dir, file)
+    }
+
+    /**
+     * [T-novel-undo] 把某章退回到旧版 [versionFileName]，返回退回后的正文。
+     * 退回前当前内容会先存一份，所以这一步本身也能撤回。
+     */
+    fun restoreChapterVersion(workId: String, chapterId: String, versionFileName: String): String {
+        require(workId.startsWith(WORKSPACE_ID_PREFIX)) { "只有工作区里的书有历史版本" }
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots())
+            ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
+            ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+        val version = ChapterVersions.find(dir, file, versionFileName)
+            ?: throw IllegalArgumentException("找不到这份旧版：$versionFileName")
+        ChapterVersions.restore(dir, file, version.file)
+        return file.readText(Charsets.UTF_8)
+    }
+
     /**
      * 保存章节正文（原子写 `.md` 文件），并回写元数据：字数、updatedAt。
      *
@@ -341,7 +365,18 @@ class NovelRepository(
      *
      * @return 更新后的章节元数据
      */
-    fun writeChapterContent(workId: String, chapterId: String, content: String): NovelChapter {
+    fun writeChapterContent(
+        workId: String,
+        chapterId: String,
+        content: String,
+        /**
+         * [T-novel-undo] 编辑页上次读到/存下的正文。磁盘上的内容和它对不上，说明编辑页开着的时候
+         * 别处（比如 AI）改过这一章：覆盖前先把那一版存进历史版本，谁的字都不丢。null = 不检查。
+         */
+        expectedOnDisk: String? = null,
+        /** [T-novel-undo] 不为 null 时，覆盖前先按这个原因存一份旧版（编辑页每次打开后的第一次保存用）。 */
+        snapshotReason: String? = null,
+    ): NovelChapter {
         // [T-novel-workspace-truth] 工作区的书直接写它自己的 txt 文件——
         // 绝不回落到私有目录，否则同一章会同时存在两份"真稿"。
         if (workId.startsWith(WORKSPACE_ID_PREFIX)) {
@@ -350,6 +385,13 @@ class NovelRepository(
                 ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
             val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
                 ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+            if (expectedOnDisk != null) {
+                val disk = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+                if (disk != null && disk != expectedOnDisk) {
+                    ChapterVersions.snapshot(dir, file, ChapterVersions.REASON_EXTERNAL)
+                }
+            }
+            if (snapshotReason != null) ChapterVersions.snapshot(dir, file, snapshotReason)
             val r = WorkspaceNovelWriter.saveChapter(dir, file, content)
             if (!r.ok) throw IllegalStateException(r.message)
             // 返回重新映射后的章节：字数/时间都从文件本身读回来，界面不用自己算

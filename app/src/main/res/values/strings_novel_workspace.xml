@@ -141,4 +141,11 @@
     <string name="novel_tasks_continue">Back to that chat</string>
     <string name="novel_tasks_carry_over_banner">%1$d task(s) left unfinished last time</string>
     <string name="novel_tasks_carry_over_banner_hint">Open the task board to pick them up</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">History</string>
+    <string name="novel_versions_empty">No earlier versions yet. Every time the AI or you overwrite this chapter, the old text is kept here.</string>
+    <string name="novel_versions_chars">%1$d chars</string>
+    <string name="novel_versions_restore_title">Restore this version?</string>
+    <string name="novel_versions_restore_body">Replace the chapter with the version saved %2$s (%1$s). The current text is kept as a version too, so you can switch back.</string>
+    <string name="novel_versions_restore_confirm">Restore</string>
 </resources>

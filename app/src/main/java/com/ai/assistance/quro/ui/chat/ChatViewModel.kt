@@ -14201,6 +14201,8 @@ class ChatViewModel(
             argsJson,
             writeApprovals,
             userAskEnabled = if (isHelper) true else UserAskSettings.isEnabled(context),
+            // [T-audit] 子代理只认「划给它的目录本身及以下」，不能借整本书的小说工具越权。
+            strictScope = isHelper,
         )?.let {
             return ToolExecutionResult(it, false, toolTitle = toolTitle)
         }

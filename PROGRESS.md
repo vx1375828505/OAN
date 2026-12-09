@@ -37,6 +37,10 @@
 >
 > **子代理系统完善（2026-12-10 00:20，同分支，CI 待验）**：① 子代理对话快满时一律自动压缩再发（不看全局开关），用户自己的聊天不变；② 新内置技能「总管模式」（默认关，会话技能里打开）：助理只拆活、派活、验收、汇报，不亲自写正文；子代理做完或卡住时助理一句话主动汇报；需要拍板一律弹 `user_ask` 选择卡片；正文只能由写手子代理写进 `草稿/`、用户点头后再搬进正文（`novel_write` 硬拦）。明细见文末「🧑‍💼 子代理系统完善」。
 >
+> **全面体检（2026-12-10 00:50，同分支，CI 待验）**：直接修了 7 处明确的 bug/漏洞——① 章节工作流和工作流状态「先删原文件再换名」，换名失败两头都丢 → 改一步顶替；② `novel_write`/润色/编辑页保存改成原子写，写一半出错不会留半截正文；③ 规则名带 `../` 能读到书外文件 → 按真实路径挡住；④ 写入批准会被「往上放大」：批准一章就能 `rm -rf` 整本书甚至 `/var`，子代理只被划了 `草稿/` 也能借 `novel_write` 改正文 → 收紧；⑤ 网页上的 `minis://open_terminal?init_command=…%0A` 链接点一下就能在终端里执行命令 → 去掉换行只预填；⑥ 词条带 `%` 时词库记账抛异常；⑦ 同一秒内两次备份互相覆盖。改上游文件两处（`DeepLinkHandler` 一个函数、`ChatViewModel` 一个参数）。明细与待主人拍板的问题见文末「🩺 全面体检」。
+>
+> **改稿能撤回（2026-12-10 01:10，同分支，CI 待验，主人 12-09 同意做清单 1～6）**：AI 用 `novel_write` 覆盖正文前、编辑页每次打开后第一次保存前、编辑页开着时发现别处改过这章，都会先把旧版存进本书 `草稿/改稿前/`；编辑页 ⋯ 新增「历史版本」，点一条确认就退回（退回前当前内容也存一份）；AI 侧新增 `novel_write action=versions / undo`。明细见文末「↩️ 改稿能撤回」。
+>
 > **看板**：`brd_01a24662`（done 39 / closed 19 / open 17，其中 7 张是索引卡）
 >
 > **规矩**：**同步 = 三件事都做完**——① 板卡状态更新 ② 本文件这一节更新 ③ `git push` 到远端。少一件都不算同步。板卡管任务状态，本文件管已发生的事实；旧日志不删，只追加或就地更新。冲突以代码事实为准。
@@ -691,3 +695,48 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 本地不能编译，CI 待验。
 
 *最后更新：2026-12-10 · 子代理自动压缩 + 总管模式*
+
+---
+
+## 🩺 全面体检（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+主人 12-09 要求把整个软件查一遍 bug 和安全漏洞：明确的直接修，大改或会改变表现的先列出来问。
+
+### 已修（明确的 bug）
+
+| # | 严重程度 | 问题 | 修法 | 文件 |
+|---|---|---|---|---|
+| 1 | 高 | 章节工作流交付章节、保存工作流状态时先删原文件再换名；换名失败时临时文件也被删，原稿和新稿都没了 | 新增 `NovelFileSafety.replaceText`：写同目录临时文件→刷盘→一步顶替（不支持原子换名时退回普通替换），任何一步失败原文件都在 | `core/novel/NovelFileSafety.kt`、`workflow/ChapterWorkflowRunner.kt`、`workflow/WorkflowStore.kt` |
+| 2 | 高 | 写入批准会被放大：门禁「批准落在目标之下也算」对所有工具生效，批准一章就能 `rm -rf` 整本书甚至 `rm -rf /var`；子代理只被划了 `书/草稿` 也能用 `novel_write`（目标是整本书）改正文 | shell、`file_write`、`file_edit` 只认「批准是目标本身或其上级」；整本书类的小说工具在主对话里保留原口径；子代理（`strictScope = isHelper`）一律只认划给它的目录 | `agent/userask/WriteConfirmationGate.kt`、`ui/chat/ChatViewModel.kt`（加一个参数） |
+| 3 | 高 | 外部链接 `minis://open_terminal?init_command=` 只该预填命令，但带 `%0A` 换行时终端会当回车直接执行，网页上点一下就能跑命令 | 外部链接带来的命令去掉换行和控制字符 | `deeplink/DeepLinkHandler.kt`（上游文件，只加一个函数） |
+| 4 | 中 | `novel_write` 覆盖正文、润色写回、编辑页保存不是原子写（编辑页换名失败时退回直接覆盖） | 统一走 `replaceText` | `tools/NovelTools.kt`、`tools/NovelPolishTools.kt`、`core/novel/WorkspaceNovelWriter.kt` |
+| 5 | 中 | `novel_write action=rule` 和润色的 `rule_name` 带 `../` 能读到书外任意文件 | 按真实路径限制在规则目录里 | `tools/NovelTools.kt`、`tools/NovelEnhanceSupport.kt` |
+| 6 | 中 | 编辑页保存/删除章节的「在不在正文目录里」是裸字符串前缀判断，`正文2/`、`正文/../` 能混过去 | 改用 `NovelFileSafety.isInside`（真实路径） | `core/novel/WorkspaceNovelWriter.kt` |
+| 7 | 低 | 词库记账整行走 `String.format`，词条或备注带 `%`（如「100%」）直接抛异常；同一秒内两次备份同名互相覆盖 | 只格式化章号；备份撞名自动加 `_2` | `tools/NovelLexiconTool.kt`、`tools/NovelTools.kt`、`tools/NovelPolishTools.kt`、`WorkspaceNovelWriter.kt` |
+
+度量/变更日志两处整份重写也换成了 `replaceText`（`tools/novel/NovelDbMaintenanceTool.kt`）。
+
+新增测试：`NovelFileSafetyTest`、`SubAgentWriteGateTest`（+4 条：批准不能往上放大）、`DeepLinkInitCommandTest`。
+
+### 查过、没问题的
+- API Key 存在加密存储里，并排除在系统备份之外。
+- 子代理默认只读、写盘须父代理划目录；小说工具的写入都走写前确认门。
+- 退役/体检工具已有 `..` 和真实路径校验、保护名单。
+- 字体只从 GitHub HTTPS 下载，有大小校验。
+
+### 要主人拍板（上游代码或会改变表现，没动）
+1. **`file_read` 和沙盒路径不处理 `..`**（上游 `PRootKernel.resolveSessionHostPath`、`FileReadTool`）：AI 读文件时路径写 `/var/minis/mounts/书/../../..` 能读到软件私有目录（聊天记录数据库等）。配合联网工具，理论上被网页里的恶意指令诱导就能把内容发出去。建议在路径解析时统一归一化并限制在挂载点内——改的是上游核心，影响所有文件工具。
+2. **`AlarmReceiver` 对外开放**（上游）：别的 App 可以伪造「闹钟响了」的广播，弹一条假的闹钟通知或把闹钟条目标成已响。危害小。
+3. **明文 HTTP 全局放开**（`usesCleartextTraffic=true`，上游）：大概率是给局域网本地模型用的；如果你只用云端 API，可以收紧成只允许局域网地址。
+4. **编辑页和 AI 同时改一章**：现在不会丢了（见「改稿能撤回」，被覆盖的一方存进历史版本），但不会提示你「这章刚被 AI 改过」。要不要加提示另说。
+
+## ↩️ 改稿能撤回（2026-12-10，分支 `claude/project-thread-3381cb`）
+
+主人 12-09 同意做盘点清单 1～6，这是第 1 项。
+
+- **存哪儿**：本书 `草稿/改稿前/<章节名>__<原因>__<时间>.txt`（旧库 `05_草稿/改稿前/`）。放在书里，换手机、拷走整本书历史版本跟着走。只加不删。和最近一份一字不差时不重复存。
+- **什么时候存**：① AI 用 `novel_write action=write` 覆盖正文前（存不下来就不写）；② 编辑页每次打开后第一次保存前；③ 编辑页保存时发现磁盘上的内容和它读到的不一样（编辑页开着时 AI 改过这章），先把那一版存下来再保存，谁的字都不丢；④ 退回前。
+- **怎么退回**：编辑页右上 ⋯ →「历史版本」，列出最新在前（原因 · 时间 · 字数），点一条确认就退回。润色工具以前留在 `草稿/` 根下的 `_润色前_`、`_备份_` 也算进历史版本。
+- **AI 侧**：`novel_write` 新增 `action=versions`（只读，不需要批准）和 `action=undo`（要批准；`version` 不填 = 最近一版）。
+- 代码：`core/novel/ChapterVersions.kt`（新）、`NovelRepository.writeChapterContent` 加两个可选参数 + `chapterVersions` / `restoreChapterVersion`、`ui/novel/NovelChapterEditorScreen.kt`、`tools/NovelTools.kt`、门禁只读动作加 `versions`；测试 `ChapterVersionsTest`。
+

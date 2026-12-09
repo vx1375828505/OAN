@@ -287,7 +287,7 @@ object NovelDbMaintenanceTool {
                 false, toolTitle = toolTitle,
             )
 
-        val writeError = runCatching { target.writeText(updated, Charsets.UTF_8) }.exceptionOrNull()
+        val writeError = runCatching { com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(target, updated) }.exceptionOrNull()
         if (writeError != null) {
             return ToolExecutionResult(
                 "Error: 写入度量文件失败：${writeError.message ?: writeError.javaClass.simpleName}",
@@ -409,7 +409,7 @@ object NovelDbMaintenanceTool {
         val insertAt = if (hasBlank) sep + 2 else sep + 1
         val insertBlock = if (hasBlank) block + "" else listOf("") + block + ""
         lines.addAll(insertAt, insertBlock)
-        val writeError = runCatching { target.writeText(lines.joinToString("\n"), Charsets.UTF_8) }.exceptionOrNull()
+        val writeError = runCatching { com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(target, lines.joinToString("\n")) }.exceptionOrNull()
         if (writeError != null) {
             return ChangelogResult(backup, "写入变更日志失败：${writeError.message ?: writeError.javaClass.simpleName}")
         }

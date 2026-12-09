@@ -48,14 +48,16 @@ object NovelTools {
         return if (legacy.isDirectory) legacy else primary
     }
 
-    private val ACTIONS = listOf("list", "read", "write", "search", "stats", "rule", "backup")
+    private val ACTIONS = listOf("list", "read", "write", "search", "stats", "rule", "backup", "versions", "undo")
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
         description = "小说写作工具：操作挂载目录下的纯文本章节（第NNN章：标题.txt）。" +
             "action=list 列出全部章节；read 读取章节；write 把 content_file 写入章节（覆盖前先确认）；" +
             "search 全文搜索关键词（一致性检查辅助）；stats 统计章数/字数；rule 读取写作规则文件；" +
-            "backup 把章节备份到 草稿/（兼容 05_草稿/）（规则.1 铁律：改前必做）。",
+            "backup 把章节备份到 草稿/（兼容 05_草稿/）（规则.1 铁律：改前必做）。" +
+            "write 覆盖前会自动把旧版存进 草稿/改稿前/；versions 列出某章的历史版本；" +
+            "undo 把某章退回到一个旧版（version 不填 = 最近一版；退回前当前内容也会先存一份）。",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary of what this tool call does, shown to the user. Use the same language as the user."),
             "action" to AgentToolParam("string", "Operation to perform", enumValues = ACTIONS),
@@ -64,9 +66,10 @@ object NovelTools {
             "keyword" to AgentToolParam("string", "全文搜索关键词。search 必填。"),
             "content_file" to AgentToolParam("string", "修改后章节内容的完整文件路径（先用 file_write 写好，再传路径过来）。write 必填。"),
             "rule_name" to AgentToolParam("string", "规则文件名（如 规则.1（精修流程）.md 或 禁则·句式.md）。rule 必填。"),
+            "version" to AgentToolParam("string", "undo 用：要退回的旧版文件名（versions 列出来的那个）。不填 = 最近一版。"),
         ),
         required = listOf("tool_title", "action"),
-        propertyOrdering = listOf("tool_title", "action", "project_path", "chapter", "keyword", "content_file", "rule_name"),
+        propertyOrdering = listOf("tool_title", "action", "project_path", "chapter", "keyword", "content_file", "rule_name", "version"),
     )
 
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
@@ -96,6 +99,8 @@ object NovelTools {
             "stats" -> stats(projectDir, toolTitle)
             "rule" -> readRule(args, projectDir, toolTitle)
             "backup" -> backupChapter(args, projectDir, toolTitle)
+            "versions" -> listVersions(args, projectDir, toolTitle)
+            "undo" -> undoChapter(args, projectDir, toolTitle)
             else -> ToolExecutionResult("Error: Unknown action '$action'. Valid: ${ACTIONS.joinToString("/")}", false, toolTitle = toolTitle)
         }
     }
@@ -185,9 +190,67 @@ object NovelTools {
                 false, toolTitle = toolTitle,
             )
         }
-        chapter.writeText(content)
-        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）", true, toolTitle = toolTitle)
+        // [T-novel-undo] 覆盖前先存旧版；旧版存不下来就不动正文。
+        val saved = try {
+            com.ai.assistance.quro.core.novel.ChapterVersions.snapshot(
+                project, chapter, com.ai.assistance.quro.core.novel.ChapterVersions.REASON_AI,
+            )
+        } catch (e: Exception) {
+            return ToolExecutionResult(
+                "Error: 旧版存档失败（${e.message}），为防丢稿没有写入 ${chapter.name}。",
+                false, toolTitle = toolTitle,
+            )
+        }
+        // [T-audit] 原子顶替：写一半出错不会留下半截正文。
+        try {
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(chapter, content)
+        } catch (e: Exception) {
+            return ToolExecutionResult("Error: 写入 ${chapter.name} 失败（${e.message}），原文未动。", false, toolTitle = toolTitle)
+        }
+        val undoHint = saved?.let {
+            "；旧版已存到 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}，" +
+                "要退回就用 action=undo"
+        }.orEmpty()
+        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint", true, toolTitle = toolTitle)
     }
+
+    /** [T-novel-undo] 列出某章的历史版本（只读）。 */
+    private fun listVersions(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
+        val chapter = resolveChapter(args, project, toolTitle)
+            ?: return ToolExecutionResult("Error: 找不到章节 '${args.optString("chapter", "")}'", false, toolTitle = toolTitle)
+        val all = com.ai.assistance.quro.core.novel.ChapterVersions.list(project, chapter)
+        if (all.isEmpty()) return ToolExecutionResult("${chapter.name} 还没有历史版本。", true, toolTitle = toolTitle)
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        val sb = StringBuilder("${chapter.name} 的历史版本（最新在前，共 ${all.size} 份）：\n")
+        all.take(MAX_VERSIONS_LISTED).forEach { v ->
+            sb.append("- ${v.file.name}｜${v.reason}｜${fmt.format(java.util.Date(v.savedAt))}｜${v.chars} 字\n")
+        }
+        if (all.size > MAX_VERSIONS_LISTED) sb.append("（更早的 ${all.size - MAX_VERSIONS_LISTED} 份没列出）\n")
+        sb.append("退回某一版：action=undo，version=<上面的文件名>；不填 version 就退回最近一版。")
+        return ToolExecutionResult(sb.toString(), true, toolTitle = toolTitle)
+    }
+
+    /** [T-novel-undo] 把某章退回到一个旧版；退回前当前内容也先存一份，所以退回本身也能撤回。 */
+    private fun undoChapter(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
+        val chapter = resolveChapter(args, project, toolTitle)
+            ?: return ToolExecutionResult("Error: 找不到章节 '${args.optString("chapter", "")}'", false, toolTitle = toolTitle)
+        val wanted = args.optString("version", "").trim()
+        val version = com.ai.assistance.quro.core.novel.ChapterVersions.find(project, chapter, wanted)
+            ?: return ToolExecutionResult(
+                if (wanted.isEmpty()) "Error: ${chapter.name} 还没有历史版本，无可退回。"
+                else "Error: 找不到旧版 '$wanted'，先用 action=versions 看看有哪些。",
+                false, toolTitle = toolTitle,
+            )
+        val saved = try {
+            com.ai.assistance.quro.core.novel.ChapterVersions.restore(project, chapter, version.file)
+        } catch (e: Exception) {
+            return ToolExecutionResult("Error: 退回失败（${e.message}），${chapter.name} 未动。", false, toolTitle = toolTitle)
+        }
+        val keep = saved?.let { "；退回前的内容存到了 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}" }.orEmpty()
+        return ToolExecutionResult("已把 ${chapter.name} 退回到「${version.file.name}」$keep", true, toolTitle = toolTitle)
+    }
+
+    private const val MAX_VERSIONS_LISTED = 20
 
     private fun searchKeyword(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
         val keyword = args.optString("keyword", "").trim()
@@ -253,6 +316,8 @@ object NovelTools {
             val f = File(d, ruleName)
             if (f.isFile) exact.add(f)
         }
+        // [T-audit] rule_name 是模型给的：`../../别的书/设定.md` 这类能跳出本书读别处文件，按真实路径挡掉。
+        exact.retainAll { com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it) }
         if (exact.isNotEmpty()) {
             return ToolExecutionResult(exact.first().readText(), true, toolTitle = toolTitle)
         }
@@ -326,9 +391,10 @@ object NovelTools {
         val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
             .format(java.time.LocalDateTime.now())
         val baseName = chapter.nameWithoutExtension
-        val backupName = "${baseName}_备份_${stamp}.txt"
-        val dst = File(backupDir, backupName)
-        dst.writeText(chapter.readText())
+        // [T-audit] 同一秒内备份两次会撞名把上一份盖掉：撞名就加 _2、_3。
+        val dst = com.ai.assistance.quro.core.novel.NovelFileSafety.uniqueFile(backupDir, "${baseName}_备份_${stamp}", "txt")
+        val backupName = dst.name
+        com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(dst, chapter.readText())
         return ToolExecutionResult("已备份 ${chapter.name} -> $BACKUP_DIR/$backupName", true, toolTitle = toolTitle)
     }
 }

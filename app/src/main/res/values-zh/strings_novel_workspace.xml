@@ -141,4 +141,11 @@
     <string name="novel_tasks_continue">回到那段对话</string>
     <string name="novel_tasks_carry_over_banner">上次有 %1$d 件活没做完</string>
     <string name="novel_tasks_carry_over_banner_hint">点开任务栏，接着做</string>
+    <!-- [T-novel-undo] 章节历史版本 -->
+    <string name="novel_versions_title">历史版本</string>
+    <string name="novel_versions_empty">还没有旧版。以后 AI 或你自己每次改这一章，改之前的样子都会存在这里。</string>
+    <string name="novel_versions_chars">%1$d 字</string>
+    <string name="novel_versions_restore_title">退回到这一版？</string>
+    <string name="novel_versions_restore_body">用 %2$s 存下的那一版（%1$s）替换现在的正文。现在的内容也会先存一份，随时能换回来。</string>
+    <string name="novel_versions_restore_confirm">退回</string>
 </resources>

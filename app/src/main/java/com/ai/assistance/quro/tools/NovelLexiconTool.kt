@@ -281,8 +281,10 @@ object NovelLexiconTool {
         val prior = ledger(project).filter { it.library == library && matchesTerm(it.term, term) }
         val reason = args.optString("skip_reason", "").trim().ifEmpty { null }
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val line = "- $today · 第%03d章 · $library · $term"
-            .format(chapter) + (if (reason != null) " · 备注：$reason" else "")
+        // [T-audit] 先只格式化章号再拼词条：词条/备注里带 `%`（如「100%」）时，旧写法整串
+        // 走 String.format 会直接抛异常，这一条记不上。
+        val line = "- $today · 第${"%03d".format(chapter)}章 · $library · $term" +
+            (if (reason != null) " · 备注：$reason" else "")
         runCatching {
             file.parentFile?.mkdirs()
             val head = if (!file.exists()) {

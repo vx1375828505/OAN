@@ -97,8 +97,13 @@ internal object NovelEnhanceSupport {
         return candidates
     }
 
-    fun findRuleFile(projectDir: File, ruleName: String): File? =
-        ruleCandidates(projectDir, ruleName).firstOrNull { it.isFile }
+    fun findRuleFile(projectDir: File, ruleName: String): File? {
+        // [T-audit] rule_name 带 `../` 时不许跳出规则目录。
+        val ruleDir = NovelTools.resolveDir(projectDir, NovelTools.RULE_DIR)
+        return ruleCandidates(projectDir, ruleName).firstOrNull {
+            it.isFile && com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it)
+        }
+    }
 
     /**
      * 规则目录下一层（含四个子目录）的规则文件名清单，最多 [limit] 条。
