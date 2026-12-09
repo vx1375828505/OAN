@@ -75,7 +75,8 @@ object NovelTools {
         // [T-novel-workspace-truth] 缺省值不再写死：按用户实际绑定的工作区找第一本小说项目。
         // 写死 `/var/minis/mounts/小说/小说项目` 只对开发机成立，别的用户一进来就是
         // "Project directory not found"，而他人明明在设置里绑了工作区。
-        val fallback = NovelProjectLocator.defaultProject(context)
+        // [T-novel-work-inherit] 带上会话：这段对话绑了哪本书就默认用哪本（子代理拿的是父会话 id）。
+        val fallback = NovelProjectLocator.defaultProject(context, sessionId)
         val projectPath = args.optString("project_path", fallback)
             .ifBlank { fallback }
         val toolTitle = args.optString("tool_title", NAME)

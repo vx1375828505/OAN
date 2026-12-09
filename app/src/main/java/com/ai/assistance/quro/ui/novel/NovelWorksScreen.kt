@@ -57,6 +57,8 @@ fun NovelWorksScreen(
 
     var works by remember { mutableStateOf<List<NovelWork>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    // [T-assistant-carry-over] 今天之前没做完的活有几件（0 = 不显示提醒条）
+    var carryOverCount by remember { mutableStateOf(0) }
     var showCreate by remember { mutableStateOf(false) }
     // [T-novel-workspace-truth] 新书建在哪个工作区：两个以上候选时先让用户选一次，不替他猜。
     // [T-novel-no-private-fallback] 候选为空 = 没有能放新书的文件夹 → 只弹引导，不建书。
@@ -86,6 +88,18 @@ fun NovelWorksScreen(
         // 合并只在这里做，绝不下沉进 loadWorks()——那条链会写回 works.json，
         // 把工作区的书抄进私有索引就变成两边各写各的，正是要消灭的状态。
         works = withContext(Dispatchers.IO) { repository.loadWorks() + repository.workspaceWorks() }
+        // [T-assistant-carry-over] 跨天接续：顺手数一下昨天及更早没做完的活。读不到就当 0，不挡作品列表。
+        carryOverCount = withContext(Dispatchers.IO) {
+            runCatching {
+                val dao = com.ai.assistance.quro.data.db.AppDatabase
+                    .getInstance(context.applicationContext).agentRuntimeDao()
+                val tasks = dao.recentTasks(com.ai.assistance.quro.agent.runtime.TaskBoard.DEFAULT_LIMIT)
+                com.ai.assistance.quro.agent.runtime.TaskBoard.carryOver(
+                    com.ai.assistance.quro.agent.runtime.TaskBoard.cards(tasks, emptyList()),
+                    startOfTodayMillis(),
+                ).size
+            }.getOrDefault(0)
+        }
         if (showLoading) isLoading = false
     }
 
@@ -142,6 +156,17 @@ fun NovelWorksScreen(
             }
         },
     ) {
+        // [T-assistant-carry-over] 新的一天打开小说写作，先提醒上次没做完的活。
+        if (carryOverCount > 0) {
+            NovelGlassSection(header = null) {
+                SettingsRow(
+                    title = stringResource(R.string.novel_tasks_carry_over_banner, carryOverCount),
+                    subtitle = stringResource(R.string.novel_tasks_carry_over_banner_hint),
+                    onClick = onOpenTasks,
+                    showDivider = false,
+                )
+            }
+        }
         when {
             isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
             works.isEmpty() -> NovelEmptyState(
@@ -188,7 +213,9 @@ fun NovelWorksScreen(
                                     // 改名/删除/绑会话都要写私有索引或写文件（文艺字体例外，见下），
                                     // 写路径没接之前不给入口——给了就是拿错地方去改用户的稿。
                                     val wsWork = repository.isWorkspaceWork(work.id)
-                                    if (!wsWork && work.sessionId == null) {
+                                    // [T-novel-work-inherit] 工作区的书也能绑会话（绑定记在应用偏好里），
+                                    // 绑上之后这段对话和它派出的子代理，AI 工具缺省都用这本书。
+                                    if (work.sessionId == null) {
                                         add(
                                             NovelActionEntry(
                                                 label = stringResource(R.string.novel_session_bind),

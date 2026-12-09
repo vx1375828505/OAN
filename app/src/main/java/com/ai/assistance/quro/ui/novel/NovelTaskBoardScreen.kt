@@ -55,10 +55,13 @@ fun NovelTaskBoardScreen(
     onBack: () -> Unit,
     /** 跳到子代理那次运行的过程记录。 */
     onOpenTranscript: (String) -> Unit,
+    /** [T-assistant-carry-over] 回到派这件活的那段对话，让助理接着做。 */
+    onOpenSession: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cards by remember { mutableStateOf<List<TaskBoard.Card>>(emptyList()) }
+    var carryOver by remember { mutableStateOf<List<TaskBoard.Card>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -75,6 +78,7 @@ fun NovelTaskBoardScreen(
             }
         }
         cards = result.getOrDefault(emptyList())
+        carryOver = TaskBoard.carryOver(cards, startOfTodayMillis())
         loadError = result.exceptionOrNull()?.let { it.message ?: it.toString() }
         isLoading = false
     }
@@ -100,7 +104,32 @@ fun NovelTaskBoardScreen(
                 title = stringResource(R.string.novel_tasks_empty_title),
                 body = stringResource(R.string.novel_tasks_empty_body),
             )
-            else -> NovelGlassSection(
+            else -> {
+            // [T-assistant-carry-over] 跨天接续：今天之前没做完的活放最上面，带「回到那段对话」。
+            if (carryOver.isNotEmpty()) {
+                NovelGlassSection(
+                    header = stringResource(R.string.novel_tasks_carry_over_section),
+                    footer = stringResource(R.string.novel_tasks_carry_over_footer),
+                ) {
+                    carryOver.forEachIndexed { index, card ->
+                        TaskCardRow(
+                            card = card,
+                            expanded = expanded["c:" + card.taskId] == true,
+                            onToggle = { expanded["c:" + card.taskId] = expanded["c:" + card.taskId] != true },
+                            onOpenTranscript = onOpenTranscript,
+                            onOpenSession = onOpenSession,
+                        )
+                        if (index != carryOver.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = NovelRhythm.dividerInset),
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            NovelGlassSection(
                 header = stringResource(R.string.novel_tasks_section),
                 footer = stringResource(R.string.novel_tasks_footer),
             ) {
@@ -110,6 +139,7 @@ fun NovelTaskBoardScreen(
                         expanded = expanded[card.taskId] == true,
                         onToggle = { expanded[card.taskId] = expanded[card.taskId] != true },
                         onOpenTranscript = onOpenTranscript,
+                        onOpenSession = null,
                     )
                     if (index != cards.lastIndex) {
                         HorizontalDivider(
@@ -120,9 +150,18 @@ fun NovelTaskBoardScreen(
                     }
                 }
             }
+            }
         }
     }
 }
+
+/** 本地时区今天零点（跨天接续的分界线）。 */
+internal fun startOfTodayMillis(): Long = java.util.Calendar.getInstance().apply {
+    set(java.util.Calendar.HOUR_OF_DAY, 0)
+    set(java.util.Calendar.MINUTE, 0)
+    set(java.util.Calendar.SECOND, 0)
+    set(java.util.Calendar.MILLISECOND, 0)
+}.timeInMillis
 
 @Composable
 private fun TaskCardRow(
@@ -130,6 +169,8 @@ private fun TaskCardRow(
     expanded: Boolean,
     onToggle: () -> Unit,
     onOpenTranscript: (String) -> Unit,
+    /** 非空时显示「回到那段对话」（跨天接续区用）。 */
+    onOpenSession: ((String) -> Unit)?,
 ) {
     Column(
         modifier = Modifier
@@ -206,9 +247,17 @@ private fun TaskCardRow(
             }
         }
         val runSession = card.runSessionId
-        if (expanded && runSession != null) {
-            TextButton(onClick = { onOpenTranscript(runSession) }) {
-                Text(stringResource(R.string.novel_tasks_open_transcript))
+        val parentSession = card.parentSessionId
+        Row {
+            if (onOpenSession != null && parentSession != null) {
+                TextButton(onClick = { onOpenSession(parentSession) }) {
+                    Text(stringResource(R.string.novel_tasks_continue))
+                }
+            }
+            if (expanded && runSession != null) {
+                TextButton(onClick = { onOpenTranscript(runSession) }) {
+                    Text(stringResource(R.string.novel_tasks_open_transcript))
+                }
             }
         }
     }

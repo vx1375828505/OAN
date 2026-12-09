@@ -94,7 +94,9 @@ class NovelRepository(
     fun workspaceWorks(): List<NovelWork> =
         WorkspaceNovelLibrary.worksIn(workspaceRoots()).map { w ->
             // [T-novel-font-full] 工作区的书没有 works.json 那一行，文艺字体开关记在应用偏好里。
-            if (workspaceSerif(w.id)) w.copy(serifFont = true) else w
+            val withSerif = if (workspaceSerif(w.id)) w.copy(serifFont = true) else w
+            // [T-novel-work-inherit] 工作区书的会话绑定同样记在应用偏好里。
+            workspaceBoundSession(w.id)?.let { withSerif.copy(sessionId = it) } ?: withSerif
         }
 
     /** 先查私有索引，再查工作区；都没有返回 null。给目录页/编辑器找书用。 */
@@ -572,6 +574,18 @@ class NovelRepository(
     fun bindSession(workId: String, sessionId: String): NovelWork = synchronized(lock) {
         val target = sessionId.trim()
         require(target.isNotEmpty()) { "sessionId must not be blank" }
+        // [T-novel-work-inherit] 一个会话只指向一本书：两边存储（私有索引 / 工作区偏好）都要清掉旧绑定。
+        clearWorkspaceBindingsOf(target)
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: throw IllegalStateException("缺少应用上下文，无法绑定会话")
+            val raw = loadRawWorks()
+            if (raw.any { it.sessionId == target }) {
+                saveIndex(raw.map { if (it.sessionId == target) it.copy(sessionId = null) else it })
+            }
+            prefs.edit().putString(BIND_PREF_PREFIX + workId, target).apply()
+            return@synchronized workspaceWorks().firstOrNull { it.id == workId }
+                ?: throw IllegalArgumentException("work not found: $workId")
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         require(idx >= 0) { "work not found: $workId" }
@@ -586,6 +600,12 @@ class NovelRepository(
 
     /** 解除绑定；作品本来就没绑定时返回 false（幂等，不写盘）。 */
     fun unbindSession(workId: String): Boolean = synchronized(lock) {
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: return@synchronized false
+            if (!prefs.contains(BIND_PREF_PREFIX + workId)) return@synchronized false
+            prefs.edit().remove(BIND_PREF_PREFIX + workId).apply()
+            return@synchronized true
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         if (idx < 0) throw IllegalArgumentException("work not found: $workId")
@@ -598,7 +618,40 @@ class NovelRepository(
     /** 反查：这个会话当前绑定的是哪个作品（没绑返回 null）。 */
     fun findWorkBySession(sessionId: String): NovelWork? = synchronized(lock) {
         val target = sessionId.trim()
-        if (target.isEmpty()) null else loadWorks().firstOrNull { it.sessionId == target }
+        if (target.isEmpty()) return@synchronized null
+        loadWorks().firstOrNull { it.sessionId == target }
+            ?: workspaceWorkIdBoundTo(target)?.let { id -> workspaceWorks().firstOrNull { it.id == id } }
+    }
+
+    /**
+     * [T-novel-work-inherit] 这个会话绑定的工作区书的项目目录（AI 工具算缺省项目路径用）。
+     * 没绑、绑的是私有索引里的书、或书目录已经不在了，都返回 null。
+     * 子代理的工具拿到的 sessionId 就是父会话的（`fsSessionId`），所以子代理自动继承这本书。
+     */
+    fun workspaceProjectDirForSession(sessionId: String): File? {
+        val id = workspaceWorkIdBoundTo(sessionId.trim()) ?: return null
+        return WorkspaceNovelLibrary.projectDirFor(id, workspaceRoots())
+    }
+
+    private fun workspaceBoundSession(workId: String): String? =
+        workspacePrefs()?.getString(BIND_PREF_PREFIX + workId, null)?.ifBlank { null }
+
+    private fun workspaceWorkIdBoundTo(sessionId: String): String? {
+        if (sessionId.isEmpty()) return null
+        return workspacePrefs()?.all?.entries
+            ?.firstOrNull { it.key.startsWith(BIND_PREF_PREFIX) && it.value == sessionId }
+            ?.key?.removePrefix(BIND_PREF_PREFIX)
+    }
+
+    private fun clearWorkspaceBindingsOf(sessionId: String) {
+        val prefs = workspacePrefs() ?: return
+        val stale = prefs.all.entries
+            .filter { it.key.startsWith(BIND_PREF_PREFIX) && it.value == sessionId }
+            .map { it.key }
+        if (stale.isEmpty()) return
+        val editor = prefs.edit()
+        stale.forEach { editor.remove(it) }
+        editor.apply()
     }
 
     /**
@@ -673,5 +726,8 @@ class NovelRepository(
         /** [T-novel-font-full] 工作区书的显示偏好（目前只有文艺字体开关）。 */
         private const val WORKSPACE_PREFS = "novel_workspace_prefs"
         private const val SERIF_PREF_PREFIX = "serif:"
+
+        /** [T-novel-work-inherit] 工作区书 ↔ 会话绑定：键 `bind:<workId>`，值 = 会话 id。 */
+        private const val BIND_PREF_PREFIX = "bind:"
     }
 }

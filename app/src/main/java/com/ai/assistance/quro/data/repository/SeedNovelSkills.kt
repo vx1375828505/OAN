@@ -132,6 +132,8 @@ internal object NovelSkillPack {
             "references/consistency.md",
             "references/delegation.md",
             "references/convergence.md",
+            // [T-subagent-role-plan] 角色规划表：每个角色领哪几份料、能不能写、开哪些工具
+            "references/role-plan.md",
             "references/style-tokens.md",
         ),
     )

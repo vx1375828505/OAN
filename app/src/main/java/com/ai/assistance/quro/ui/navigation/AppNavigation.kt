@@ -1495,6 +1495,10 @@ fun AppNavigation(
                 onOpenTranscript = { sessionId ->
                     navController.safeNavigate(Routes.agentTranscript(sessionId))
                 },
+                // [T-assistant-carry-over] 回到派活的那段对话，让助理接着做
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
             )
         }
 

@@ -26,6 +26,8 @@ object TaskBoard {
 
     data class Card(
         val taskId: String,
+        /** 同一次派活（含续跑）共用的 id；跨天接续按它去重，只看最新那次。 */
+        val correlationId: String = taskId,
         /** 谁做：子代理名；空 = 助理自带的通用手。 */
         val agentName: String?,
         /** 做什么：派活时的标题。 */
@@ -78,6 +80,7 @@ object TaskBoard {
                 val g = lastGrant[t.id]?.payloadJson?.let { parseGrant(it) }
                 Card(
                     taskId = t.id,
+                    correlationId = t.correlationId,
                     agentName = t.agentName?.ifBlank { null },
                     title = t.title,
                     status = statusOf(t.state),
@@ -91,6 +94,37 @@ object TaskBoard {
                     parentSessionId = t.parentSessionId,
                 )
             }
+    }
+
+    /** [T-assistant-carry-over] 只回看这么多天：太久的失败不该天天来提醒。 */
+    const val CARRY_OVER_DAYS = 7
+
+    /**
+     * [T-assistant-carry-over] 助理跨天接续：**今天之前**派出、到现在还没做完的活。
+     *
+     * 「没做完」= 失败 / 超时（App 被杀后冷启动会把在跑的任务记成失败，原因
+     * `interrupted by process restart`），或者今天之前就开始、至今仍显示等待/进行中。
+     * 取消的不算——那是助理或用户有意收掉的。
+     *
+     * 同一次派活续跑过会有多行：按 [Card.correlationId] 只看**最新**那行，
+     * 最新那次做完了就不算没做完，免得已经接上的活还挂在提醒里。
+     *
+     * @param startOfToday 今天零点的毫秒时间（调用方按本地时区算好传进来，这里不碰时区）。
+     */
+    fun carryOver(cards: List<Card>, startOfToday: Long): List<Card> {
+        val since = startOfToday - CARRY_OVER_DAYS * 24L * 60 * 60 * 1000
+        return cards
+            .groupBy { it.correlationId }
+            .values
+            .map { group -> group.maxByOrNull { it.createdAt }!! }
+            .filter { it.createdAt in since until startOfToday }
+            .filter {
+                when (it.status) {
+                    Status.FAILED, Status.TIMEOUT, Status.PENDING, Status.RUNNING -> true
+                    Status.DONE, Status.CANCELLED, Status.UNKNOWN -> false
+                }
+            }
+            .sortedByDescending { it.createdAt }
     }
 
     /** 解析 grant 负载；坏 JSON 当作没有记录（返回 null），不猜。 */

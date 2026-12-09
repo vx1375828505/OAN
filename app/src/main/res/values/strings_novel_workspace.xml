@@ -136,4 +136,9 @@
     <string name="novel_tasks_status_cancelled">Cancelled</string>
     <string name="novel_tasks_status_timeout">Timed out</string>
     <string name="novel_tasks_status_unknown">Unknown</string>
+    <string name="novel_tasks_carry_over_section">Left unfinished</string>
+    <string name="novel_tasks_carry_over_footer">Work handed out before today that never finished (failed, timed out, or cut off when the app closed). Go back to that chat and ask the assistant to carry on.</string>
+    <string name="novel_tasks_continue">Back to that chat</string>
+    <string name="novel_tasks_carry_over_banner">%1$d task(s) left unfinished last time</string>
+    <string name="novel_tasks_carry_over_banner_hint">Open the task board to pick them up</string>
 </resources>

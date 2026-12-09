@@ -37,7 +37,8 @@ internal object NovelEnhanceSupport {
         // [T-novel-workspace-truth] 缺省路径按用户实际绑定的工作区算，不再吃写死的常量。
         // 这里显式传 project_path 的调用方行为完全不变；只有"没传"的才走动态缺省。
         val explicit = args.optString("project_path").trim()
-        val path = if (explicit.isNotEmpty()) explicit else NovelProjectLocator.defaultProject(context)
+        // [T-novel-work-inherit] 没传时先看这段对话绑定的书。
+        val path = if (explicit.isNotEmpty()) explicit else NovelProjectLocator.defaultProject(context, sessionId)
         return PRootKernel.resolveSessionHostPath(sessionId, path, context)
     }
 

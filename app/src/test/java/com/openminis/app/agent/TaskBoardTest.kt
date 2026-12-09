@@ -18,12 +18,13 @@ class TaskBoardTest {
         id: String,
         createdAt: Long,
         state: String = "done",
+        correlationId: String = id,
         agentName: String? = null,
         result: String? = null,
         lastError: String? = null,
     ) = AgentTaskEntity(
         id = id,
-        correlationId = id,
+        correlationId = correlationId,
         title = "任务$id",
         origin = "tool",
         triggerKind = "immediate",
@@ -114,5 +115,40 @@ class TaskBoardTest {
         assertTrue(preview.endsWith("…"))
         assertEquals(TaskBoard.RESULT_PREVIEW_CHARS + 1, preview.length)
         assertNull(TaskBoard.cards(listOf(task("b", 1, result = "  ")), emptyList()).single().resultPreview)
+    }
+
+    // ---------------- [T-assistant-carry-over] 跨天接续 ----------------
+
+    private val today = 10L * 24 * 60 * 60 * 1000
+    private val hour = 60L * 60 * 1000
+
+    @Test
+    fun `carry over keeps unfinished work from before today only`() {
+        val cards = TaskBoard.cards(
+            listOf(
+                task("failed-yesterday", today - hour, state = "failed"),
+                task("timeout-yesterday", today - 2 * hour, state = "timeout"),
+                task("done-yesterday", today - 3 * hour, state = "done"),
+                task("cancelled-yesterday", today - 4 * hour, state = "cancelled"),
+                task("failed-today", today + hour, state = "failed"),
+                task("failed-long-ago", today - 30L * 24 * hour, state = "failed"),
+            ),
+            emptyList(),
+        )
+        val ids = TaskBoard.carryOver(cards, today).map { it.taskId }
+        assertEquals(listOf("failed-yesterday", "timeout-yesterday"), ids)
+    }
+
+    @Test
+    fun `carry over looks at the latest run of a delegation only`() {
+        val cards = TaskBoard.cards(
+            listOf(
+                task("first", today - 5 * hour, state = "failed", correlationId = "tool-1"),
+                task("resumed", today - 2 * hour, state = "done", correlationId = "tool-1"),
+                task("other", today - 3 * hour, state = "failed", correlationId = "tool-2"),
+            ),
+            emptyList(),
+        )
+        assertEquals(listOf("other"), TaskBoard.carryOver(cards, today).map { it.taskId })
     }
 }

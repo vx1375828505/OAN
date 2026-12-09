@@ -209,7 +209,7 @@ class SeedNovelSkillsTest {
         assertEquals(2, sink.siblingCopies.size)
         val (id, paths) = sink.siblingCopies.single { it.first == NovelSkillGuard.PARENT_ID }
         assertEquals(NovelSkillGuard.PARENT_ID, id)
-        assertEquals(9, paths.size)
+        assertEquals(10, paths.size)
         assertEquals("skills-novel/novel-writing/references/outline.md", paths.first())
         assertEquals("skills-novel/novel-writing/references/style-tokens.md", paths.last())
         val tomatoPaths = sink.siblingCopies.single { it.first == NovelSkillPack.TOMATO_ENTRY.id }.second

@@ -36,8 +36,17 @@ object NovelProjectLocator {
      * 缺省项目路径。**总是返回一个字符串**（找不到就 [FALLBACK_PROJECT]），
      * 让调用方的 "project_path 为空/沿用默认" 逻辑保持简单。
      */
-    fun defaultProject(context: Context): String {
+    fun defaultProject(context: Context, sessionId: String? = null): String {
         val refs = runCatching { WorkspaceMounts.refs(context) }.getOrDefault(emptyList())
+        // [T-novel-work-inherit] 第一优先：这段对话绑定的那本书。子代理的工具拿到的是父会话 id，
+        // 所以助理派出去的子代理自动跟着用同一本书，不用每次再写 project_path。
+        if (!sessionId.isNullOrBlank()) {
+            val bound = runCatching {
+                com.ai.assistance.quro.core.novel.NovelRepository.fromContext(context)
+                    .workspaceProjectDirForSession(sessionId)
+            }.getOrNull()
+            if (bound != null) sandboxPathFor(bound, refs)?.let { return it }
+        }
         for (ref in refs) {
             // 情况一：绑定的就是这个项目本身（工作区里直接有 正文/）
             if (WorkspaceNovelLibrary.isProjectDir(ref.hostDir)) {
@@ -51,6 +60,22 @@ object NovelProjectLocator {
             // 情况三：好几本书 → 不猜，留给调用方显式指定（也允许继续往后找下一个挂载点）
         }
         return FALLBACK_PROJECT
+    }
+
+    /**
+     * [T-novel-work-inherit] 宿主机上的项目目录 → 沙箱路径 `/var/minis/mounts/<挂载名>/<相对路径>`。
+     * 不在任何挂载点下面就返回 null（调用方回落到原规则）。
+     */
+    fun sandboxPathFor(projectDir: File, refs: List<WorkspaceMounts.MountRef>): String? {
+        val dir = runCatching { projectDir.canonicalFile }.getOrDefault(projectDir)
+        for (ref in refs) {
+            val root = runCatching { ref.hostDir.canonicalFile }.getOrDefault(ref.hostDir)
+            if (dir.path == root.path) return MOUNTS_PREFIX + ref.name
+            if (dir.path.startsWith(root.path + File.separator)) {
+                return MOUNTS_PREFIX + ref.name + "/" + dir.relativeTo(root).invariantSeparatorsPath
+            }
+        }
+        return null
     }
 
     /**
