@@ -46,7 +46,12 @@ object NovelDbMaintenanceTool {
      * 体检目录同样排除——体检报告正文里写着反引号路径，回扫会把上一份报告当成引用源，
      * 第二次体检的孤儿/死链数据就全废了。
      */
-    private val SCAN_EXCLUDE_PREFIXES = listOf("$BACKUP_ROOT/", "$CHECKUP_DIR/")
+    private val SCAN_EXCLUDE_PREFIXES = listOf(
+        "$BACKUP_ROOT/", "$CHECKUP_DIR/",
+        // [T-audit] 冷归档区（主人的书结构：`99_历史归档/` 写明「AI 不自动读取」），
+        // 以及历史版本（`草稿/改稿前/`）：都是旧稿，扫进来只会制造假孤儿。
+        "99_历史归档/", "草稿/改稿前/", "05_草稿/改稿前/",
+    )
 
     /** 报告与回执里展示的排除范围。 */
     private val SCAN_EXCLUDE_LABEL = SCAN_EXCLUDE_PREFIXES.joinToString("、") { it.trimEnd('/') }

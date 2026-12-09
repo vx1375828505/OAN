@@ -35,4 +35,12 @@ class NovelTemplateDirNamesTest {
         assertEquals("01_项目中枢", NovelTools.resolveDir(b, NovelTools.RULE_DIR).name)
         assertEquals("03_正文", NovelTools.resolveDir(b, NovelTools.TEXT_DIR).name)
     }
+
+    @Test
+    fun `rules kept one level deeper are still found by name`() {
+        val b = book("01_项目中枢/文章精修规则/_专项规则字典")
+        val rule = File(b, "01_项目中枢/文章精修规则/_专项规则字典/072_文风.md").apply { writeText("文风") }
+        assertEquals(rule.canonicalPath, NovelEnhanceSupport.findRuleFile(b, "072_文风.md")?.canonicalPath)
+        assertEquals(null, NovelEnhanceSupport.findRuleFile(b, "../../别处.md"))
+    }
 }

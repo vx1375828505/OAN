@@ -100,9 +100,20 @@ internal object NovelEnhanceSupport {
     fun findRuleFile(projectDir: File, ruleName: String): File? {
         // [T-audit] rule_name 带 `../` 时不许跳出规则目录。
         val ruleDir = NovelTools.resolveDir(projectDir, NovelTools.RULE_DIR)
-        return ruleCandidates(projectDir, ruleName).firstOrNull {
+        ruleCandidates(projectDir, ruleName).firstOrNull {
             it.isFile && com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it)
+        }?.let { return it }
+        // 专项规则收在更深一层（`文章精修规则/_专项规则字典/072_文风.md`）时，按完整文件名往下找。
+        if (ruleName.contains('/') || ruleName.contains('\\')) return null
+        for (sub in RULE_SUBDIRS) {
+            val d = File(ruleDir, sub)
+            if (!d.isDirectory) continue
+            val hit = runCatching {
+                d.walkTopDown().maxDepth(3).firstOrNull { it.isFile && it.name == ruleName }
+            }.getOrNull()
+            if (hit != null) return hit
         }
+        return null
     }
 
     /**

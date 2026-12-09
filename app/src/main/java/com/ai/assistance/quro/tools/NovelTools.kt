@@ -253,6 +253,9 @@ object NovelTools {
 
     private const val MAX_VERSIONS_LISTED = 20
 
+    /** 规则子目录往下找几层（`文章精修规则/_专项规则字典/x.md` 是 2 层）。 */
+    private const val RULE_SEARCH_DEPTH = 3
+
     private fun searchKeyword(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
         val keyword = args.optString("keyword", "").trim()
         if (keyword.isBlank()) return ToolExecutionResult("Error: search 需要 keyword 参数", false, toolTitle = toolTitle)
@@ -316,6 +319,18 @@ object NovelTools {
         for (d in searchDirs) {
             val f = File(d, ruleName)
             if (f.isFile) exact.add(f)
+        }
+        // [T-audit] 专项规则可能收在更深一层（如 `文章精修规则/_专项规则字典/072_文风.md`）：
+        // 顶层没命中就在规则子目录里按完整文件名往下找。
+        if (exact.isEmpty() && !ruleName.contains('/') && !ruleName.contains('\\')) {
+            for (d in searchDirs) {
+                runCatching {
+                    d.walkTopDown().maxDepth(RULE_SEARCH_DEPTH)
+                        .firstOrNull { it.isFile && (it.name == ruleName || it.nameWithoutExtension == ruleName) }
+                        ?.let { exact.add(it) }
+                }
+                if (exact.isNotEmpty()) break
+            }
         }
         // [T-audit] rule_name 是模型给的：`../../别的书/设定.md` 这类能跳出本书读别处文件，按真实路径挡掉。
         exact.retainAll { com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it) }

@@ -716,6 +716,9 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 | 8 | 高 | 绑定工作区铺的模板文件夹叫 `000_项目中枢`，工具只认 `项目中枢` / `01_项目中枢`：新书里 AI 查规则查不到、词库找不到，`novel_memory_save` 还会另建 `项目中枢/剧情记忆` 变成两份记忆 | `NovelTools.resolveDir` 认 `000_项目中枢`；剧情记忆目录跟着规则目录走；词库也认 | `tools/NovelTools.kt`、`tools/novel/NovelGraphTools.kt`、`tools/NovelLexiconTool.kt`；测试 `NovelTemplateDirNamesTest` |
 
+| 9 | 中 | 主人真书把专项规则收进 `文章精修规则/_专项规则字典/`，按完整文件名查规则只往下找一层，查不到 | `novel_write rule` 与润色的规则查找按完整文件名往下再找两层（仍限制在规则目录里） | `tools/NovelTools.kt`、`tools/NovelEnhanceSupport.kt` |
+| 10 | 低 | 体检会把 `99_历史归档/` 和历史版本 `草稿/改稿前/` 也扫进去，制造一堆假孤儿 | 扫描时排除 | `tools/novel/NovelDbMaintenanceTool.kt` |
+
 度量/变更日志两处整份重写也换成了 `replaceText`（`tools/novel/NovelDbMaintenanceTool.kt`）。
 
 新增测试：`NovelFileSafetyTest`、`SubAgentWriteGateTest`（+4 条：批准不能往上放大）、`DeepLinkInitCommandTest`。
