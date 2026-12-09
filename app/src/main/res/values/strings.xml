@@ -2730,11 +2730,11 @@
     <string name="mcp_dcr_http_status">%1$s returned HTTP %2$d.</string>
     <string name="mcp_dcr_unreadable">%1$s returned data that could not be read.</string>
     <!-- [T-subagent-claim] 认领的技能 -->
-    <string name="sub_agent_skills">Claimed skills</string>
-    <string name="sub_agent_skills_footer">These skills are enabled only inside the child sessions this agent runs. The rule text stays in the skill library — it is never copied into the instructions above.</string>
+    <string name="sub_agent_skills">Standing tools</string>
+    <string name="sub_agent_skills_footer">This agent always gets these tools; the lead adds any it names when handing out a job. Tools neither listed here nor named by the lead are off. Applies only inside the chats this agent works in.</string>
     <string name="sub_agent_skills_count">%1$d of %2$d selected</string>
-    <string name="sub_agent_tools">Allowed tools</string>
-    <string name="sub_agent_tools_footer">Leave all unchecked to keep every tool available. Once you tick one, this agent only gets the ticked ones — the cut happens in the tool schema, so the model never even sees the rest.</string>
+    <string name="sub_agent_tools">Allowed built-in abilities</string>
+    <string name="sub_agent_tools_footer">Built-in abilities such as reading and writing files are not tools. Leave all unchecked to allow every one (default). Once you tick one, this agent only gets the ticked ones.</string>
     <string name="sub_agent_tools_count">%1$d of %2$d allowed</string>
-    <string name="sub_agent_tools_unrestricted">No restriction — every tool is available</string>
+    <string name="sub_agent_tools_unrestricted">No restriction — every built-in ability is available</string>
 </resources>

@@ -98,18 +98,14 @@ object WorkspaceNovelWriter {
     fun saveChapter(projectDir: File, chapterFile: File, content: String): WriteResult {
         val textDir = usableTextDir(projectDir)
             ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），没有保存")
-        if (!chapterFile.absolutePath.startsWith(textDir.absolutePath)) {
+        // [T-audit] 旧判断是裸字符串前缀：`正文2/x.txt`、`正文/../设定.md` 都能混过去。改按真实路径判断。
+        if (!NovelFileSafety.isInside(textDir, chapterFile)) {
             return WriteResult.fail("这个文件不在该项目的正文目录里，不敢写")
         }
         if (!chapterFile.isFile) return WriteResult.fail("这一章的文件已经不在了")
         return runCatching {
-            val tmp = File(chapterFile.parentFile, "${chapterFile.name}.tmp")
-            tmp.writeText(content, Charsets.UTF_8)
-            if (!tmp.renameTo(chapterFile)) {
-                // rename 失败（目标被别的程序占用等）：退回直接覆盖，保证这次改动不丢
-                chapterFile.writeText(content, Charsets.UTF_8)
-                tmp.delete()
-            }
+            // [T-audit] 旧的退路是「换名失败就直接覆盖原文件」，写到一半出错会留下半截正文。
+            NovelFileSafety.replaceText(chapterFile, content)
             WriteResult.ok(chapterFile, "已保存")
         }.getOrElse { WriteResult.fail("保存失败：${it.message}（原稿未被截断）") }
     }
@@ -150,12 +146,15 @@ object WorkspaceNovelWriter {
         // 而不是给出人话拒绝——这种写法自己就是个 bug。
         val textDir = usableTextDir(projectDir)
             ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），不敢动里面的文件")
-        if (!chapterFile.absolutePath.startsWith(textDir.absolutePath)) {
+        if (!NovelFileSafety.isInside(textDir, chapterFile)) {
             return WriteResult.fail("这个文件不在该项目的正文目录里，不敢动")
         }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val backupLeaf = BACKUP_DIRS.firstOrNull { File(projectDir, it).isDirectory } ?: BACKUP_DIRS.first()
-        val dest = File(File(File(projectDir, backupLeaf), BACKUP_LEAF), "${chapterFile.nameWithoutExtension}.$stamp.txt")
+        // [T-audit] 同一秒删两次同名章（删了又建又删）时撞名会让删除失败：撞名自动加序号。
+        val dest = NovelFileSafety.uniqueFile(
+            File(File(projectDir, backupLeaf), BACKUP_LEAF), "${chapterFile.nameWithoutExtension}.$stamp", "txt",
+        )
         return runCatching {
             dest.parentFile.mkdirs()
             if (!chapterFile.copyTo(dest, overwrite = false).exists()) error("备份没写成")

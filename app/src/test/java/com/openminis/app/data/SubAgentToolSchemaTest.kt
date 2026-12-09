@@ -102,7 +102,7 @@ class SubAgentToolSchemaTest {
         assertEquals(
             listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "claim", "write_paths", "max_minutes", "wait", "progress_report", "job_id", "message",
+                "claim", "write_paths", "tools", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
             subAgentTool()!!.propertyOrdering,
@@ -116,7 +116,7 @@ class SubAgentToolSchemaTest {
         val names = AgentTools.makeAgentTools(isHelper = true).map { it.name }
         listOf(
             "file_write", "file_edit", "novel_write", "novel_polish",
-            "novel_memory_save", "novel_db_maintenance",
+            "novel_memory_save",
         ).forEach { assertFalse("只读子代理不该看到 $it", names.contains(it)) }
         // 读与 shell 仍在：只读命令要用，写模式由执行层按授权目录拦
         assertTrue(names.contains("file_read"))

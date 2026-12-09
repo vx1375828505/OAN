@@ -40,20 +40,31 @@ fun NovelWorksScreen(
     onOpenSession: (String) -> Unit,
     /** [T-novel-graph-entry] 跳到该书的关系图。 */
     onOpenGraph: (String) -> Unit,
+    /**
+     * [T-novel-no-private-fallback] 跳到「挂载外部文件夹」设置页。
+     * 没有可建书的工作区时，新建入口只引导用户去绑文件夹，不再悄悄存进软件私有目录。
+     */
+    onOpenMountSettings: () -> Unit,
+    /** [T-novel-workspace-sections] 工作区的书 → 资料板块页（目录树，只读）。 */
+    onOpenSections: (String) -> Unit,
+    /** [T-task-board] 顶栏 → 任务栏（助理派给子代理的活）。 */
+    onOpenTasks: () -> Unit,
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
     val scope = rememberCoroutineScope()
-    val defaultVolumeTitle = stringResource(R.string.novel_workspace_default_volume)
 
     var works by remember { mutableStateOf<List<NovelWork>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    // [T-assistant-carry-over] 今天之前没做完的活有几件（0 = 不显示提醒条）
+    var carryOverCount by remember { mutableStateOf(0) }
     var showCreate by remember { mutableStateOf(false) }
-    // [T-novel-workspace-truth] 新书建在哪个工作区：候选为空=没绑工作区（退回私有索引）；
-    // 两个以上候选时先让用户选一次，不替他猜。
+    // [T-novel-workspace-truth] 新书建在哪个工作区：两个以上候选时先让用户选一次，不替他猜。
+    // [T-novel-no-private-fallback] 候选为空 = 没有能放新书的文件夹 → 只弹引导，不建书。
     var createTargets by remember { mutableStateOf<List<Pair<String, File>>>(emptyList()) }
     var showTargetPick by remember { mutableStateOf(false) }
     var createTarget by remember { mutableStateOf<Pair<String, File>?>(null) }
+    var showNeedWorkspace by remember { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
     var createError by remember { mutableStateOf<String?>(null) }
     // 行操作：重命名 / 删除的目标作品（同一时刻只可能有一个）
@@ -67,6 +78,8 @@ fun NovelWorksScreen(
     var serifError by remember { mutableStateOf<String?>(null) }
     // [T-novel-session-binding] 绑定会话：picker 打开时现拉最近会话，页面不常驻订阅
     var sessionPickerFor by remember { mutableStateOf<NovelWork?>(null) }
+    // [T-novel-packs] 写作插件包对话框：哪本书（工作区的书才有）
+    var packsTarget by remember { mutableStateOf<Pair<File, String?>?>(null) }
     var sessionChoices by remember { mutableStateOf<List<SessionChoice>>(emptyList()) }
     var isSessionLoading by remember { mutableStateOf(false) }
 
@@ -76,6 +89,18 @@ fun NovelWorksScreen(
         // 合并只在这里做，绝不下沉进 loadWorks()——那条链会写回 works.json，
         // 把工作区的书抄进私有索引就变成两边各写各的，正是要消灭的状态。
         works = withContext(Dispatchers.IO) { repository.loadWorks() + repository.workspaceWorks() }
+        // [T-assistant-carry-over] 跨天接续：顺手数一下昨天及更早没做完的活。读不到就当 0，不挡作品列表。
+        carryOverCount = withContext(Dispatchers.IO) {
+            runCatching {
+                val dao = com.ai.assistance.quro.data.db.AppDatabase
+                    .getInstance(context.applicationContext).agentRuntimeDao()
+                val tasks = dao.recentTasks(com.ai.assistance.quro.agent.runtime.TaskBoard.DEFAULT_LIMIT)
+                com.ai.assistance.quro.agent.runtime.TaskBoard.carryOver(
+                    com.ai.assistance.quro.agent.runtime.TaskBoard.cards(tasks, emptyList()),
+                    startOfTodayMillis(),
+                ).size
+            }.getOrDefault(0)
+        }
         if (showLoading) isLoading = false
     }
 
@@ -96,12 +121,16 @@ fun NovelWorksScreen(
     LaunchedEffect(Unit) { loadWorks(showLoading = true) }
 
     // [T-novel-workspace-truth] 新建入口统一走这里：先算候选工作区（扫目录是文件 IO），
-    // 两个以上候选就先让用户选地点，只有一个就直接建，一个都没有则退回私有索引。
+    // 两个以上候选就先让用户选地点，只有一个就直接建，一个都没有就引导去绑定文件夹。
+    // [T-novel-no-private-fallback] 2026-12-09 定稿「存储一律手动选文件夹」：以前没绑文件夹时
+    // 会退回私有索引 filesDir/novel，书建在用户看不见、备份不了的地方，这条退路取消。
     fun openCreate() {
         actionError = null
         scope.launch {
             createTargets = withContext(Dispatchers.IO) { repository.workspaceCreateTargets(context) }
-            if (createTargets.size > 1) {
+            if (createTargets.isEmpty()) {
+                showNeedWorkspace = true
+            } else if (createTargets.size > 1) {
                 showTargetPick = true
             } else {
                 createTarget = createTargets.firstOrNull()
@@ -114,6 +143,7 @@ fun NovelWorksScreen(
         title = stringResource(R.string.novel_workspace_title),
         onBack = onBack,
         actions = {
+            // [T-collab-feed] 协作动态改从首页进，这里只留「上次没做完」横幅。
             IconButton(onClick = { openCreate() }) {
                 Icon(
                     Icons.Default.Add,
@@ -122,6 +152,17 @@ fun NovelWorksScreen(
             }
         },
     ) {
+        // [T-assistant-carry-over] 新的一天打开小说写作，先提醒上次没做完的活。
+        if (carryOverCount > 0) {
+            NovelGlassSection(header = null) {
+                SettingsRow(
+                    title = stringResource(R.string.novel_tasks_carry_over_banner, carryOverCount),
+                    subtitle = stringResource(R.string.novel_tasks_carry_over_banner_hint),
+                    onClick = onOpenTasks,
+                    showDivider = false,
+                )
+            }
+        }
         when {
             isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
             works.isEmpty() -> NovelEmptyState(
@@ -135,6 +176,8 @@ fun NovelWorksScreen(
                 footer = stringResource(R.string.novel_workspace_section_works_footer),
             ) {
                 works.forEachIndexed { index, work ->
+                  // [T-novel-xuanzhi] 书架错开浮现：首屏每本书错开 90ms 从下往上浮出（第 9 本起不再加延迟）。
+                  NovelStaggerReveal(index = index.coerceAtMost(8)) {
                     SettingsRow(
                         title = work.title.ifBlank { work.id },
                         subtitle = buildString {
@@ -165,10 +208,12 @@ fun NovelWorksScreen(
                             NovelActionsMenu(
                                 entries = buildList {
                                     // [T-novel-workspace-truth] 工作区的书这一版只读：
-                                    // 改名/删除/绑会话/文艺字体都要写私有索引或写文件，
+                                    // 改名/删除/绑会话都要写私有索引或写文件（文艺字体例外，见下），
                                     // 写路径没接之前不给入口——给了就是拿错地方去改用户的稿。
                                     val wsWork = repository.isWorkspaceWork(work.id)
-                                    if (!wsWork && work.sessionId == null) {
+                                    // [T-novel-work-inherit] 工作区的书也能绑会话（绑定记在应用偏好里），
+                                    // 绑上之后这段对话和它派出的子代理，AI 工具缺省都用这本书。
+                                    if (work.sessionId == null) {
                                         add(
                                             NovelActionEntry(
                                                 label = stringResource(R.string.novel_session_bind),
@@ -208,16 +253,43 @@ fun NovelWorksScreen(
                                             ),
                                         )
                                     }
+                                    // [T-novel-workspace-sections] 工作区的书才有资料目录可看
+                                    if (wsWork) add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_sections),
+                                            onClick = { onOpenSections(work.id) },
+                                        ),
+                                    )
+                                    // [T-novel-packs] 写作插件包：按题材装流派技能 + 快捷指令
+                                    if (wsWork) add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_packs_title),
+                                            onClick = {
+                                                actionError = null
+                                                scope.launch {
+                                                    val dir = withContext(Dispatchers.IO) {
+                                                        repository.workspaceProjectDir(work.id)
+                                                    }
+                                                    if (dir == null) {
+                                                        actionError = context.getString(R.string.novel_packs_no_dir)
+                                                    } else {
+                                                        packsTarget = dir to work.sessionId
+                                                    }
+                                                }
+                                            },
+                                        ),
+                                    )
                                     if (!wsWork) add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),
                                             onClick = { onOpenGraph(work.id) },
                                         ),
                                     )
-                                    // [T-novel-literary-font] 作品级开关。默认关——13MB 的下载
+                                    // [T-novel-literary-font] 作品级开关。默认关——几十 MB 的下载
                                     // 不能在用户不知情时发生，所以这里只「打开对话框」，
                                     // 真正下载要他再点一次「下载并开启」。
-                                    if (!wsWork) add(
+                                    // [T-novel-font-full] 工作区的书也给：开关记在应用偏好里，不写书目录。
+                                    add(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_serif_font),
                                             onClick = {
@@ -251,6 +323,7 @@ fun NovelWorksScreen(
                             )
                         },
                     )
+                  }
                 }
             }
         }
@@ -275,19 +348,18 @@ fun NovelWorksScreen(
                     scope.launch {
                         try {
                             // [T-novel-workspace-truth] 用户建的书就该在工作区里——
-                            // 私有目录那份用户打不开、改不了、备份不了。只有完全没绑定工作区时
-                            // 才退回私有索引，并在对话框里说明（见下面的提示文案）。
+                            // 私有目录那份用户打不开、改不了、备份不了。
+                            // [T-novel-no-private-fallback] 不再退回私有索引：对话框打开后文件夹
+                            // 被解绑了（极少见）就原样报错，让用户去绑，不偷偷换地方存。
                             // 扫目录/读配置是文件 IO，别放主线程
                             val target = createTarget ?: withContext(Dispatchers.IO) {
                                 repository.preferredWorkspaceTarget(context)
                             }
-                            if (target != null) {
-                                repository.createWorkspaceWork(target, title)
-                            } else {
-                                withContext(Dispatchers.IO) {
-                                    repository.createWork(title, "", defaultVolumeTitle)
-                                }
+                            if (target == null) {
+                                createError = context.getString(R.string.novel_workspace_need_folder_body)
+                                return@launch
                             }
+                            withContext(Dispatchers.IO) { repository.createWorkspaceWork(target, title) }
                             showCreate = false
                             loadWorks(showLoading = false)
                         } catch (e: Exception) {
@@ -301,9 +373,28 @@ fun NovelWorksScreen(
         )
     }
 
+    // [T-novel-no-private-fallback] 没有能放新书的文件夹：说清楚原因，给一个直达按钮。
+    if (showNeedWorkspace) {
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_workspace_need_folder_title),
+            body = stringResource(R.string.novel_workspace_need_folder_body),
+            confirmLabel = stringResource(R.string.novel_workspace_need_folder_go),
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            onDismiss = { showNeedWorkspace = false },
+            onConfirm = {
+                showNeedWorkspace = false
+                onOpenMountSettings()
+            },
+        )
+    }
+
     // [T-novel-literary-font] 一个对话框管两个方向：没开就「下载并开启」，
     // 已开就「关闭」。下载进度写进正文而不是另起一个弹窗，避免两层浮层打架。
     val serifWork = serifTarget
+    packsTarget?.let { (dir, sid) ->
+        NovelPacksDialog(projectDir = dir, sessionId = sid, onDismiss = { packsTarget = null })
+    }
+
     if (serifWork != null) {
         val turningOn = !serifWork.serifFont
         NovelConfirmDialog(

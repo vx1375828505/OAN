@@ -109,7 +109,9 @@ object DeepLinkHandler {
                 else -> DeepLinkAction.Unknown
             }
             "open_terminal" -> DeepLinkAction.OpenTerminal(
-                initCommand = uri.getQueryParameter("init_command")
+                // [T-audit] 链接来自外部（网页、别的 App 都能发）：命令只预填、不执行。
+                // 带换行（%0A）或其它控制字符会被终端当回车直接跑掉，所以一律换成空格。
+                initCommand = uri.getQueryParameter("init_command")?.let { sanitizeInitCommand(it) }
             )
             // Quick-actions surface (app-icon long-press). Path drives which
             // pending action ChatScreen consumes on first compose. Mirrors iOS
@@ -237,4 +239,8 @@ object DeepLinkHandler {
             else -> DeepLinkAction.OpenSettingsScreen(Routes.SETTINGS)
         }
     }
+
+    /** [T-audit] 外部链接带来的终端预填命令：去掉换行与控制字符，保证只预填不执行。 */
+    internal fun sanitizeInitCommand(raw: String): String =
+        raw.replace(Regex("[\\u0000-\\u001F\\u007F]"), " ")
 }

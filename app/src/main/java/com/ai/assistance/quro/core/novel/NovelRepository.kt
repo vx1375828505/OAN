@@ -92,7 +92,12 @@ class NovelRepository(
      * 所以这里只提供第二份独立事实，合并由界面层显式做（谁显示谁负责合）。
      */
     fun workspaceWorks(): List<NovelWork> =
-        WorkspaceNovelLibrary.worksIn(workspaceRoots())
+        WorkspaceNovelLibrary.worksIn(workspaceRoots()).map { w ->
+            // [T-novel-font-full] 工作区的书没有 works.json 那一行，文艺字体开关记在应用偏好里。
+            val withSerif = if (workspaceSerif(w.id)) w.copy(serifFont = true) else w
+            // [T-novel-work-inherit] 工作区书的会话绑定同样记在应用偏好里。
+            workspaceBoundSession(w.id)?.let { withSerif.copy(sessionId = it) } ?: withSerif
+        }
 
     /** 先查私有索引，再查工作区；都没有返回 null。给目录页/编辑器找书用。 */
     fun findWorkAny(workId: String): NovelWork? =
@@ -187,8 +192,20 @@ class NovelRepository(
         }
     }
 
+    /**
+     * [T-novel-workspace-sections] 工作区书的项目目录（板块页用）。私有索引里的书没有目录，返回 null。
+     */
+    fun workspaceProjectDir(workId: String): File? =
+        if (!isWorkspaceWork(workId)) null else WorkspaceNovelLibrary.projectDirFor(workId, workspaceRoots())
+
     /** 这本书是不是来自工作区（界面据此隐藏改名/删除这类写操作）。 */
     fun isWorkspaceWork(workId: String): Boolean = workId.startsWith(WORKSPACE_ID_PREFIX)
+
+    private fun workspacePrefs(): android.content.SharedPreferences? =
+        appContext?.getSharedPreferences(WORKSPACE_PREFS, Context.MODE_PRIVATE)
+
+    private fun workspaceSerif(workId: String): Boolean =
+        workspacePrefs()?.getBoolean(SERIF_PREF_PREFIX + workId, false) ?: false
 
     private fun workspaceRoots(): List<File> = appContext?.let { WorkspaceMounts.roots(it) }.orEmpty()
 
@@ -316,6 +333,30 @@ class NovelRepository(
         true
     }
 
+    /** [T-novel-undo] 某章的历史版本（最新在前）。只有工作区的书有；其它返回空。 */
+    fun chapterVersions(workId: String, chapterId: String): List<ChapterVersions.Version> {
+        if (!workId.startsWith(WORKSPACE_ID_PREFIX)) return emptyList()
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots()) ?: return emptyList()
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId) ?: return emptyList()
+        return ChapterVersions.list(dir, file)
+    }
+
+    /**
+     * [T-novel-undo] 把某章退回到旧版 [versionFileName]，返回退回后的正文。
+     * 退回前当前内容会先存一份，所以这一步本身也能撤回。
+     */
+    fun restoreChapterVersion(workId: String, chapterId: String, versionFileName: String): String {
+        require(workId.startsWith(WORKSPACE_ID_PREFIX)) { "只有工作区里的书有历史版本" }
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots())
+            ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+        val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
+            ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+        val version = ChapterVersions.find(dir, file, versionFileName)
+            ?: throw IllegalArgumentException("找不到这份旧版：$versionFileName")
+        ChapterVersions.restore(dir, file, version.file)
+        return file.readText(Charsets.UTF_8)
+    }
+
     /**
      * 保存章节正文（原子写 `.md` 文件），并回写元数据：字数、updatedAt。
      *
@@ -324,7 +365,23 @@ class NovelRepository(
      *
      * @return 更新后的章节元数据
      */
-    fun writeChapterContent(workId: String, chapterId: String, content: String): NovelChapter {
+    fun writeChapterContent(
+        workId: String,
+        chapterId: String,
+        content: String,
+        /**
+         * [T-novel-undo] 编辑页上次读到/存下的正文。磁盘上的内容和它对不上，说明编辑页开着的时候
+         * 别处（比如 AI）改过这一章：覆盖前先把那一版存进历史版本，谁的字都不丢。null = 不检查。
+         */
+        expectedOnDisk: String? = null,
+        /** [T-novel-undo] 不为 null 时，覆盖前先按这个原因存一份旧版（编辑页每次打开后的第一次保存用）。 */
+        snapshotReason: String? = null,
+        /**
+         * [T-novel-undo] 发现磁盘上的正文和 [expectedOnDisk] 对不上、并已把那一版存进历史版本时回调，
+         * 编辑页据此告诉用户「这章刚被别处改过，原版在历史版本里」。
+         */
+        onExternalChange: (() -> Unit)? = null,
+    ): NovelChapter {
         // [T-novel-workspace-truth] 工作区的书直接写它自己的 txt 文件——
         // 绝不回落到私有目录，否则同一章会同时存在两份"真稿"。
         if (workId.startsWith(WORKSPACE_ID_PREFIX)) {
@@ -333,6 +390,16 @@ class NovelRepository(
                 ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
             val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
                 ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+            if (expectedOnDisk != null) {
+                val disk = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+                if (disk != null && disk != expectedOnDisk) {
+                    // 存旧版失败会抛异常、不会往下覆盖（无兜底）；磁盘上是空白时没东西可存，返回 null。
+                    if (ChapterVersions.snapshot(dir, file, ChapterVersions.REASON_EXTERNAL) != null) {
+                        onExternalChange?.invoke()
+                    }
+                }
+            }
+            if (snapshotReason != null) ChapterVersions.snapshot(dir, file, snapshotReason)
             val r = WorkspaceNovelWriter.saveChapter(dir, file, content)
             if (!r.ok) throw IllegalStateException(r.message)
             // 返回重新映射后的章节：字数/时间都从文件本身读回来，界面不用自己算
@@ -557,6 +624,29 @@ class NovelRepository(
     fun bindSession(workId: String, sessionId: String): NovelWork = synchronized(lock) {
         val target = sessionId.trim()
         require(target.isNotEmpty()) { "sessionId must not be blank" }
+        // [T-novel-work-inherit] 一个会话只指向一本书：两边存储（私有索引 / 工作区偏好）都要清掉旧绑定。
+        clearWorkspaceBindingsOf(target)
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: throw IllegalStateException("缺少应用上下文，无法绑定会话")
+            val raw = loadRawWorks()
+            if (raw.any { it.sessionId == target }) {
+                saveIndex(raw.map { if (it.sessionId == target) it.copy(sessionId = null) else it })
+            }
+            prefs.edit().putString(BIND_PREF_PREFIX + workId, target).apply()
+            // [T-novel-book-rules] 换了书，规矩也要换：下次拼提示前重新读。
+            NovelBookRules.invalidate(target)
+            appContext?.let { NovelBookRules.prefetch(it, target) }
+            // [T-novel-packs] 书里装过写作插件包：在这段对话里打开包里的流派技能。
+            // 开技能失败不影响绑定本身（绑定已落盘），只记日志。
+            appContext?.let { ctx ->
+                workspaceProjectDir(workId)?.let { dir ->
+                    runCatching { NovelPacks.applyToSession(ctx, dir, target) }
+                        .onFailure { Log.w(TAG, "bindSession: 打开插件包技能失败", it) }
+                }
+            }
+            return@synchronized workspaceWorks().firstOrNull { it.id == workId }
+                ?: throw IllegalArgumentException("work not found: $workId")
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         require(idx >= 0) { "work not found: $workId" }
@@ -571,6 +661,13 @@ class NovelRepository(
 
     /** 解除绑定；作品本来就没绑定时返回 false（幂等，不写盘）。 */
     fun unbindSession(workId: String): Boolean = synchronized(lock) {
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: return@synchronized false
+            if (!prefs.contains(BIND_PREF_PREFIX + workId)) return@synchronized false
+            prefs.getString(BIND_PREF_PREFIX + workId, null)?.let { NovelBookRules.invalidate(it) }
+            prefs.edit().remove(BIND_PREF_PREFIX + workId).apply()
+            return@synchronized true
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         if (idx < 0) throw IllegalArgumentException("work not found: $workId")
@@ -583,7 +680,40 @@ class NovelRepository(
     /** 反查：这个会话当前绑定的是哪个作品（没绑返回 null）。 */
     fun findWorkBySession(sessionId: String): NovelWork? = synchronized(lock) {
         val target = sessionId.trim()
-        if (target.isEmpty()) null else loadWorks().firstOrNull { it.sessionId == target }
+        if (target.isEmpty()) return@synchronized null
+        loadWorks().firstOrNull { it.sessionId == target }
+            ?: workspaceWorkIdBoundTo(target)?.let { id -> workspaceWorks().firstOrNull { it.id == id } }
+    }
+
+    /**
+     * [T-novel-work-inherit] 这个会话绑定的工作区书的项目目录（AI 工具算缺省项目路径用）。
+     * 没绑、绑的是私有索引里的书、或书目录已经不在了，都返回 null。
+     * 子代理的工具拿到的 sessionId 就是父会话的（`fsSessionId`），所以子代理自动继承这本书。
+     */
+    fun workspaceProjectDirForSession(sessionId: String): File? {
+        val id = workspaceWorkIdBoundTo(sessionId.trim()) ?: return null
+        return WorkspaceNovelLibrary.projectDirFor(id, workspaceRoots())
+    }
+
+    private fun workspaceBoundSession(workId: String): String? =
+        workspacePrefs()?.getString(BIND_PREF_PREFIX + workId, null)?.ifBlank { null }
+
+    private fun workspaceWorkIdBoundTo(sessionId: String): String? {
+        if (sessionId.isEmpty()) return null
+        return workspacePrefs()?.all?.entries
+            ?.firstOrNull { it.key.startsWith(BIND_PREF_PREFIX) && it.value == sessionId }
+            ?.key?.removePrefix(BIND_PREF_PREFIX)
+    }
+
+    private fun clearWorkspaceBindingsOf(sessionId: String) {
+        val prefs = workspacePrefs() ?: return
+        val stale = prefs.all.entries
+            .filter { it.key.startsWith(BIND_PREF_PREFIX) && it.value == sessionId }
+            .map { it.key }
+        if (stale.isEmpty()) return
+        val editor = prefs.edit()
+        stale.forEach { editor.remove(it) }
+        editor.apply()
     }
 
     /**
@@ -594,6 +724,14 @@ class NovelRepository(
      * [com.ai.assistance.quro.core.novel.NovelFontStore]，由 UI 在用户确认后触发。
      */
     fun setSerifFont(workId: String, enabled: Boolean): Boolean = synchronized(lock) {
+        // [T-novel-font-full] 工作区的书：开关是软件自己的显示偏好，不该写进用户的书目录，
+        // 也不该为它在私有索引里造一行假书，所以单独记在 SharedPreferences。
+        if (isWorkspaceWork(workId)) {
+            val prefs = workspacePrefs() ?: throw IllegalStateException("缺少应用上下文，无法保存字体开关")
+            if (prefs.getBoolean(SERIF_PREF_PREFIX + workId, false) == enabled) return@synchronized false
+            prefs.edit().putBoolean(SERIF_PREF_PREFIX + workId, enabled).apply()
+            return@synchronized true
+        }
         val works = loadRawWorks()
         val idx = works.indexOfFirst { it.id == workId }
         if (idx < 0) throw IllegalArgumentException("work not found: $workId")
@@ -646,5 +784,12 @@ class NovelRepository(
 
         /** [T-novel-workspace-truth] 工作区书的 id 前缀，与 [WorkspaceNovelLibrary.workIdFor] 对齐。 */
         const val WORKSPACE_ID_PREFIX = "ws-"
+
+        /** [T-novel-font-full] 工作区书的显示偏好（目前只有文艺字体开关）。 */
+        private const val WORKSPACE_PREFS = "novel_workspace_prefs"
+        private const val SERIF_PREF_PREFIX = "serif:"
+
+        /** [T-novel-work-inherit] 工作区书 ↔ 会话绑定：键 `bind:<workId>`，值 = 会话 id。 */
+        private const val BIND_PREF_PREFIX = "bind:"
     }
 }

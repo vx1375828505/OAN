@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 object OpenAIModelsApi {
     private const val TAG = "OpenAIModelsApi"
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard).build() // [T-audit-cleartext]
     private val cache = ProviderModelsCache("openai")
 
     /**

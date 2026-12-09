@@ -86,6 +86,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -608,6 +609,8 @@ fun SessionListScreen(
     onScheduledTasksClick: () -> Unit = {},
     // [T-novel-workspace] Entry to the novel writing workspace (works → chapters → editor).
     onNovelWorkspaceClick: () -> Unit = {},
+    // [T-collab-feed] Entry to the team-activity board (sub agent jobs), next to the book.
+    onCollabClick: () -> Unit = {},
     /** [FEAT-261021-07] A network pill under the title: opens that Settings > Network page (a route). */
     onNetworkPageClick: (String) -> Unit = {},
     /**
@@ -1041,6 +1044,16 @@ fun SessionListScreen(
                             Icon(
                                 Icons.Outlined.Book,
                                 contentDescription = stringResource(R.string.novel_workspace_entry),
+                            )
+                        }
+                        // [T-collab-feed] Team activity: every job the lead hands to a sub agent.
+                        com.ai.assistance.quro.ui.components.BadgedIconButton(
+                            onClick = onCollabClick,
+                            badge = null,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Groups,
+                                contentDescription = stringResource(R.string.novel_collab_entry),
                             )
                         }
                         // [T-android-scheduled-tasks-design] Scheduled-tasks entry,

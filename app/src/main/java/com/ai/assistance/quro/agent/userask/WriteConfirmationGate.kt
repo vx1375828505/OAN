@@ -14,7 +14,7 @@ import org.json.JSONObject
  * 1. 不在 [WRITE_TOOLS] 里的工具一律放行（读工具、浏览器都不受影响）；`shell_execute` 例外，
  *    见第 6 条——它不在 [WRITE_TOOLS] 里，但可能是最顺手的一把写文件的刀。
  * 2. 从参数里取目标路径：先 `path`（file_write / file_edit），再 `project_path`
- *    （novel_write / novel_polish / novel_memory_save / novel_db_maintenance），
+ *    （novel_write / novel_polish / novel_memory_save），
  *    取到后先做 `..` 归一化，归一化失败直接拒绝（否则 `/a/书/../书2/x` 能绕过前缀判定）。
  * 3. 本轮批准过的条目只要有一条**就是**目标路径、**覆盖**目标路径（批准的是目录），
  *    或**落在**目标路径之下，就放行。比较按路径分段（[isSameOrUnder]），不再裸比字符串：
@@ -42,15 +42,12 @@ object WriteConfirmationGate {
         "novel_write",
         "novel_polish",
         "novel_memory_save",
-        "novel_db_maintenance",
     )
 
     /** 这些工具的部分 action 是只读的，不该被写前确认拦住。 */
     private val READ_ONLY_ACTIONS = mapOf(
-        "novel_write" to setOf("list", "read", "search", "stats", "rule"),
+        "novel_write" to setOf("list", "read", "search", "stats", "rule", "versions"),
         "novel_polish" to setOf("prepare"),
-        // 体检只扫描、不落盘业务文件（只写一份体检报告），不该要求批准。
-        "novel_db_maintenance" to setOf("checkup"),
     )
 
     /**
@@ -109,12 +106,16 @@ object WriteConfirmationGate {
      * @param argsJson 模型给出的原始参数 JSON
      * @param approvals 本轮已获 user_ask(confirm) 批准的条目文本（整句或抽取出的路径）
      * @param userAskEnabled user_ask 工具开关；false 时写操作 fail-closed 并指路设置
+     * @param strictScope [T-audit] 子代理传 true：批准必须是目标本身或其上级目录，
+     *   不再接受「批准落在目标之下」——否则只被划了 `书/草稿` 的写手能借 novel_write
+     *   （目标是整本书）改正文。
      */
     fun check(
         toolName: String,
         argsJson: String,
         approvals: Set<String>,
         userAskEnabled: Boolean = true,
+        strictScope: Boolean = false,
     ): String? {
         if (toolName != SHELL_TOOL && toolName !in WRITE_TOOLS) return null
         // 只读动作放行：novel_write 的 read/list/search/stats/rule、novel_polish 的 prepare。
@@ -129,6 +130,11 @@ object WriteConfirmationGate {
             return "写前确认工具（user_ask）已关闭，写操作被拒绝。请到 设置 → 工具 开启 user_ask 后重试。"
         }
         if (toolName == SHELL_TOOL) return checkShellWrite(argsJson, approvals)
+        // [T-audit] 反向匹配（批准落在目标之下也放行）只留给「目标是整本书」的小说工具，
+        // 而且只在主对话：file_write / file_edit 的目标就是要写的那个文件，
+        // 只批准了 `书/正文/第3章.txt` 不能借此把 `path` 指向整本书。
+        val allowChildApproval = !strictScope && toolName in NOVEL_PROJECT_TOOLS &&
+            runCatching { JSONObject(argsJson).optString("path", "").isBlank() }.getOrDefault(false)
 
         val raw = targetPathOf(argsJson)
         // [严重] `..` 必须先归一化：`/a/书/../书2/x` 归一化前不会命中任何前缀判定。
@@ -137,9 +143,14 @@ object WriteConfirmationGate {
             return "路径无法归一化（疑似非法字符），已拒绝：$raw。请改用规范绝对路径。"
         }
         val target = path ?: "无法从参数中解析路径"
-        if (approvals.any { approvalCovers(it, target) }) return null
+        if (approvals.any { approvalCovers(it, target, allowChildApproval) }) return null
         return "需先通过 user_ask(confirm) 获得批准，未批准不落盘（目标：$target）"
     }
+
+    /** 目标是 `project_path`（整本书）的写工具：批准书里任一文件/目录，就等于允许它动这本书。 */
+    private val NOVEL_PROJECT_TOOLS = setOf(
+        "novel_write", "novel_polish", "novel_memory_save",
+    )
 
     /**
      * `shell_execute` 的写判定：含写模式 → 命令里的每个绝对路径都要被批准覆盖；
@@ -159,7 +170,9 @@ object WriteConfirmationGate {
             return "命令会写文件，但没有可核对的绝对路径目标。请先用 user_ask(confirm) 说明要写哪个目录，" +
                 "并把命令里的目标改成完整绝对路径后重试。"
         }
-        val approved = targets.all { t -> approvals.any { approvalCovers(it, t) } }
+        // [T-audit] shell 只认「批准是目标本身或其上级」：批准了 `书/正文/第3章.txt`
+        // 不能放行 `rm -rf 书` 或 `rm -rf /var`（旧口径两头都算，等于一句批准放开整棵树）。
+        val approved = targets.all { t -> approvals.any { approvalCovers(it, t, allowChild = false) } }
         if (approved) return null
         val joined = targets.joinToString("、")
         return "需先通过 user_ask(confirm) 获得批准，未批准不落盘（目标：$joined）"
@@ -228,16 +241,20 @@ object WriteConfirmationGate {
      * 一条批准是否覆盖 [path]：批准本身可能是目标路径、其上级目录，或一句含路径的话
      * （旧记录/用户原话）。后一种先按路径 token 抽出来再比。
      */
-    private fun approvalCovers(approval: String, path: String): Boolean {
+    private fun approvalCovers(approval: String, path: String, allowChild: Boolean): Boolean {
         if (approval.isBlank()) return false
-        if (sameOrUnderEither(approval, path)) return true
-        return SHELL_PATH_TOKEN.findAll(approval).any { sameOrUnderEither(it.value, path) }
+        if (covers(approval, path, allowChild)) return true
+        return SHELL_PATH_TOKEN.findAll(approval).any { covers(it.value, path, allowChild) }
     }
 
-    private fun sameOrUnderEither(a: String, b: String): Boolean {
-        val na = normalizePath(a) ?: a.trim()
-        val nb = normalizePath(b) ?: b.trim()
-        return isSameOrUnder(nb, na) || isSameOrUnder(na, nb)
+    /**
+     * 批准 [approval] 是否覆盖目标 [target]：目标等于批准或在批准之下总是算；
+     * [allowChild] 为 true 时，批准落在目标之下（批了书里的一章、目标是整本书）也算。
+     */
+    private fun covers(approval: String, target: String, allowChild: Boolean): Boolean {
+        val na = normalizePath(approval) ?: approval.trim()
+        val nt = normalizePath(target) ?: target.trim()
+        return isSameOrUnder(nt, na) || (allowChild && isSameOrUnder(na, nt))
     }
 
     /** [path] 是 [base] 本身或 [base] 之下（按 `/` 分段，`/a/书` 不覆盖 `/a/书2/x`）。 */

@@ -17,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object OpenRouterModelsApi {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard).build() // [T-audit-cleartext]
     // [T-openrouter-voice-catalog] "-v2": entries saved before the speech /
     // transcription catalogs were merged in hold no voice models and no
     // voiceRole, and would otherwise be served for up to 7 more days — the

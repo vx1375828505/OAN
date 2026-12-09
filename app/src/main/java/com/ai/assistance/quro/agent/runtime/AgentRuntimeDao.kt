@@ -52,6 +52,31 @@ interface AgentRuntimeDao : CheckpointStore {
     @Query("UPDATE agents SET home_session_id = :sessionId, updated_at = :now WHERE id = :id")
     suspend fun updateAgentHomeSession(id: String, sessionId: String, now: Long)
 
+    /** [T-task-board] 任务栏：最近的任务，新的在前。 */
+    @Query("SELECT * FROM agent_tasks ORDER BY created_at DESC LIMIT :limit")
+    suspend fun recentTasks(limit: Int): List<AgentTaskEntity>
+
+    /** [T-task-board] 某类事件，限定在给定的一批任务里（任务栏读 task.grant 用）。 */
+    @Query("SELECT * FROM agent_events WHERE type = :type AND task_id IN (:taskIds) ORDER BY created_at ASC")
+    suspend fun eventsOfType(type: String, taskIds: List<String>): List<AgentEventEntity>
+
+    // ── [T-collab-feed] 协作动态 ──────────────────────────────────────────
+    @Query("SELECT * FROM agent_tasks WHERE id = :id LIMIT 1")
+    suspend fun task(id: String): AgentTaskEntity?
+
+    /** job_id 前缀查找（总管常只抄前几位）；多于 1 条说明前缀不唯一。 */
+    @Query("SELECT * FROM agent_tasks WHERE id LIKE :prefix || '%' ORDER BY created_at DESC LIMIT 2")
+    suspend fun tasksByIdPrefix(prefix: String): List<AgentTaskEntity>
+
+    @Query("SELECT * FROM agent_tasks WHERE parent_session_id = :sessionId ORDER BY created_at DESC LIMIT :limit")
+    suspend fun tasksOfParent(sessionId: String, limit: Int): List<AgentTaskEntity>
+
+    @Query("SELECT * FROM agent_events WHERE type IN (:types) AND task_id IN (:taskIds) ORDER BY created_at ASC")
+    suspend fun eventsOfTypes(types: List<String>, taskIds: List<String>): List<AgentEventEntity>
+
+    @Query("SELECT * FROM agent_events WHERE type IN (:types) AND correlation_id = :correlationId ORDER BY created_at ASC")
+    suspend fun eventsOfCorrelation(types: List<String>, correlationId: String): List<AgentEventEntity>
+
     @Query("SELECT * FROM agent_tasks WHERE state = 'running'")
     suspend fun runningTasks(): List<AgentTaskEntity>
 

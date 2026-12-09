@@ -106,4 +106,41 @@ class SubAgentWriteGateTest {
     fun `trailing slash is normalised so grants still match`() {
         assertEquals(listOf("/a/草稿"), parse("""{"tool_title":"t","task":"d","write_paths":"/a/草稿/"}"""))
     }
+
+    // ---- [T-audit] 批准不能「往上」放大 ----
+
+    @Test
+    fun `approving one chapter does not let shell remove the whole book`() {
+        val approvals = setOf("/var/minis/mounts/小说/书/正文/第3章.txt")
+        val rmBook = """{"command":"rm -rf /var/minis/mounts/小说/书"}"""
+        assertNotNull(WriteConfirmationGate.check("shell_execute", rmBook, approvals))
+        val rmVar = """{"command":"rm -rf /var"}"""
+        assertNotNull(WriteConfirmationGate.check("shell_execute", rmVar, approvals))
+        // 表达式别用 s/a/b/：门会把里面的 /a/b/ 当成路径（宁可多问，见 SHELL_PATH_TOKEN）。
+        val edit = """{"command":"sed -i 's|a|b|' /var/minis/mounts/小说/书/正文/第3章.txt"}"""
+        assertNull("批准的那一章本身照常能改", WriteConfirmationGate.check("shell_execute", edit, approvals))
+    }
+
+    @Test
+    fun `file_write to a parent of the approval is refused`() {
+        val approvals = setOf("/var/minis/mounts/小说/书/正文/第3章.txt")
+        assertNotNull(gate("/var/minis/mounts/小说/书/设定.md", approvals))
+        assertNotNull(gate("/var/minis/mounts/小说/书", approvals))
+    }
+
+    @Test
+    fun `main chat novel_write still accepts an approval inside the book`() {
+        val args = """{"action":"write","project_path":"/var/minis/mounts/小说/书","chapter":"3"}"""
+        val approvals = setOf("/var/minis/mounts/小说/书/正文/第3章.txt")
+        assertNull(WriteConfirmationGate.check("novel_write", args, approvals))
+    }
+
+    @Test
+    fun `sub agent granted drafts cannot novel_write the book`() {
+        val args = """{"action":"write","project_path":"/var/minis/mounts/小说/书","chapter":"3"}"""
+        val grants = setOf("/var/minis/mounts/小说/书/草稿")
+        assertNotNull(WriteConfirmationGate.check("novel_write", args, grants, strictScope = true))
+        val whole = setOf("/var/minis/mounts/小说/书")
+        assertNull("父代理把整本书划给它时照常放行", WriteConfirmationGate.check("novel_write", args, whole, strictScope = true))
+    }
 }

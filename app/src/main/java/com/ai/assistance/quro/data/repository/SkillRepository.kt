@@ -1293,14 +1293,27 @@ class SkillRepository(private val context: Context) {
      */
     private fun installBundledNovelPreset() {
         val presetId = "novel-project"
-        val presetVersion = "1.0.0"
+        // [T-novel-template-v2] 2.0.0 = 主人 12-10 确认的新书简化版模板（13 个文件）。
+        // 以前这里写死 1.0.0、而 SKILL.md 是 1.1.0，旧装机永远拿不到更新；现在版本对齐，
+        // 低于 2.0.0 的旧装机会删掉技能目录里的旧模板、重铺、并就地更新 SKILL.md。
+        val presetVersion = "2.0.0"
         val existing = _skills.value.find { it.id == presetId }
         if (existing != null && existing.version >= presetVersion) return
 
         val targetDir = File(skillsDir, presetId)
+        if (existing != null) {
+            // 只删技能自己目录里的旧模板（用户的书不在这里），避免新旧两套模板混在一起。
+            runCatching { File(targetDir, "template").deleteRecursively() }
+        }
         copyAssetTree("novel-preset", targetDir)
 
-        if (existing == null) {
+        if (existing != null) {
+            runCatching {
+                val md = context.assets.open("novel-preset/SKILL.md").bufferedReader().use { it.readText() }
+                importFromContent(md, ImportSource.BUNDLED)
+                Log.i(TAG, "Updated bundled novel preset: $presetId -> v$presetVersion")
+            }.onFailure { Log.w(TAG, "update novel preset failed: ${it.message}") }
+        } else {
             val md = context.assets.open("novel-preset/SKILL.md")
                 .bufferedReader().use { it.readText() }
             importFromContent(md, ImportSource.BUNDLED)

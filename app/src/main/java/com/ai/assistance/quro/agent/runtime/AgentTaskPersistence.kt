@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -99,6 +100,70 @@ object AgentTaskPersistence {
                     .put("elapsedMs", job.elapsedMs ?: 0L),
             ),
         )
+    }
+
+    /**
+     * [T-task-board] 派活时的授权：认领了哪些资料、允许写哪些目录。
+     *
+     * 这两样只在派活参数里，`agent_tasks` 没有对应列；加列要做 Room 迁移，
+     * 而事件表本来就是"任务生命周期的追加日志"，记一条 `task.grant` 正合适，
+     * 任务栏页按任务 id 读回来即可，不动表结构。
+     */
+    fun onGrant(
+        job: AgentJob,
+        claimPaths: List<String>,
+        writePaths: List<String>,
+        /** [T-subagent-tools-grant] 总管这次点名给的工具；协作动态卡片上显示。 */
+        tools: List<String> = emptyList(),
+    ) = mirror(job) { d ->
+        d.insertEvent(
+            job.event(
+                type = TaskBoard.EVENT_GRANT,
+                nowMs = System.currentTimeMillis(),
+                payload = JSONObject()
+                    .put("claim", JSONArray(claimPaths))
+                    .put("write_paths", JSONArray(writePaths))
+                    .put("tools", JSONArray(tools)),
+            ),
+        )
+    }
+
+    /**
+     * [T-collab-feed] 协作动态的一条记录（AI 的一句话摘要、用户的留言）。直接写事件表，
+     * 不经过内存里的任务表：任务结束以后也能补记。
+     */
+    fun recordCollab(
+        taskId: String,
+        correlationId: String?,
+        type: String,
+        payload: JSONObject,
+        /** 写入成功后回调（在写库线程上）：比如刷新总管那段对话的留言缓存。 */
+        then: (() -> Unit)? = null,
+    ) {
+        val target = dao ?: return
+        scope.launch {
+            runCatching {
+                target.insertEvent(
+                    AgentEventEntity(
+                        id = UUID.randomUUID().toString(),
+                        taskId = taskId,
+                        correlationId = correlationId,
+                        type = type,
+                        payloadJson = payload.toString(),
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+                then?.invoke()
+            }.onFailure { AppLogger.warning(TAG, "collab $type ${taskId.take(8)} failed: ${it.message}") }
+        }
+    }
+
+    /**
+     * [T-subagent-tool-request] 协作动态里和某次派活挂钩的一条记录（子代理申请、总管批准），
+     * 关联 id 与派活授权同一个口径，续跑也归到同一张卡上。
+     */
+    fun onCollabEvent(job: AgentJob, type: String, payload: JSONObject) = mirror(job) { d ->
+        d.insertEvent(job.event(type = type, nowMs = System.currentTimeMillis(), payload = payload))
     }
 
     private fun mirror(job: AgentJob, block: suspend (AgentRuntimeDao) -> Unit) {

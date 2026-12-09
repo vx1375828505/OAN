@@ -149,6 +149,8 @@ class QuotaOkHttpTransport(private val netTag: String? = null) : QuotaHttpTransp
                 .readTimeout(10, TimeUnit.SECONDS)
                 .callTimeout(20, TimeUnit.SECONDS)
                 .cache(null)
+                // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+                .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
                 .build()
         }
     }

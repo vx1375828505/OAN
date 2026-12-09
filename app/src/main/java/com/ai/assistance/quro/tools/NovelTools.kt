@@ -25,6 +25,8 @@ object NovelTools {
 
     private const val TEXT_DIR_LEGACY = "03_正文"
     private const val RULE_DIR_LEGACY = "01_项目中枢"
+    /** [T-audit] 绑定工作区自动铺的模板叫 `000_项目中枢`：以前工具只认上面两种，新书查规则全落空。 */
+    private const val RULE_DIR_TEMPLATE = "000_项目中枢"
     private const val BACKUP_DIR_LEGACY = "05_草稿"
 
     /**
@@ -38,24 +40,25 @@ object NovelTools {
     fun resolveDir(project: File, dirName: String): File {
         val primary = File(project, dirName)
         if (primary.isDirectory) return primary
-        val legacyName = when (dirName) {
-            TEXT_DIR -> TEXT_DIR_LEGACY
-            RULE_DIR -> RULE_DIR_LEGACY
-            BACKUP_DIR -> BACKUP_DIR_LEGACY
+        val legacyNames = when (dirName) {
+            TEXT_DIR -> listOf(TEXT_DIR_LEGACY)
+            RULE_DIR -> listOf(RULE_DIR_TEMPLATE, RULE_DIR_LEGACY)
+            BACKUP_DIR -> listOf(BACKUP_DIR_LEGACY)
             else -> return primary
         }
-        val legacy = File(project, legacyName)
-        return if (legacy.isDirectory) legacy else primary
+        return legacyNames.map { File(project, it) }.firstOrNull { it.isDirectory } ?: primary
     }
 
-    private val ACTIONS = listOf("list", "read", "write", "search", "stats", "rule", "backup")
+    private val ACTIONS = listOf("list", "read", "write", "search", "stats", "rule", "backup", "versions", "undo")
 
     fun definition(): AgentToolDefinition = AgentToolDefinition(
         name = NAME,
         description = "小说写作工具：操作挂载目录下的纯文本章节（第NNN章：标题.txt）。" +
             "action=list 列出全部章节；read 读取章节；write 把 content_file 写入章节（覆盖前先确认）；" +
             "search 全文搜索关键词（一致性检查辅助）；stats 统计章数/字数；rule 读取写作规则文件；" +
-            "backup 把章节备份到 草稿/（兼容 05_草稿/）（规则.1 铁律：改前必做）。",
+            "backup 把章节备份到 草稿/（兼容 05_草稿/）（规则.1 铁律：改前必做）。" +
+            "write 覆盖前会自动把旧版存进 草稿/改稿前/；versions 列出某章的历史版本；" +
+            "undo 把某章退回到一个旧版（version 不填 = 最近一版；退回前当前内容也会先存一份）。",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary of what this tool call does, shown to the user. Use the same language as the user."),
             "action" to AgentToolParam("string", "Operation to perform", enumValues = ACTIONS),
@@ -64,9 +67,10 @@ object NovelTools {
             "keyword" to AgentToolParam("string", "全文搜索关键词。search 必填。"),
             "content_file" to AgentToolParam("string", "修改后章节内容的完整文件路径（先用 file_write 写好，再传路径过来）。write 必填。"),
             "rule_name" to AgentToolParam("string", "规则文件名（如 规则.1（精修流程）.md 或 禁则·句式.md）。rule 必填。"),
+            "version" to AgentToolParam("string", "undo 用：要退回的旧版文件名（versions 列出来的那个）。不填 = 最近一版。"),
         ),
         required = listOf("tool_title", "action"),
-        propertyOrdering = listOf("tool_title", "action", "project_path", "chapter", "keyword", "content_file", "rule_name"),
+        propertyOrdering = listOf("tool_title", "action", "project_path", "chapter", "keyword", "content_file", "rule_name", "version"),
     )
 
     fun execute(argsJson: String, sessionId: String, context: Context): ToolExecutionResult {
@@ -75,7 +79,8 @@ object NovelTools {
         // [T-novel-workspace-truth] 缺省值不再写死：按用户实际绑定的工作区找第一本小说项目。
         // 写死 `/var/minis/mounts/小说/小说项目` 只对开发机成立，别的用户一进来就是
         // "Project directory not found"，而他人明明在设置里绑了工作区。
-        val fallback = NovelProjectLocator.defaultProject(context)
+        // [T-novel-work-inherit] 带上会话：这段对话绑了哪本书就默认用哪本（子代理拿的是父会话 id）。
+        val fallback = NovelProjectLocator.defaultProject(context, sessionId)
         val projectPath = args.optString("project_path", fallback)
             .ifBlank { fallback }
         val toolTitle = args.optString("tool_title", NAME)
@@ -95,6 +100,8 @@ object NovelTools {
             "stats" -> stats(projectDir, toolTitle)
             "rule" -> readRule(args, projectDir, toolTitle)
             "backup" -> backupChapter(args, projectDir, toolTitle)
+            "versions" -> listVersions(args, projectDir, toolTitle)
+            "undo" -> undoChapter(args, projectDir, toolTitle)
             else -> ToolExecutionResult("Error: Unknown action '$action'. Valid: ${ACTIONS.joinToString("/")}", false, toolTitle = toolTitle)
         }
     }
@@ -163,6 +170,18 @@ object NovelTools {
         val contentFile = PRootKernel.resolveSessionHostPath(sessionId, contentFileArg, context)
             ?: return ToolExecutionResult("Error: Cannot resolve content_file: $contentFileArg", false, toolTitle = toolTitle)
         if (!contentFile.isFile) return ToolExecutionResult("Error: content_file 不存在: $contentFileArg", false, toolTitle = toolTitle)
+        // [T-novel-supervisor] 总管模式：正文只能从这本书的 草稿/ 搬进来（写手子代理写、用户点头后搬），
+        // 助理自己现写的内容进不了正文。
+        if (com.ai.assistance.quro.core.novel.NovelSupervisorMode.isOn(context, sessionId) &&
+            !com.ai.assistance.quro.core.novel.NovelSupervisorMode.isDraftFile(project, contentFile)
+        ) {
+            return ToolExecutionResult(
+                "Error: 总管模式下不亲自写正文。请把这章派给写手子代理（write_paths 只给本书的 " +
+                    "${com.ai.assistance.quro.core.novel.ChapterVersions.draftDir(project).name}/），验收合格并经用户点头后，" +
+                    "再用 content_file 指向那份草稿写入。",
+                false, toolTitle = toolTitle,
+            )
+        }
         val content = contentFile.readText()
         // 空内容保护：content_file 指向空文件/纯空白文件时会把正文清空（数据损坏）。
         if (content.trim().isEmpty()) {
@@ -172,9 +191,73 @@ object NovelTools {
                 false, toolTitle = toolTitle,
             )
         }
-        chapter.writeText(content)
-        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）", true, toolTitle = toolTitle)
+        val before = runCatching { chapter.readText() }.getOrNull()
+        // [T-novel-undo] 覆盖前先存旧版；旧版存不下来就不动正文。
+        val saved = try {
+            com.ai.assistance.quro.core.novel.ChapterVersions.snapshot(
+                project, chapter, com.ai.assistance.quro.core.novel.ChapterVersions.REASON_AI,
+            )
+        } catch (e: Exception) {
+            return ToolExecutionResult(
+                "Error: 旧版存档失败（${e.message}），为防丢稿没有写入 ${chapter.name}。",
+                false, toolTitle = toolTitle,
+            )
+        }
+        // [T-audit] 原子顶替：写一半出错不会留下半截正文。
+        try {
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(chapter, content)
+        } catch (e: Exception) {
+            return ToolExecutionResult("Error: 写入 ${chapter.name} 失败（${e.message}），原文未动。", false, toolTitle = toolTitle)
+        }
+        val undoHint = saved?.let {
+            "；旧版已存到 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}，" +
+                "要退回就用 action=undo"
+        }.orEmpty()
+        // [T-novel-post-write-check] 写完自动检查：结果后面附一份自检，AI 顺手汇报。
+        val check = runCatching { NovelPostWriteCheck.report(project, chapter.nameWithoutExtension, before, content) }.getOrDefault("")
+        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint$check", true, toolTitle = toolTitle)
     }
+
+    /** [T-novel-undo] 列出某章的历史版本（只读）。 */
+    private fun listVersions(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
+        val chapter = resolveChapter(args, project, toolTitle)
+            ?: return ToolExecutionResult("Error: 找不到章节 '${args.optString("chapter", "")}'", false, toolTitle = toolTitle)
+        val all = com.ai.assistance.quro.core.novel.ChapterVersions.list(project, chapter)
+        if (all.isEmpty()) return ToolExecutionResult("${chapter.name} 还没有历史版本。", true, toolTitle = toolTitle)
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        val sb = StringBuilder("${chapter.name} 的历史版本（最新在前，共 ${all.size} 份）：\n")
+        all.take(MAX_VERSIONS_LISTED).forEach { v ->
+            sb.append("- ${v.file.name}｜${v.reason}｜${fmt.format(java.util.Date(v.savedAt))}｜${v.chars} 字\n")
+        }
+        if (all.size > MAX_VERSIONS_LISTED) sb.append("（更早的 ${all.size - MAX_VERSIONS_LISTED} 份没列出）\n")
+        sb.append("退回某一版：action=undo，version=<上面的文件名>；不填 version 就退回最近一版。")
+        return ToolExecutionResult(sb.toString(), true, toolTitle = toolTitle)
+    }
+
+    /** [T-novel-undo] 把某章退回到一个旧版；退回前当前内容也先存一份，所以退回本身也能撤回。 */
+    private fun undoChapter(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
+        val chapter = resolveChapter(args, project, toolTitle)
+            ?: return ToolExecutionResult("Error: 找不到章节 '${args.optString("chapter", "")}'", false, toolTitle = toolTitle)
+        val wanted = args.optString("version", "").trim()
+        val version = com.ai.assistance.quro.core.novel.ChapterVersions.find(project, chapter, wanted)
+            ?: return ToolExecutionResult(
+                if (wanted.isEmpty()) "Error: ${chapter.name} 还没有历史版本，无可退回。"
+                else "Error: 找不到旧版 '$wanted'，先用 action=versions 看看有哪些。",
+                false, toolTitle = toolTitle,
+            )
+        val saved = try {
+            com.ai.assistance.quro.core.novel.ChapterVersions.restore(project, chapter, version.file)
+        } catch (e: Exception) {
+            return ToolExecutionResult("Error: 退回失败（${e.message}），${chapter.name} 未动。", false, toolTitle = toolTitle)
+        }
+        val keep = saved?.let { "；退回前的内容存到了 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}" }.orEmpty()
+        return ToolExecutionResult("已把 ${chapter.name} 退回到「${version.file.name}」$keep", true, toolTitle = toolTitle)
+    }
+
+    private const val MAX_VERSIONS_LISTED = 20
+
+    /** 规则子目录往下找几层（`文章精修规则/_专项规则字典/x.md` 是 2 层）。 */
+    private const val RULE_SEARCH_DEPTH = 3
 
     private fun searchKeyword(args: JSONObject, project: File, toolTitle: String): ToolExecutionResult {
         val keyword = args.optString("keyword", "").trim()
@@ -240,6 +323,20 @@ object NovelTools {
             val f = File(d, ruleName)
             if (f.isFile) exact.add(f)
         }
+        // [T-audit] 专项规则可能收在更深一层（如 `文章精修规则/_专项规则字典/072_文风.md`）：
+        // 顶层没命中就在规则子目录里按完整文件名往下找。
+        if (exact.isEmpty() && !ruleName.contains('/') && !ruleName.contains('\\')) {
+            for (d in searchDirs) {
+                runCatching {
+                    d.walkTopDown().maxDepth(RULE_SEARCH_DEPTH)
+                        .firstOrNull { it.isFile && (it.name == ruleName || it.nameWithoutExtension == ruleName) }
+                        ?.let { exact.add(it) }
+                }
+                if (exact.isNotEmpty()) break
+            }
+        }
+        // [T-audit] rule_name 是模型给的：`../../别的书/设定.md` 这类能跳出本书读别处文件，按真实路径挡掉。
+        exact.retainAll { com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it) }
         if (exact.isNotEmpty()) {
             return ToolExecutionResult(exact.first().readText(), true, toolTitle = toolTitle)
         }
@@ -313,9 +410,10 @@ object NovelTools {
         val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
             .format(java.time.LocalDateTime.now())
         val baseName = chapter.nameWithoutExtension
-        val backupName = "${baseName}_备份_${stamp}.txt"
-        val dst = File(backupDir, backupName)
-        dst.writeText(chapter.readText())
+        // [T-audit] 同一秒内备份两次会撞名把上一份盖掉：撞名就加 _2、_3。
+        val dst = com.ai.assistance.quro.core.novel.NovelFileSafety.uniqueFile(backupDir, "${baseName}_备份_${stamp}", "txt")
+        val backupName = dst.name
+        com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(dst, chapter.readText())
         return ToolExecutionResult("已备份 ${chapter.name} -> $BACKUP_DIR/$backupName", true, toolTitle = toolTitle)
     }
 }

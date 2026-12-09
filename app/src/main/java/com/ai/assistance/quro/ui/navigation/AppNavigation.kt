@@ -231,6 +231,19 @@ object Routes {
     const val NOVEL_CHAPTERS = "novel_chapters/{workId}"
     const val NOVEL_EDITOR = "novel_editor/{workId}/{chapterId}"
     fun novelChapters(workId: String) = "novel_chapters/${android.net.Uri.encode(workId)}"
+
+    /** [T-collab-feed] 协作动态（原任务栏）：总管派给子代理的活；从首页进入。 */
+    const val NOVEL_TASKS = "novel_tasks"
+    /** [T-collab-feed] 协作动态里的一件活：原话往来 + 留言。 */
+    const val NOVEL_COLLAB = "novel_collab/{taskId}"
+    fun novelCollab(taskId: String) = "novel_collab/${android.net.Uri.encode(taskId)}"
+
+    // [T-novel-workspace-sections] 工作区板块页（资料目录树）与其中一个资料文件的只读查看。
+    const val NOVEL_SECTIONS = "novel_sections/{workId}"
+    const val NOVEL_SECTION_FILE = "novel_section_file/{workId}?path={path}"
+    fun novelSections(workId: String) = "novel_sections/${android.net.Uri.encode(workId)}"
+    fun novelSectionFile(workId: String, path: String) =
+        "novel_section_file/${android.net.Uri.encode(workId)}?path=${android.net.Uri.encode(path)}"
     fun novelEditor(workId: String, chapterId: String) =
         "novel_editor/${android.net.Uri.encode(workId)}/${android.net.Uri.encode(chapterId)}"
 
@@ -1468,6 +1481,84 @@ fun AppNavigation(
                 onOpenGraph = { graphWorkId ->
                     navController.safeNavigate(Routes.novelGraph(graphWorkId))
                 },
+                // [T-novel-no-private-fallback] 没绑文件夹时新建作品引导到这里
+                onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
+                // [T-novel-workspace-sections] 工作区的书 → 资料板块页
+                onOpenSections = { sectionsWorkId ->
+                    navController.safeNavigate(Routes.novelSections(sectionsWorkId))
+                },
+                // [T-collab-feed] 「上次没做完」横幅 → 协作动态
+                onOpenTasks = { navController.safeNavigate(Routes.NOVEL_TASKS) },
+            )
+        }
+
+        composable(Routes.NOVEL_TASKS) {
+            com.ai.assistance.quro.ui.novel.NovelTaskBoardScreen(
+                onBack = { navController.safePopBackStack() },
+                // [T-collab-feed] 点卡片 → 这件活的原话往来
+                onOpenCard = { taskId ->
+                    navController.safeNavigate(Routes.novelCollab(taskId))
+                },
+                // [T-assistant-carry-over] 回到派活的那段对话，让总管接着做
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_COLLAB,
+            arguments = listOf(navArgument("taskId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val taskId = backStackEntry.arguments?.getString("taskId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelCollabDetailScreen(
+                taskId = taskId,
+                onBack = { navController.safePopBackStack() },
+                onOpenTranscript = { sessionId ->
+                    navController.safeNavigate(Routes.agentTranscript(sessionId))
+                },
+                onOpenSession = { sessionId ->
+                    navController.safeNavigate(Routes.chat(sessionId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_SECTIONS,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelWorkspaceSectionsScreen(
+                workId = workId,
+                onBack = { navController.safePopBackStack() },
+                onOpenChapters = { navController.safeNavigate(Routes.novelChapters(workId)) },
+                onOpenFile = { path ->
+                    navController.safeNavigate(Routes.novelSectionFile(workId, path))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_SECTION_FILE,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+                navArgument("path") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            val path = backStackEntry.arguments?.getString("path").orEmpty()
+            com.ai.assistance.quro.ui.novel.NovelWorkspaceFileScreen(
+                workId = workId,
+                relativePath = path,
+                onBack = { navController.safePopBackStack() },
             )
         }
 
@@ -1476,6 +1567,20 @@ fun AppNavigation(
             arguments = listOf(
                 navArgument("workId") { type = NavType.StringType },
             ),
+            // [T-novel-xuanzhi] 宣纸墨韵「展卷」：点开一本书，目录页从略小处放大浮出（像把书拿近），
+            // 返回时缩回去。只这一个小说路由覆盖默认滑动，其余页面不变。
+            enterTransition = {
+                androidx.compose.animation.scaleIn(
+                    initialScale = 0.9f,
+                    animationSpec = tween(360, easing = EmphasizedDecelerate),
+                ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+            },
+            popExitTransition = {
+                androidx.compose.animation.scaleOut(
+                    targetScale = 0.9f,
+                    animationSpec = tween(220, easing = EmphasizedAccelerate),
+                ) + fadeOut(animationSpec = tween(220, easing = EmphasizedAccelerate))
+            },
         ) { backStackEntry ->
             val workId = backStackEntry.arguments?.getString("workId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
