@@ -12703,10 +12703,12 @@ class ChatViewModel(
                     // help those.
                     val is5xx = (actual as? com.ai.assistance.quro.data.model.LLMError)
                         ?.isHttpServerError == true
-                    // Auto-retry on transient network/5xx/transient errors on the SAME provider
-                    // before considering a fallback (mirrors iOS streamWithAutoRetry).
-                    // Rate limits are provider-level signals that should trigger fallback immediately,
-                    // not retry on the same provider.
+                    // Auto-retry on transient network/5xx errors on the SAME provider before
+                    // considering a fallback (mirrors iOS streamWithAutoRetry).
+                    // [T-429-same-model-backoff] 429 also retries on the same model first
+                    // (1s/2s/4s) instead of switching immediately: a rate limit usually clears
+                    // in seconds, and switching models mid-turn costs money and breaks context
+                    // for little gain. Only when the ladder is exhausted does it fall back.
                     // [T-android-503-fallback] Retry membership is unchanged by
                     // the is5xx rewrite above. It stays keyed on the error CLASS
                     // so a 5xx the provider already judged permanent for this
@@ -12716,7 +12718,7 @@ class ChatViewModel(
                     // same-model retries that its own body says are pointless.
                     val isTransient = actual is com.ai.assistance.quro.data.model.LLMError.NetworkError ||
                         actual is com.ai.assistance.quro.data.model.LLMError.TransientError
-                    if (isTransient && retryAttempt < AUTO_RETRY_DELAYS_SEC.size) {
+                    if ((isTransient || isRateLimit) && retryAttempt < AUTO_RETRY_DELAYS_SEC.size) {
                         // [T-android-stop-retry-countdown] A stopped turn must
                         // not start a countdown: the failure it would show is
                         // most likely the Stop itself (OkHttp reports a
