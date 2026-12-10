@@ -87,11 +87,15 @@ fun NovelCollabDetailScreen(
             runCatching {
                 val dao = AppDatabase.getInstance(context.applicationContext).agentRuntimeDao()
                 val task = dao.task(taskId) ?: return@runCatching null
-                val events = (
-                    dao.eventsOfTypes(TaskBoard.CARD_EVENT_TYPES, listOf(task.id)) +
-                        dao.eventsOfCorrelation(TaskBoard.CARD_EVENT_TYPES, task.correlationId)
+                // [T-resume-keeps-tools] 同一次派活的各行（续跑过会有几行），按派活那次工具调用认；
+                // 事件只取这几行的，别把同一段对话里别的活的记录混进来。
+                val key = TaskBoard.delegationKey(task)
+                val rows = (
+                    task.parentSessionId?.let { dao.tasksOfParent(it, 200) }.orEmpty()
+                        .filter { TaskBoard.delegationKey(it) == key } + task
                     ).distinctBy { it.id }
-                val c = TaskBoard.cards(listOf(task), events).firstOrNull()
+                val events = dao.eventsOfTypes(TaskBoard.CARD_EVENT_TYPES, rows.map { it.id })
+                val c = TaskBoard.latestPerTask(TaskBoard.cards(rows, events)).firstOrNull()
                 val repo = (context.applicationContext as? MinisApp)?.chatRepositoryOrNull
                 val msgs = task.runSessionId?.let { sid ->
                     repo?.loadMessages(sid)?.map { CollabLog.Msg(it.role, it.partsJson, it.createdAt) }

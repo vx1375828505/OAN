@@ -50,11 +50,11 @@ object CollabInbox {
      * 每件活（按同一次派活合并续跑）：晚于最新一条总管摘要的用户留言。
      */
     fun unread(tasks: List<AgentTaskEntity>, events: List<AgentEventEntity>): List<Unread> {
-        val byCorr = tasks.groupBy { it.correlationId }
-        return byCorr.values.flatMap { group ->
+        // [T-resume-keeps-tools] 按「同一次派活」分组、按事件的 taskId 认（不按整段对话共用的 correlationId）。
+        val byDelegation = tasks.groupBy { TaskBoard.delegationKey(it) }
+        return byDelegation.values.flatMap { group ->
             val ids = group.map { it.id }.toSet()
-            val corr = group.first().correlationId
-            val mine = events.filter { it.taskId in ids || it.correlationId == corr }
+            val mine = events.filter { it.taskId in ids }
             val lastAck = mine.filter { it.type == TaskBoard.EVENT_COLLAB_NOTE }.maxOfOrNull { it.createdAt } ?: Long.MIN_VALUE
             val latest = group.maxByOrNull { it.createdAt }!!
             mine.filter { it.createdAt > lastAck && (it.type == TaskBoard.EVENT_USER_NOTE || isUserToolEdit(it)) }

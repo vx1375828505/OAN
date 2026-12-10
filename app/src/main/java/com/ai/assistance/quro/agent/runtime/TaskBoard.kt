@@ -106,35 +106,33 @@ object TaskBoard {
      * 万一同一任务有多条，取**最后一条**，以最新授权为准。
      */
     fun cards(tasks: List<AgentTaskEntity>, grants: List<AgentEventEntity>): List<Card> {
-        // 同一种事件多条时取最后一条；先按任务 id 找，找不到再按同一次派活（续跑）的 correlationId 找。
-        fun lastOf(type: String): Pair<Map<String, AgentEventEntity>, Map<String, AgentEventEntity>> {
-            val sorted = grants.filter { it.type == type }.sortedBy { it.createdAt }
-            return sorted.associateBy { it.taskId } to sorted.filter { it.correlationId != null }.associateBy { it.correlationId!! }
+        // [T-resume-keeps-tools] 事件归哪件活：只认事件的 taskId——是这一行，或同一次派活（续跑）的另一行。
+        // 不能按事件的 correlationId 认：那是「整段对话」的线索号，同一段对话派出的几件活共用一个，
+        // 按它认会把别的活的授权、留言、工具算到这张卡上。
+        val keyOf = tasks.associate { it.id to delegationKey(it) }
+        fun mine(e: AgentEventEntity, t: AgentTaskEntity): Boolean =
+            e.taskId == t.id || (keyOf[e.taskId] != null && keyOf[e.taskId] == delegationKey(t))
+        // 同一种事件多条时取最后一条；这一行自己有就用自己的，没有再用同一次派活里最新的。
+        fun lastOf(type: String, t: AgentTaskEntity): AgentEventEntity? {
+            val sorted = grants.filter { it.type == type && mine(it, t) }.sortedBy { it.createdAt }
+            return sorted.lastOrNull { it.taskId == t.id } ?: sorted.lastOrNull()
         }
-        val (grantByTask, grantByCorr) = lastOf(EVENT_GRANT)
-        val (noteByTask, noteByCorr) = lastOf(EVENT_COLLAB_NOTE)
         val userNotes = grants.filter { it.type == EVENT_USER_NOTE }
         // [T-subagent-tool-request] 中途批的工具 / 目录，加到派活时给的后面。
         val midRunGrants = grants.filter { it.type == ToolGrantHub.EVENT_TOOL_GRANT }.sortedBy { it.createdAt }
         return tasks
             .sortedByDescending { it.createdAt }
             .map { t ->
-                val grantJson = (grantByTask[t.id] ?: grantByCorr[t.correlationId])?.payloadJson
+                val grantJson = lastOf(EVENT_GRANT, t)?.payloadJson
                 val g = grantJson?.let { parseGrant(it) }
-                val note = (noteByTask[t.id] ?: noteByCorr[t.correlationId])?.payloadJson?.let { parseNote(it) }
-                val extraEvents = midRunGrants.filter { it.taskId == t.id || it.correlationId == t.correlationId }
+                val note = lastOf(EVENT_COLLAB_NOTE, t)?.payloadJson?.let { parseNote(it) }
+                val extraEvents = midRunGrants.filter { mine(it, t) }
                 val extra = extraEvents
                     .mapNotNull { e -> e.payloadJson?.let { json -> parseGrant(json)?.let { (_, paths) -> parseGrantTools(json) to paths } } }
-                // [T-collab-tool-edit] 按时间先后叠：先开的、后关的（用户在卡片上手动关的记在 revoked 里）。
-                var tools = grantJson?.let { parseGrantTools(it) }.orEmpty()
-                extraEvents.forEach { e ->
-                    val json = e.payloadJson ?: return@forEach
-                    val revoked = parseList(json, "revoked").toSet()
-                    tools = (tools + parseGrantTools(json)).distinct().filter { it !in revoked }
-                }
+                val tools = foldTools(grantJson, extraEvents)
                 Card(
                     taskId = t.id,
-                    correlationId = t.correlationId,
+                    correlationId = delegationKey(t),
                     agentName = t.agentName?.ifBlank { null },
                     title = t.title,
                     status = statusOf(t.state),
@@ -149,9 +147,39 @@ object TaskBoard {
                     tools = tools,
                     summary = note?.first,
                     waitingOnUser = note?.second ?: false,
-                    userNoteCount = userNotes.count { it.taskId == t.id || it.correlationId == t.correlationId },
+                    userNoteCount = userNotes.count { mine(it, t) },
                 )
             }
+    }
+
+    /**
+     * [T-resume-keeps-tools] 「同一次派活」的号：派活那次工具调用的 id（续跑沿用同一个）；
+     * 没有父工具调用的（定时任务等）用这一行自己的 correlationId。
+     */
+    fun delegationKey(t: AgentTaskEntity): String = t.parentToolUseId ?: t.correlationId
+
+    /**
+     * [T-collab-tool-edit] 工具清单：派活时给的，再按时间先后叠上中途开的、减去用户手动关的（revoked）。
+     */
+    fun foldTools(grantJson: String?, toolGrantEvents: List<AgentEventEntity>): List<String> {
+        var tools = grantJson?.let { parseGrantTools(it) }.orEmpty()
+        toolGrantEvents.sortedBy { it.createdAt }.forEach { e ->
+            val json = e.payloadJson ?: return@forEach
+            val revoked = parseList(json, "revoked").toSet()
+            tools = (tools + parseGrantTools(json)).distinct().filter { it !in revoked }
+        }
+        return tools
+    }
+
+    /**
+     * [T-resume-keeps-tools] 续跑时要恢复的工具清单：这次派活（[events] 只含它的各行）最初给的 + 中途增减。
+     * 没有派活授权记录（功能上线前的老活）返回 null = 按老规矩不额外收。
+     */
+    fun grantedToolsForResume(events: List<AgentEventEntity>): List<String>? {
+        val grant = events.filter { it.type == EVENT_GRANT }.maxByOrNull { it.createdAt } ?: return null
+        val json = grant.payloadJson ?: return null
+        if (parseGrant(json) == null) return null
+        return foldTools(json, events.filter { it.type == ToolGrantHub.EVENT_TOOL_GRANT })
     }
 
     /**
