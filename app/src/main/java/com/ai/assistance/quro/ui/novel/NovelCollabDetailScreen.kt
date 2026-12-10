@@ -4,10 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +38,7 @@ import com.ai.assistance.quro.R
 import com.ai.assistance.quro.agent.runtime.AgentEventEntity
 import com.ai.assistance.quro.agent.runtime.CollabInbox
 import com.ai.assistance.quro.agent.runtime.CollabLog
+import com.ai.assistance.quro.agent.runtime.CollabToolEdit
 import com.ai.assistance.quro.agent.runtime.TaskBoard
 import com.ai.assistance.quro.data.db.AppDatabase
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
@@ -68,6 +74,12 @@ fun NovelCollabDetailScreen(
     var noteText by remember { mutableStateOf("") }
     var noteError by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+    // [T-collab-tool-edit] 手动加减工具
+    var canEditTools by remember { mutableStateOf(false) }
+    var toolOptions by remember { mutableStateOf<List<CollabToolEdit.Option>?>(null) }
+    var toolSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var toolEditError by remember { mutableStateOf<String?>(null) }
+    var savingTools by remember { mutableStateOf(false) }
 
     suspend fun load() {
         isLoading = true
@@ -87,6 +99,7 @@ fun NovelCollabDetailScreen(
                 c to CollabLog.exchange(msgs, events)
             }
         }
+        canEditTools = CollabToolEdit.canEdit(taskId)
         result.onSuccess { pair ->
             card = pair?.first
             lines = pair?.second.orEmpty()
@@ -124,7 +137,84 @@ fun NovelCollabDetailScreen(
         }.onFailure { noteError = it.message ?: it.toString() }
     }
 
+    suspend fun saveTools() {
+        val c = card ?: return
+        savingTools = true
+        val ok = withContext(Dispatchers.IO) {
+            runCatching { CollabToolEdit.apply(context, c, toolSelection.toList()) }.getOrDefault(false)
+        }
+        savingTools = false
+        toolOptions = null
+        toolEditError = if (ok) null else context.getString(R.string.novel_collab_edit_failed)
+        load()
+    }
+
     LaunchedEffect(taskId) { load() }
+
+    toolOptions?.let { options ->
+        AlertDialog(
+            onDismissRequest = { if (!savingTools) toolOptions = null },
+            title = { Text(stringResource(R.string.novel_collab_edit_title)) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.novel_collab_edit_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NovelTextSecondary,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                    if (options.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.novel_collab_edit_none),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NovelTextSecondary,
+                        )
+                    }
+                    options.forEach { o ->
+                        val checked = o.id in toolSelection
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { on ->
+                                    toolSelection = if (on) toolSelection + o.id else toolSelection - o.id
+                                },
+                            )
+                            Text(
+                                text = o.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NovelTextPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(
+                                    when (o.kind) {
+                                        CollabToolEdit.Kind.SKILL -> R.string.novel_collab_kind_skill
+                                        CollabToolEdit.Kind.MCP -> R.string.novel_collab_kind_mcp
+                                        CollabToolEdit.Kind.BROWSER -> R.string.novel_collab_kind_browser
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NovelTextTertiary,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { saveTools() } }, enabled = !savingTools) {
+                    Text(stringResource(R.string.novel_collab_edit_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { toolOptions = null }, enabled = !savingTools) {
+                    Text(stringResource(R.string.novel_collab_edit_cancel))
+                }
+            },
+        )
+    }
 
     SettingsScaffold(
         title = stringResource(R.string.novel_collab_detail_title),
@@ -180,6 +270,23 @@ fun NovelCollabDetailScreen(
                         )
                         c.summary?.let { LabeledLine(label = stringResource(R.string.novel_collab_summary), value = it) }
                         LabeledLine(label = stringResource(R.string.novel_collab_tools), value = toolsLine(c))
+                        // [T-collab-tool-edit] 子代理还在干活时，可以自己给它加减工具。
+                        if (canEditTools && c.boardState == TaskBoard.BoardState.RUNNING) {
+                            TextButton(onClick = {
+                                val opts = CollabToolEdit.options(context)
+                                // 现有的工具哪怕不在可选清单里（比如设置里刚关了浏览器）也列出来，好让你取消勾选。
+                                val missing = c.tools.filter { t -> opts.none { it.id == t } }
+                                    .map { CollabToolEdit.Option(it, it, CollabToolEdit.Kind.SKILL) }
+                                toolSelection = c.tools.toSet()
+                                toolEditError = null
+                                toolOptions = missing + opts
+                            }) {
+                                Text(stringResource(R.string.novel_collab_edit_tools))
+                            }
+                        }
+                        toolEditError?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodySmall, color = NovelWarning)
+                        }
                         LabeledLine(
                             label = stringResource(R.string.novel_tasks_claim),
                             value = when {
@@ -322,6 +429,12 @@ private fun ExchangeLine(line: CollabLog.Line, agentName: String) {
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = NovelSuccess,
+            )
+            CollabLog.Kind.TOOL_REVOKE -> Text(
+                text = stringResource(R.string.novel_collab_tool_revoke, line.items.joinToString("、")),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = NovelWarning,
             )
             CollabLog.Kind.TEXT -> Unit
         }
