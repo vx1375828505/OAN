@@ -2,9 +2,16 @@
 
 <img src="docs/images/banner.svg" alt="OpenAnise-Novel：手机上的 AI 写小说软件" width="100%">
 
-**安卓手机上的 AI 写小说软件。你只跟一个 AI「总管」说话，它把活拆开派给几个 AI 助手分头去干，要紧的事等你点头。**
+**一个人工智能「总管」，带一支写手队，替你把长篇小说写出来、写对、写完。**
 
-[⬇️ 下载安装包](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest) · [能做什么](#能做什么) · [三步上手](#三步上手) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
+你只管提要求——它拆活、派活、验收、向你汇报；写坏了能退回，AI 不能乱动你的稿子。
+
+[⬇️ 免费下载](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest) · [能做什么](#能做什么) · [三步上手](#三步上手) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
+
+> **🧑‍💼 一个总管，一支队伍** —— 不再是一个对话框硬扛百万字
+> **📂 你的稿子，永远是普通文件** —— 存在你选的文件夹里，卸载也不丢
+> **↩️ 改坏了，一键退回** —— 每次动正文先留底，别怕 AI 乱改
+> **🖋 25 套网文流派** —— 都市、玄幻、悬疑、年代… 一句话套用
 
 [![最新版本](https://img.shields.io/github/v/release/vx1375828505/OpenAnise-Novel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=B5402E)](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest)
 [![安卓 8.0 以上](https://img.shields.io/badge/%E5%AE%89%E5%8D%93-8.0%20%E4%BB%A5%E4%B8%8A-3DDC84.svg)](#下载安装)
@@ -26,7 +33,15 @@
 
 ## 截图
 
-> 截图正在补。把手机截图放进 [`docs/images/`](docs/images/) 文件夹，再在这里加一行图片链接就能显示。
+| 你只跟总管说话 | 书本是一个普通文件夹 |
+|:---:|:---:|
+| <img src="docs/images/screen-chat.svg" alt="总管聊天 · 拆活派活验收" width="100%"> | <img src="docs/images/screen-shelf.svg" alt="书架 · 书就是文件夹" width="100%"> |
+
+| 一件活一张卡，全程可见 | 改稿能退回，保存盖「存」印 |
+|:---:|:---:|
+| <img src="docs/images/screen-board.svg" alt="协作动态 · 一条龙可查" width="100%"> | <img src="docs/images/screen-editor.svg" alt="编辑页 · 朱砂印 + 历史版本" width="100%"> |
+
+<p align="center"><sub>上图为软件界面仿制图（朱砂红 · 宣纸质感）。真机截图待发布后替换。</sub></p>
 
 ## 下载安装
 
