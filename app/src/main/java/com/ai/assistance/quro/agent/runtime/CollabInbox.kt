@@ -37,7 +37,7 @@ object CollabInbox {
                 val dao = AppDatabase.getInstance(app).agentRuntimeDao()
                 val tasks = dao.tasksOfParent(sessionId, LOOKBACK_TASKS)
                 val events = if (tasks.isEmpty()) emptyList()
-                else dao.eventsOfTypes(listOf(TaskBoard.EVENT_USER_NOTE, TaskBoard.EVENT_COLLAB_NOTE), tasks.map { it.id })
+                else dao.eventsOfTypes(listOf(TaskBoard.EVENT_USER_NOTE, TaskBoard.EVENT_COLLAB_NOTE, ToolGrantHub.EVENT_TOOL_GRANT), tasks.map { it.id })
                 val block = promptBlock(unread(tasks, events))
                 if (block == null) cache.remove(sessionId) else cache[sessionId] = block
             }
@@ -57,13 +57,35 @@ object CollabInbox {
             val mine = events.filter { it.taskId in ids || it.correlationId == corr }
             val lastAck = mine.filter { it.type == TaskBoard.EVENT_COLLAB_NOTE }.maxOfOrNull { it.createdAt } ?: Long.MIN_VALUE
             val latest = group.maxByOrNull { it.createdAt }!!
-            mine.filter { it.type == TaskBoard.EVENT_USER_NOTE && it.createdAt > lastAck }
+            mine.filter { it.createdAt > lastAck && (it.type == TaskBoard.EVENT_USER_NOTE || isUserToolEdit(it)) }
                 .sortedBy { it.createdAt }
                 .mapNotNull { e ->
-                    val t = runCatching { org.json.JSONObject(e.payloadJson ?: "{}").optString("text", "") }
-                        .getOrDefault("").trim()
+                    val t = if (e.type == TaskBoard.EVENT_USER_NOTE) {
+                        runCatching { org.json.JSONObject(e.payloadJson ?: "{}").optString("text", "") }
+                            .getOrDefault("").trim()
+                    } else {
+                        userToolEditText(e.payloadJson.orEmpty())
+                    }
                     if (t.isEmpty()) null else Unread(latest.id, latest.title, t)
                 }
+        }
+    }
+
+    /** [T-collab-tool-edit] 用户在卡片上手动开关工具的记录（负载 by=user）。 */
+    private fun isUserToolEdit(e: AgentEventEntity): Boolean =
+        e.type == ToolGrantHub.EVENT_TOOL_GRANT &&
+            runCatching { org.json.JSONObject(e.payloadJson ?: "{}").optString("by") }.getOrNull() == CollabLog.BY_USER
+
+    /** [T-collab-tool-edit] 给总管看的一句：用户手动改了哪些工具。 */
+    internal fun userToolEditText(json: String): String {
+        val added = TaskBoard.parseGrantTools(json)
+        val removed = TaskBoard.parseList(json, "revoked")
+        if (added.isEmpty() && removed.isEmpty()) return ""
+        return buildString {
+            append("[The user changed this sub agent's tools by hand]")
+            if (added.isNotEmpty()) append(" added: ").append(added.joinToString(", ")).append('.')
+            if (removed.isNotEmpty()) append(" removed: ").append(removed.joinToString(", ")).append('.')
+            append(" The sub agent was told. Do not grant back what the user removed unless they ask.")
         }
     }
 

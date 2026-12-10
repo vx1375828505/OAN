@@ -184,4 +184,16 @@
     <string name="novel_collab_note_failed">没留上：%1$s</string>
     <string name="novel_collab_tool_request">申请开：%1$s</string>
     <string name="novel_collab_tool_grant">开了：%1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">关了：%1$s</string>
+    <string name="novel_collab_edit_tools">改工具</string>
+    <string name="novel_collab_edit_title">给它开哪些工具</string>
+    <string name="novel_collab_edit_hint">勾上 = 给它开，取消勾 = 关掉。它下一步就按新的来，总管也会知道。写入哪些文件夹不在这里改。</string>
+    <string name="novel_collab_edit_none">没有可选的技能、MCP 或浏览器。</string>
+    <string name="novel_collab_edit_save">改好了</string>
+    <string name="novel_collab_edit_cancel">算了</string>
+    <string name="novel_collab_edit_failed">没改成：它已经做完了，或者不在跑了。</string>
+    <string name="novel_collab_kind_skill">技能</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">浏览器</string>
 </resources>

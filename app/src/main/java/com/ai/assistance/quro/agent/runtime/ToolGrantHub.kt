@@ -39,8 +39,14 @@ object ToolGrantHub {
         fun grant(tools: List<String>, writePaths: List<String>)
     }
 
+    /** [T-collab-tool-edit] 用户在协作动态卡片上手动关掉几样工具。 */
+    fun interface RevokeHook {
+        fun revoke(tools: List<String>)
+    }
+
     private val handlers = ConcurrentHashMap<String, RequestHandler>()
     private val hooks = ConcurrentHashMap<String, GrantHook>()
+    private val revokeHooks = ConcurrentHashMap<String, RevokeHook>()
 
     fun registerRequestHandler(childSessionId: String, handler: RequestHandler) {
         handlers[childSessionId] = handler
@@ -49,6 +55,40 @@ object ToolGrantHub {
     fun registerGrantHook(jobId: String, hook: GrantHook) {
         hooks[jobId] = hook
     }
+
+    fun registerRevokeHook(jobId: String, hook: RevokeHook) {
+        revokeHooks[jobId] = hook
+    }
+
+    /** [T-collab-tool-edit] 关掉工具；子代理已经不在跑了返回 false。 */
+    fun revoke(jobId: String, tools: List<String>): Boolean {
+        val hook = revokeHooks[jobId] ?: return false
+        hook.revoke(tools)
+        return true
+    }
+
+    /** [T-collab-tool-edit] 这件活还能不能改工具（子代理在跑、两条线都接着）。 */
+    fun canEdit(jobId: String): Boolean = hooks.containsKey(jobId) && revokeHooks.containsKey(jobId)
+
+    /**
+     * [T-collab-tool-edit] 用户在卡片上勾选后，和现有的比出「要开的」「要关的」。
+     * 写入目录不在这里改（风险大，仍走总管 + 对话里问你）。
+     */
+    fun diff(current: List<String>, wanted: List<String>): Pair<List<String>, List<String>> {
+        val now = current.toSet()
+        val want = wanted.toSet()
+        return wanted.filter { it !in now }.distinct() to current.filter { it !in want }.distinct()
+    }
+
+    /** [T-collab-tool-edit] 用户手动改了工具后，发给子代理的那句话（时间线上另有一行，不重复列）。 */
+    fun userEditNotice(added: List<String>, removed: List<String>): String = buildString {
+        append(USER_EDIT_NOTICE_PREFIX)
+        if (added.isNotEmpty()) append(" added ").append(added.joinToString(", ")).append('.')
+        if (removed.isNotEmpty()) append(" removed ").append(removed.joinToString(", ")).append('.')
+        append(" Use only the tools you have now; if something you need is gone, say so in your result.")
+    }
+
+    const val USER_EDIT_NOTICE_PREFIX = "The user changed your tools on the Team activity board:"
 
     /** 子代理申请；没有总管在听（比如 App 重启后的残局）返回 null。 */
     fun request(childSessionId: String, request: Request): String? =

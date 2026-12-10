@@ -184,4 +184,16 @@
     <string name="novel_collab_note_failed">Note not saved: %1$s</string>
     <string name="novel_collab_tool_request">Asked for: %1$s</string>
     <string name="novel_collab_tool_grant">Granted: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Removed: %1$s</string>
+    <string name="novel_collab_edit_tools">Change tools</string>
+    <string name="novel_collab_edit_title">Tools for this agent</string>
+    <string name="novel_collab_edit_hint">Checked = on, unchecked = off. It applies from the agent\'s next step, and the lead is told. Write access to folders is not changed here.</string>
+    <string name="novel_collab_edit_none">No skills, MCP servers or browser to choose from.</string>
+    <string name="novel_collab_edit_save">Save</string>
+    <string name="novel_collab_edit_cancel">Cancel</string>
+    <string name="novel_collab_edit_failed">Not changed: this agent has finished or is no longer running.</string>
+    <string name="novel_collab_kind_skill">Skill</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Browser</string>
 </resources>
