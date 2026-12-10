@@ -2871,6 +2871,8 @@ class ChatViewModel(
                 repo.servers.value.forEach { repo.setSessionOverride(childSessionId, it.id, enabled = it.id in want) }
             }.onFailure { AppLogger.warning(TAG, "[subagent_task] MCP grants not applied: ${it.message}") }
         }
+        // [T-mcp-subagent-gate] 命令行那头按这个会话的可允许名单拦。
+        com.ai.assistance.quro.agent.runtime.McpSessionGate.manage(childSessionId)
     }
 
     /**
@@ -3034,6 +3036,8 @@ class ChatViewModel(
                         childVm.helperConfig = childVm.helperConfig?.copy(grantedTools = resumeTools)
                     }
                 }
+                // [T-mcp-subagent-gate] 续跑的子代理也在受管名单里，恢复命令行那道的拦。
+                com.ai.assistance.quro.agent.runtime.McpSessionGate.manage(childId)
                 registry.markRunning(job.id, childId) {
                     viewModelScope.launch(Dispatchers.Main) { childVm.cancelStream() }
                 }

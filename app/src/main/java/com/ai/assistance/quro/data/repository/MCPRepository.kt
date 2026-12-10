@@ -107,6 +107,10 @@ class MCPRepository(private val context: Context) {
         get() = File(mcpDir, "servers.json")
 
     init {
+        // [T-mcp-subagent-gate] 门每次现查会话开关，不是快照。
+        com.ai.assistance.quro.agent.runtime.McpSessionGate.resolver = { sid ->
+            _servers.value.filter { isEnabledForSession(it.id, sid) }.map { it.id }
+        }
         load()
     }
 
