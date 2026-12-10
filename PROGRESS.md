@@ -65,6 +65,30 @@
 >
 > **继续开发第一批（2026-12-10 14:10 北京时间，分支 `claude/project-thread-511k9u`，PR #7，CI 已绿：commit `09eb1cc`，run `48485415387`，编译 + 单测都过）**：主人说「小说软件，继续开发」没点具体项，按协调方挑的三项做。① 协作动态卡片上可以**自己给正在干活的子代理加减工具**（点开卡片 →「改工具」→ 勾选），只管技能 / MCP / 浏览器，写入目录不在这里改；改完子代理下一步就按新的来，总管下次回话时也知道。② 本文件新增下面两节「用户需求登记」「未修复事项」。③ 接 Claude 时**提示缓存分两段**：人设、工具说明、本书规矩这些每次都一样的放前面并打缓存标记；日期、协作动态留言、当天记忆这些会变的挪到最后、不打标记。以前留一句言整段系统提示都要全价重算，现在前面那大段照样命中缓存。明细见文末「✋ 卡片上手动加减工具」「💾 提示缓存分两段」。
 >
+> ### 🔜 交接（2026-12-10 14:45 北京时间，Claude 用量到头，换别的智能体接着做——**接手先读这一段**）
+>
+> 主人 12-10 说「继续开工」，排好 5 件：①内置技能自动升级 ②续跑的子代理记住工具 ③模型出错处理 ④关掉的 MCP 真正拦住 ⑤宣纸墨韵动效。主人规矩：**CI（编译+单测）过了就自己合并**，合完说一句；没过先告诉主人。改动和原因写进本文件，提交说明写清楚（`[T-xxx] 模块: 描述`）。
+>
+> | 件 | 状态 | 在哪 |
+> |---|---|---|
+> | ① 内置技能自动升级 | ✅ 代码+测试已推 | PR #8，提交 `524b25a`，明细文末「⬆️ 内置技能自动升级」 |
+> | ② 续跑记住工具 + 协作动态分卡修正 | ✅ 代码+测试已推 | 同一个 PR #8，提交 `3745e32`，明细文末「🔁 续跑记住工具 + 分卡修正」 |
+> | PR #8 的 CI | ⏳ 推送时还在跑 | 绿了就合进 `feature/novel-literary-ui`，把上面两件和「用户需求登记」31、32 条改成 ✅ 带 run 号。红了看失败的单测：最可能是 `CollabFeedTest` / `TaskBoardTest` 里按 `correlationId` 分组的老用例（改后按 `parentToolUseId ?: correlationId` 分组、事件只按 `taskId` 认），或 `NovelSkillUpgradeTest` 里 `SkillRepository.Skill(...)` 构造参数缺省值 |
+> | ④ 关掉的 MCP 真正拦住 | ❌ 没开始写代码，只查清了路子 | 见下 |
+> | ③ 模型出错处理 | ❌ 没开始 | 主人 12-10 答「你看着来」= 同意做。见下 |
+> | ⑤ 宣纸墨韵动效 | ❌ 没开始 | 第二批先不做；主人要先**看看第一批长什么样**（「渲染你给我看看」）。见下 |
+>
+> **④ 怎么做（已查清）**：子代理用 MCP 是在命令行里跑 `minis-mcp-cli`（Python，`assets/default_mount/usr/local/lib/minis-mcp-cli/main.py`，入口 `main()` 按子命令分发），它直接读 `/var/minis/mcp-servers/servers.json`，不经过 App 的会话开关，所以关了照样能调。建议：
+> 1. 新建 `object McpSessionGate`（如 `agent/runtime/McpSessionGate.kt`）：一组「受管的子会话 id」（内存 Set）+ 一个 `resolver: (sessionId) -> List<String>`（在 `MCPRepository` 初始化时设成 `_servers.value.filter { isEnabledForSession(it.id, sid) }.map { it.id }`）；`envFor(sessionId)` 对受管会话返回 `MINIS_MCP_ALLOWED=<逗号分隔 id>`（空串 = 一个都不许）。
+> 2. `ChatViewModel.applyGrantedTools`（新派活）和 `resumeInterruptedChild` 里 `resumeTools != null` 时把子会话 id 加进受管集合；开 / 关工具的钩子不用动（resolver 每次现查会话开关）。
+> 3. `sandbox/FreshProcessShell.kt` 约 305 行 `env["MINIS_CHAT_SESSION_ID"] = sessionId` 之后加 `McpSessionGate.envFor(sessionId)?.let { env[it.first] = it.second }`（这里每条命令都新建进程，现查现用；`PersistentShell.kt` 约 299 行同理，但它是开 shell 时的快照）。这两个是上游文件，只加一行。
+> 4. `main.py`：有 `MINIS_MCP_ALLOWED` 环境变量时，`tools/refresh/info/ping/call` 的服务器名不在名单里就 `_fail("not allowed for this sub agent: ...", "NOT_ALLOWED", name)`；`list` 只列名单里的；`add/remove/enable/disable` 一律拒。没有这个变量 = 主对话，行为不变。
+> 5. 坑：子代理有命令行和 Python，存心绕（自己 unset 变量、自己写程序读 servers.json）挡不住，这道门挡的是正常调用和网页里的恶意指令诱导，PROGRESS 里要照实写；`minis-mcp-cli` lib 目录在 guest 里是只读的（`RootfsManager.lockMcpCliLibReadOnly`），子代理改不了脚本。资产里的 Python 改了，`RootfsManager` 每次启动会覆盖进 rootfs。写单测覆盖 `McpSessionGate`（纯 Kotlin）。
+>
+> **③ 怎么做**：原计划见上面「⏸️ 待执行改动」1～5 条（1 已做）。要改的是模型请求失败后的「分组回退」逻辑：先在 `ui/chat/ChatViewModel.kt` 和 `provider/` 下搜 `429`、`fallback`、`Retry-After`、`ModelGroup` 找到换模型的地方。目标：429 先同模型退避（读 `Retry-After`，否则 2s/6s/15s），仍 429 再换；400 等 4xx 不换模型，最多剥可疑字段重发一次，再失败直接报错；401/403 不换模型，直接提示「密钥无效或没权限」；常驻子代理设数量上限（超了拒绝新派活并告诉总管先关旧的）。每项单测，基座代码改动尽量小。
+>
+> **⑤ 怎么做**：本仓不能本地编译（CI 是唯一编译器），也没有模拟器。建议做一个**网页预览**（HTML+CSS 动画）照着代码复刻第一批 5 个动效给主人看：朱砂主色 `#B5402E` / `#E5735F`、标题逐字墨迹晕开、作品页书架错开浮现、打开书目录页从略小处放大浮出、编辑页保存盖朱砂「存」字印章、协作动态展开结果时打字机+朱砂笔尖。代码在 `ui/novel/` 下（搜 `[T-novel-ink` 或文末「🖌 宣纸墨韵第一批」列的文件）。要说明是照代码复刻的预览，不是真机截图。主人看过再定第二批。
+>
 > **内置技能自动升级（2026-12-10 14:50 北京时间，分支 `claude/project-thread-511k9u`，CI 待验）**：主人说「继续开工」。以前内置技能（总管模式、novel-writing 的角色规划表等）改了文字，已经装过的手机永远是旧版。现在每个 App 版本第一次启动时查一遍：资产版本号比装着的新、且用户没改过，就换成新版（开关不动）；用户改过的不动；这个功能上线前装的手机分不清改没改过，照样换，但先把旧版原样留在技能目录的 `_旧版/<旧版本号>/` 里。novel-writing 升到 1.1.0（角色规划表加了「派活时给的工具」），这次会带上新的角色规划表。明细见文末「⬆️ 内置技能自动升级」。
 >
 > **续跑的子代理记住当初给的工具 + 协作动态分卡修正（2026-12-10 15:10 北京时间，同分支，CI 待验）**：① App 被杀后续跑的子代理，按记录恢复当初点名给的工具（派活时给的 + 中途批的 − 你在卡片上关掉的），浏览器不再一律放行；续跑的活在卡片上也能改工具。② 顺带查出并修了一个协作动态的 bug：同一段对话派出的几件活共用一个「对话线索号」，以前按它归类，会把几件活并成一张卡、把别的活的工具和留言算到这张卡上；现在按「派活那次工具调用」区分。明细见文末「🔁 续跑记住工具 + 分卡修正」。
