@@ -21,7 +21,7 @@ object CollabLog {
     enum class Speaker { SUPERVISOR, AGENT, USER }
 
     /** [T-subagent-tool-request] 普通的话 / 子代理申请工具 / 总管批了工具。 */
-    enum class Kind { TEXT, TOOL_REQUEST, TOOL_GRANT }
+    enum class Kind { TEXT, TOOL_REQUEST, TOOL_GRANT, /** [T-collab-tool-edit] 用户在卡片上关掉的 */ TOOL_REVOKE }
 
     data class Line(
         val speaker: Speaker,
@@ -40,6 +40,9 @@ object CollabLog {
 
     /** [T-subagent-tool-request] 批准工具时自动发给子代理的那句话；时间线上已有「开了工具」一行，不重复列。 */
     const val GRANT_NOTICE_PREFIX = "The lead granted what you asked for:"
+
+    /** [T-collab-tool-edit] 工具开关事件负载里 `by` 的值：用户在卡片上手动改的。 */
+    const val BY_USER = "user"
 
     /** 每条原话最多显示多少字；再长的点「看完整过程」。 */
     const val MAX_CHARS = 1500
@@ -62,16 +65,22 @@ object CollabLog {
             if (t.isEmpty()) null else Line(Speaker.USER, clip(t), e.createdAt)
         }
         // [T-subagent-tool-request] 申请（子代理说的，text = 理由）与批准（总管做的）。
+        // [T-collab-tool-edit] 用户在卡片上手动改的（负载 by=user）记在「你」名下，关掉的单独一行。
         val grants = events.filter { it.type == ToolGrantHub.EVENT_TOOL_REQUEST || it.type == ToolGrantHub.EVENT_TOOL_GRANT }
-            .mapNotNull { e ->
-                val o = runCatching { JSONObject(e.payloadJson ?: "{}") }.getOrNull() ?: return@mapNotNull null
+            .flatMap { e ->
+                val o = runCatching { JSONObject(e.payloadJson ?: "{}") }.getOrNull() ?: return@flatMap emptyList()
                 fun list(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).trim().ifEmpty { null } } }.orEmpty()
                 val items = list("tools") + list("write_paths")
-                if (items.isEmpty()) return@mapNotNull null
                 if (e.type == ToolGrantHub.EVENT_TOOL_REQUEST) {
-                    Line(Speaker.AGENT, o.optString("reason", "").trim(), e.createdAt, Kind.TOOL_REQUEST, items)
+                    if (items.isEmpty()) emptyList()
+                    else listOf(Line(Speaker.AGENT, o.optString("reason", "").trim(), e.createdAt, Kind.TOOL_REQUEST, items))
                 } else {
-                    Line(Speaker.SUPERVISOR, "", e.createdAt, Kind.TOOL_GRANT, items)
+                    val who = if (o.optString("by") == BY_USER) Speaker.USER else Speaker.SUPERVISOR
+                    val revoked = list("revoked")
+                    listOfNotNull(
+                        if (items.isEmpty()) null else Line(who, "", e.createdAt, Kind.TOOL_GRANT, items),
+                        if (revoked.isEmpty()) null else Line(who, "", e.createdAt, Kind.TOOL_REVOKE, revoked),
+                    )
                 }
             }
         return (fromChat + notes + grants).sortedBy { it.at }
@@ -95,7 +104,10 @@ object CollabLog {
     /** 总管的话给人看：去掉纠偏前缀，去掉自动发的「已开工具」那句（时间线上另有一行）。 */
     internal fun forPeople(text: String): String = text.lines()
         .map { it.removePrefix(STEER_PREFIX) }
-        .filterNot { it.startsWith(GRANT_NOTICE_PREFIX) || it.startsWith("It is available from now on") }
+        .filterNot {
+            it.startsWith(GRANT_NOTICE_PREFIX) || it.startsWith("It is available from now on") ||
+                it.startsWith(ToolGrantHub.USER_EDIT_NOTICE_PREFIX)
+        }
         .joinToString("\n")
         .trim()
 

@@ -2778,6 +2778,26 @@ class ChatViewModel(
                 )
             }
         }
+        // [T-collab-tool-edit] 用户在协作动态卡片上手动关工具：技能 / MCP 关掉子会话开关，浏览器从点名清单里拿掉。
+        hub.registerRevokeHook(job.id) { tools ->
+            skillRepository?.let { repo ->
+                runCatching { tools.filter { t -> repo.skills.value.any { it.id == t } }.forEach { repo.setSessionOverride(childId, it, enabled = false) } }
+            }
+            mcpRepository?.let { repo ->
+                runCatching { tools.filter { t -> repo.servers.value.any { it.id == t } }.forEach { repo.setSessionOverride(childId, it, enabled = false) } }
+            }
+            childVm.helperConfig = childVm.helperConfig?.let { cfg ->
+                val browser = com.ai.assistance.quro.agent.jobs.HelperRunner.BROWSER_TOOL_GRANT
+                cfg.copy(
+                    grantedTools = when {
+                        cfg.grantedTools != null -> cfg.grantedTools.filter { it !in tools }
+                        // 老路子（null = 不收浏览器）：关浏览器就改成「只点名这些」，空清单 = 不给浏览器。
+                        browser in tools -> emptyList()
+                        else -> null
+                    },
+                )
+            }
+        }
     }
 
     /** [T-subagent-tool-request] 子代理的申请：核对名字、记进协作动态、送一段话给总管。返回给子代理的回执。 */

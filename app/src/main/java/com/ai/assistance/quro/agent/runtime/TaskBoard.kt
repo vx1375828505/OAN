@@ -122,8 +122,16 @@ object TaskBoard {
                 val grantJson = (grantByTask[t.id] ?: grantByCorr[t.correlationId])?.payloadJson
                 val g = grantJson?.let { parseGrant(it) }
                 val note = (noteByTask[t.id] ?: noteByCorr[t.correlationId])?.payloadJson?.let { parseNote(it) }
-                val extra = midRunGrants.filter { it.taskId == t.id || it.correlationId == t.correlationId }
+                val extraEvents = midRunGrants.filter { it.taskId == t.id || it.correlationId == t.correlationId }
+                val extra = extraEvents
                     .mapNotNull { e -> e.payloadJson?.let { json -> parseGrant(json)?.let { (_, paths) -> parseGrantTools(json) to paths } } }
+                // [T-collab-tool-edit] 按时间先后叠：先开的、后关的（用户在卡片上手动关的记在 revoked 里）。
+                var tools = grantJson?.let { parseGrantTools(it) }.orEmpty()
+                extraEvents.forEach { e ->
+                    val json = e.payloadJson ?: return@forEach
+                    val revoked = parseList(json, "revoked").toSet()
+                    tools = (tools + parseGrantTools(json)).distinct().filter { it !in revoked }
+                }
                 Card(
                     taskId = t.id,
                     correlationId = t.correlationId,
@@ -138,7 +146,7 @@ object TaskBoard {
                     finishedAt = t.finishedAt,
                     runSessionId = t.runSessionId,
                     parentSessionId = t.parentSessionId,
-                    tools = (grantJson?.let { parseGrantTools(it) }.orEmpty() + extra.flatMap { it.first }).distinct(),
+                    tools = tools,
                     summary = note?.first,
                     waitingOnUser = note?.second ?: false,
                     userNoteCount = userNotes.count { it.taskId == t.id || it.correlationId == t.correlationId },
@@ -157,6 +165,12 @@ object TaskBoard {
     /** [T-subagent-tools-grant] grant 负载里的工具清单；老记录没有这一项 = 空。 */
     fun parseGrantTools(json: String): List<String> = runCatching {
         val arr = JSONObject(json).optJSONArray("tools") ?: return@runCatching emptyList<String>()
+        (0 until arr.length()).mapNotNull { arr.optString(it).trim().ifEmpty { null } }
+    }.getOrDefault(emptyList())
+
+    /** [T-collab-tool-edit] 负载里某个字符串数组；没有或坏 JSON = 空。 */
+    fun parseList(json: String, key: String): List<String> = runCatching {
+        val arr = JSONObject(json).optJSONArray(key) ?: return@runCatching emptyList<String>()
         (0 until arr.length()).mapNotNull { arr.optString(it).trim().ifEmpty { null } }
     }.getOrDefault(emptyList())
 
