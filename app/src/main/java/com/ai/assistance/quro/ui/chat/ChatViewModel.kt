@@ -14733,6 +14733,14 @@ class ChatViewModel(
         // [T-subagent-tools-grant] 点名的工具逐个对照技能库 / MCP 列表 / 浏览器开关；
         // 有一个认不出就整单拒绝（不猜、不悄悄跳过），并把能用的名字列给总管。
         unknownGrantedTools(args.tools)?.let { return reject("unknown_tools", it) }
+        // [T-resident-cap] 常驻子代理到上限：拒新活，让助理先收掉跑完的再派。
+        if (com.ai.assistance.quro.agent.runtime.AgentDirectory.residentAtCapacity()) {
+            return reject(
+                "resident_cap",
+                "Resident sub agents are full (${com.ai.assistance.quro.agent.runtime.AgentDirectory.MAX_RESIDENTS}). " +
+                    "Check `subagent_task` action=status, `cancel` the ones already finished, then delegate again.",
+            )
+        }
         val parentSid = activeSessionId
         val registry = com.ai.assistance.quro.agent.jobs.AgentJobRegistry
         // [T-sub-agents-queue] A delegation arriving back FROM the queue has
