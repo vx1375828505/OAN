@@ -2938,6 +2938,22 @@ class ChatViewModel(
         )
     }
 
+    /**
+     * [T-resume-keeps-tools] 一次派活（按派活那次工具调用 [toolId] 认）到现在该有的工具清单；
+     * 没有授权记录或读库失败返回 null（按老规矩不额外收）。
+     */
+    private suspend fun grantedToolsForResume(parentSid: String, toolId: String): List<String>? = runCatching {
+        val dao = com.ai.assistance.quro.data.db.AppDatabase.getInstance(context.applicationContext).agentRuntimeDao()
+        val board = com.ai.assistance.quro.agent.runtime.TaskBoard
+        val rows = dao.tasksOfParent(parentSid, 200).filter { it.parentToolUseId == toolId }
+        if (rows.isEmpty()) return@runCatching null
+        val events = dao.eventsOfTypes(
+            listOf(board.EVENT_GRANT, com.ai.assistance.quro.agent.runtime.ToolGrantHub.EVENT_TOOL_GRANT),
+            rows.map { it.id },
+        )
+        board.grantedToolsForResume(events)
+    }.onFailure { AppLogger.warning(TAG, "[subagent_task] resume tools not restored: ${it.message}") }.getOrNull()
+
     private fun resumeInterruptedChild(childId: String): Boolean {
         val hr = com.ai.assistance.quro.agent.jobs.HelperRunner
         val registry = com.ai.assistance.quro.agent.jobs.AgentJobRegistry
@@ -3008,6 +3024,15 @@ class ChatViewModel(
                     createChildViewModel(
                         childId, parentSid, toolId, job.id, subAgent, hr.MAX_TURNS, title,
                     )
+                }
+                // [T-resume-keeps-tools] App 被杀后续跑：按这次派活的记录恢复当初点名给的工具
+                // （派活时给的 + 中途批的 − 用户在卡片上关掉的）。技能 / MCP 的会话开关本来就存在库里，
+                // 这里补上的是浏览器那道门：以前续跑时清单丢了，浏览器一律放行。没有记录的老活照旧。
+                val resumeTools = withContext(Dispatchers.IO) { grantedToolsForResume(parentSid, toolId) }
+                if (resumeTools != null) {
+                    withContext(Dispatchers.Main) {
+                        childVm.helperConfig = childVm.helperConfig?.copy(grantedTools = resumeTools)
+                    }
                 }
                 registry.markRunning(job.id, childId) {
                     viewModelScope.launch(Dispatchers.Main) { childVm.cancelStream() }

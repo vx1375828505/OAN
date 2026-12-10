@@ -56,6 +56,18 @@ internal object NovelSkillGuard {
      */
     const val KEY_SEEDED = "builtin_novel_skills_v4"
 
+    /**
+     * [T-novel-skill-upgrade] 内置技能升级每个 App 版本只查一次：
+     * 新装或升级 App 后第一次启动时，把版本号比资产旧的内置技能换成新版。
+     */
+    fun upgradeKey(appVersionCode: Int): String = "builtin_novel_skills_upgraded_$appVersionCode"
+
+    /** [T-novel-skill-upgrade] 某个内置技能装进去（或上次升级）时正文的指纹。 */
+    fun bodyHashKey(id: String): String = "builtin_novel_skill_body_$id"
+
+    /** [T-novel-skill-upgrade] 升级前旧版留底的目录名（在 `skillsDir/<id>/` 下）。 */
+    const val BACKUP_DIR = "_旧版"
+
     /** D1：流派技能 id 前缀，区别于基座 bundled 与用户导入技能。 */
     const val GENRE_ID_PREFIX = "genre-"
 
@@ -81,6 +93,10 @@ internal object NovelSkillGuard {
 internal interface NovelSkillGuardStore {
     fun getBoolean(key: String, defaultValue: Boolean): Boolean
     fun putBoolean(key: String, value: Boolean)
+
+    /** [T-novel-skill-upgrade] 记每个内置技能「装进去时正文的指纹」，用来判断用户改没改过。 */
+    fun getString(key: String): String? = null
+    fun putString(key: String, value: String) = Unit
 }
 
 /** 25 个流派清单，严格对齐 id_map.json（顺序亦一致）。 */
@@ -288,6 +304,18 @@ internal interface NovelSkillSink {
 
     /** 显式设置全局开关：流派 false（D2），父技能 true（D3）。 */
     fun setEnabled(id: String, enabled: Boolean)
+
+    /** [T-novel-skill-upgrade] 库里现有的这条技能（含正文）；没有返回 null。 */
+    fun installed(id: String): SkillRepository.Skill? = null
+
+    /** [T-novel-skill-upgrade] 用新版覆盖：库里的说明 / 版本号和 SKILL.md 一起换，开关不动。 */
+    fun upgrade(skill: SkillRepository.Skill) = Unit
+
+    /**
+     * [T-novel-skill-upgrade] 升级前留底：把现在的 SKILL.md 和这些兄弟文件
+     * 复制到 `skillsDir/<id>/_旧版/<旧版本号>/` 下，再用新版覆盖兄弟文件。
+     */
+    fun backupAndReplaceSiblings(id: String, oldVersion: String, assetPaths: List<String>) = Unit
 }
 
 /** SKILL.md frontmatter 解析结果（与 SkillRepository.ParsedSkill 同构）。 */
@@ -363,6 +391,8 @@ internal fun seedBuiltinNovelSkills(
             )
             sink.insert(skill)
             sink.setEnabled(entry.id, entry.enabledByDefault)
+            // [T-novel-skill-upgrade] 记下装进去时的正文指纹，以后升级时据此判断用户改没改过。
+            guardStore.putString(NovelSkillGuard.bodyHashKey(entry.id), novelSkillBodyHash(parsed.body))
             inserted++
             log("seedBuiltinNovelSkills: seeded ${entry.id} (${entry.name})")
         }
@@ -377,4 +407,111 @@ internal fun seedBuiltinNovelSkills(
         log("seedBuiltinNovelSkills failed (will retry): ${t.message}")
     }
     return inserted
+}
+
+/**
+ * [T-novel-skill-upgrade] 正文指纹：统一换行、去掉首尾空白后取 SHA-256。
+ * 去空白是因为写盘再读回来时首尾空行可能不一样，不能因此误判成「用户改过」。
+ */
+internal fun novelSkillBodyHash(body: String): String {
+    val normalized = body.replace("\r\n", "\n").replace('\r', '\n').trim()
+    val digest = java.security.MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * [T-novel-skill-upgrade] 比版本号：按点分段逐段比数字（非数字段当 0），返回负数 / 0 / 正数。
+ * "1.10.0" > "1.9.0"；"1.2" == "1.2.0"。
+ */
+internal fun compareSkillVersions(a: String, b: String): Int {
+    val pa = a.trim().split('.').map { it.trim().takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    val pb = b.trim().split('.').map { it.trim().takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(pa.size, pb.size)) {
+        val d = (pa.getOrNull(i) ?: 0) - (pb.getOrNull(i) ?: 0)
+        if (d != 0) return d
+    }
+    return 0
+}
+
+/**
+ * [T-novel-skill-upgrade] 已装手机上的内置技能自动升级。
+ *
+ * 为什么要有：播种按 id 跳过已有的，所以内置技能（总管模式、novel-writing 的角色规划表等）
+ * 改了文字，已经装过的手机永远是旧版，总管不知道后来加的规矩。
+ *
+ * 规则（每个 App 版本只跑一次，见 [NovelSkillGuard.upgradeKey]）：
+ *  - 只看内置清单里、库里已经有的；资产版本号**比装着的新**才升级（版本号不变 = 文字没变，不动）。
+ *  - 用户改过就不动：装进去时记了正文指纹（[NovelSkillGuard.bodyHashKey]），现在的正文对不上 = 改过，
+ *    保留用户的版本，只记日志。
+ *  - 这个功能上线前装的手机没有指纹，分不清改没改过：照样升级，但先把旧版 SKILL.md 和兄弟文件
+ *    原样复制到 `_旧版/<旧版本号>/`，想要回来随时能找到。
+ *  - 开关（全局、各会话）不动。
+ *  - 单条失败跳过并记日志，这一轮不落守卫，下次启动再试（和播种同一套 R7 语义，绝不外抛）。
+ *
+ * @return 这次升级了的技能 id。
+ */
+internal fun upgradeBuiltinNovelSkills(
+    sink: NovelSkillSink,
+    guardStore: NovelSkillGuardStore,
+    appVersionCode: Int,
+    assetReader: (assetPath: String) -> String,
+    parseSkillMd: (content: String) -> NovelParsedSkill?,
+    log: (message: String) -> Unit = {},
+    nowMs: () -> Long = { System.currentTimeMillis() },
+): List<String> {
+    val guardKey = NovelSkillGuard.upgradeKey(appVersionCode)
+    if (guardStore.getBoolean(guardKey, false)) return emptyList()
+    val upgraded = mutableListOf<String>()
+    var failures = 0
+    try {
+        for (entry in NovelSkillPack.ENTRIES) {
+            val current = sink.installed(entry.id) ?: continue
+            val parsed = try {
+                parseSkillMd(assetReader(entry.assetPath))
+            } catch (t: Throwable) {
+                log("upgradeBuiltinNovelSkills: read/parse ${entry.assetPath} failed: ${t.message}")
+                null
+            }
+            if (parsed == null) {
+                failures++
+                continue
+            }
+            val hashKey = NovelSkillGuard.bodyHashKey(entry.id)
+            val recorded = guardStore.getString(hashKey)
+            val currentHash = novelSkillBodyHash(current.body)
+            if (compareSkillVersions(parsed.version, current.version) <= 0) {
+                // 版本一样：顺手给老手机补上指纹（正文和资产一致 = 没改过），下次升级就不用留底了。
+                if (recorded == null && currentHash == novelSkillBodyHash(parsed.body)) {
+                    guardStore.putString(hashKey, currentHash)
+                }
+                continue
+            }
+            if (recorded != null && recorded != currentHash) {
+                log("upgradeBuiltinNovelSkills: ${entry.id} edited by the user, keep ${current.version}")
+                continue
+            }
+            try {
+                val siblings = entry.siblingAssets.map { NovelSkillGuard.siblingAssetPath(entry.id, it) }
+                sink.backupAndReplaceSiblings(entry.id, current.version, siblings)
+                sink.upgrade(
+                    current.copy(
+                        description = parsed.description,
+                        version = parsed.version,
+                        body = parsed.body,
+                        updatedAt = nowMs(),
+                    ),
+                )
+                guardStore.putString(hashKey, novelSkillBodyHash(parsed.body))
+                upgraded += entry.id
+                log("upgradeBuiltinNovelSkills: ${entry.id} ${current.version} -> ${parsed.version}")
+            } catch (t: Throwable) {
+                failures++
+                log("upgradeBuiltinNovelSkills: ${entry.id} failed: ${t.message}")
+            }
+        }
+        if (failures == 0) guardStore.putBoolean(guardKey, true)
+    } catch (t: Throwable) {
+        log("upgradeBuiltinNovelSkills failed (will retry): ${t.message}")
+    }
+    return upgraded
 }
