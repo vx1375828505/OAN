@@ -75,7 +75,7 @@
 > | ② 续跑记住工具 + 协作动态分卡修正 | ✅ 已合并 | 同上 PR #8，明细文末「🔁 续跑记住工具 + 分卡修正」 |
 > | ④ 关掉的 MCP 真正拦住 | ✅ 已做（minis 接手） | commit `eaa13628`（本地 `2c4dec3`），`[T-mcp-subagent-gate]`，CI 待验 |
 > | ③ 模型出错处理 | ✅ 已做（minis 接手，先核对后动手） | 429 同模型退避；400/401 作废不改；常驻上限已加（`[T-resident-cap]`，MAX=10） |
-> | ⑤ 宣纸墨韵动效 | ✅ 第一批敲定 | 预览已给主人看并确认风格；第二批待列清单 |
+> | ⑤ 宣纸墨韵动效 | ✅ 第一批敲定 | 预览已归档 `docs/preview/xuanzhi-motion/`；**第二批交 Claude 搞** |
 >
 > **④ 怎么做（已查清）**：子代理用 MCP 是在命令行里跑 `minis-mcp-cli`（Python，`assets/default_mount/usr/local/lib/minis-mcp-cli/main.py`，入口 `main()` 按子命令分发），它直接读 `/var/minis/mcp-servers/servers.json`，不经过 App 的会话开关，所以关了照样能调。建议：
 > 1. 新建 `object McpSessionGate`（如 `agent/runtime/McpSessionGate.kt`）：一组「受管的子会话 id」（内存 Set）+ 一个 `resolver: (sessionId) -> List<String>`（在 `MCPRepository` 初始化时设成 `_servers.value.filter { isEnabledForSession(it.id, sid) }.map { it.id }`）；`envFor(sessionId)` 对受管会话返回 `MINIS_MCP_ALLOWED=<逗号分隔 id>`（空串 = 一个都不许）。
@@ -138,7 +138,8 @@
 | 31 | 已装手机上的内置技能能自动升级（「继续开工」第 1 件） | ✅ | PR #8 已合并 |
 | 32 | 续跑的子代理记住当初给的工具（「继续开工」第 2 件） | ✅ | PR #8 已合并 |
 | 33 | 关掉的 MCP 真正拦住（「继续开工」第 4 件） | ✅ | `[T-mcp-subagent-gate]`：子代理进程带 `MINIS_MCP_ALLOWED`，main.py 名单校验 |
-| 34 | 看看宣纸墨韵第一批动效长什么样，再定第二批 | ✅ 第一批已看过并敲定 | 预览 `workspace/xuanzhi-preview/index.html`；第二批清单待列 |
+| 34 | 看看宣纸墨韵第一批动效长什么样，再定第二批 | ✅ 第一批已看过并敲定 | 预览归档 `docs/preview/xuanzhi-motion/index.html`；第二批交 Claude |
+| 35 | 介绍页（README）商业化改写 + 配图 | 🔄 未开工 | 主人 12-10 提出；配图用 SVG 仿制产品截图（真机截图暂无） |
 | 28 | 语音输入 | ⏸ | 主人 12-09 23:35 取消 |
 | 29 | 资料库让子代理认领工具 | ⏸ | 主人 12-10 作废，改成第 20 条 |
 | 30 | 429 先退避 / 常驻数量上限 | ✅ | 12-10：429 同模型退避（`[T-429-same-model-backoff]`）；常驻上限（`[T-resident-cap]`，MAX=10，到线拒绝新派活并提醒先收旧的）；400/401 核对后不论改 |
