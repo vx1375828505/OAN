@@ -1,19 +1,14 @@
 <div align="center">
 
-# OpenAnise-Novel
+<img src="docs/images/banner.svg" alt="OpenAnise-Novel：手机上的 AI 写小说软件" width="100%">
 
-> 📌 **项目进度 / AI 接手先读：[PROGRESS.md](./PROGRESS.md)**（已完成 ✓ / 未完成 ⏳ / 已取消 ❌，避免全仓扫描）
+**安卓手机上的 AI 写小说软件。你只跟一个 AI「总管」说话，它把活拆开派给几个 AI 助手分头去干，要紧的事等你点头。**
 
-### 运行在 Android 上的网文写作 AI Agent · 把「想故事」变成「可交付章节」
+[⬇️ 下载安装包](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest) · [能做什么](#能做什么) · [三步上手](#三步上手) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
 
-*On-device AI writing agent for Chinese web novels — a seven-stage chapter workflow, composite writing tools, 25 genre presets, 6 sub-agents and a character-relationship graph, all on your phone.*
-
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android--API%2026%2B-3DDC84.svg)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF.svg)](https://kotlinlang.org)
-[![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.09.00-4285F4.svg)](https://developer.android.com/compose)
-[![基座](https://img.shields.io/badge/base-OpenMinis-8A8A8A.svg)](https://github.com/OpenMinis/OpenMinis)
-[![CI](https://img.shields.io/github/actions/workflow/status/vx1375828505/OpenAnise-Novel/.github/workflows/build.yml?branch=main)](https://github.com/vx1375828505/OpenAnise-Novel/actions)
+[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OpenAnise-Novel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=B5402E)](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest)
+[![安卓 8.0 以上](https://img.shields.io/badge/%E5%AE%89%E5%8D%93-8.0%20%E4%BB%A5%E4%B8%8A-3DDC84.svg)](#下载安装)
+[![开源协议 GPL-3.0](https://img.shields.io/badge/%E5%BC%80%E6%BA%90-GPL--3.0-8A8A8A.svg)](./LICENSE)
 
 </div>
 
@@ -21,106 +16,131 @@
 
 ## 这是什么
 
-OpenAnise-Novel 是在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（Android 端侧 AI Agent 基座，GPL-3.0）之上改造的**网文写作专用 Agent**。
+写长篇网文，一个 AI 对话框往往不够用：聊久了会忘设定，改坏了找不回，一章写完还得自己查前后矛盾。这个软件的做法是：
 
-- **基座提供**：端侧离线推理（MNN / llama.cpp）、proot 终端、脚本引擎、工具运行时、插件与 ACI 框架、记忆与知识库、通用对话界面。
-- **OpenAnise-Novel 提供**：把「写一章网文」拆成七阶段的领域工作流、6 个注册工具（含 13 个 action）、25 套中文网文流派预设、6 个写作子代理，以及伏笔 / 人物关系 / 记忆三件套图谱。
-- **工程铁律**（承自基座）：**无兜底**（解析失败即抛错，绝不返回假数据）、**断点续跑**（每阶段状态落盘，杀进程可恢复）、**显式契约**（阶段输入输出编码在数据类上，不靠约定俗成）。
+- **一个总管，几个助手。** 你只跟主对话里的 AI（总管）说要什么。总管把活拆开，派给大纲、人物、伏笔、润色、审读、查矛盾这 6 种助手（下文叫「子代理」）分头去做，做完由总管收齐、汇报给你。
+- **书就是一个普通文件夹。** 书放在你自己选的手机文件夹里，全是 `.md` / `.txt` 文件，电脑上也能直接打开改。
+- **改坏了能退回，AI 不能乱动。** 每次覆盖正文前先存旧版；子代理默认只能看不能改，工具也要总管点名才给。
 
-> 本项目原代号 **PenAi**，2026-10-22 更名为 Anise Write，2026-11-07 更名为 **OpenAnise-Novel**（应用名、仓库名与文档同步更新；Android 包名与内部模块标识保持不变以保证升级兼容）。
+> 软件本身免费开源。写作用的 AI 来自你自己填的大模型服务（按服务商的价钱算），所以用的时候要联网。
 
-## 核心能力
+## 截图
 
-### 七阶段写章工作流
+> 截图正在补。把手机截图放进 [`docs/images/`](docs/images/) 文件夹，再在这里加一行图片链接就能显示。
 
-```
-需求理解 → 资料收集 → 细纲生成 → 正文撰写 → 自审 → 润色 → 交付
-```
+## 下载安装
 
-每个阶段的产出都是强类型数据对象并落盘。某一阶段失败时只把**该阶段**降级为待重跑，其余阶段断点照常恢复——不会因为一处出错丢掉整条进度。
+1. 打开 [发布页](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest)，下载 `app-signed.apk`（正式版，约 40 MB）。
+2. 在手机上点开这个文件安装。第一次会问「是否允许安装未知来源的应用」，选允许。
+3. 需要 **安卓 8.0 或更新** 的手机。
 
-### 写作工具（6 个注册工具 / 13 个 action）
+<details>
+<summary><b>想抢先用最新功能？下载测试版</b></summary>
 
-复合工具走「一个工具名 + `action` 枚举分发」的范式（参照基座 `browser_use`），AICoder 看到的工具面稳定、换代时不必重学：
+下面标着 🆕 的功能是 2026 年 12 月 9～10 日新加的，还没进正式版，要用测试版：
 
-| 注册工具 | action | 覆盖能力 |
-|---|---|---|
-| `novel_write` | list / read / write / search / stats / rule / backup | 章节列举与读写、关键词检索、状态统计、规约读取、章节备份 |
-| `novel_review` | humanize / title / shuangdian / water | 去 AI 味诊断、标题候选、双点仪表盘、水字数报告 |
-| `novel_polish` | prepare / apply | 润色预演与实际落盘（先备稿再改，可回退） |
-| `novel_memory_text` | — | 写作记忆存取（双轨之一） |
-| `novel_memory_link` | — | 记忆关联建链 |
-| `novel_memory_graph` | — | 记忆图谱遍历 |
+1. 登录 GitHub，打开本仓库的 [Actions 页面](https://github.com/vx1375828505/OpenAnise-Novel/actions/workflows/build.yml)（这里是云端自动打包的地方）。
+2. 点最近一次带绿色 ✅ 的记录，翻到最下面 **Artifacts**，下载 `openanise-novel-debug-apk`（一个压缩包，解开就是安装包）。
+3. 测试版只保留 30 天；它和正式版签名不同，可能要先卸掉正式版才装得上。你的书放在自己选的文件夹里，卸载软件不会删掉。
 
-工具全部走基座的统一注册表（`AgentTools.Builder.add(...)` + `coreNames` 白名单），AI 可自主调用，也可由用户手动触发。
+</details>
 
-### 25 套中文网文流派预设
+## 三步上手
 
-内置 25 套流派规约（都市爽文、玄幻奇幻、悬疑推理、古代言情、青春校园、无限流、科幻末世、种田日常……），可一键套用到当前作品，并按平台章节规约裁剪上下文预算。预设以资源包形式随仓库分发（`assets/skills/penai/`），不依赖联网。
+1. **填 AI 服务**：设置 →「AI 服务商」→ 添加，填上大模型的接口地址和密钥。OpenAI、Claude、Gemini 这几种格式都支持，国内的中转服务也行。
+2. **建一本书**：作品页 → 新建作品。第一次会让你先选一个手机上的文件夹，书就放在那里，软件会铺好新书的目录（见下面「新书目录」）。
+3. **开始写**：开一段对话，把这本书绑上，直接说「帮我写第一章」。想让 AI 严格按「总管派活、自己不动笔」来，就在对话的技能里打开「总管模式」。
 
-### 6 个写作子代理 + 委托协议
+## 能做什么
 
-大纲、人物、伏笔、润色、审读、一致性——每个子代理一份独立提示词资产。委托走统一信封协议：会话 ID、目标路由、轮次上限、前轮结果回传、**零写断言**（子代理不得改文件）、失败可见并附可用子代理清单。
+### 🧑‍💼 总管带助手写书
 
-### 三件套图谱
+- **6 种子代理**：大纲、人物、伏笔、润色、审读、查前后矛盾。每种该看哪几份资料、交什么，有一张固定的分工表，总管照表派活。
+- **子代理默认只能看**：要往哪个文件夹写东西，必须由总管单独授权。
+- 🆕 **工具默认全关**：技能、外接服务（MCP）、浏览器，子代理一开始都用不了，总管派活时点名给哪个才有哪个。干到一半缺工具可以申请；要联网的，必须先在对话里问你，你点头才批。
+- 🆕 **总管模式**（默认关，在对话的技能里打开）：总管只拆活、派活、验收、汇报，自己不写正文。正文由写手子代理先写进 `05_草稿`，你同意后才搬进正文。
+- 🆕 **不会写到一半卡死**：子代理的对话快装满时，会自动压缩前面的内容再接着干。
+- 🆕 **隔天接着干**：上次有没做完的活，打开写作页顶部会提醒，一键回到那段对话让总管继续。
 
-- **伏笔**：埋设 → 推进 → 回收的状态机，全书可查；
-- **人物关系**：带类型与强度的边，可渲染为关系图（Compose Canvas + 斥力物理模拟）；
-- **记忆库**：跨会话的写作记忆，支撑全书一致性检查。
+### 🤝 协作动态 🆕
+
+首页顶栏、书本图标旁边。每件派出去的活一张卡：谁在做、做什么、给了哪些工具、现在怎样（进行中 / 等你 / 卡住 / 完成）。点开能看总管和子代理之间的原话往来，这些由系统自动记录，你也可以在卡上留言，总管下次回话时会看到。还在干活的子代理，你也可以直接在卡片上给它加减工具。需要你拍板的问题不放这里，照常在对话里弹出来问你。
+
+### 📂 新书目录 🆕
+
+新建的书自动铺好 13 个文件，打开就能填：
+
+| 文件 / 文件夹 | 放什么 |
+|---|---|
+| `00_项目铁律.md` | 这本书的硬规矩，AI 每次都会带着 |
+| `01_项目中枢/` | 项目核心、日志、写新章的场景卡、剧情记忆（当前卷、人物状态、时间线、伏笔表） |
+| `02_核心资料库/` | 世界观、全书大纲、卷纲 |
+| `03_正文/` | 正文，从「第001章：开篇」开始 |
+| `04_人物卡/` | 人物卡模板 |
+| `05_草稿/` | AI 写的稿子先放这里 |
+| `07_参考资料/` | 你收集的参考资料 |
+| `99_历史归档/` | 不用的旧东西挪进来，不直接删 |
+
+老书原来的目录名照样能认，不用改。
+
+### ✍️ 写作帮手
+
+- 🆕 **改稿能撤回**：AI 覆盖正文前、你在编辑页第一次保存前，都会先把旧版存进草稿文件夹里的 `改稿前/`。编辑页 ⋯ →「历史版本」，点一条就退回。别处（比如 AI）改过这章、你又在编辑页保存时，会先提醒你。
+- 🆕 **本书规矩常驻**：书里的 `00_项目铁律.md` 会自动带给 AI（最多 4000 字），子代理也带，不用每次重复交代。
+- 🆕 **快捷指令**：输入框打 `/`，就有「写下一章、去 AI 味、审本章、更新记忆」，也能在书里 `快捷指令/` 文件夹放自己的（文件名 = 指令名，内容 = 要说的话）。
+- 🆕 **写完自动检查**：AI 每写进一章，自动附一份小检查：字数变化、AI 味、章尾有没有钩子、有没有用到禁词（书里有 `禁词表.txt` 才查），只提醒不动手改。
+- 🆕 **写作插件包**：作品页 ⋯ →「写作插件包」，悬疑、玄幻、言情女频、都市、年代 5 个题材包，一键装上对应的流派技能和题材快捷指令，卸下时没改过的文件挪进历史归档。
+- **25 套网文流派**：都市、玄幻、悬疑、年代、言情、规则怪谈、洪荒、修仙等，每套是一份写法要点，可套用到当前的书。另有一份「番茄写作课要点」（默认关）。
+- **写一章的固定流程**：理解要求 → 收资料 → 细纲 → 正文 → 自审 → 润色 → 交付。每一步都存下来，中途退出也能接着来。
+- **人物关系图 / 伏笔表**：人物之间的关系画成图，点一个人高亮这个人的关系；伏笔从埋下到回收全书可查。
+
+### 🖌 朱砂红界面 🆕
+
+小说页面的主色从蓝色换成朱砂红，加了几处小动效：书名一个字一个字像墨迹晕开、书架上的书依次浮现、点开一本书时目录页从中间放大浮出、编辑页保存成功盖一个朱砂「存」字小印、协作动态里展开结果时一个字一个字打出来。聊天和设置页面不变。
+
+### 🔒 安全
+
+- 🆕 AI 读写文件跳不出书所在的文件夹，读不到软件自己的配置（里面有你的密钥）。
+- 🆕 保存是「一步到位」：写到一半出错，不会留下半截正文。
+- 🆕 如果 AI 服务地址误写成不加密的 `http://`，带密钥的请求会在发出前被拦下并提示改成 `https://`；家里局域网的地址（比如以后接电脑上的本地模型）照常放行。
+- 🆕 网页上的链接不能偷偷在软件的终端里执行命令。
+
+## 常见问题
+
+**要花钱吗？** 软件免费。AI 的费用按你填的大模型服务商收。
+
+**书存在哪？会不会丢？** 存在你自己选的手机文件夹里，就是普通文件。卸载软件不会删它们。建议定期把整个文件夹拷到电脑或网盘。
+
+**不联网能用吗？** 写作要调 AI，需要联网；只是看书、改书不需要。
+
+**能在电脑上用吗？** 目前只有安卓版。书是普通文件，可以拿到电脑上看和改。
 
 ---
 
-## 架构
+## 给开发者
 
-```
-┌──────────────── OpenMinis 基座（GPL-3.0，上游可持续同步）─────────────────┐
-│ 端侧推理 MNN/llama.cpp · proot 终端 · 脚本引擎 · 工具运行时 · 插件/ACI   │
-│ 记忆与知识库 · 通用对话与设置界面                                         │
-└───────────────────────────────────────────────────────────────────────────┘
-                              ▲ 同构扩展（工具域 + 技能套件，不 fork 基座）
-┌────────────────────────── OpenAnise-Novel 增量层 ──────────────────────────────────┐
-│ core/novel/           领域契约：作品/卷/章 · 资料资产 · 图谱 · 七阶段工作流 │
-│ tools/novel/           复合写作工具（novel_write/review/polish + 记忆三件）│
-│ assets/skills/penai/  25 套流派预设 + manifest                          │
-│ assets/prompts/subagents/ 6 个子代理提示词 + 委托协议                    │
-│ ui/novel/             写作界面 + 关系图 v2 Canvas（原生 Compose）       │
-└──────────────────────────────────────────────────────────────────────────┘
-```
+> 📌 **AI 接手 / 看进度先读 [PROGRESS.md](./PROGRESS.md)**（唯一进度记录，避免全仓扫描）；项目总档案见 [PROJECT_RECORD.md](PROJECT_RECORD.md)。
 
-### 目录速览
+本项目在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）之上改造，用 Kotlin + Jetpack Compose 编写。基座提供终端、脚本引擎、工具运行时、插件、记忆与通用对话界面；本项目加的是小说相关的工作流、工具、技能、子代理和写作界面。原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 改名 OpenAnise-Novel（安卓包名不变，保证能覆盖升级）。
+
+<details>
+<summary><b>目录速览</b></summary>
 
 | 路径 | 内容 |
 |---|---|
-| `app/src/main/java/com/ai/assistance/quro/core/novel/` | 领域契约层：作品/卷/章模型、资料仓储、图谱存储、工作流模型与编解码（纯 Kotlin，无 Android 依赖，可 JVM 单测） |
-| `app/src/main/java/com/ai/assistance/quro/tools/` | 复合工具实现与工具集注册（`NovelTools` / `NovelReviewTools` / `NovelPolishTools`） |
-| `app/src/main/assets/skills/penai/` | 25 套流派预设资源包 |
-| `app/src/main/assets/prompts/subagents/` | 子代理提示词与委托协议（`DELEGATION.md`） |
-| `app/src/main/java/com/ai/assistance/quro/ui/novel/` | 写作界面与设计令牌（`NovelDesign` 为数值单一真相源） |
-| `docs/plan-v1.1/` | 《OpenAnise-Novel 软件改造计划书》（含目标形态、裁剪清单、UI 路线裁决） |
-| `docs/progress/` | 工程恢复方案、阶段落地说明与交接文档 |
+| `app/src/main/java/com/ai/assistance/quro/core/novel/` | 小说的数据和规则：作品/卷/章、资料、图谱、写章流程、新书模板、插件包（纯 Kotlin，可单测） |
+| `app/src/main/java/com/ai/assistance/quro/tools/` | 小说工具（`novel_write` / `novel_review` / `novel_polish` / 记忆与图谱等）的实现与注册 |
+| `app/src/main/java/com/ai/assistance/quro/ui/novel/` | 写作界面、协作动态、关系图；`NovelDesign` 统一管颜色和尺寸 |
+| `app/src/main/assets/skills-novel/` | 内置技能：25 套流派、`novel-writing`（含子代理分工表）、`novel-supervisor`（总管模式）、`tomato-craft` |
+| `app/src/main/assets/novel-preset/` | 随软件分发的新书模板 |
+| `docs/plan-v1.1/` | 《OpenAnise-Novel 软件改造计划书》 |
+| `docs/design/` | 界面设计规范、模型组规范 |
+| `docs/progress/` | 阶段说明、交接文档、真机验收清单 |
 
-> 📌 **项目总档案**：[PROJECT_RECORD.md](PROJECT_RECORD.md) —— 身份 / 架构 / 功能清单 / 关键决策 / 未完成清单 / 红线速查。
+</details>
 
-## 开发进度
-
-| 阶段 | 内容 | 状态 |
-|---|---|---|
-| Phase 3a | 结构域：作品/卷/章/大纲 | ✅ |
-| Phase 3b | 资料域：八类资产 + RAG 检索 | ✅ |
-| Phase 3c | 图谱域：伏笔 / 关系 / 记忆 + 一致性检查 | ✅ |
-| Phase 4a | 写作域：流派、标题候选、去 AI 味、水字数/双点仪表盘、子代理委托 | ✅ |
-| Phase 5 | 契约对齐：工作流模型与 Phase 1/3a/3b 同源（无第二套章节/大纲/资料真相） | ✅ |
-| Phase 6a | 写作工作台：章节 / 资料库 / 关系图 / 统计 四页签 + 分组列表组件库 + 纯文本编辑器 | ✅ |
-| Phase 6b | 人物关系图 v2：人物卡节点 + 势力聚类 + 类型着色边 + 力导向布局 + 点选高亮 | ✅ |
-| Phase 6c | 补齐 Minis 组件（按钮/底部 Sheet/侧滑行操作/菜单/对话框）、章节行侧滑、关系图节点拖动 | ⏳ 待办 |
-| Phase 6.5 | 模型组 / 写作档：按任务选模（组管理 UI + 子代理绑档 + 委派意图字段，待真机验证，见 `docs/design/ModelGroup_SPEC.md`） | 🚧 进行中 |
-| Phase 7b | 正式签名打包与发布 | ⏳ 待办 |
-
-> UI 路线（计划书已冻结）：**沿用上游原生 Kotlin + Jetpack Compose**；写作界面自研，不移植 Flutter 代码——仅参考 novelIDE 的信息架构与交互范式。富文本编辑器为独立 `:novel-editor` 模块（WebView 承载，可摘除降级纯文本），关系图为自研 Compose Canvas 渲染。
->
-> 视觉规范：[`docs/design/OpenAnise-Novel_UI_SPEC.md`](docs/design/OpenAnise-Novel_UI_SPEC.md)——**完全沿用 Minis 界面布局**（分组列表、inset 分隔线、去饱和 iOS 蓝强调色、彩色圆角图标），数值自 iOS 参考截图逐像素测量，统一收在单一真相源 `NovelDesign` 中，并附 **Minis 组件 → 本项目实现**对照表。Minis = OpenMinis(GPL-3.0)：只取布局与数值，实现独立编写，未复制其代码或素材。
-
-## 从源码构建
+<details>
+<summary><b>从源码构建</b></summary>
 
 ### 系统要求
 
@@ -161,29 +181,24 @@ cp deps/build/rclone/rclone.aar app/libs/
 
 > 风味只有两个：`github`（`isDefault`，开自动更新检查与站内安装）和 `store`（关自动更新检查），差异在 `BuildConfig.SELF_UPDATE` / `AUTO_UPDATE_CHECK` / `IN_APP_INSTALL`。正式发布走 `scripts/sign.sh`（幂等校验/补签）与 tag 触发的 release workflow。
 
-### CI
 
-`build` 工作流在每次推送后自动执行：`:app:assembleDebug`（github + store 两风味）→ 上传 APK artifact；打 `v*` tag 触发签名发布流程。单测步骤**当前暂停**：上游测试源码（`app/src/test` 的 `com/openminis/app` 包）在 Kotlin 2.1.20 下编译不过，见 workflow 内注释，适配后恢复。
+### 云端打包（CI）
 
-### 小说项目库技能包（可选）
+`build` 工作流在每次推送到 `main` / `feature/**` 等分支后自动执行：编 debug 包（github + store 两个风味）→ 跑单测 → 上传安装包（Artifacts，保留 30 天）。打 `v*` 标签会触发签名发布，产物挂到 [发布页](https://github.com/vx1375828505/OpenAnise-Novel/releases)。工程约定：本地不构建，编译和测试一律以 CI 为准。
 
-仓库内的 `app/src/main/assets/novel-preset/` 是随 App 分发的模板副本；**能装进 App 的完整技能包**单独放在 [novel-preset](https://github.com/vx1375828505/novel-preset) 仓库：
+</details>
 
-1. 下载该仓库根目录的 `novel-project.zip`（94 个文件）
-2. App → 技能管理 → 导入 → 选这个 zip
-3. 装好后位于 `/var/minis/skills/novel-project/`，AI 可用它一键开新书
-
-> 不要用「URL 导入」拉整棵目录：App 是逐文件调 `api.github.com`，匿名额度 60 次/小时，94 个文件必然超限、导入残缺。详见该仓库的 `导入指南.md`。
-
-## 文档索引
+<details>
+<summary><b>文档索引</b></summary>
 
 | 文档 | 内容 |
 |---|---|
-| [`docs/plan-v1.1/plan.md`](docs/plan-v1.1/plan.md) | 《OpenAnise-Novel 软件改造计划书》：目标形态、能力裁剪清单、UI 路线与分层裁决 |
-| [`docs/design/OpenAnise-Novel_UI_SPEC.md`](docs/design/OpenAnise-Novel_UI_SPEC.md) | 移动端界面设计规范（**完全沿用 Minis 界面布局**；组件对照表、单一真相源、对比度实测、许可边界） |
-| [`docs/design/ModelGroup_SPEC.md`](docs/design/ModelGroup_SPEC.md) | 模型组 / 写作档规范（按任务选模：意图三选一、钉住优先、显式回落） |
-| [`docs/progress/ACCEPTANCE_CHECKLIST.md`](docs/progress/ACCEPTANCE_CHECKLIST.md) | 真机验收清单（Phase 8/9 前置，逐条可勾） |
-| [`docs/architecture/`](docs/architecture/) | 终端、浏览器等基座架构文档 |
+| [`docs/plan-v1.1/plan.md`](docs/plan-v1.1/plan.md) | 《OpenAnise-Novel 软件改造计划书》：目标形态、能力裁剪清单、界面路线 |
+| [`docs/design/OpenAnise-Novel_UI_SPEC.md`](docs/design/OpenAnise-Novel_UI_SPEC.md) | 手机界面设计规范 |
+| [`docs/design/ModelGroup_SPEC.md`](docs/design/ModelGroup_SPEC.md) | 模型组 / 写作档规范（按任务选模型） |
+| [`docs/progress/ACCEPTANCE_CHECKLIST.md`](docs/progress/ACCEPTANCE_CHECKLIST.md) | 真机验收清单 |
+
+</details>
 
 ## 许可与归属
 
@@ -199,4 +214,4 @@ Issue 与 PR 欢迎。改动请遵守：本地不提交二进制产物与预编�
 
 ## 关键词
 
-网文写作 AI · AI 写小说 · Android AI Agent · 端侧大模型 · 章节工作流 · 人物关系图谱 · 伏笔管理 · 番茄小说创作 · Jetpack Compose · 本地 LLM
+网文写作 AI · AI 写小说 · Android AI Agent · 手机写小说 · 章节工作流 · 人物关系图谱 · 伏笔管理 · 番茄小说创作 · Jetpack Compose · 大模型写作
