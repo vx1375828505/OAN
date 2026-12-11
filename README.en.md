@@ -1,6 +1,6 @@
 <div align="center">
 
-# OpenAnise-Novel
+# OAN
 
 > 📌 **Project status / start here if you are an AI agent: [PROGRESS.md](./PROGRESS.md)** (done ✓ / pending ⏳ / cancelled ❌ — read it before scanning the whole repo)
 
@@ -13,7 +13,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202025.09.00-4285F4.svg)](https://developer.android.com/compose)
 [![Base](https://img.shields.io/badge/base-OpenMinis-8A8A8A.svg)](https://github.com/OpenMinis/OpenMinis)
-[![CI](https://img.shields.io/github/actions/workflow/status/vx1375828505/OpenAnise-Novel/.github/workflows/build.yml?branch=main)](https://github.com/vx1375828505/OpenAnise-Novel/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/vx1375828505/OAN/.github/workflows/build.yml?branch=main)](https://github.com/vx1375828505/OAN/actions)
 
 </div>
 
@@ -21,14 +21,14 @@
 
 ## What this is
 
-OpenAnise-Novel is a **web-novel writing agent** built on top of **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**, an on-device Android AI Agent base (GPL-3.0).
+OAN (full name: OpenAnise-Novel) is a **web-novel writing agent** built on top of **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**, an on-device Android AI Agent base (GPL-3.0).
 
 - **The base provides**: on-device inference (MNN / llama.cpp), a proot terminal, a script engine, the tool runtime, the plugin / ACI framework, memory and knowledge base, and the general chat UI.
-- **OpenAnise-Novel adds**: a seven-stage domain workflow for writing one chapter, composite writing tools, 25 Chinese web-novel genre presets, 6 writing sub-agents, and a foreshadowing / relationship / memory graph triple.
+- **OAN adds**: a seven-stage domain workflow for writing one chapter, composite writing tools, 25 Chinese web-novel genre presets, 6 writing sub-agents, and a foreshadowing / relationship / memory graph triple.
 
 **Engineering rules** (inherited from the base): **no silent fallbacks** (parse failure throws — never returns fake data), **resumable runs** (every stage's state is on disk, so killing the process loses nothing), **explicit contracts** (stage inputs/outputs are encoded on data classes, not on convention).
 
-> Formerly code-named **PenAi**, renamed **Anise Write** on 2026-10-22 and **OpenAnise-Novel** on 2026-11-07 (app name, repo name and docs updated together; the Android package name and internal module ids stay the same to preserve upgrade compatibility). The base was re-based from **ZorvAI** onto **OpenMinis** on 2026-11-07.
+> Formerly code-named **PenAi**, renamed **Anise Write** on 2026-10-22 and **OpenAnise-Novel** on 2026-11-07 (app name, repo name and docs updated together; the Android package name and internal module ids stay the same to preserve upgrade compatibility). On 2026-12-11 the repo and docs switched to the short name **OAN**. The base was re-based from **ZorvAI** onto **OpenMinis** on 2026-11-07.
 
 ## Core capabilities
 
@@ -79,7 +79,7 @@ Outline, characters, foreshadowing, polish, review and continuity each get their
 │ Plugin/ACI framework · memory & knowledge base · general chat & settings UI          │
 └─────────────────────────────────────────────────────────────────────────────────────┘
                                 ▲ isomorphic extension (tool domain + skill pack, no base fork)
-┌────────────────────────── OpenAnise-Novel delta layer ─────────────────────────────────────┐
+┌────────────────────────── OAN delta layer ─────────────────────────────────────┐
 │ core/novel/           domain contracts: works/volumes/chapters · assets · graphs · workflow │
 │ tools/novel/          composite writing tools (novel_write/review/polish + memory triple)    │
 │ assets/skills/penai/  25 genre presets + manifest                                            │
@@ -97,7 +97,7 @@ Outline, characters, foreshadowing, polish, review and continuity each get their
 | `app/src/main/assets/skills/penai/` | 25 genre preset asset pack |
 | `app/src/main/assets/prompts/subagents/` | sub-agent prompts and the delegation protocol (`DELEGATION.md`) |
 | `app/src/main/java/com/ai/assistance/quro/ui/novel/` | writing UI and design tokens (`NovelDesign` is the single source of numeric truth) |
-| `docs/plan-v1.1/` | the OpenAnise-Novel refactor plan (target shape, trim list, UI route decision) |
+| `docs/plan-v1.1/` | the OAN refactor plan (target shape, trim list, UI route decision) |
 | `docs/progress/` | recovery plans, stage notes and handoff docs |
 
 > 📌 **Project record**: [PROJECT_RECORD.md](PROJECT_RECORD.md) — identity / architecture / feature inventory / key decisions / open items / red lines at a glance.
@@ -134,8 +134,8 @@ Outline, characters, foreshadowing, polish, review and continuity each get their
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/vx1375828505/OpenAnise-Novel
-cd OpenAnise-Novel
+git clone https://github.com/vx1375828505/OAN
+cd OAN
 
 # 2. Prepare the environment
 #    - Install JDK 17+, set sdk.dir=/path/to/Android/Sdk in local.properties
@@ -178,7 +178,7 @@ The `build` workflow runs on every push: `:app:assembleDebug` (github + store fl
 
 ## Licence and attribution
 
-- OpenAnise-Novel is a derivative work of **OpenMinis** (GPL-3.0): the base code comes from OpenMinis, so the whole project is released under **GPL-3.0** (see [`LICENSE`](./LICENSE)). This repository is the Corresponding Source for the combined work.
+- OAN is a derivative work of **OpenMinis** (GPL-3.0): the base code comes from OpenMinis, so the whole project is released under **GPL-3.0** (see [`LICENSE`](./LICENSE)). This repository is the Corresponding Source for the combined work.
 - **ZorvAI** (Apache-2.0) was the base before 2026-11-07. Because Apache-2.0 permits relicensing a combined work under GPL-3.0, its copyright and attribution notices are preserved unchanged — see the first section of [`NOTICE`](./NOTICE).
 - **NOTICE** keeps the full attribution list for upstream (OpenMinis / ZorvAI) and every third-party component (GeckoView / MIT / Apache-2.0 / GPL+LGPL engine libs, …). GPL-3.0 does not forbid bundling components under permissive licences; as long as those licences allow redistribution, their notices are preserved verbatim.
 - The **visual paradigm** references OpenMinis's iOS-side implementation (`src/ios/`): **only the layout and numbers** are taken (grouped lists, inset dividers, desaturated iOS blue, tinted rounded icons). The implementation is written independently and **no OpenMinis code or assets were copied**; those numbers live in `NovelDesign` (with `design_tokens.json` as the numeric source of truth).

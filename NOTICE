@@ -1,7 +1,7 @@
-OpenAnise-Novel
-Copyright 2025-2026 OpenAnise-Novel (vx1375828505)
+OAN
+Copyright 2025-2026 OAN (vx1375828505)
 
-This product includes software developed by third parties. OpenAnise-Novel is a
+This product includes software developed by third parties. OAN is a
 derivative work based on the **OpenMinis** codebase (see the first section
 below). The combined application is released under the **GNU General Public
 License version 3** (see ./LICENSE) because the application code is a
@@ -16,32 +16,32 @@ obligations.
 UPSTREAM BASE ATTRIBUTION
 ----------------------------------------------------------------------
 
-OpenMinis (direct upstream base of OpenAnise-Novel)
+OpenMinis (direct upstream base of OAN)
   License: GPL-3.0
   Copyright: OpenMinis contributors
   Source:  https://github.com/OpenMinis/OpenMinis
-  Note:    OpenAnise-Novel is derived from this codebase (web-novel writing AI
+  Note:    OAN is derived from this codebase (web-novel writing AI
            Agent positioning). Because OpenMinis is GPL-3.0, the combined
            application is released under GPL-3.0 as well. All third-party
            attribution entries of the upstream THIRD_PARTY_LICENSES.md are
            inherited below in full; see "ADDITIONAL COMPONENTS" for entries
            added during the Phase 7a license audit.
 
-ZorvAI (former upstream base of OpenAnise-Novel, before 2026-11-07)
+ZorvAI (former upstream base of OAN, before 2026-11-07)
   License: Apache-2.0
   Copyright: 2025-2026 Quro AI
   Source:  https://github.com/Quor-a/ZorvAI
-  Note:    OpenAnise-Novel was originally derived from this codebase and was
+  Note:    OAN was originally derived from this codebase and was
            re-based onto OpenMinis on 2026-11-07. Apache-2.0 permits
            redistribution and relicensing of the ZorvAI portions under GPL-3.0,
            so this entry is retained unchanged (including the patent and
            trademark terms that Apache-2.0 grants for those portions) even
            though the combined work is now GPL-3.0.
 
-OpenAnise-Novel (this application)
+OAN (this application)
   License: GPL-3.0 (combined work); the ZorvAI portions recorded above keep
            their original Apache-2.0 notices as Apache-2.0 section 4 requires.
-  Source:  https://github.com/vx1375828505/OpenAnise-Novel
+  Source:  https://github.com/vx1375828505/OAN
 
 AndroidX / Jetpack / Jetpack Compose / Material Components
   License: Apache-2.0
@@ -93,7 +93,7 @@ GeckoView (Mozilla)
   License: MPL-2.0 (file-level copyleft; unmodified upstream build, source
            available from Mozilla per MPL-2.0 §3.2)
   Source:  https://maven.mozilla.org/maven2/
-  Note:    Optional built-in browser engine. Per the OpenAnise-Novel planning
+  Note:    Optional built-in browser engine. Per the OAN planning
            document §2.7, general rendering can fall back to the system
            WebView; if this dependency is removed in a later phase, this
            entry is removed accordingly.
@@ -373,7 +373,7 @@ DESIGN METHODOLOGY REFERENCE
 OpenMinis (github.com/OpenMinis/OpenMinis)
   License: GPL-3.0
   Source:  https://github.com/OpenMinis/OpenMinis
-  Note:    The OpenAnise-Novel mobile UI specification
+  Note:    The OAN mobile UI specification
            (docs/design/OpenAnise-Novel_UI_SPEC.md) adopts OpenMinis's
            iOS-alignment *methodology* — pixel-measured values from iOS
            reference screenshots, a single-source-of-truth design object,
@@ -382,10 +382,10 @@ OpenMinis (github.com/OpenMinis/OpenMinis)
            (spacing, radii, type scale, color values) were referenced.
            No OpenMinis source code, component implementation, icon
            artwork, or screenshot assets were copied into this repository.
-           All OpenAnise-Novel UI code is an independent implementation.
+           All OAN UI code is an independent implementation.
 
 ----------------------------------------------------------------------
-ADDITIONAL COMPONENTS (added by the OpenAnise-Novel Phase 7a NOTICE audit;
+ADDITIONAL COMPONENTS (added by the OAN Phase 7a NOTICE audit;
 declared in the build files but missing from the inherited upstream list)
 ----------------------------------------------------------------------
 
@@ -466,7 +466,7 @@ TRADEMARKS
 not grant rights to use these trademarks except as required to describe
 the origin of the software.
 
-"OpenAnise-Novel" is the project name of this derivative work. This NOTICE does not
+"OAN" is the project name of this derivative work. This NOTICE does not
 grant rights to use the upstream trademarks above.
 
 "OpenMinis" and the OpenMinis logo are marks of the OpenMinis project. This

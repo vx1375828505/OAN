@@ -35,7 +35,7 @@
 ## 上游参考（2026-12-07 定：不存本地副本）
 
 - **基座**：`https://github.com/OpenMinis/OpenMinis`（GPL-3.0）。界面与实现的权威参考以它的**最新测试版**为准：tag `0-beta-build48`（Android 1.16-beta.10，2026-12-03）——这一版的界面效果比我们的新，移植时照它。
-- **本项目**：`https://github.com/vx1375828505/OpenAnise-Novel`。
+- **本项目**：`https://github.com/vx1375828505/OAN`。
 - **要参考就直接去地址找**，不必问、不必申请：
   - 取单个文件：`https://api.github.com/repos/OpenMinis/OpenMinis/contents/<path>?ref=0-beta-build48`（base64 解码即得；`api.github.com` 比 `git clone` 稳，`github.com:443` 会间歇断）
   - 要整仓对照、光看单文件看不懂时：**clone 到 `/tmp` 用，用完立刻删**，仓库里不留副本、不留 zip
@@ -51,7 +51,7 @@
 
 | 项 | 值 |
 |---|---|
-| 名字 | **OpenAnise-Novel**（仓库名即此；PenAi/AniseWrite/Anise-Write 均 302 跳转） |
+| 名字 | **OAN**（仓库名即此，2026-12-11 由 OpenAnise-Novel 改来；OpenAnise-Novel/PenAi/AniseWrite/Anise-Write 旧名均 302 跳转） |
 | 包名 | `com.ai.assistance.quro` |
 | 启动器名 | `app_name` = OpenAnise-Novel（23 个语言包已改，`polish` 分支） |
 | 签名 | 沿用老钥匙，4 个 Secret：`ZORV_KEYSTORE_BASE64`/`ZORV_KEY_ALIAS`/`ZORV_STORE_PASS`/`ZORV_KEY_PASS`（清单见 `.github/workflows/README.md`） |

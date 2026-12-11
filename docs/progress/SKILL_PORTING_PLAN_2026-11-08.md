@@ -25,7 +25,7 @@
 
 | 步骤 | 操作 | 结果 |
 | --- | --- | --- |
-| 1 | `gitm clone` 镜像 blobless 克隆 OpenAnise-Novel 全历史到 `/tmp/ska/refold`，cone sparse 检出 `c170c5e` 的 `app/src/main/assets/skills/penai` 与 `app/src/main/assets/prompts` | 成功；两种路径下 109 个 skill 文件全列举（penai 27 + zorv 82），prompts 10 |
+| 1 | `gitm clone` 镜像 blobless 克隆 OAN 全历史到 `/tmp/ska/refold`，cone sparse 检出 `c170c5e` 的 `app/src/main/assets/skills/penai` 与 `app/src/main/assets/prompts` | 成功；两种路径下 109 个 skill 文件全列举（penai 27 + zorv 82），prompts 10 |
 | 2 | `gitm clone` OpenMinis（公开仓库无 token）到 `/tmp/ska/openminis`，grep `SKILL.md` + 读 SkillRepository.kt / SkillStore.swift / README / scripts | 183 个文件命中，机制全部落实 |
 | 3 | clone fix-compile 到 `/tmp/ska/anise`，grep 旧机制残留、novel 工具、skill UI | 旧资产与旧加载器**零残留**；skill UI/仓库已同源 |
 | 4 | `diff` 两仓库 `SkillRepository.kt` | **仅 2 行差异：package 名与 NetworkHttp 包名**——OpenMinis skill 机制在 Anise 中原样可用 |

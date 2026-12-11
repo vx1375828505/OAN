@@ -1,19 +1,21 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" alt="OpenAnise-Novel：手机上的 AI 写小说软件" width="100%">
+<img src="docs/images/banner.svg" alt="OAN：手机上的 AI 写小说软件" width="100%">
+
+### OAN（全称 OpenAnise-Novel）
 
 **一个人工智能「总管」，带一支写手队，替你把长篇小说写出来、写对、写完。**
 
 你只管提要求——它拆活、派活、验收、向你汇报；写坏了能退回，AI 不能乱动你的稿子。
 
-[⬇️ 免费下载](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest) · [能做什么](#能做什么) · [三步上手](#三步上手) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
+[⬇️ 免费下载](https://github.com/vx1375828505/OAN/releases/latest) · [能做什么](#能做什么) · [三步上手](#三步上手) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
 
 > **🧑‍💼 一个总管，一支队伍** —— 不再是一个对话框硬扛百万字
 > **📂 你的稿子，永远是普通文件** —— 存在你选的文件夹里，卸载也不丢
 > **↩️ 改坏了，一键退回** —— 每次动正文先留底，别怕 AI 乱改
 > **🖋 25 套网文流派** —— 都市、玄幻、悬疑、年代… 一句话套用
 
-[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OpenAnise-Novel?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=B5402E)](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest)
+[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OAN?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=B5402E)](https://github.com/vx1375828505/OAN/releases/latest)
 [![安卓 8.0 以上](https://img.shields.io/badge/%E5%AE%89%E5%8D%93-8.0%20%E4%BB%A5%E4%B8%8A-3DDC84.svg)](#下载安装)
 [![开源协议 GPL-3.0](https://img.shields.io/badge/%E5%BC%80%E6%BA%90-GPL--3.0-8A8A8A.svg)](./LICENSE)
 
@@ -45,7 +47,7 @@
 
 ## 下载安装
 
-1. 打开 [发布页](https://github.com/vx1375828505/OpenAnise-Novel/releases/latest)，下载 `app-signed.apk`（正式版，约 40 MB）。
+1. 打开 [发布页](https://github.com/vx1375828505/OAN/releases/latest)，下载 `app-signed.apk`（正式版，约 40 MB）。
 2. 在手机上点开这个文件安装。第一次会问「是否允许安装未知来源的应用」，选允许。
 3. 需要 **安卓 8.0 或更新** 的手机。
 
@@ -54,7 +56,7 @@
 
 下面标着 🆕 的功能是 2026 年 12 月 9～10 日新加的，还没进正式版，要用测试版：
 
-1. 登录 GitHub，打开本仓库的 [Actions 页面](https://github.com/vx1375828505/OpenAnise-Novel/actions/workflows/build.yml)（这里是云端自动打包的地方）。
+1. 登录 GitHub，打开本仓库的 [Actions 页面](https://github.com/vx1375828505/OAN/actions/workflows/build.yml)（这里是云端自动打包的地方）。
 2. 点最近一次带绿色 ✅ 的记录，翻到最下面 **Artifacts**，下载 `openanise-novel-debug-apk`（一个压缩包，解开就是安装包）。
 3. 测试版只保留 30 天；它和正式版签名不同，可能要先卸掉正式版才装得上。你的书放在自己选的文件夹里，卸载软件不会删掉。
 
@@ -136,7 +138,7 @@
 
 > 📌 **AI 接手 / 看进度先读 [PROGRESS.md](./PROGRESS.md)**（唯一进度记录，避免全仓扫描）；项目总档案见 [PROJECT_RECORD.md](PROJECT_RECORD.md)。
 
-本项目在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）之上改造，用 Kotlin + Jetpack Compose 编写。基座提供终端、脚本引擎、工具运行时、插件、记忆与通用对话界面；本项目加的是小说相关的工作流、工具、技能、子代理和写作界面。原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 改名 OpenAnise-Novel（安卓包名不变，保证能覆盖升级）。
+本项目在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）之上改造，用 Kotlin + Jetpack Compose 编写。基座提供终端、脚本引擎、工具运行时、插件、记忆与通用对话界面；本项目加的是小说相关的工作流、工具、技能、子代理和写作界面。原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 改名 OAN（安卓包名不变，保证能覆盖升级）。
 
 <details>
 <summary><b>目录速览</b></summary>
@@ -148,7 +150,7 @@
 | `app/src/main/java/com/ai/assistance/quro/ui/novel/` | 写作界面、协作动态、关系图；`NovelDesign` 统一管颜色和尺寸 |
 | `app/src/main/assets/skills-novel/` | 内置技能：25 套流派、`novel-writing`（含子代理分工表）、`novel-supervisor`（总管模式）、`tomato-craft` |
 | `app/src/main/assets/novel-preset/` | 随软件分发的新书模板 |
-| `docs/plan-v1.1/` | 《OpenAnise-Novel 软件改造计划书》 |
+| `docs/plan-v1.1/` | 《OAN 软件改造计划书》 |
 | `docs/design/` | 界面设计规范、模型组规范 |
 | `docs/progress/` | 阶段说明、交接文档、真机验收清单 |
 
@@ -168,8 +170,8 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/vx1375828505/OpenAnise-Novel
-cd OpenAnise-Novel
+git clone https://github.com/vx1375828505/OAN
+cd OAN
 
 # 2. 准备环境
 #    - 安装 JDK 17+，在 local.properties 写 sdk.dir=/path/to/Android/Sdk
@@ -199,7 +201,7 @@ cp deps/build/rclone/rclone.aar app/libs/
 
 ### 云端打包（CI）
 
-`build` 工作流在每次推送到 `main` / `feature/**` 等分支后自动执行：编 debug 包（github + store 两个风味）→ 跑单测 → 上传安装包（Artifacts，保留 30 天）。打 `v*` 标签会触发签名发布，产物挂到 [发布页](https://github.com/vx1375828505/OpenAnise-Novel/releases)。工程约定：本地不构建，编译和测试一律以 CI 为准。
+`build` 工作流在每次推送到 `main` / `feature/**` 等分支后自动执行：编 debug 包（github + store 两个风味）→ 跑单测 → 上传安装包（Artifacts，保留 30 天）。打 `v*` 标签会触发签名发布，产物挂到 [发布页](https://github.com/vx1375828505/OAN/releases)。工程约定：本地不构建，编译和测试一律以 CI 为准。
 
 </details>
 
@@ -208,7 +210,7 @@ cp deps/build/rclone/rclone.aar app/libs/
 
 | 文档 | 内容 |
 |---|---|
-| [`docs/plan-v1.1/plan.md`](docs/plan-v1.1/plan.md) | 《OpenAnise-Novel 软件改造计划书》：目标形态、能力裁剪清单、界面路线 |
+| [`docs/plan-v1.1/plan.md`](docs/plan-v1.1/plan.md) | 《OAN 软件改造计划书》：目标形态、能力裁剪清单、界面路线 |
 | [`docs/design/OpenAnise-Novel_UI_SPEC.md`](docs/design/OpenAnise-Novel_UI_SPEC.md) | 手机界面设计规范 |
 | [`docs/design/ModelGroup_SPEC.md`](docs/design/ModelGroup_SPEC.md) | 模型组 / 写作档规范（按任务选模型） |
 | [`docs/progress/ACCEPTANCE_CHECKLIST.md`](docs/progress/ACCEPTANCE_CHECKLIST.md) | 真机验收清单 |
@@ -217,7 +219,7 @@ cp deps/build/rclone/rclone.aar app/libs/
 
 ## 许可与归属
 
-- OpenAnise-Novel 是 **OpenMinis**（GPL-3.0）的衍生作品：基座代码来自 OpenMinis，本项目整体以 **GPL-3.0** 发布（见 [`LICENSE`](./LICENSE)）。
+- OAN 是 **OpenMinis**（GPL-3.0）的衍生作品：基座代码来自 OpenMinis，本项目整体以 **GPL-3.0** 发布（见 [`LICENSE`](./LICENSE)）。
 - **ZorvAI**（Apache-2.0）是本项目早期（2026-11-07 前）的基座。因其为 Apache-2.0 许可，转为 GPL-3.0 发布时**保留其全部版权与归属声明**，见 [`NOTICE`](./NOTICE) 第一段。
 - **NOTICE** 完整保留上游（OpenMinis / ZorvAI）与全部第三方组件（GeckoView / MIT / Apache-2.0 等）的归属清单。GPL-3.0 不排斥附带不同许可证的第三方组件——只要它们自身许可允许再分发，其声明即照原样保留。
 - 界面**视觉范式**参考 OpenMinis 的 iOS 侧实现（`src/ios/`）：**只取布局与数值**（分组列表、inset 分隔线、去饱和 iOS 蓝、彩色圆角图标），实现独立编写，**未复制其代码或素材**；这些数值收敛在 `NovelDesign`（`design_tokens.json` 为数值真相源）。视觉范式不构成 GPL-3.0 意义上的「衍生」，但承 GPL 发布更稳，故不拆分许可。
