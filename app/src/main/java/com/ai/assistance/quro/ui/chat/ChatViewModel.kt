@@ -15186,8 +15186,12 @@ class ChatViewModel(
         // [T-error-log] A sub-agent that ended without an answer (timeout, tool
         // error, model error, interrupted) goes to the error log. Not a user stop.
         run {
-            val R0 = com.ai.assistance.quro.agent.jobs.SubAgentTermination.Reason
-            if (t.reason != R0.COMPLETED && t.reason != R0.CANCELLED && t.reason != R0.RUNNING) {
+            val quietEnds = setOf(
+                com.ai.assistance.quro.agent.jobs.SubAgentTermination.Reason.COMPLETED,
+                com.ai.assistance.quro.agent.jobs.SubAgentTermination.Reason.CANCELLED,
+                com.ai.assistance.quro.agent.jobs.SubAgentTermination.Reason.RUNNING,
+            )
+            if (t.reason !in quietEnds) {
                 com.ai.assistance.quro.logging.ErrorLog.record(
                     "SubAgent",
                     "child=${childId.take(8)} job=${jobId.take(8)} ended: ${t.reason.wire} " +
