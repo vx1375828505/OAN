@@ -172,6 +172,7 @@
 | 40 | `feature/novel-literary-ui` 合进 main，发新版 | ⏳ | v1.17，合并和发版完成后在这里补结果 |
 | 41 | 给软件加报错日志（报错那种），能看、能导出 | ✅ | 12-12「🧯 报错日志」`[T-error-log]`，进下一个版本 |
 | 42 | 小说界面再打磨一下，查查有没有 bug | ✅ | 12-12「🧹 小说界面打磨」`[T-novel-ui-polish]`，修 12 处；两处行为改动等主人拍板 |
+| 43 | 补续派功能的两个单测；删掉已合完的旧分支 | 🔄 | 12-12「🧹 旧分支清理 + 续派单测核查」：主人选「合进主干」，续派功能连同两个单测并入 main（PR #15）；11 个旧分支核对完，这里删不了，等主人在网页上删 |
 | 28 | 语音输入 | ⏸ | 主人 12-09 23:35 取消 |
 | 29 | 资料库让子代理认领工具 | ⏸ | 主人 12-10 作废，改成第 20 条 |
 | 30 | 429 先退避 / 常驻数量上限 | ✅ | 12-10：429 同模型退避（`[T-429-same-model-backoff]`）；常驻上限（`[T-resident-cap]`，MAX=10，到线拒绝新派活并提醒先收旧的）；400/401 核对后不论改 |
@@ -1151,3 +1152,56 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 没有本地编译，观感要装机看。
 
+## 🧹 旧分支清理 + 续派单测核查（2026-12-12 02:30，`[T-branch-cleanup]`）
+
+主人 12-12：两件都做（补续派的两个单测、删已合完的旧分支）。
+
+**续派单测：上一轮核查说「续派代码已在 main、只差两个测试」，这条不对。** `feature/subagent-continue`（PR #3）的 5 个提交一个都没进 main：main 上没有 `HelperRunner.followUpNotice`、`AgentJobRegistry.registerMissedSteerContinue`、`resume` 带 `message` 续派已完成子会话；main 上的 `resume`、`resumeNotice`、`child_session_id` 是之前就有的「救回被杀掉的子代理」。两个测试单独搬会编译不过。主人 12-12 02:36 选「合进主干」：把整个分支合进来（`[T-subagent-continue]`），两个测试 `SubAgentContinueTest.kt`、`AgentJobSteerContinueTest.kt` 一起进。冲突只在 `ChatViewModel.kt` 三处，都是两边各加了一段，全部保留：① `resumeInterruptedChild` 加 `followUp` 参数，同时保留 main 的 `grantedToolsForResume`（续跑记住工具）；② 续跑和新派活两处，main 的 `registerToolGrantChannel`（子代理中途申请工具）和分支的 `registerMissedSteerContinue`（漏读插话续跑）都留。PROGRESS.md 分支那三段续派日志原样并入（在 12-08 一节后面）。合并后 PR #3 关闭、分支可删
+
+**旧分支：逐个核对过，下面 11 个的内容都在 main 上，但本环境删分支被拒（GitHub 代理 403），要主人在网页 Branches 页自己删：**
+
+| 分支 | 核对结果 | 删前提交（找回用） |
+|---|---|---|
+| `claude/project-thread-3381cb` | 比 main 多 0 个提交 | `5476db9` |
+| `claude/project-thread-511k9u` | 多 0 | `759dca6` |
+| `claude/project-thread-dvdx09` | 多 0 | `9e82f5d` |
+| `claude/project-thread-f0zspi` | 多 0 | `2453b04` |
+| `claude/project-thread-j0nrm2` | 多 0 | `4605855` |
+| `claude/project-thread-n6kngs` | 多 0 | `735e1b6` |
+| `claude/project-thread-o975q5` | 多 0 | `181e0ff` |
+| `feature/novel-literary-ui` | 多 0 | `7832ccd` |
+| `claude/project-thread-gn9my8` | 多 3（PR #13 压扁合并的后遗症），改过的 12 个文件内容与 main 完全一致。**别再往 main 合** | `a7f59ec` |
+| `feature/unit-test-reenable` | 历史与 main 断开；唯一改动（`f6753ec` 打开 CI 单测步骤）main 的 `build.yml` 已有 | `f6753ec` |
+| `claude/project-thread-uamzj5` | 只多一段日志：12-09 对 `feature/unit-test-reenable` 的评估（结论：建议删除，唯一改动已在 main，无独有内容）。结论已记在本段上一行；PR #2 已关闭 | `a4b9859` |
+
+**留着的**：`main`；`feature/subagent-continue`（合进 main 之后可删）；`claude/project-thread-axf882`（小说界面打磨，PR #14 刚合进 main，比 main 多 0 个提交，也可以删，提交 `3b02645`）；`claude/project-thread-o44c1p`（本次记日志用）。
+
+### ▶️ 子代理续派：跑完的也能继续派活（2026-12-08 · 卡 bp_01a25224-f44a）
+
+- **原来的毛病**：`subagent_task` 的 `resume` 只认 `interrupted`（进程被杀的那些）。子代理正常跑完后，主 agent 想追加一步只能**重新 delegate 一遍**——上一轮的调查结果、开过的页面、读过的文件全部作废，等于白烧一轮。
+- **现在**：`resume` 带 `message` 且目标是**已收尾**的子会话时，在**同一份记录**上继续跑，跑完照样回调父会话。判定用新的 `finishedChildIds()`：从对话记录里读块状态（不看内存任务表——任务表在进程被杀后是空的，而"跑完的能不能续"恰恰要在它不在表里时也能判断），`running`/`queued`/无状态都排除，还活着的任务也排除（那种该走 steer）。
+- **文案分开**：新增 `HelperRunner.followUpNotice(text)`——明说"上一份结果有效、不要重做已完成的部分"；`resumeNotice()` 讲的是"现场全丢、重开页面重跑命令"。两者混用会让模型把已经做完的事重做一遍，所以测试专门钉了这条区别。
+- 工具说明同步更新（`AgentTools.kt` 的 resume 描述），模型看得到新用法。
+- 测试 `SubAgentContinueTest` 三条：续派文本带上父代理指令原文、不谎称现场丢失、`completed` 与 `interrupted` 判定互斥。
+
+*最后更新：2026-12-08 · 子代理续派落地，steer 即时化留作下一小步*
+
+### 🔁 漏读的插话自动续下一轮（2026-12-08 · 同卡 bp_01a25224-f44a）
+
+- **原来的行为**：子代理正在写最终答案时收到的插话，赶不上本轮边界；任务收尾时 `drainMissedSteers` 把它记成 missed，只在结果里告诉父代理"子代理没看到"。父代理的意图是**改道**，收到"没赶上"通知等于白插。
+- **现在**：`AgentJobRegistry.finish` 在槽位释放之后，把没读到的插话交给新注册的续派处理器 → 走刚做好的**续派**通道（`resumeInterruptedChild(childId, followUp)`），在同一个子会话上把它当下一轮输入再跑一次。
+- **三条约束**：① 每个任务只触发一次（handler 是 `remove`，插话不能追出无限循环）；② 槽位不够就不硬塞，退回老行为只回报；③ 没注册处理器的路径行为完全不变（`recordMissedSteers` 照旧记）。
+- `resetForTest()` 补清 `missedSteers / missedSteerDrains / missedSteerContinues` 三张表，之前没清，测试之间会互相看见上一个的插话。
+- 测试 `AgentJobSteerContinueTest` 四条：漏读→只触发一次并带上原文；二次 finish 不重复触发；全读到就不触发；没注册处理器时行为不变。
+
+*最后更新：2026-12-08 · 插话"当下一轮插入"闭环完成*
+
+### 🩹 续派合并前审查修正（2026-12-09 · 同卡 bp_01a25224-f44a）
+
+- **审查结论**：分支基于 main 最新提交 `2182bee`，可快进合并；分支顶 `0ccd803` 的 CI run `47930188051` 通过。
+- **修 1（行为）**：续派（`resume` 带 `message`、以及漏读插话自动续跑）原先也按 `wasResumed = true` 注册和回报，父代理收到的结果会带 `resumed_note`——"这次运行被中断，工具上下文已丢失"。这和 `followUpNotice` 告诉子代理的"上一份结果有效、现场都在"正好相反。现改为 `wasResumed = followUp.isNullOrBlank()`：只有真正的中断恢复才挂这条提示。`HeadlessAttachmentsTest` 加一条源码断言钉住。
+- **修 2（文档）**：`followUpNotice` 的 KDoc 插在了 `resumeNotice` 原有 KDoc 与函数之间，导致 `resumeNotice` 的说明挂空。已把两段文档各归其位，不改代码。
+- **已知、未改**：漏读插话触发自动续跑时，`agent_status` 里仍会显示 `missed_steer_note`"结果没反映这些插话"——对本轮结果来说没错，但不会提示"已自动续跑"。留作后续小改。
+- **合并提示**：`feature/novel-literary-ui` 也在 PROGRESS.md 末尾追加了内容，两边合并时该文件会有一处追加型冲突，保留双方即可。
+
+*最后更新：2026-12-09 · 续派合并前审查*

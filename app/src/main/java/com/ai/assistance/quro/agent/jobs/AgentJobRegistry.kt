@@ -703,6 +703,8 @@ object AgentJobRegistry {
 
     /** Steers a job never got to read, reported on its result. */
     private val missedSteers = java.util.concurrent.ConcurrentHashMap<String, MutableList<String>>()
+    /** [T-subagent-steer-continue] 每个任务只允许自动续派一次，防止插话无限追轮。 */
+    private val missedSteerContinues = java.util.concurrent.ConcurrentHashMap<String, (List<String>) -> Unit>()
 
     fun registerSteerHook(jobId: String, hook: (String) -> Boolean) { steerHooks[jobId] = hook }
 
@@ -757,6 +759,18 @@ object AgentJobRegistry {
 
     fun missedSteersFor(jobId: String): List<String> = missedSteers[jobId].orEmpty().toList()
 
+    /**
+     * [T-subagent-steer-continue] 注册"漏读插话怎么办"。
+     *
+     * 默认行为不变：插话被记下来，结果里告诉父代理"子代理没看到"。注册了本处理器
+     * 之后，收尾时若确实有没读到的插话，就把它当作**下一轮的输入**再跑一次同一个
+     * 子会话——父代理插话的意图是"改道"，不是"通知我没赶上"。
+     * 每个任务只触发一次（remove），避免插话追插话停不下来。
+     */
+    fun registerMissedSteerContinue(jobId: String, handler: (List<String>) -> Unit) {
+        missedSteerContinues[jobId] = handler
+    }
+
     /** Close a job. Idempotent; emits exactly one [AgentJobCompletion]. */
     fun finish(jobId: String, state: AgentJobState, result: String?) {
         val cur = _jobs.value[jobId] ?: return
@@ -772,9 +786,9 @@ object AgentJobRegistry {
         // [T-sub-agents-steer] A correction that arrived after the child's last
         // turn is reported rather than silently dropped — the parent believes
         // it landed and would otherwise assume it was acted on.
-        missedSteerDrains.remove(jobId)?.let { drain ->
-            recordMissedSteers(jobId, runCatching { drain() }.getOrDefault(emptyList()))
-        }
+        val drainedSteers = missedSteerDrains.remove(jobId)?.let { drain ->
+            runCatching { drain() }.getOrDefault(emptyList()).also { recordMissedSteers(jobId, it) }
+        } ?: emptyList()
         AppLogger.info(TAG, "FINISH ${job.logLabel} elapsed=${(job.elapsedMs ?: 0) / 1000}s result=${result?.length ?: 0}ch")
         persistence?.onFinished(job)
         // S3 DAG: a successful dependency releases its dependents; a failed
@@ -798,6 +812,13 @@ object AgentJobRegistry {
         _completions.tryEmit(AgentJobCompletion(jobId, state, dependents))
         // [T-sub-agents-queue] A slot just freed.
         drainQueuedDelegations()
+        // [T-subagent-steer-continue] 槽位刚释放，这时候续派最不容易撞上限。
+        if (drainedSteers.isNotEmpty()) {
+            missedSteerContinues.remove(jobId)?.let { handler ->
+                AppLogger.info(TAG, "STEER-CONTINUE ${job.logLabel} unread=${drainedSteers.size}")
+                runCatching { handler(drainedSteers) }
+            }
+        }
     }
 
     /** Cancel one job: runs its cancel hook (stops the child loop) then closes it. */
@@ -930,6 +951,8 @@ object AgentJobRegistry {
         _jobs.value = emptyMap(); cancelHooks.clear(); completionHooks.clear()
         AppLogger.info(TAG, "[stop-diag] mute CLEAR-ALL (test reset) set=${mutedSnapshot()}")
         followUpDispatcher = null; mutedParents.clear(); sessionCorrelations.clear()
+        // 插话相关的三张表也要清：漏读续派是一次性回调，留着会让下一个测试看到上一个的插话。
+        missedSteers.clear(); missedSteerDrains.clear(); missedSteerContinues.clear()
         taskGraph.clear()
     }
 
