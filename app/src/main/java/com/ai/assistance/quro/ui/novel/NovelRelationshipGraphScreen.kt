@@ -1,6 +1,7 @@
 package com.ai.assistance.quro.ui.novel
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelRepository
-import com.ai.assistance.quro.core.novel.NovelWork
 import com.ai.assistance.quro.core.novel.graph.GraphStore
 import com.ai.assistance.quro.core.novel.graph.NovelRelationship
 import com.ai.assistance.quro.ui.settings.SettingsRow
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
 import com.ai.assistance.quro.ui.settings.SettingsSection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 小说关系图（Phase 6 关系图 v2，减量移植第 5 块）。
@@ -75,13 +78,27 @@ fun NovelRelationshipGraphScreen(
     val repository = remember(context) { NovelRepository.fromContext(context) }
 
     // [T-novel-workspace-truth] 关系图的书单同样并列两个来源
-    var works by remember { mutableStateOf(repository.loadWorks() + repository.workspaceWorks()) }
-    var workId by remember { mutableStateOf(initialWorkId ?: works.firstOrNull()?.id) }
+    // [T-novel-ui-polish] 扫工作区目录、数字数、读每本书的关系文件都是文件 IO，
+    // 以前放在 remember 里主线程同步做，书多时进页会卡一下。改成后台读，读完前显示加载中。
+    var works by remember { mutableStateOf<List<GraphWorkRow>?>(null) }
+    var workId by remember { mutableStateOf(initialWorkId) }
+    LaunchedEffect(Unit) {
+        val rows = withContext(Dispatchers.IO) {
+            val all = runCatching { repository.loadWorks() + repository.workspaceWorks() }.getOrDefault(emptyList())
+            all.map { GraphWorkRow(it.id, it.title.ifBlank { it.id }, novelWorkSubtitle(context, it.id, it.chapters.size)) }
+        }
+        works = rows
+        // 没指定书时默认打开第一本（老行为）；只有一本以上时返回键才回到书单。
+        if (initialWorkId == null && workId == null) workId = rows.firstOrNull()?.id
+    }
 
+    val loadedWorks = works
     // 选中作品后进入画布；返回列表把 workId 清空。
     if (workId == null) {
         SettingsScaffold(title = stringResource(R.string.novel_graph_title), onBack = onBack) {
-            if (works.isEmpty()) {
+            if (loadedWorks == null) {
+                NovelLoadingState(label = null)
+            } else if (loadedWorks.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -106,12 +123,12 @@ fun NovelRelationshipGraphScreen(
                     header = stringResource(R.string.novel_graph_pick_work),
                     footer = stringResource(R.string.novel_graph_pick_work_footer),
                 ) {
-                    works.forEachIndexed { index, work ->
+                    loadedWorks.forEachIndexed { index, work ->
                         SettingsRow(
-                            title = work.title.ifBlank { work.id },
-                            subtitle = novelWorkSubtitle(context, work.id, work.chapters.size),
+                            title = work.title,
+                            subtitle = work.subtitle,
                             onClick = { workId = work.id },
-                            showDivider = index != works.lastIndex,
+                            showDivider = index != loadedWorks.lastIndex,
                         )
                     }
                 }
@@ -121,11 +138,19 @@ fun NovelRelationshipGraphScreen(
     }
 
     val currentId = workId.orEmpty()
+    // [T-novel-ui-polish] 返回要和系统返回手势一致：
+    // 从某本书的 ⋯ 直接进来的，返回就回那本书；从首页进来的，返回先回书单（书单再返回才离开）。
+    // 以前顶栏箭头回书单、系统返回手势却直接离开，两个返回键去的地方不一样。
+    val canvasBack: () -> Unit = if (initialWorkId != null) onBack else ({ workId = null })
+    if (initialWorkId == null) BackHandler { workId = null }
     NovelGraphCanvasScreen(
         workId = currentId,
-        onBack = { workId = null },
+        onBack = canvasBack,
     )
 }
+
+/** 书单的一行：标题和副标题（章数 + 关系数）都在后台算好。 */
+private data class GraphWorkRow(val id: String, val title: String, val subtitle: String)
 
 /** 关系图画布所在的第二级页面（自己的 TopAppBar，带作品名与统计）。 */
 /** 大图默认只画度数最高的前 N 个人物，其余用「全部展开」放开。 */
@@ -140,7 +165,20 @@ private fun NovelGraphCanvasScreen(
     val context = LocalContext.current
     val graphStore = remember(context) { GraphStore.fromContext(context) }
 
-    var relationships by remember(workId) { mutableStateOf(graphStore.listRelationships(workId)) }
+    // [T-novel-ui-polish] 关系文件和书名都在后台读，读完前画布显示加载中。
+    var relationships by remember(workId) { mutableStateOf<List<NovelRelationship>>(emptyList()) }
+    var relLoaded by remember(workId) { mutableStateOf(false) }
+    var workTitle by remember(workId) { mutableStateOf(workId) }
+    LaunchedEffect(workId) {
+        val (rels, title) = withContext(Dispatchers.IO) {
+            val r = runCatching { graphStore.listRelationships(workId) }.getOrDefault(emptyList())
+            val t = runCatching { NovelRepository.fromContext(context).findWorkAny(workId)?.title }.getOrNull()
+            r to (t?.ifBlank { null } ?: workId)
+        }
+        relationships = rels
+        workTitle = title
+        relLoaded = true
+    }
     var selectedId by remember(workId) { mutableStateOf<String?>(null) }
     var query by remember(workId) { mutableStateOf("") }
     var typeFilter by remember(workId) { mutableStateOf<Set<String>>(emptySet()) }
@@ -148,9 +186,6 @@ private fun NovelGraphCanvasScreen(
     var showAll by remember(workId) { mutableStateOf(false) }
     var resetKey by remember(workId) { mutableIntStateOf(0) }
 
-    val workTitle = remember(workId, relationships) {
-        NovelRepository.fromContext(context).findWorkAny(workId)?.title ?: workId
-    }
 
     val allTypes = remember(relationships) {
         relationships.map { it.type }.filter { it.isNotBlank() }.distinct().sorted()
@@ -318,7 +353,9 @@ private fun NovelGraphCanvasScreen(
                     .fillMaxWidth()
                     .weight(1f),
             ) {
-                if (nodes.isEmpty()) {
+                if (!relLoaded) {
+                    NovelLoadingState(modifier = Modifier.align(Alignment.Center), label = null)
+                } else if (nodes.isEmpty()) {
                     Text(
                         text = stringResource(
                             if (relationships.isEmpty()) {
@@ -418,9 +455,11 @@ private fun NovelGraphCanvasScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
+                                            // [T-novel-ui-polish] 留白要放在尺寸前面：以前 padding 写在 8dp 方块里面，
+                                            // 圆点被挤成 0 宽看不见，和名字之间也没有空隙。
+                                            .padding(end = 8.dp)
                                             .width(8.dp)
                                             .height(8.dp)
-                                            .padding(end = 8.dp)
                                             .clip(CircleShape)
                                             .background(relationshipEdgeColor(rel.type)),
                                     )

@@ -125,7 +125,8 @@ fun NovelChapterCatalogScreen(
         title = if (showHeroTitle) "" else work?.title?.ifBlank { workId } ?: stringResource(R.string.novel_chapters_title),
         onBack = onBack,
         actions = {
-            if (work != null) {
+            // [T-novel-ui-polish] 工作区的书只有一个卷（就是正文目录），新建卷会报「作品不存在」，不给入口。
+            if (work != null && !repository.isWorkspaceWork(workId)) {
                 IconButton(onClick = {
                     createError = null
                     showAddVolume = true
@@ -479,19 +480,21 @@ private fun VolumeSection(
                         // 工作区文件里没有这个信息，所以不给（给了就是骗人）
                         if (!workspace) {
                             NovelStatusChip(
-                            status = chapter.status,
-                            menuDescription = stringResource(
-                                R.string.novel_action_set_status,
-                                chapter.title.ifBlank { chapter.id },
-                            ),
-                            onSelect = { onSetStatus(chapter, it) },
-                        )
-                        Spacer(Modifier.width(2.dp))
+                                status = chapter.status,
+                                menuDescription = stringResource(
+                                    R.string.novel_action_set_status,
+                                    chapter.title.ifBlank { chapter.id },
+                                ),
+                                onSelect = { onSetStatus(chapter, it) },
+                            )
+                            Spacer(Modifier.width(2.dp))
+                        }
+                        // [T-novel-ui-polish] ⋯ 菜单以前也包在 !workspace 里，工作区的书（现在新建的都是）
+                        // 章节改名/删除明明接好了却没有入口。状态徽标仍只给私有索引的书。
                         NovelActionsMenu(
                             entries = chapterEntries,
                             contentDescription = stringResource(R.string.novel_action_more),
                         )
-                        }
                     }
                 },
             )

@@ -117,9 +117,11 @@ object WorkspaceNovelWriter {
      */
     fun renameChapter(chapterFile: File, newTitle: String): WriteResult {
         if (!chapterFile.isFile) return WriteResult.fail("找不到这一章的文件")
-        val clean = sanitizeTitle(newTitle)
-        if (clean.isEmpty()) return WriteResult.fail("新标题是空的，不能改")
         val n = numberIn(chapterFile.nameWithoutExtension)
+        // [T-novel-ui-polish] 改名框里默认填的是完整标题「第001章：旧名」，用户只改后半截时
+        // 不能拼成「第001章：第001章：新名」：序号文件名自己会补，新标题里的「第N章」前缀去掉。
+        val clean = sanitizeTitle(newTitle).let { if (n > 0) stripChapterPrefix(it) else it }
+        if (clean.isEmpty()) return WriteResult.fail("新标题是空的，不能改")
         val name = if (n > 0) "第%03d章：%s.txt".format(n, clean) else "$clean.txt"
         val target = File(chapterFile.parentFile, name)
         if (target.exists() && target.absolutePath != chapterFile.absolutePath) {
@@ -174,6 +176,10 @@ object WorkspaceNovelWriter {
             .replace(".", "．") // 全角点：点号会让 "第001章..txt" 变成相对路径的一部分
             .trim()
             .take(60)
+
+    /** 去掉开头的「第N章：」「第 12 章 」这类序号前缀（文件名会自己补序号）。 */
+    internal fun stripChapterPrefix(title: String): String =
+        title.replace(Regex("""^第\s*\d+\s*章[：:\s]*"""), "").trim()
 
     /** 取字符串里的第一个数字；没有返回 0。 */
     internal fun numberIn(name: String): Int =

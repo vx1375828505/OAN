@@ -202,4 +202,8 @@
     <string name="novel_scaffold_reveal_title">\"%1$s\" is ready</string>
     <string name="novel_scaffold_reveal_body">%1$d files in %2$d folders, inside the folder you linked. You can open and edit them directly.</string>
     <string name="novel_scaffold_reveal_ok">Start writing</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Tap to dismiss</string>
+    <string name="novel_versions_restore_save_first">The current text didn\'t save, so nothing was restored yet.</string>
+    <string name="novel_list_separator">", "</string>
 </resources>

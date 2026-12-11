@@ -238,6 +238,11 @@ fun NovelConfirmDialog(
     onConfirm: () -> Unit,
     confirmEnabled: Boolean = true,
     errorMessage: String? = null,
+    /**
+     * [T-novel-ui-polish] 确认键是不是「危险动作」：删除用朱红警示色；
+     * 「去绑定」「下载并开启」这类正常动作用朱砂强调色，不该看着像要删东西。
+     */
+    destructive: Boolean = true,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -261,7 +266,11 @@ fun NovelConfirmDialog(
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = confirmEnabled) {
-                Text(confirmLabel, color = NovelDanger)
+                Text(
+                    confirmLabel,
+                    color = (if (destructive) NovelDanger else NovelAccent)
+                        .copy(alpha = if (confirmEnabled) 1f else 0.38f),
+                )
             }
         },
         dismissButton = {
