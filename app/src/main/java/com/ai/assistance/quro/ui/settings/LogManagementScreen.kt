@@ -226,6 +226,10 @@ private fun LogsBody(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
     ) {
+        // [T-error-log] Always-on error log first: it is what a user looking
+        // for "why did it fail" needs, and it works with logging switched off.
+        ErrorLogSection(onView = onLogFileClick, refreshKey = totalSize)
+
         // ── Logging ─────────────────────────────────────────────────────
         SettingsSection(
             header = stringResource(R.string.log_section_logging),
@@ -302,8 +306,9 @@ private fun LogsBody(
         // ── Crash Logs (T283) — only show when present ──────────────────
         if (crashLogs.isNotEmpty()) {
             SettingsSection(
-                header = "Crash Logs",
-                footer = "Most recent ${crashLogs.size} crash report(s) (Java/Kotlin + native).",
+                // [T-error-log] Was hard-coded English.
+                header = stringResource(R.string.error_log_crash_header),
+                footer = stringResource(R.string.error_log_crash_footer, crashLogs.size),
             ) {
                 crashLogs.forEachIndexed { index, meta ->
                     SettingsValueRow(

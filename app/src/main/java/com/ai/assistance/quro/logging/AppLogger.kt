@@ -83,6 +83,8 @@ object AppLogger {
      */
     fun primeContext(context: Context) {
         if (appContext == null) appContext = context.applicationContext
+        // [T-error-log] The always-on error log needs the same early context.
+        ErrorLog.prime(context)
     }
 
     /**
@@ -337,6 +339,9 @@ object AppLogger {
 
     fun error(category: String, message: String) {
         log("ERROR", category, message)
+        // [T-error-log] Errors also go to the always-on error log, which
+        // keeps them even while the full file log above is switched off.
+        ErrorLog.record(category, message)
     }
 
     /**

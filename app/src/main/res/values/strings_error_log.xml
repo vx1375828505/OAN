@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-error-log] Always-on error log, Settings › Logs -->
+    <string name="error_log_header">Error Log</string>
+    <string name="error_log_footer">Always on, no switch needed. Records crashes, failed model calls, failed tools and sub-agents that stopped with an error, each with time, app version, phone model, Android version and where it failed. API keys are masked and your story text is never written. Keeps about the last 1 MB.</string>
+    <string name="error_log_view">View Error Log</string>
+    <string name="error_log_none">No errors</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Copy All</string>
+    <string name="error_log_copied">Error log copied</string>
+    <string name="error_log_export">Export / Share</string>
+    <string name="error_log_export_subtitle">One .txt file, to send to whoever is fixing the problem</string>
+    <string name="error_log_export_failed">Could not export the error log</string>
+    <string name="error_log_clear">Clear Error Log</string>
+    <string name="error_log_clear_confirm_title">Clear the error log?</string>
+    <string name="error_log_clear_confirm_text">All %1$d entries will be deleted. This cannot be undone.</string>
+    <string name="error_log_crash_header">Crash Reports</string>
+    <string name="error_log_crash_footer">The latest %1$d crash report(s), with the system log around each crash.</string>
+</resources>

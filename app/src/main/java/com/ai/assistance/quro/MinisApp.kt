@@ -393,6 +393,9 @@ class MinisApp : Application(), ImageLoaderFactory {
         try {
             val priorHandler = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                // [T-error-log] Crash into the always-on error log first
+                // (synchronous, small); ACRA's crash-*.log still follows.
+                com.ai.assistance.quro.logging.ErrorLog.recordCrash(thread, throwable)
                 try {
                     val isFgsTimeout = throwable.javaClass.name.endsWith(
                         "RemoteServiceException\$ForegroundServiceDidNotStopInTimeException",

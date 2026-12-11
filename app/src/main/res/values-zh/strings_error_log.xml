@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-error-log] 报错日志（设置 › 日志） -->
+    <string name="error_log_header">报错日志</string>
+    <string name="error_log_footer">一直开着，不用打开开关。记录闪退、模型调用失败、工具出错、子代理出错停下，每条带时间、软件版本、机型、安卓版本和出错位置。API 密钥会被遮住，小说正文不会写进来。只保留最近约 1 MB。</string>
+    <string name="error_log_view">查看报错日志</string>
+    <string name="error_log_none">还没有报错</string>
+    <string name="error_log_count">%1$d 条 · %2$s</string>
+    <string name="error_log_copy">全部复制</string>
+    <string name="error_log_copied">报错日志已复制</string>
+    <string name="error_log_export">导出 / 分享</string>
+    <string name="error_log_export_subtitle">打包成一个 .txt 文件，发给帮你查问题的人</string>
+    <string name="error_log_export_failed">报错日志导出失败</string>
+    <string name="error_log_clear">清空报错日志</string>
+    <string name="error_log_clear_confirm_title">清空报错日志？</string>
+    <string name="error_log_clear_confirm_text">%1$d 条记录都会删掉，删了找不回来。</string>
+    <string name="error_log_crash_header">闪退报告</string>
+    <string name="error_log_crash_footer">最近 %1$d 份闪退报告，带闪退前后的系统日志。</string>
+</resources>
