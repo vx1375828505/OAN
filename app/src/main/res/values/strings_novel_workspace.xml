@@ -196,4 +196,8 @@
     <string name="novel_collab_kind_skill">Skill</string>
     <string name="novel_collab_kind_mcp">MCP</string>
     <string name="novel_collab_kind_browser">Browser</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">\"%1$s\" is ready</string>
+    <string name="novel_scaffold_reveal_body">%1$d files in %2$d folders, inside the folder you linked. You can open and edit them directly.</string>
+    <string name="novel_scaffold_reveal_ok">Start writing</string>
 </resources>

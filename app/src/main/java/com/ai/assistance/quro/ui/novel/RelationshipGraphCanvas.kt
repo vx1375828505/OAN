@@ -1,5 +1,9 @@
 package com.ai.assistance.quro.ui.novel
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -160,6 +164,20 @@ fun RelationshipGraphCanvas(
                 .toSet()
         } ?: emptySet()
 
+        // [T-novel-xuanzhi-2] 第二批 ③：点一个人，从他身上荡开两圈朱砂涟漪，
+        // 涟漪扫过关系线时关系线由淡转浓，关联的人随后各「亮」一下。只播一次（约 0.9 秒）。
+        // 取消选中不播；进度到 1 后绘制回到第一版的静态高亮。
+        val pulse = remember { Animatable(1f) }
+        LaunchedEffect(selectedId) {
+            if (selectedId != null) {
+                pulse.snapTo(0f)
+                pulse.animateTo(1f, tween(durationMillis = 900, easing = LinearOutSlowInEasing))
+            } else {
+                pulse.snapTo(1f)
+            }
+        }
+        val pulseValue = pulse.value
+
         // 选中态派生量：供绘制层与布局层共用（都只读快照，不读状态）。
         val activeEdges = edges.filter { e ->
             selectedId != null && (e.fromId == selectedId || e.toId == selectedId)
@@ -214,8 +232,13 @@ fun RelationshipGraphCanvas(
 
                     val baseColor =
                         if (e.label.isBlank()) outline else relationshipEdgeColor(e.label)
+                    // 关系线跟着涟漪由淡转浓：前 45% 从普通透明度升到高亮透明度。
+                    val inkIn = FastOutSlowInEasing.transform((pulseValue / 0.45f).coerceIn(0f, 1f))
                     val color = when {
-                        active -> baseColor.copy(alpha = NovelGraphTokens.EDGE_HIGHLIGHT_ALPHA)
+                        active -> baseColor.copy(
+                            alpha = NovelGraphTokens.EDGE_BASE_ALPHA +
+                                (NovelGraphTokens.EDGE_HIGHLIGHT_ALPHA - NovelGraphTokens.EDGE_BASE_ALPHA) * inkIn,
+                        )
                         selected != null ->
                             baseColor.copy(alpha = NovelGraphTokens.EDGE_BASE_ALPHA * 0.35f)
                         else -> baseColor.copy(alpha = NovelGraphTokens.EDGE_BASE_ALPHA)
@@ -225,7 +248,7 @@ fun RelationshipGraphCanvas(
                     // 选中节点的邻边：先铺一层宽光晕，再画实线（§5.8 6dp 模糊光晕用双层近似）。
                     if (active) {
                         drawLine(
-                            color = color.copy(alpha = 0.22f),
+                            color = color.copy(alpha = 0.22f * inkIn),
                             start = a,
                             end = b,
                             strokeWidth = wPx + glowPx * 2,
@@ -327,6 +350,36 @@ fun RelationshipGraphCanvas(
                             radius = r * 1.06f,
                             center = c,
                             style = Stroke(width = strokePx * 2),
+                        )
+                    }
+                    // 关联的人：涟漪到了之后亮一下（朱砂外圈先张开再收回）。
+                    if (isNeighbour && pulseValue < 1f) {
+                        val t = ((pulseValue - 0.30f) / 0.55f).coerceIn(0f, 1f)
+                        val glow = kotlin.math.sin(t * kotlin.math.PI).toFloat()
+                        if (glow > 0f) {
+                            drawCircle(
+                                color = accent.copy(alpha = 0.75f * glow),
+                                radius = r * (1.08f + 0.14f * glow),
+                                center = c,
+                                style = Stroke(width = strokePx * 1.6f),
+                            )
+                        }
+                    }
+                }
+
+                // 涟漪：从选中的人身上荡开两圈，越往外越淡越细。
+                val selectedPos = selected?.let { engine.positions[it] }
+                if (selectedPos != null && pulseValue < 1f) {
+                    val c = worldToScreen(selectedPos)
+                    val r = nodeDiameterPx / 2f * zoom
+                    for (k in 0..1) {
+                        val t = ((pulseValue - k * 0.22f) / 0.78f).coerceIn(0f, 1f)
+                        if (t <= 0f || t >= 1f) continue
+                        drawCircle(
+                            color = accent.copy(alpha = 0.55f * (1f - t)),
+                            radius = r * (1.1f + 2.6f * t),
+                            center = c,
+                            style = Stroke(width = strokePx * (2.2f - 1.4f * t)),
                         )
                     }
                 }

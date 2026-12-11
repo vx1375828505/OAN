@@ -66,6 +66,8 @@ fun NovelWorksScreen(
     var createTarget by remember { mutableStateOf<Pair<String, File>?>(null) }
     var showNeedWorkspace by remember { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
+    // [T-novel-xuanzhi-2] 第二批 ⑤：建好后展开给用户看的骨架树（书名 + 条目），null = 不显示
+    var scaffoldReveal by remember { mutableStateOf<Pair<String, List<ScaffoldEntry>>?>(null) }
     var createError by remember { mutableStateOf<String?>(null) }
     // 行操作：重命名 / 删除的目标作品（同一时刻只可能有一个）
     var renameTarget by remember { mutableStateOf<NovelWork?>(null) }
@@ -171,7 +173,8 @@ fun NovelWorksScreen(
                 actionLabel = stringResource(R.string.novel_workspace_create_work),
                 onAction = { openCreate() },
             )
-            else -> NovelGlassSection(
+            // [T-novel-xuanzhi-2] 第二批 ①：书架卡进页时像卷轴从上往下展开（书再各自错开浮现，第一批）。
+            else -> NovelScrollUnroll { NovelGlassSection(
                 header = stringResource(R.string.novel_workspace_section_works),
                 footer = stringResource(R.string.novel_workspace_section_works_footer),
             ) {
@@ -325,8 +328,16 @@ fun NovelWorksScreen(
                     )
                   }
                 }
-            }
+            } }
         }
+    }
+
+    scaffoldReveal?.let { (bookTitle, entries) ->
+        NovelScaffoldRevealDialog(
+            bookTitle = bookTitle,
+            entries = entries,
+            onDismiss = { scaffoldReveal = null },
+        )
     }
 
     if (showCreate) {
@@ -359,9 +370,14 @@ fun NovelWorksScreen(
                                 createError = context.getString(R.string.novel_workspace_need_folder_body)
                                 return@launch
                             }
-                            withContext(Dispatchers.IO) { repository.createWorkspaceWork(target, title) }
+                            val created = withContext(Dispatchers.IO) { repository.createWorkspaceWork(target, title) }
+                            // [T-novel-xuanzhi-2] 从磁盘读回刚铺好的树；读不到就不弹，建书本身不受影响
+                            val entries = withContext(Dispatchers.IO) {
+                                repository.workspaceProjectDir(created.id)?.let { readScaffoldEntries(it) }.orEmpty()
+                            }
                             showCreate = false
                             loadWorks(showLoading = false)
+                            if (entries.isNotEmpty()) scaffoldReveal = created.title.ifBlank { title } to entries
                         } catch (e: Exception) {
                             createError = e.message ?: e.toString()
                         } finally {

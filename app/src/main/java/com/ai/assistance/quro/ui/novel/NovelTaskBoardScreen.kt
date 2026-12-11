@@ -132,6 +132,19 @@ fun NovelTaskBoardScreen(
     }
 }
 
+/**
+ * [T-novel-xuanzhi-2] 这次打开软件以来，每件活上一次在协作动态里显示的状态。
+ *
+ * 只为发现「进行中 / 等你 / 卡住 → 完成」好播一次落定动画；只在内存里，杀掉软件就清空
+ * （重开后第一次看到的完成卡不播，不会把一屏旧卡全部重播一遍）。
+ */
+internal object NovelCollabSeen {
+    private val last = java.util.concurrent.ConcurrentHashMap<String, TaskBoard.BoardState>()
+
+    /** 记下这次看到的状态，返回上一次的（第一次看到返回 null）。 */
+    fun swap(taskId: String, now: TaskBoard.BoardState): TaskBoard.BoardState? = last.put(taskId, now)
+}
+
 @Composable
 private fun CardDivider() {
     HorizontalDivider(
@@ -174,10 +187,17 @@ private fun CollabCardRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                text = boardStateLabel(card.boardState),
-                style = MaterialTheme.typography.labelSmall,
-                color = boardStateColor(card.boardState),
+            // [T-novel-xuanzhi-2] 第二批 ④：上次看还没完、这次看已完成 → 旧状态收起，对勾画出来再转正。
+            val settleFrom = remember(card.taskId, card.boardState) {
+                NovelCollabSeen.swap(card.taskId, card.boardState)
+                    ?.takeIf { it != TaskBoard.BoardState.DONE && card.boardState == TaskBoard.BoardState.DONE }
+            }
+            NovelStateSettle(
+                oldLabel = settleFrom?.let { boardStateLabel(it) }.orEmpty(),
+                newLabel = boardStateLabel(card.boardState),
+                oldColor = settleFrom?.let { boardStateColor(it) } ?: NovelTextSecondary,
+                newColor = boardStateColor(card.boardState),
+                play = settleFrom != null,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
