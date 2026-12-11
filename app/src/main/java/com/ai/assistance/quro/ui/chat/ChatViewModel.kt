@@ -10254,6 +10254,12 @@ class ChatViewModel(
         // (`e.message ?: "Unknown error"` only guards null, not "") is the
         // realistic source. Coalesce to a generic non-empty message.
         val safeError = errorText.ifBlank { context.getString(R.string.error_empty_response_generic) }
+        // [T-error-log] The error shown on a reply (model call failed, refusal,
+        // cut-off…) also goes to the always-on error log. Error text only.
+        com.ai.assistance.quro.logging.ErrorLog.record(
+            if (isHelper) "SubAgent reply" else "Chat reply",
+            "session=${realSessionId.ifEmpty { sessionId }.take(8)} model=${currentModel?.let { it.provider + "/" + it.id } ?: "-"}\n$safeError",
+        )
         // T-streaming-side-channel: before mutating the canonical message,
         // drain any in-flight streaming delta so the error frame carries
         // the actual accumulated content (otherwise the user sees content
@@ -13985,6 +13991,17 @@ class ChatViewModel(
                             toolRun.value
                         }
                         if (toolInterrupted) AppLogger.info(TAG_STREAM, "[stop-tool] turn=$turn $name ${id.take(16)} stopped by the user (tool only)")
+                        // [T-error-log] A failed tool call goes to the error log: name and
+                        // the first line of its error only. Not shell (a non-zero exit is the
+                        // model's own command) and not delegation (logged when the sub-agent ends).
+                        if (!result.success && !toolInterrupted && !isDelegation && name != "shell_execute") {
+                            val firstLine = result.output.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+                            com.ai.assistance.quro.logging.ErrorLog.record(
+                                "Tool",
+                                "$name failed (session=${realSessionId.ifEmpty { sessionId }.take(8)}${if (isHelper) ", sub-agent" else ""}): " +
+                                    firstLine.take(if (name.startsWith("novel_")) 160 else 300),
+                            )
+                        }
                         android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} title=${result.toolTitle} outputLen=${result.output.length} output=${result.output.take(200)}")
 
                         // Record post-execution. WARNING text is appended to the tool
@@ -15166,6 +15183,19 @@ class ChatViewModel(
             lastTool = tool, closingAttempted = childVm.helperClosingAttempted, delivery = delivery,
         )
         com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared.end(t)
+        // [T-error-log] A sub-agent that ended without an answer (timeout, tool
+        // error, model error, interrupted) goes to the error log. Not a user stop.
+        run {
+            val R0 = com.ai.assistance.quro.agent.jobs.SubAgentTermination.Reason
+            if (t.reason != R0.COMPLETED && t.reason != R0.CANCELLED && t.reason != R0.RUNNING) {
+                com.ai.assistance.quro.logging.ErrorLog.record(
+                    "SubAgent",
+                    "child=${childId.take(8)} job=${jobId.take(8)} ended: ${t.reason.wire} " +
+                        "lastTool=${tool?.name ?: "-"}/${tool?.status ?: "-"}" +
+                        (errorText?.takeIf { it.isNotBlank() }?.let { "\n" + it.take(1000) } ?: ""),
+                )
+            }
+        }
         AppLogger.info(
             TAG,
             "[subagent_term] child=${childId.take(8)} job=${jobId.take(8)} reason=${t.reason.wire} " +

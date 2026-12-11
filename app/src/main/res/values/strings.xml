@@ -348,7 +348,7 @@
     <string name="settings_section_permissions">Permissions</string>
     <string name="settings_permissions_subtitle">Control Agent access to privacy-sensitive features</string>
     <string name="settings_section_logs">Logs</string>
-    <string name="settings_logs_subtitle">View and export app logs</string>
+    <string name="settings_logs_subtitle">Error log and app logs: view and export</string>
     <string name="settings_section_about">About</string>
     <string name="settings_about_minis">About Minis</string>
     <string name="settings_about_subtitle">Version and project info</string>
