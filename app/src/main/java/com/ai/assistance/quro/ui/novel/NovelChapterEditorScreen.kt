@@ -126,6 +126,8 @@ fun NovelChapterEditorScreen(
     var versionError by remember { mutableStateOf<String?>(null) }
     // [T-novel-undo] 保存时发现这章刚被别处（多半是 AI）改过：那一版已存进历史版本，弹一句告诉用户。
     var showExternalChange by remember { mutableStateOf(false) }
+    // [T-novel-ui-polish-2] 返回时保存失败：弹确认框允许「不保存直接退」，避免文件夹异常时退不出编辑页。
+    var showDiscardOnSaveFailure by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
     var sealTick by remember { mutableStateOf(0) }
     // [T-novel-xuanzhi-fix] 这本书开没开文艺字体（章名标题跟着换衬线族）
@@ -259,7 +261,11 @@ fun NovelChapterEditorScreen(
 
     val saveAndBack: () -> Unit = {
         scope.launch {
-            if (persist(force = false)) onBack()
+            if (persist(force = false)) {
+                onBack()
+            } else {
+                showDiscardOnSaveFailure = true
+            }
         }
     }
     BackHandler(enabled = !isLoading && chapter != null) { saveAndBack() }
@@ -564,6 +570,22 @@ fun NovelChapterEditorScreen(
                 TextButton(onClick = { pendingRestore = null }) {
                     Text(stringResource(R.string.novel_workspace_cancel))
                 }
+            },
+        )
+    }
+
+    if (showDiscardOnSaveFailure) {
+        NovelConfirmDialog(
+            title = stringResource(R.string.novel_editor_leave_unsaved_title),
+            body = stringResource(R.string.novel_editor_leave_unsaved_body),
+            confirmLabel = stringResource(R.string.novel_editor_leave_unsaved_confirm),
+            cancelLabel = stringResource(R.string.novel_editor_leave_unsaved_stay),
+            destructive = true,
+            onDismiss = { showDiscardOnSaveFailure = false },
+            onConfirm = {
+                showDiscardOnSaveFailure = false
+                isDirty = false
+                onBack()
             },
         )
     }
