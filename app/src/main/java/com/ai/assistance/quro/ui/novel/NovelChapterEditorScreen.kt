@@ -128,6 +128,8 @@ fun NovelChapterEditorScreen(
     var showExternalChange by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
     var sealTick by remember { mutableStateOf(0) }
+    // [T-novel-xuanzhi-fix] 这本书开没开文艺字体（章名标题跟着换衬线族）
+    var serifBook by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
     val pageTurn = remember { NovelPageTurn.consume() }
 
@@ -146,6 +148,7 @@ fun NovelChapterEditorScreen(
                 sessionId = work?.sessionId,
                 prevId = if (index > 0) ordered[index - 1] else null,
                 nextId = if (index >= 0 && index < ordered.lastIndex) ordered[index + 1] else null,
+                serif = work?.serifFont == true,
             )
         }
         chapter = loaded.chapter
@@ -155,6 +158,7 @@ fun NovelChapterEditorScreen(
         boundSessionId = loaded.sessionId
         prevChapterId = loaded.prevId
         nextChapterId = loaded.nextId
+        serifBook = loaded.serif
         isDirty = false
         saveState = NovelSaveState.SAVED
         isLoading = false
@@ -386,6 +390,19 @@ fun NovelChapterEditorScreen(
                 ),
                 cursorBrush = SolidColor(NovelAccent),
                 decorationBox = { inner ->
+                    // [T-novel-xuanzhi-fix] 第一批「墨迹浮现标题」本该用在章名上，之前只用在空白页：
+                    // 稿纸顶上加章名，逐字墨迹晕开（改名后重播一次）。放在装饰层里，跟正文一起滚，
+                    // 输入框仍铺满整页，点哪儿都能落笔。
+                    Column {
+                        chapter?.title?.takeIf { it.isNotBlank() }?.let { heading ->
+                            NovelSerifTitle(
+                                text = heading,
+                                size = NovelType.title2,
+                                color = NovelTextPrimary,
+                                literary = serifBook,
+                                modifier = Modifier.padding(bottom = NovelRhythm.sectionTopGapDense),
+                            )
+                        }
                     Box {
                         if (content.isEmpty()) {
                             Text(
@@ -398,6 +415,7 @@ fun NovelChapterEditorScreen(
                             )
                         }
                         inner()
+                    }
                     }
                 },
             )
@@ -641,6 +659,8 @@ private data class Data(
     val sessionId: String?,
     val prevId: String?,
     val nextId: String?,
+    /** [T-novel-xuanzhi-fix] 作品级文艺字体开关。 */
+    val serif: Boolean = false,
 )
 
 

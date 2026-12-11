@@ -337,8 +337,17 @@ fun NovelCollabDetailScreen(
                     } else {
                         SelectionContainer {
                             Column {
+                                // [T-novel-xuanzhi-fix] 第一批「打字机 + 朱砂笔尖」在任务栏改成协作动态时丢了：
+                                // 接回到这件活做完后子代理的最后一段回话（也就是交上来的结果）。
+                                val resultIndex = if (card?.boardState == TaskBoard.BoardState.DONE) {
+                                    lines.indexOfLast {
+                                        it.speaker == CollabLog.Speaker.AGENT && it.kind == CollabLog.Kind.TEXT && it.text.isNotEmpty()
+                                    }
+                                } else {
+                                    -1
+                                }
                                 lines.forEachIndexed { index, line ->
-                                    ExchangeLine(line = line, agentName = agentName)
+                                    ExchangeLine(line = line, agentName = agentName, typewriter = index == resultIndex)
                                     if (index != lines.lastIndex) {
                                         HorizontalDivider(
                                             modifier = Modifier.padding(start = 16.dp),
@@ -391,7 +400,7 @@ fun NovelCollabDetailScreen(
 }
 
 @Composable
-private fun ExchangeLine(line: CollabLog.Line, agentName: String) {
+private fun ExchangeLine(line: CollabLog.Line, agentName: String, typewriter: Boolean = false) {
     val who = when (line.speaker) {
         CollabLog.Speaker.SUPERVISOR -> stringResource(R.string.novel_collab_speaker_supervisor)
         CollabLog.Speaker.AGENT -> agentName
@@ -443,11 +452,19 @@ private fun ExchangeLine(line: CollabLog.Line, agentName: String) {
             CollabLog.Kind.TEXT -> Unit
         }
         if (line.text.isNotEmpty()) {
-            Text(
-                text = line.text,
-                style = MaterialTheme.typography.bodySmall,
-                color = NovelTextPrimary,
-            )
+            if (typewriter) {
+                NovelTypewriterText(
+                    text = line.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovelTextPrimary,
+                )
+            } else {
+                Text(
+                    text = line.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovelTextPrimary,
+                )
+            }
         }
     }
 }

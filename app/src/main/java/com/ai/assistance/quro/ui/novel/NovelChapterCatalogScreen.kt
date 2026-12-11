@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -118,8 +119,10 @@ fun NovelChapterCatalogScreen(
         runAction { withContext(Dispatchers.IO) { repository.setChapterStatus(workId, chapter.id, status) } }
     }
 
+    // [T-novel-xuanzhi-fix] 书名改成页内的大号墨迹标题（第一批本该用在书名上），顶栏就不再重复写一遍。
+    val showHeroTitle = !isLoading && work != null
     SettingsScaffold(
-        title = work?.title?.ifBlank { workId } ?: stringResource(R.string.novel_chapters_title),
+        title = if (showHeroTitle) "" else work?.title?.ifBlank { workId } ?: stringResource(R.string.novel_chapters_title),
         onBack = onBack,
         actions = {
             if (work != null) {
@@ -135,6 +138,16 @@ fun NovelChapterCatalogScreen(
             }
         },
     ) {
+        val heroWork = work
+        if (showHeroTitle && heroWork != null) {
+            NovelSerifTitle(
+                text = heroWork.title.ifBlank { workId },
+                size = NovelType.title1,
+                color = NovelTextPrimary,
+                literary = heroWork.serifFont,
+                modifier = Modifier.padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 4.dp),
+            )
+        }
         when {
             isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
             work == null -> NovelEmptyState(
