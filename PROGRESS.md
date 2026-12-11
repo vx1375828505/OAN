@@ -169,6 +169,7 @@
 | 39 | 修闹钟广播可被伪造 | ✅ | 12-11 `[T-alarm-receiver-export]` |
 | 40 | `feature/novel-literary-ui` 合进 main，发新版 | ⏳ | v1.17，合并和发版完成后在这里补结果 |
 | 41 | 给软件加报错日志（报错那种），能看、能导出 | ✅ | 12-12「🧯 报错日志」`[T-error-log]`，进下一个版本 |
+| 42 | 补续派功能的两个单测；删掉已合完的旧分支 | ⏸ | 12-12「🧹 旧分支清理 + 续派单测核查」：单测补不了（续派功能本身不在 main）；11 个旧分支核对完，这里删不了，等主人在网页上删 |
 | 28 | 语音输入 | ⏸ | 主人 12-09 23:35 取消 |
 | 29 | 资料库让子代理认领工具 | ⏸ | 主人 12-10 作废，改成第 20 条 |
 | 30 | 429 先退避 / 常驻数量上限 | ✅ | 12-10：429 同模型退避（`[T-429-same-model-backoff]`）；常驻上限（`[T-resident-cap]`，MAX=10，到线拒绝新派活并提醒先收旧的）；400/401 核对后不论改 |
@@ -1116,3 +1117,26 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 **没做的**：原生（C/C++）闪退仍只在下面「闪退报告」里，不并进报错日志；闪退报告里那 200 行系统日志没做脱敏（基座原样）。
 
+## 🧹 旧分支清理 + 续派单测核查（2026-12-12 02:30，`[T-branch-cleanup]`）
+
+主人 12-12：两件都做（补续派的两个单测、删已合完的旧分支）。
+
+**续派单测：没补，因为续派功能本身不在 main。** 上一轮核查说「续派代码已在 main、只差两个测试」，这条不对：`feature/subagent-continue`（PR #3，仍开着）的 5 个提交一个都没进 main。main 上没有 `HelperRunner.followUpNotice`、`AgentJobRegistry.registerMissedSteerContinue`、`resume` 带 `message` 续派已完成子会话这几处；main 上的 `resume`、`resumeNotice`、`child_session_id` 是之前就有的「救回被杀掉的子代理」。两个测试（`SubAgentContinueTest.kt`、`AgentJobSteerContinueTest.kt`）单独搬进 main 会编译不过，所以没搬，也没改 app 代码去迁就。要不要把续派功能整体合进 main 由主人定（PR #3 落后 main 很多，`ChatViewModel.kt` 要手工合）。分支 `feature/subagent-continue` 留着。
+
+**旧分支：逐个核对过，下面 11 个的内容都在 main 上，但本环境删分支被拒（GitHub 代理 403），要主人在网页 Branches 页自己删：**
+
+| 分支 | 核对结果 | 删前提交（找回用） |
+|---|---|---|
+| `claude/project-thread-3381cb` | 比 main 多 0 个提交 | `5476db9` |
+| `claude/project-thread-511k9u` | 多 0 | `759dca6` |
+| `claude/project-thread-dvdx09` | 多 0 | `9e82f5d` |
+| `claude/project-thread-f0zspi` | 多 0 | `2453b04` |
+| `claude/project-thread-j0nrm2` | 多 0 | `4605855` |
+| `claude/project-thread-n6kngs` | 多 0 | `735e1b6` |
+| `claude/project-thread-o975q5` | 多 0 | `181e0ff` |
+| `feature/novel-literary-ui` | 多 0 | `7832ccd` |
+| `claude/project-thread-gn9my8` | 多 3（PR #13 压扁合并的后遗症），改过的 12 个文件内容与 main 完全一致。**别再往 main 合** | `a7f59ec` |
+| `feature/unit-test-reenable` | 历史与 main 断开；唯一改动（`f6753ec` 打开 CI 单测步骤）main 的 `build.yml` 已有 | `f6753ec` |
+| `claude/project-thread-uamzj5` | 只多一段日志：12-09 对 `feature/unit-test-reenable` 的评估（结论：建议删除，唯一改动已在 main，无独有内容）。结论已记在本段上一行；PR #2 已关闭 | `a4b9859` |
+
+**留着的**：`main`；`feature/subagent-continue`（见上）；`claude/project-thread-axf882`（小说界面打磨，PR #14 开着、正在做）；`claude/project-thread-o44c1p`（本次记日志用）。
