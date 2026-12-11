@@ -148,6 +148,11 @@ fun NovelChapterCatalogScreen(
                 onAction = { showAddVolume = true },
             )
             else -> volumes.forEachIndexed { volumeIndex, volume ->
+              // [T-novel-xuanzhi-2] 第二批 ②：目录像卷轴纵向铺开，一卷接一卷往下展（等第一批「展卷」放大落定再开始）。
+              NovelScrollUnroll(
+                  delayMillis = 160 + volumeIndex.coerceAtMost(4) * 140,
+                  durationMillis = 620,
+              ) {
                 VolumeSection(
                     volume = volume,
                     volumeIndex = volumeIndex,
@@ -190,6 +195,7 @@ fun NovelChapterCatalogScreen(
                         deleteChapter = chapter
                     },
                 )
+              }
             }
         }
     }

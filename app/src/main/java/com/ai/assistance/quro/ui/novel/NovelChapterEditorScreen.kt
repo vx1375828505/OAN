@@ -128,6 +128,8 @@ fun NovelChapterEditorScreen(
     var showExternalChange by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
     var sealTick by remember { mutableStateOf(0) }
+    // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
+    val pageTurn = remember { NovelPageTurn.consume() }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
@@ -259,6 +261,8 @@ fun NovelChapterEditorScreen(
         wordCount = withContext(Dispatchers.Default) { countWords(content) }
     }
 
+    // [T-novel-xuanzhi-2] 整页（连顶栏）绕书脊翻过来；不是换章进来时原样显示，没有额外开销。
+    NovelPageTurnIn(direction = pageTurn, modifier = Modifier.fillMaxSize()) {
     SettingsScaffold(
         title = chapter?.title.orEmpty(),
         onBack = saveAndBack,
@@ -306,7 +310,12 @@ fun NovelChapterEditorScreen(
                         NovelActionEntry(
                             label = stringResource(R.string.novel_editor_prev_chapter),
                             enabled = prev != null,
-                            onClick = { prev?.let(onOpenChapter) },
+                            onClick = {
+                                prev?.let {
+                                    NovelPageTurn.mark(-1)
+                                    onOpenChapter(it)
+                                }
+                            },
                         ),
                     )
                     val next = nextChapterId
@@ -314,7 +323,12 @@ fun NovelChapterEditorScreen(
                         NovelActionEntry(
                             label = stringResource(R.string.novel_editor_next_chapter),
                             enabled = next != null,
-                            onClick = { next?.let(onOpenChapter) },
+                            onClick = {
+                                next?.let {
+                                    NovelPageTurn.mark(1)
+                                    onOpenChapter(it)
+                                }
+                            },
                         ),
                     )
                 },
@@ -388,6 +402,7 @@ fun NovelChapterEditorScreen(
                 },
             )
         }
+    }
     }
 
     if (showDisplaySheet) {
