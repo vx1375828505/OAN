@@ -1600,8 +1600,7 @@ fun AppNavigation(
                 navArgument("chapterId") { type = NavType.StringType },
             ),
             // [T-novel-xuanzhi-2] 宣纸墨韵第二批「翻页」：编辑器换编辑器（上一篇 / 下一篇）时不用默认滑动，
-            // 新页自己绕书脊翻过来（NovelPageTurnIn），旧页留在下面慢慢淡掉。
-            // 返回上一章时（pop）也走这两段：上面那页淡掉、露出下面那页。别的进出方式返回 null，照旧用全局默认转场。
+            // 新页自己绕书脊翻过来（NovelPageTurnIn），旧页留在下面慢慢淡掉。别的进出方式返回 null，照旧用全局默认转场。
             enterTransition = {
                 if (initialState.destination.route == Routes.NOVEL_EDITOR) {
                     fadeIn(animationSpec = tween(1))
@@ -1628,9 +1627,12 @@ fun AppNavigation(
                 onOpenSession = { sessionId ->
                     navController.safeNavigate(Routes.chat(sessionId))
                 },
-                // [T-novel-editor-adjacent] 上一篇/下一篇：同一个编辑器路由换章节 id
-                onOpenChapter = { chapterId ->
-                    navController.safeNavigate(Routes.novelEditor(workId, chapterId))
+                // [T-novel-editor-adjacent] [T-novel-ui-polish-2] 上一篇/下一篇：替换当前编辑页，
+                // 避免连翻多章后按返回要一章一章往回退；同时保留 NovelPageTurnIn 翻页转场。
+                onOpenChapter = { targetChapterId ->
+                    navController.safeNavigate(Routes.novelEditor(workId, targetChapterId)) {
+                        popUpTo(Routes.NOVEL_EDITOR) { inclusive = true }
+                    }
                 },
             )
         }

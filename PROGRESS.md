@@ -171,11 +171,12 @@
 | 37 | 协作动态加「验收点」 | ✅ | 12-11 `[T-subagent-acceptance]` |
 | 38 | 软件显示名和下载文件名改 OAN（包名、签名不变） | ✅ | 12-11 `[T-rename-oan-app]` |
 | 39 | 修闹钟广播可被伪造 | ✅ | 12-11 `[T-alarm-receiver-export]` |
-| 40 | `feature/novel-literary-ui` 合进 main，发新版 | ⏳ | v1.17，合并和发版完成后在这里补结果 |
-| 41 | 给软件加报错日志（报错那种），能看、能导出 | ✅ | 12-12「🧯 报错日志」`[T-error-log]`，进下一个版本 |
-| 42 | 小说界面再打磨一下，查查有没有 bug | ✅ | 12-12「🧹 小说界面打磨」`[T-novel-ui-polish]`，修 12 处；两处行为改动等主人拍板 |
-| 43 | 补续派功能的两个单测；删掉已合完的旧分支 | 🔄 | 12-12「🧹 旧分支清理 + 续派单测核查」：主人选「合进主干」，续派功能连同两个单测并入 main（PR #15）；11 个旧分支核对完，这里删不了，等主人在网页上删 |
-| 44 | 发版构建失败自己读日志自己修，出安装包 | 🔄 | 12-12「🚀 v1.17 发版构建修复」`[T-release-429]`：Maven Central 限流 429，重跑 + 加镜像兜底 |
+| 40 | `feature/novel-literary-ui` 合进 main，发新版 | ✅ | v1.17 已合进 main（PR #12）；PR #16 合入（`4c6f7e6`）后触发 release 构建 run `48862892575` 绿，安装包已出 |
+| 41 | 给软件加报错日志（报错那种），能看、能导出 | ✅ | 12-12「🧯 报错日志」`[T-error-log]`，已合进 main（PR #13） |
+| 42 | 小说界面再打磨一下，查查有没有 bug | ✅ | 12-12「🧹 小说界面打磨」`[T-novel-ui-polish]`，修 12 处（PR #14）；遗留的 3 项交互细节见 #45 |
+| 43 | 补续派功能的两个单测；删掉已合完的旧分支 | ✅ | 续派功能连同两个单测已并入 main（PR #15，`0c5b3865`）；3 个旧分支已删并留档头提交号（`feature/subagent-continue` `548ea47c0c9c`、`claude/project-thread-axf882` `ceb1b2a1d119`、`claude/project-thread-o44c1p` `e5ac9be493c6`） |
+| 44 | 发版构建失败自己读日志自己修，出安装包 | ✅ | 12-12「🚀 v1.17 发版构建修复」`[T-release-429]`：PR #16 合进 main（`4c6f7e6`），release 构建 run `48862892575` 成功 |
+| 45 | 小说界面交互优化（保存失败允许直退 / 翻章替换当前页 / 卷轴每次进工作台只播一次）+ v1.17 收尾补录 | 🔄 | 12-12「🧹 小说界面打磨第二批 + v1.17 收尾」`[T-novel-ui-polish-2]`，PR 待 CI 验证 |
 | 28 | 语音输入 | ⏸ | 主人 12-09 23:35 取消 |
 | 29 | 资料库让子代理认领工具 | ⏸ | 主人 12-10 作废，改成第 20 条 |
 | 30 | 429 先退避 / 常驻数量上限 | ✅ | 12-10：429 同模型退避（`[T-429-same-model-backoff]`）；常驻上限（`[T-resident-cap]`，MAX=10，到线拒绝新派活并提醒先收旧的）；400/401 核对后不论改 |
@@ -1208,3 +1209,11 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **合并提示**：`feature/novel-literary-ui` 也在 PROGRESS.md 末尾追加了内容，两边合并时该文件会有一处追加型冲突，保留双方即可。
 
 *最后更新：2026-12-09 · 续派合并前审查*
+
+## 🧹 小说界面打磨第二批 + v1.17 收尾（2026-12-12，分支 `ai/gemini/novel-ui-polish-2` → PR 到 main，`[T-novel-ui-polish-2]`）
+
+补录 v1.17 发版与旧分支清理收尾状态（需求登记 #40 / #43 / #44 标 ✅，记录 release run `48862892575` 与 3 个已删分支头提交号），并落地 PR #14 遗留的 3 项交互优化（主人确认采用默认体验方案）：
+
+1. **编辑页保存失败允许「不保存直接退」**（`NovelChapterEditorScreen.kt`、`strings_novel_workspace.xml` 中/英各 4 条）：返回前落盘失败时不再死拦，改弹警示确认框（`NovelConfirmDialog`），可「留在页面」重试/复制，也可「不保存直接退」（清空 `isDirty` 后退出，避免 `ON_STOP` 再次触发无效写入）。
+2. **「上一篇 / 下一篇」翻章替换当前页**（`AppNavigation.kt`，上游路由仅改 `onOpenChapter` 4 行）：跳转带 `popUpTo(Routes.NOVEL_EDITOR) { inclusive = true }`，连翻多章后按一次返回直接回目录页，同时保持 `NovelPageTurnIn` 翻页转场不变。
+3. **书架和目录卷轴动效改为每次进工作台只播一次**（`NovelMotion.kt`、`NovelWorksScreen.kt`、`NovelChapterCatalogScreen.kt`）：新增内存记录 `NovelScrollUnrollSeen`，给 `NovelScrollUnroll` 和 `NovelStaggerReveal` 补 `play: Boolean = true` 参数；在工作台内部来回切书/切章不再重播卷轴，目录页新建的卷因 key 不同照常展一次；离开作品页（顶栏返回或系统返回键）调用 `reset()`，下次重进工作台再展一次。新增纯 JVM 单测 `NovelScrollUnrollSeenTest`（3 条）。

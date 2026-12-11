@@ -163,9 +163,14 @@ fun NovelChapterCatalogScreen(
             )
             else -> volumes.forEachIndexed { volumeIndex, volume ->
               // [T-novel-xuanzhi-2] 第二批 ②：目录像卷轴纵向铺开，一卷接一卷往下展（等第一批「展卷」放大落定再开始）。
+              // [T-novel-ui-polish-2] 每次进入工作台每卷只展一次，从编辑页返回目录页不重播；新建的卷仍会展一次。
+              val playUnroll = remember(workId, volume.id) {
+                  NovelScrollUnrollSeen.consumePlay("catalog:$workId:${volume.id}")
+              }
               NovelScrollUnroll(
                   delayMillis = 160 + volumeIndex.coerceAtMost(4) * 140,
                   durationMillis = 620,
+                  play = playUnroll,
               ) {
                 VolumeSection(
                     volume = volume,
