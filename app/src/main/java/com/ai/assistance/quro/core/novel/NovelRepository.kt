@@ -607,9 +607,15 @@ class NovelRepository(
      * 只返回 id，正文不碰。
      */
     fun orderedChapterIds(workId: String): List<String> = synchronized(lock) {
-        val work = loadWorks().firstOrNull { it.id == workId } ?: return@synchronized emptyList()
+        // [T-novel-ui-polish] 以前只查私有索引，工作区的书（现在新建的都是）永远没有上一篇/下一篇。
+        val work = findWorkAny(workId) ?: return@synchronized emptyList()
+        orderedChapterIds(work)
+    }
+
+    /** 已经拿到作品时直接排，省得再扫一遍工作区目录。 */
+    fun orderedChapterIds(work: NovelWork): List<String> {
         val volumes = work.volumes.sortedWith(compareBy({ it.order }, { it.createdAt }))
-        volumes.flatMap { volume -> work.chaptersOfVolume(volume.id) }.map { it.id }
+        return volumes.flatMap { volume -> work.chaptersOfVolume(volume.id) }.map { it.id }
     }
 
     // ─────────────────────── 会话绑定 ───────────────────────

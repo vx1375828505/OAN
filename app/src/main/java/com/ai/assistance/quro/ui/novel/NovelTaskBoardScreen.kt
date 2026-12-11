@@ -243,7 +243,7 @@ private fun CollabCardRow(
 internal fun toolsLine(card: TaskBoard.Card): String = when {
     !card.grantKnown -> stringResource(R.string.novel_tasks_no_record)
     card.tools.isEmpty() -> stringResource(R.string.novel_collab_tools_none)
-    else -> card.tools.joinToString("、")
+    else -> card.tools.joinToString(stringResource(R.string.novel_list_separator))
 }
 
 @Composable

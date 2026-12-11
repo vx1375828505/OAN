@@ -132,6 +132,8 @@ fun NovelChapterEditorScreen(
     var serifBook by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
     val pageTurn = remember { NovelPageTurn.consume() }
+    // 工作区的书：改名走文件名，章节状态是私有索引的账（工作区文件里没有），不显示。
+    val isWorkspaceBook = remember(workId) { repository.isWorkspaceWork(workId) }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
@@ -140,7 +142,7 @@ fun NovelChapterEditorScreen(
             val work = repository.findWorkAny(workId)
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
             // 阅读顺序由仓库统一给出（目录页与这里共用一份，避免两处排序错位）
-            val ordered = repository.orderedChapterIds(workId)
+            val ordered = work?.let { repository.orderedChapterIds(it) }.orEmpty()
             val index = ordered.indexOf(chapterId)
             Data(
                 chapter = found,
@@ -217,7 +219,12 @@ fun NovelChapterEditorScreen(
         scope.launch {
             try {
                 chapter = withContext(Dispatchers.IO) {
-                    repository.updateChapterTitle(workId, chapterId, title)
+                    // [T-novel-ui-polish] 工作区的书改名要改文件名；以前一律走私有索引，报「作品不存在」。
+                    if (isWorkspaceBook) {
+                        repository.renameWorkspaceChapter(workId, chapterId, title)
+                    } else {
+                        repository.updateChapterTitle(workId, chapterId, title)
+                    }
                 }
                 showRename = false
                 renameError = null
@@ -315,9 +322,14 @@ fun NovelChapterEditorScreen(
                             label = stringResource(R.string.novel_editor_prev_chapter),
                             enabled = prev != null,
                             onClick = {
-                                prev?.let {
-                                    NovelPageTurn.mark(-1)
-                                    onOpenChapter(it)
+                                // [T-novel-ui-polish] 翻章前先落盘：以前直接跳走，停笔不到 1.2 秒的字会丢。
+                                prev?.let { target ->
+                                    scope.launch {
+                                        if (persist(force = false)) {
+                                            NovelPageTurn.mark(-1)
+                                            onOpenChapter(target)
+                                        }
+                                    }
                                 }
                             },
                         ),
@@ -328,9 +340,14 @@ fun NovelChapterEditorScreen(
                             label = stringResource(R.string.novel_editor_next_chapter),
                             enabled = next != null,
                             onClick = {
-                                next?.let {
-                                    NovelPageTurn.mark(1)
-                                    onOpenChapter(it)
+                                // [T-novel-ui-polish] 翻章前先落盘：以前直接跳走，停笔不到 1.2 秒的字会丢。
+                                next?.let { target ->
+                                    scope.launch {
+                                        if (persist(force = false)) {
+                                            NovelPageTurn.mark(1)
+                                            onOpenChapter(target)
+                                        }
+                                    }
                                 }
                             },
                         ),
@@ -355,6 +372,7 @@ fun NovelChapterEditorScreen(
                     wordCount = wordCount,
                     metaError = metaError,
                     sealTick = sealTick,
+                    showStatus = !isWorkspaceBook,
                     onSetStatus = { applyStatus(it) },
                     onOpenDisplay = { showDisplaySheet = true },
                 )
@@ -526,7 +544,7 @@ fun NovelChapterEditorScreen(
                     scope.launch {
                         // 先把正在打的字存下来（也会进历史版本），再退回。
                         if (!persist(force = false)) {
-                            versionError = "当前内容没保存成功，先不退回"
+                            versionError = context.getString(R.string.novel_versions_restore_save_first)
                             return@launch
                         }
                         val restored = withContext(Dispatchers.IO) {
@@ -575,6 +593,7 @@ private fun EditorStatusBar(
     wordCount: Int,
     metaError: String?,
     sealTick: Int,
+    showStatus: Boolean,
     onSetStatus: (NovelChapterStatus) -> Unit,
     onOpenDisplay: () -> Unit,
 ) {
@@ -606,12 +625,14 @@ private fun EditorStatusBar(
             .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NovelStatusChip(
-            status = chapter.status,
-            menuDescription = statusMenuDescription,
-            onSelect = onSetStatus,
-        )
-        Spacer(Modifier.width(NovelRhythm.interRowGap))
+        if (showStatus) {
+            NovelStatusChip(
+                status = chapter.status,
+                menuDescription = statusMenuDescription,
+                onSelect = onSetStatus,
+            )
+            Spacer(Modifier.width(NovelRhythm.interRowGap))
+        }
         Text(
             text = metaError ?: saveLabel,
             style = MaterialTheme.typography.labelSmall,

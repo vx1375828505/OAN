@@ -296,7 +296,7 @@ fun NovelCollabDetailScreen(
                             value = when {
                                 !c.grantKnown -> stringResource(R.string.novel_tasks_no_record)
                                 c.claimPaths.isEmpty() -> stringResource(R.string.novel_tasks_claim_none)
-                                else -> c.claimPaths.joinToString("、") { it.substringAfterLast('/') }
+                                else -> c.claimPaths.joinToString(stringResource(R.string.novel_list_separator)) { it.substringAfterLast('/') }
                             },
                         )
                         // [T-subagent-acceptance] 验收点：一条一行，旧任务（没记录）不显示这一栏。
@@ -312,7 +312,7 @@ fun NovelCollabDetailScreen(
                             value = when {
                                 !c.grantKnown -> stringResource(R.string.novel_tasks_no_record)
                                 c.writePaths.isEmpty() -> stringResource(R.string.novel_tasks_read_only)
-                                else -> c.writePaths.joinToString("、")
+                                else -> c.writePaths.joinToString(stringResource(R.string.novel_list_separator))
                             },
                         )
                         Row {
@@ -440,19 +440,19 @@ private fun ExchangeLine(line: CollabLog.Line, agentName: String, typewriter: Bo
         // [T-subagent-tool-request] 申请 / 批准工具单独成行，一眼看出要了什么、给了什么。
         when (line.kind) {
             CollabLog.Kind.TOOL_REQUEST -> Text(
-                text = stringResource(R.string.novel_collab_tool_request, line.items.joinToString("、")),
+                text = stringResource(R.string.novel_collab_tool_request, line.items.joinToString(stringResource(R.string.novel_list_separator))),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = NovelAccent,
             )
             CollabLog.Kind.TOOL_GRANT -> Text(
-                text = stringResource(R.string.novel_collab_tool_grant, line.items.joinToString("、")),
+                text = stringResource(R.string.novel_collab_tool_grant, line.items.joinToString(stringResource(R.string.novel_list_separator))),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = NovelSuccess,
             )
             CollabLog.Kind.TOOL_REVOKE -> Text(
-                text = stringResource(R.string.novel_collab_tool_revoke, line.items.joinToString("、")),
+                text = stringResource(R.string.novel_collab_tool_revoke, line.items.joinToString(stringResource(R.string.novel_list_separator))),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = NovelWarning,
