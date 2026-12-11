@@ -165,6 +165,21 @@ fun NovelWorksScreen(
                 )
             }
         }
+        // [T-novel-ui-polish] 解绑失败、插件包找不到书目录时，错误原来只写进 actionError，
+        // 而它只在改名/删除/绑定对话框里显示——没开对话框就等于静默失败。没对话框时在页顶显示。
+        val pageError = actionError.takeIf {
+            renameTarget == null && deleteTarget == null && sessionPickerFor == null
+        }
+        if (pageError != null) {
+            NovelGlassSection(header = null) {
+                SettingsRow(
+                    title = pageError,
+                    subtitle = stringResource(R.string.novel_error_tap_to_dismiss),
+                    onClick = { actionError = null },
+                    showDivider = false,
+                )
+            }
+        }
         when {
             isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
             works.isEmpty() -> NovelEmptyState(
@@ -401,6 +416,25 @@ fun NovelWorksScreen(
                 showNeedWorkspace = false
                 onOpenMountSettings()
             },
+            destructive = false,
+        )
+    }
+
+    // [T-novel-ui-polish] 两个以上工作区时先选新书放哪儿。以前只把 showTargetPick 置真、
+    // 却没有对话框读它，挂了两个文件夹的用户点「新建作品」什么都不发生。
+    if (showTargetPick) {
+        NovelSessionPickerDialog(
+            title = stringResource(R.string.novel_workspace_pick_target),
+            choices = createTargets.mapIndexed { i, (name, dir) -> i.toString() to (if (dir.name == name) name else "$name · ${dir.name}") },
+            isLoading = false,
+            errorMessage = null,
+            cancelLabel = stringResource(R.string.novel_workspace_cancel),
+            onDismiss = { showTargetPick = false },
+            onPick = { picked ->
+                createTarget = picked.toIntOrNull()?.let { createTargets.getOrNull(it) }
+                showTargetPick = false
+                showCreate = createTarget != null
+            },
         )
     }
 
@@ -428,6 +462,7 @@ fun NovelWorksScreen(
             cancelLabel = stringResource(R.string.novel_workspace_cancel),
             confirmEnabled = serifProgress == null,
             errorMessage = serifError,
+            destructive = !turningOn,
             onDismiss = {
                 serifTarget = null
                 serifProgress = null

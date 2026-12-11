@@ -83,6 +83,17 @@ class WorkspaceNovelWriterTest {
     }
 
     @Test
+    fun `rename with the full old title does not double the chapter prefix`() {
+        // [T-novel-ui-polish] 改名框默认填「第002章：旧名」，用户只改后半截
+        val p = project(chapterFiles = arrayOf("第002章：旧名.txt"))
+        val r = WorkspaceNovelWriter.renameChapter(File(p, "正文/第002章：旧名.txt"), "第002章：新名")
+        assertTrue(r.message, r.ok)
+        assertEquals("第002章：新名.txt", r.file!!.name)
+        assertEquals("新名", WorkspaceNovelWriter.stripChapterPrefix("第 2 章 新名"))
+        assertEquals("不是序号前缀的不动", "第二部：风起", WorkspaceNovelWriter.stripChapterPrefix("第二部：风起"))
+    }
+
+    @Test
     fun `rename refuses a colliding target instead of overwriting`() {
         // 同号撞名才是真场景：两章都是第 002 章，改过去会吃掉其中一章
         val p = project(chapterFiles = arrayOf("第002章：旧名.txt", "第002章：新名.txt"))
