@@ -67,6 +67,14 @@
 >
 > **🔤 文档统一改叫 OAN（2026-12-11 北京时间，分支 `claude/project-thread-dvdx09`，只改文档）**：主人 12-11 把 GitHub 仓库改名为 `vx1375828505/OAN`（旧地址自动跳转），说「统一改成吧，然后只在介绍页面留，保留完整的名字」。25 个文档共 140 多行：项目名 OpenAnise-Novel → OAN，仓库链接 → `github.com/vx1375828505/OAN`；介绍页 README.md 顶部加一行「OAN（全称 OpenAnise-Novel）」，英文介绍页 README.en.md 也留一处全称，横幅图标题改成 OAN。**没改的**：① 记录当年改名经过的历史句子（如「Anise Write → OpenAnise-Novel」）；② 本地电脑/手机上的真实目录路径（如 `/sdcard/Ai/OpenAnise-Novel`）和小写的 `openanise-*` 本地文件夹名；③ 文件名本身（交接文件、UI 规范、计划书 docx，代码注释还指着它们）；④ 软件显示名、构建配置、CI、代码、签名脚本、`docs/novel-seed` 里归档的脚本——见「未修复事项」#16，等主人拍板；⑤ `ACCEPTANCE_CHECKLIST.md` 里「启动器显示 OpenAnise-Novel」两条验收项（软件名没改，照实留着）。需求登记 #36。
 >
+> **🧩 12-11 晚继续开发（主人答复后，分支 `claude/project-thread-dvdx09`，CI 过了就合；接着合进 main 发 v1.17）**：主人 12-11 答「软件名改 OAN」「要（合进 main 发新版）」「修吧（闹钟广播）」「继续开始任务」。这一批六件：
+> 1. **协作动态加验收点**（`[T-subagent-acceptance]`，未修复事项 #9）：总管派活时可以写 `acceptance`（一行一条，最多 6 条，每条最多 120 字，去掉行首的 `-`/`1.`/`①` 等编号，重复的去掉）。子代理的任务说明末尾会列出这几条，要求它在结论里按编号逐条写「达到 / 没达到」和理由，没证据不许说达到。派活记录里存下这几条，协作动态卡片详情多一行「验收点」（没写就显示「没写」）。总管技能 `novel-supervisor` 升到 1.3.0：派活时写验收点，收活时逐条对照。单测 `SubAgentAcceptanceTest`（5 条）+ `TaskBoardTest` 一条。
+> 2. **闹钟广播不能再被别的 App 伪造**（`[T-alarm-receiver-export]`，未修复事项 #1）：上游 `AlarmReceiver` 原来对外开放（为了收开机广播），别的 App 能冒充「定时任务到点」。现在它改成 `exported="false"`、不带任何 intent-filter，只收本 App 自己定的闹钟；开机完成 / App 升级后的重新登记拆到新的 `offload/BootRescheduleReceiver`（对外开放，但只认这两种系统广播，别的一律不理）。单测 `AlarmReceiverExportTest` 检查清单文件和过滤逻辑。
+> 3. **软件显示名改成 OAN**（`[T-rename-oan-app]`，未修复事项 #16）：23 个语言包的 `app_name`、`rootProject.name`、CI 产物名（`oan-debug-apk`、`oan-unit-test-reports`）、发版标题（`OAN v1.17`）、发版下载文件名（`OAN-v1.17.apk`，以前是 `app-signed.apk`）、3 处代码注释、验收清单两条。**包名 `com.ai.assistance.quro` 和签名没动**，新版照样能覆盖安装旧版。
+> 4. **英文介绍页重写**（未修复事项 #10 的英文部分）：README.en.md 照中文介绍页的大白话结构重写，全称留一处。
+> 5. **旧交接文件标作过时**（未修复事项 #13）：`HANDOFF-OpenAnise-Novel.md` 顶部加一句「本文件已过时，看 PROGRESS.md」，文件名不改（别处还链着它）。
+> 6. **发版准备**：`versionCode 39 / versionName 1.17`。v1.16 以来数据库结构没变（无新迁移）。需求登记 #37～#40。
+>
 > ### 🔜 交接（2026-12-10 19:20 北京时间定稿：主人决定小说软件交给她自己的智能体接手，Claude 这边停止开发——**接手先读这一段**）
 >
 > 主人 12-10 说「继续开工」，排好 5 件：①内置技能自动升级 ②续跑的子代理记住工具 ③模型出错处理 ④关掉的 MCP 真正拦住 ⑤宣纸墨韵动效。主人规矩：**CI（编译+单测）过了就自己合并**，合完说一句；没过先告诉主人。改动和原因写进本文件，提交说明写清楚（`[T-xxx] 模块: 描述`）。
@@ -90,7 +98,7 @@
 >
 > **⑤ 怎么做**：本仓不能本地编译（CI 是唯一编译器），也没有模拟器。建议做一个**网页预览**（HTML+CSS 动画）照着代码复刻第一批 5 个动效给主人看：朱砂主色 `#B5402E` / `#E5735F`、标题逐字墨迹晕开、作品页书架错开浮现、打开书目录页从略小处放大浮出、编辑页保存盖朱砂「存」字印章、协作动态展开结果时打字机+朱砂笔尖。代码：`ui/novel/NovelMotion.kt`（`NovelInkText` 墨迹标题、`NovelSealStamp` 印章、`NovelTypewriterText` 打字机，书架用已有 `NovelStaggerReveal`）、`NovelDesign.kt`（主色）、`AppNavigation` 小说目录路由的放大转场（90%→100% 淡入），时长见文末「🖌 宣纸墨韵第一批」。要说明是照代码复刻的预览，不是真机截图。主人看过再定第二批。
 >
-> **怎么编译验证**：本地（包括云端容器）编译不了，**GitHub Actions 是唯一编译器**（`.github/workflows/build.yml`：`:app:assembleDebug` + `:app:testGithubDebugUnitTest`，约 12～15 分钟）。做法：从 `feature/novel-literary-ui` 拉新分支 → 改 → 推送 → 开 PR 到 `feature/novel-literary-ui` → 看 build 检查。装机包在该次 Actions 运行页的 Artifacts（`openanise-novel-debug-apk`）。失败时先看是不是编译机下载 Robolectric 依赖失败（`MavenArtifactFetcher`，不是代码问题，重跑一次）。主人规矩：检查过了就自己合并，合完告诉她一句；没过先告诉她。
+> **怎么编译验证**：本地（包括云端容器）编译不了，**GitHub Actions 是唯一编译器**（`.github/workflows/build.yml`：`:app:assembleDebug` + `:app:testGithubDebugUnitTest`，约 12～15 分钟）。做法：从 `feature/novel-literary-ui` 拉新分支 → 改 → 推送 → 开 PR 到 `feature/novel-literary-ui` → 看 build 检查。装机包在该次 Actions 运行页的 Artifacts（`oan-debug-apk`；12-11 前叫 `openanise-novel-debug-apk`）。失败时先看是不是编译机下载 Robolectric 依赖失败（`MavenArtifactFetcher`，不是代码问题，重跑一次）。主人规矩：检查过了就自己合并，合完告诉她一句；没过先告诉她。
 >
 > **常见坑**：① Kotlin 注释里不能出现 `/` 紧跟 `*`（例如写路径 `快捷指令/*.md`），会被当成嵌套注释开头导致编译失败；② 大文件（`ChatViewModel.kt` 1.8 万行）用精确替换脚本改，替换前断言只匹配一处；③ `app/src/main/java` 绝大多数是上游基座代码，改动尽量小、加 `[T-xxx]` 注释，见 `AGENTS.md`「基座边界」；④ 内置技能改了文字要**升版本号**，否则已装手机不会更新（见「⬆️ 内置技能自动升级」）；⑤ 协作动态里「同一次派活」按 `TaskBoard.delegationKey`（派活那次工具调用 id）认，别再用 `correlationId`（那是整段对话的线索号）；⑥ 每次提交都更新本文件「当前状态」、「用户需求登记」和「未修复事项」。
 >
@@ -153,7 +161,11 @@
 | 33 | 关掉的 MCP 真正拦住（「继续开工」第 4 件） | ✅ | `[T-mcp-subagent-gate]`：子代理进程带 `MINIS_MCP_ALLOWED`，main.py 名单校验 |
 | 34 | 看看宣纸墨韵第一批动效长什么样，再定第二批 | ✅ 第一批已看过并敲定；第二批主人 12-11 选「6 个全做」，已做完合并 | 预览归档 `docs/preview/xuanzhi-motion/index.html`；第二批见文末「🖌 宣纸墨韵第二批（已做）」 |
 | 35 | 介绍页（README）商业化改写 + 配图 | ✅ | 12-11 做好：主标题/价值主张商业化改写 + 4 张 SVG 仿制产品图（`docs/images/screen-*.svg`）；真机截图待替换 |
-| 36 | 仓库改名 OAN；文档里的旧名统一改成 OAN，完整名字只在介绍页留 | ✅（文档部分） | 12-11「🔤 文档统一改叫 OAN」；软件显示名、代码注释、CI 产物名等没动，见未修复事项 #16 |
+| 36 | 仓库改名 OAN；文档里的旧名统一改成 OAN，完整名字只在介绍页留 | ✅ | 12-11「🔤 文档统一改叫 OAN」；软件显示名、CI 产物名、发版文件名 12-11 晚也改了（「🧩 12-11 晚继续开发」第 3 条） |
+| 37 | 协作动态加「验收点」 | ✅ | 12-11 `[T-subagent-acceptance]` |
+| 38 | 软件显示名和下载文件名改 OAN（包名、签名不变） | ✅ | 12-11 `[T-rename-oan-app]` |
+| 39 | 修闹钟广播可被伪造 | ✅ | 12-11 `[T-alarm-receiver-export]` |
+| 40 | `feature/novel-literary-ui` 合进 main，发新版 | ⏳ | v1.17，合并和发版完成后在这里补结果 |
 | 28 | 语音输入 | ⏸ | 主人 12-09 23:35 取消 |
 | 29 | 资料库让子代理认领工具 | ⏸ | 主人 12-10 作废，改成第 20 条 |
 | 30 | 429 先退避 / 常驻数量上限 | ✅ | 12-10：429 同模型退避（`[T-429-same-model-backoff]`）；常驻上限（`[T-resident-cap]`，MAX=10，到线拒绝新派活并提醒先收旧的）；400/401 核对后不论改 |
@@ -162,7 +174,7 @@
 
 | # | 问题 | 为什么还没修 |
 |---|---|---|
-| 1 | 别的 App 能伪造「闹钟响了」的广播（上游 `AlarmReceiver` 对外开放），危害小 | 上游代码，等主人拍板 |
+| ~~1~~ | ~~别的 App 能伪造「闹钟响了」的广播（上游 `AlarmReceiver` 对外开放），危害小~~ | 12-11 已修，`[T-alarm-receiver-export]` |
 | ~~2~~ | ~~常驻子代理没有数量上限~~ | 12-10 已修：`[T-resident-cap]` MAX=10 |
 | ~~3~~ | ~~子代理的 MCP 走命令行调用，会话开关没拦命令行那头~~ | 12-10 已修，`[T-mcp-subagent-gate]`（进程环境变量 + main.py 名单校验） |
 | ~~4~~ | ~~App 被杀后自动续跑的子代理，浏览器按旧规矩放行~~ | 12-10 已修，见「🔁 续跑记住工具 + 分卡修正」。还剩：没被续跑的残局子代理申请工具会被告知「总管不在」 |
@@ -170,14 +182,14 @@
 | 6 | 字体全量版下载地址没实测过 | 开发环境网络够不到 |
 | 7 | 编译机偶尔下载 Robolectric 依赖失败，单测报红 | 编译机网络问题，不是代码；重跑即可 |
 | 8 | 子代理设置页新文字只翻了中文和英文，另外 9 个语言包没动 | 按基座边界，非中文语言包不动 |
-| 9 | 协作动态没有「验收点」 | 软件里还没有地方记录验收点 |
-| 10 | README.en.md 没跟着改；中文介绍页截图位置空着 | 等主人补截图、看完中文版 |
+| ~~9~~ | ~~协作动态没有「验收点」~~ | 12-11 已做，`[T-subagent-acceptance]` |
+| 10 | ~~README.en.md 没跟着改；~~中文介绍页截图位置空着 | 英文版 12-11 已重写；截图等主人补真机图 |
 | 11 | 卡片上手动改工具：只对正在跑的子代理；写入目录不能在卡片上改 | 简单版有意不做；写入目录风险大，仍走总管 + 对话里问 |
 | 12 | 提示缓存命中率没在真 API 上量过；工具清单变了（比如开关浏览器）缓存仍会整体失效 | 需要真机 + 真密钥看用量里的「缓存读取」 |
-| 13 | `HANDOFF-OpenAnise-Novel.md` 停在 11-08，已过时 | 以本文件为准，没人要求更新 |
+| ~~13~~ | ~~`HANDOFF-OpenAnise-Novel.md` 停在 11-08，已过时~~ | 12-11 顶部已标「已过时，看 PROGRESS.md」 |
 | ~~14~~ | ~~第一批「打字机 + 朱砂笔尖」现在哪儿都看不到：12-09 任务栏改成协作动态（`8d38308`）时展开结果那块被删了，`NovelTypewriterText` 已无人调用~~ | 12-11 已修（`[T-novel-xuanzhi-fix]`）：接到协作动态详情里，活做完后子代理最后一段回话 |
 | ~~15~~ | ~~第一批「墨迹浮现标题」只用在空白页的大标题上（如「还没有作品」）；日志说书名、章名都换成了它，其实书名列表、编辑页顶栏都是普通文字~~ | 12-11 已修（`[T-novel-xuanzhi-fix]`）：目录页书名、编辑页章名改成墨迹标题 |
-| 16 | 软件和构建里还写着 OpenAnise-Novel：启动器名 `app_name`（23 个语言包）、`settings.gradle.kts` 的 `rootProject.name`、CI 安装包名 `openanise-novel-debug-apk`、发版标题、3 处代码注释、签名脚本注释；文件名 `HANDOFF-OpenAnise-Novel.md`、`docs/design/OpenAnise-Novel_UI_SPEC.md`、计划书 docx | 12-11 只改了文档；这些影响手机上显示的名字、下载包名或代码，等主人拍板 |
+| 16 | ~~软件和构建里还写着 OpenAnise-Novel：启动器名、`rootProject.name`、CI 安装包名、发版标题、3 处代码注释~~；还剩：签名脚本注释、文件名 `HANDOFF-OpenAnise-Novel.md`、`docs/design/OpenAnise-Novel_UI_SPEC.md`、计划书 docx | 12-11 晚软件这部分已改（`[T-rename-oan-app]`）；签名脚本不动，文件名被多处链接、留着 |
 
 > **AI 接手指引：先读本文件，不要全仓扫描。**
 > 本文件是唯一进度真相源；技术细节再看 [PROJECT_RECORD.md](./PROJECT_RECORD.md)。

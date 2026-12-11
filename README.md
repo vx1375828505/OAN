@@ -47,7 +47,7 @@
 
 ## 下载安装
 
-1. 打开 [发布页](https://github.com/vx1375828505/OAN/releases/latest)，下载 `app-signed.apk`（正式版，约 40 MB）。
+1. 打开 [发布页](https://github.com/vx1375828505/OAN/releases/latest)，下载 `OAN-版本号.apk`（例如 `OAN-v1.17.apk`，正式版，约 40 MB；v1.16 及以前叫 `app-signed.apk`）。
 2. 在手机上点开这个文件安装。第一次会问「是否允许安装未知来源的应用」，选允许。
 3. 需要 **安卓 8.0 或更新** 的手机。
 
@@ -57,7 +57,7 @@
 下面标着 🆕 的功能是 2026 年 12 月 9～10 日新加的，还没进正式版，要用测试版：
 
 1. 登录 GitHub，打开本仓库的 [Actions 页面](https://github.com/vx1375828505/OAN/actions/workflows/build.yml)（这里是云端自动打包的地方）。
-2. 点最近一次带绿色 ✅ 的记录，翻到最下面 **Artifacts**，下载 `openanise-novel-debug-apk`（一个压缩包，解开就是安装包）。
+2. 点最近一次带绿色 ✅ 的记录，翻到最下面 **Artifacts**，下载 `oan-debug-apk`（一个压缩包，解开就是安装包）。
 3. 测试版只保留 30 天；它和正式版签名不同，可能要先卸掉正式版才装得上。你的书放在自己选的文件夹里，卸载软件不会删掉。
 
 </details>

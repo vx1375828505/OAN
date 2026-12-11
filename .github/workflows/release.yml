@@ -121,6 +121,9 @@ jobs:
           [[ -n "$SIGNED" ]] || SIGNED="$(find app/build/outputs/apk -name '*.apk' | grep -vE 'signed|aligned' | head -1)"
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
             gh release create "${GITHUB_REF_NAME}" --title "OAN ${GITHUB_REF_NAME}" --generate-notes
-          gh release upload --clobber "${GITHUB_REF_NAME}" "$SIGNED"
+          # [T-rename-oan-app] 下载文件名带软件名和版本：OAN-v1.17.apk（12-11 前叫 app-signed.apk）
+          OUT="$RUNNER_TEMP/OAN-${GITHUB_REF_NAME}.apk"
+          cp "$SIGNED" "$OUT"
+          gh release upload --clobber "${GITHUB_REF_NAME}" "$OUT"
         env:
           GH_TOKEN: ${{ github.token }}
