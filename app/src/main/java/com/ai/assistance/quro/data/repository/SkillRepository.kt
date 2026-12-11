@@ -1293,14 +1293,27 @@ class SkillRepository(private val context: Context) {
      */
     private fun installBundledNovelPreset() {
         val presetId = "novel-project"
-        val presetVersion = "1.0.0"
+        // [T-novel-template-v2] 2.0.0 = 主人 12-10 确认的新书简化版模板（13 个文件）。
+        // 以前这里写死 1.0.0、而 SKILL.md 是 1.1.0，旧装机永远拿不到更新；现在版本对齐，
+        // 低于 2.0.0 的旧装机会删掉技能目录里的旧模板、重铺、并就地更新 SKILL.md。
+        val presetVersion = "2.0.0"
         val existing = _skills.value.find { it.id == presetId }
         if (existing != null && existing.version >= presetVersion) return
 
         val targetDir = File(skillsDir, presetId)
+        if (existing != null) {
+            // 只删技能自己目录里的旧模板（用户的书不在这里），避免新旧两套模板混在一起。
+            runCatching { File(targetDir, "template").deleteRecursively() }
+        }
         copyAssetTree("novel-preset", targetDir)
 
-        if (existing == null) {
+        if (existing != null) {
+            runCatching {
+                val md = context.assets.open("novel-preset/SKILL.md").bufferedReader().use { it.readText() }
+                importFromContent(md, ImportSource.BUNDLED)
+                Log.i(TAG, "Updated bundled novel preset: $presetId -> v$presetVersion")
+            }.onFailure { Log.w(TAG, "update novel preset failed: ${it.message}") }
+        } else {
             val md = context.assets.open("novel-preset/SKILL.md")
                 .bufferedReader().use { it.readText() }
             importFromContent(md, ImportSource.BUNDLED)
@@ -1349,51 +1362,106 @@ class SkillRepository(private val context: Context) {
      */
     private fun seedNovelSkillsSafely() {
         val prefs = context.getSharedPreferences(NovelSkillGuard.PREFS_NAME, Context.MODE_PRIVATE)
-        seedBuiltinNovelSkills(
-            sink = object : NovelSkillSink {
-                override fun contains(id: String): Boolean = _skills.value.any { it.id == id }
+        val sink = object : NovelSkillSink {
+            override fun contains(id: String): Boolean = _skills.value.any { it.id == id }
 
-                override fun insert(skill: Skill) {
-                    // §4.5 手写通道：不能走 add()（它用 slugify(name)，中文名归一化后是空串会被拒）
-                    insertDb(skill)
-                    writeSkillMd(skill)
-                    mutateSkills { list -> list + skill }
-                }
+            override fun insert(skill: Skill) {
+                // §4.5 手写通道：不能走 add()（它用 slugify(name)，中文名归一化后是空串会被拒）
+                insertDb(skill)
+                writeSkillMd(skill)
+                mutateSkills { list -> list + skill }
+            }
 
-                override fun copySiblingAssets(id: String, assetPaths: List<String>) {
-                    val targetDir = File(skillsDir, id)
-                    for (path in assetPaths) {
-                        val relative = path.removePrefix("${NovelSkillGuard.ASSET_ROOT}/$id/")
-                        val dest = File(targetDir, relative)
-                        if (dest.exists()) continue       // 用户改过的 references 不覆盖
-                        dest.parentFile?.mkdirs()
-                        context.assets.open(path).use { input ->
-                            FileOutputStream(dest).use { out -> input.copyTo(out) }
-                        }
+            override fun copySiblingAssets(id: String, assetPaths: List<String>) {
+                val targetDir = File(skillsDir, id)
+                for (path in assetPaths) {
+                    val relative = path.removePrefix("${NovelSkillGuard.ASSET_ROOT}/$id/")
+                    val dest = File(targetDir, relative)
+                    if (dest.exists()) continue       // 用户改过的 references 不覆盖
+                    dest.parentFile?.mkdirs()
+                    context.assets.open(path).use { input ->
+                        FileOutputStream(dest).use { out -> input.copyTo(out) }
                     }
                 }
+            }
 
-                override fun setEnabled(id: String, enabled: Boolean) {
-                    this@SkillRepository.setEnabled(id, enabled)
-                }
-            },
-            guardStore = object : NovelSkillGuardStore {
-                override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
-                    prefs.getBoolean(key, defaultValue)
+            override fun setEnabled(id: String, enabled: Boolean) {
+                this@SkillRepository.setEnabled(id, enabled)
+            }
 
-                override fun putBoolean(key: String, value: Boolean) {
-                    prefs.edit().putBoolean(key, value).apply()
+            // [T-novel-skill-upgrade] 升级用的三个口子
+            override fun installed(id: String): Skill? = _skills.value.firstOrNull { it.id == id }
+
+            override fun upgrade(skill: Skill) {
+                db.execSQL(
+                    "UPDATE skills SET description=?, version=?, updated_at=? WHERE id=?",
+                    arrayOf<Any>(skill.description, skill.version, skill.updatedAt, skill.id),
+                )
+                writeSkillMd(skill)
+                mutateSkills { list -> list.map { if (it.id == skill.id) skill else it } }
+            }
+
+            override fun backupAndReplaceSiblings(id: String, oldVersion: String, assetPaths: List<String>) {
+                val skillDir = File(skillsDir, id)
+                val backupDir = File(skillDir, "${NovelSkillGuard.BACKUP_DIR}/${oldVersion.ifBlank { "unknown" }}")
+                File(skillDir, "SKILL.md").takeIf { it.isFile }?.let { md ->
+                    backupDir.mkdirs()
+                    md.copyTo(File(backupDir, "SKILL.md"), overwrite = true)
                 }
-            },
-            assetReader = { path ->
-                context.assets.open(path).bufferedReader().use { it.readText() }
-            },
-            parseSkillMd = { content ->
-                SkillRepository.parseSkillMd(content)
-                    ?.let { NovelParsedSkill(it.description, it.version, it.body) }
-            },
+                for (path in assetPaths) {
+                    val relative = path.removePrefix("${NovelSkillGuard.ASSET_ROOT}/$id/")
+                    val dest = File(skillDir, relative)
+                    val fresh = context.assets.open(path).use { it.readBytes() }
+                    if (dest.isFile) {
+                        if (dest.readBytes().contentEquals(fresh)) continue
+                        val keep = File(backupDir, relative)
+                        keep.parentFile?.mkdirs()
+                        dest.copyTo(keep, overwrite = true)
+                    }
+                    dest.parentFile?.mkdirs()
+                    dest.writeBytes(fresh)
+                }
+            }
+        }
+        val guardStore = novelGuardStore(prefs)
+        val assetReader = { path: String ->
+            context.assets.open(path).bufferedReader().use { it.readText() }
+        }
+        val parse = { content: String ->
+            SkillRepository.parseSkillMd(content)
+                ?.let { NovelParsedSkill(it.description, it.version, it.body) }
+        }
+        seedBuiltinNovelSkills(
+            sink = sink,
+            guardStore = guardStore,
+            assetReader = assetReader,
+            parseSkillMd = parse,
             log = { msg -> Log.i(TAG, msg) },
         )
+        // [T-novel-skill-upgrade] 已经装过的内置技能，资产版本号更新了就换成新版（用户改过的不动）。
+        upgradeBuiltinNovelSkills(
+            sink = sink,
+            guardStore = guardStore,
+            appVersionCode = com.ai.assistance.quro.BuildConfig.VERSION_CODE,
+            assetReader = assetReader,
+            parseSkillMd = parse,
+            log = { msg -> Log.i(TAG, msg) },
+        )
+    }
+
+    private fun novelGuardStore(prefs: android.content.SharedPreferences) = object : NovelSkillGuardStore {
+        override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
+            prefs.getBoolean(key, defaultValue)
+
+        override fun putBoolean(key: String, value: Boolean) {
+            prefs.edit().putBoolean(key, value).apply()
+        }
+
+        override fun getString(key: String): String? = prefs.getString(key, null)
+
+        override fun putString(key: String, value: String) {
+            prefs.edit().putString(key, value).apply()
+        }
     }
 
     // -- Reload --

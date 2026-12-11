@@ -54,7 +54,19 @@ internal object NovelSkillGuard {
      * 在升级后仍会执行一轮播种（已有的 25 个流派按 id 幂等跳过，只补父技能）。
      * 将来资产内容升级需要再次重播时，继续升版即可。
      */
-    const val KEY_SEEDED = "builtin_novel_skills_v2"
+    const val KEY_SEEDED = "builtin_novel_skills_v4"
+
+    /**
+     * [T-novel-skill-upgrade] 内置技能升级每个 App 版本只查一次：
+     * 新装或升级 App 后第一次启动时，把版本号比资产旧的内置技能换成新版。
+     */
+    fun upgradeKey(appVersionCode: Int): String = "builtin_novel_skills_upgraded_$appVersionCode"
+
+    /** [T-novel-skill-upgrade] 某个内置技能装进去（或上次升级）时正文的指纹。 */
+    fun bodyHashKey(id: String): String = "builtin_novel_skill_body_$id"
+
+    /** [T-novel-skill-upgrade] 升级前旧版留底的目录名（在 `skillsDir/<id>/` 下）。 */
+    const val BACKUP_DIR = "_旧版"
 
     /** D1：流派技能 id 前缀，区别于基座 bundled 与用户导入技能。 */
     const val GENRE_ID_PREFIX = "genre-"
@@ -81,6 +93,10 @@ internal object NovelSkillGuard {
 internal interface NovelSkillGuardStore {
     fun getBoolean(key: String, defaultValue: Boolean): Boolean
     fun putBoolean(key: String, value: Boolean)
+
+    /** [T-novel-skill-upgrade] 记每个内置技能「装进去时正文的指纹」，用来判断用户改没改过。 */
+    fun getString(key: String): String? = null
+    fun putString(key: String, value: String) = Unit
 }
 
 /** 25 个流派清单，严格对齐 id_map.json（顺序亦一致）。 */
@@ -132,12 +148,80 @@ internal object NovelSkillPack {
             "references/consistency.md",
             "references/delegation.md",
             "references/convergence.md",
+            // [T-subagent-role-plan] 角色规划表：每个角色领哪几份料、能不能写、开哪些工具
+            "references/role-plan.md",
             "references/style-tokens.md",
         ),
     )
 
     /** 全量播种清单：25 流派（默认关）+ 1 父技能（默认开）。 */
-    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY
+    /**
+     * [T-tomato-craft] 番茄作家学堂公开课的要点卡（34 张），**默认关**。
+     *
+     * 为什么放内置：这是教「读者会在哪出戏」的通用引导，不是任何人的私有规则，
+     * 装软件的人一上手就能用。为什么默认关：33 张全塞进上下文会把判断搅糊，
+     * 用户按需要开，技能内部也写明「只挑 1–3 张读」。
+     */
+    val TOMATO_ENTRY = NovelSeedEntry(
+        id = "tomato-craft",
+        name = "番茄写作课要点",
+        assetPath = NovelSkillGuard.assetPath("tomato-craft"),
+        enabledByDefault = false,
+        siblingAssets = listOf(
+            "references/01-错别字.md",
+            "references/02-病句.md",
+            "references/03-指代混乱.md",
+            "references/04-章首模板化.md",
+            "references/05-章尾升华.md",
+            "references/06-内容干瘪.md",
+            "references/07-详略失当.md",
+            "references/08-节奏失衡.md",
+            "references/09-人设突变.md",
+            "references/10-反派降智.md",
+            "references/11-主角被动.md",
+            "references/12-配角工具人.md",
+            "references/13-火葬场拉扯.md",
+            "references/14-热门风向.md",
+            "references/15-开篇拉新.md",
+            "references/16-拉新题材.md",
+            "references/17-人物塑造.md",
+            "references/18-书名起法.md",
+            "references/19-长篇节奏.md",
+            "references/20-剧情节奏.md",
+            "references/21-代入感.md",
+            "references/22-群像塑造.md",
+            "references/23-CP塑造与人设不崩.md",
+            "references/24-人物设定全流程.md",
+            "references/25-告别卡文.md",
+            "references/26-稳定追读.md",
+            "references/27-拒绝流水账多维丰富故事.md",
+            "references/28-吸睛副本设计.md",
+            "references/29-质感飙升五步复盘.md",
+            "references/30-传统玄幻破局.md",
+            "references/31-单章修改与节奏.md",
+            "references/32-过渡章与冲突优化.md",
+            "references/33-自检改文稳节奏.md",
+            "references/34-活人感.md",
+        ),
+    )
+
+    /**
+     * [T-novel-supervisor] 总管模式，**默认关**。用户在会话技能里打开后，助理只拆活、派活、
+     * 验收、汇报，不亲自写正文（见 core/novel/NovelSupervisorMode）。
+     * 守卫升到 v4，让已经播种过的设备也补上这一条（已有的按 id 跳过）。
+     */
+    val SUPERVISOR_ENTRY = NovelSeedEntry(
+        id = "novel-supervisor",
+        name = "总管模式",
+        assetPath = NovelSkillGuard.assetPath("novel-supervisor"),
+        enabledByDefault = false,
+    )
+
+    /**
+     * 全部内置条目：25 个流派 + 父技能 + 番茄写作课要点 + 总管模式。
+     */
+    val ENTRIES: List<NovelSeedEntry> = GENRE_ENTRIES + PARENT_ENTRY + TOMATO_ENTRY + SUPERVISOR_ENTRY
+
 
     /** id -> 显示名，供 UI 直接使用；流派映射请取 id_map.json。 */
     val NAMES_BY_ID: Map<String, String> = ENTRIES.associate { it.id to it.name }
@@ -220,6 +304,18 @@ internal interface NovelSkillSink {
 
     /** 显式设置全局开关：流派 false（D2），父技能 true（D3）。 */
     fun setEnabled(id: String, enabled: Boolean)
+
+    /** [T-novel-skill-upgrade] 库里现有的这条技能（含正文）；没有返回 null。 */
+    fun installed(id: String): SkillRepository.Skill? = null
+
+    /** [T-novel-skill-upgrade] 用新版覆盖：库里的说明 / 版本号和 SKILL.md 一起换，开关不动。 */
+    fun upgrade(skill: SkillRepository.Skill) = Unit
+
+    /**
+     * [T-novel-skill-upgrade] 升级前留底：把现在的 SKILL.md 和这些兄弟文件
+     * 复制到 `skillsDir/<id>/_旧版/<旧版本号>/` 下，再用新版覆盖兄弟文件。
+     */
+    fun backupAndReplaceSiblings(id: String, oldVersion: String, assetPaths: List<String>) = Unit
 }
 
 /** SKILL.md frontmatter 解析结果（与 SkillRepository.ParsedSkill 同构）。 */
@@ -295,6 +391,8 @@ internal fun seedBuiltinNovelSkills(
             )
             sink.insert(skill)
             sink.setEnabled(entry.id, entry.enabledByDefault)
+            // [T-novel-skill-upgrade] 记下装进去时的正文指纹，以后升级时据此判断用户改没改过。
+            guardStore.putString(NovelSkillGuard.bodyHashKey(entry.id), novelSkillBodyHash(parsed.body))
             inserted++
             log("seedBuiltinNovelSkills: seeded ${entry.id} (${entry.name})")
         }
@@ -309,4 +407,111 @@ internal fun seedBuiltinNovelSkills(
         log("seedBuiltinNovelSkills failed (will retry): ${t.message}")
     }
     return inserted
+}
+
+/**
+ * [T-novel-skill-upgrade] 正文指纹：统一换行、去掉首尾空白后取 SHA-256。
+ * 去空白是因为写盘再读回来时首尾空行可能不一样，不能因此误判成「用户改过」。
+ */
+internal fun novelSkillBodyHash(body: String): String {
+    val normalized = body.replace("\r\n", "\n").replace('\r', '\n').trim()
+    val digest = java.security.MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * [T-novel-skill-upgrade] 比版本号：按点分段逐段比数字（非数字段当 0），返回负数 / 0 / 正数。
+ * "1.10.0" > "1.9.0"；"1.2" == "1.2.0"。
+ */
+internal fun compareSkillVersions(a: String, b: String): Int {
+    val pa = a.trim().split('.').map { it.trim().takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    val pb = b.trim().split('.').map { it.trim().takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(pa.size, pb.size)) {
+        val d = (pa.getOrNull(i) ?: 0) - (pb.getOrNull(i) ?: 0)
+        if (d != 0) return d
+    }
+    return 0
+}
+
+/**
+ * [T-novel-skill-upgrade] 已装手机上的内置技能自动升级。
+ *
+ * 为什么要有：播种按 id 跳过已有的，所以内置技能（总管模式、novel-writing 的角色规划表等）
+ * 改了文字，已经装过的手机永远是旧版，总管不知道后来加的规矩。
+ *
+ * 规则（每个 App 版本只跑一次，见 [NovelSkillGuard.upgradeKey]）：
+ *  - 只看内置清单里、库里已经有的；资产版本号**比装着的新**才升级（版本号不变 = 文字没变，不动）。
+ *  - 用户改过就不动：装进去时记了正文指纹（[NovelSkillGuard.bodyHashKey]），现在的正文对不上 = 改过，
+ *    保留用户的版本，只记日志。
+ *  - 这个功能上线前装的手机没有指纹，分不清改没改过：照样升级，但先把旧版 SKILL.md 和兄弟文件
+ *    原样复制到 `_旧版/<旧版本号>/`，想要回来随时能找到。
+ *  - 开关（全局、各会话）不动。
+ *  - 单条失败跳过并记日志，这一轮不落守卫，下次启动再试（和播种同一套 R7 语义，绝不外抛）。
+ *
+ * @return 这次升级了的技能 id。
+ */
+internal fun upgradeBuiltinNovelSkills(
+    sink: NovelSkillSink,
+    guardStore: NovelSkillGuardStore,
+    appVersionCode: Int,
+    assetReader: (assetPath: String) -> String,
+    parseSkillMd: (content: String) -> NovelParsedSkill?,
+    log: (message: String) -> Unit = {},
+    nowMs: () -> Long = { System.currentTimeMillis() },
+): List<String> {
+    val guardKey = NovelSkillGuard.upgradeKey(appVersionCode)
+    if (guardStore.getBoolean(guardKey, false)) return emptyList()
+    val upgraded = mutableListOf<String>()
+    var failures = 0
+    try {
+        for (entry in NovelSkillPack.ENTRIES) {
+            val current = sink.installed(entry.id) ?: continue
+            val parsed = try {
+                parseSkillMd(assetReader(entry.assetPath))
+            } catch (t: Throwable) {
+                log("upgradeBuiltinNovelSkills: read/parse ${entry.assetPath} failed: ${t.message}")
+                null
+            }
+            if (parsed == null) {
+                failures++
+                continue
+            }
+            val hashKey = NovelSkillGuard.bodyHashKey(entry.id)
+            val recorded = guardStore.getString(hashKey)
+            val currentHash = novelSkillBodyHash(current.body)
+            if (compareSkillVersions(parsed.version, current.version) <= 0) {
+                // 版本一样：顺手给老手机补上指纹（正文和资产一致 = 没改过），下次升级就不用留底了。
+                if (recorded == null && currentHash == novelSkillBodyHash(parsed.body)) {
+                    guardStore.putString(hashKey, currentHash)
+                }
+                continue
+            }
+            if (recorded != null && recorded != currentHash) {
+                log("upgradeBuiltinNovelSkills: ${entry.id} edited by the user, keep ${current.version}")
+                continue
+            }
+            try {
+                val siblings = entry.siblingAssets.map { NovelSkillGuard.siblingAssetPath(entry.id, it) }
+                sink.backupAndReplaceSiblings(entry.id, current.version, siblings)
+                sink.upgrade(
+                    current.copy(
+                        description = parsed.description,
+                        version = parsed.version,
+                        body = parsed.body,
+                        updatedAt = nowMs(),
+                    ),
+                )
+                guardStore.putString(hashKey, novelSkillBodyHash(parsed.body))
+                upgraded += entry.id
+                log("upgradeBuiltinNovelSkills: ${entry.id} ${current.version} -> ${parsed.version}")
+            } catch (t: Throwable) {
+                failures++
+                log("upgradeBuiltinNovelSkills: ${entry.id} failed: ${t.message}")
+            }
+        }
+        if (failures == 0) guardStore.putBoolean(guardKey, true)
+    } catch (t: Throwable) {
+        log("upgradeBuiltinNovelSkills failed (will retry): ${t.message}")
+    }
+    return upgraded
 }

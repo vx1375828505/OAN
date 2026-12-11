@@ -12,7 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -54,12 +56,19 @@ fun NovelGlassCard(
         ),
     )
     // 描边的亮暗差就是"毛边"：上沿吃光、下沿背光。
-    val edge = Brush.verticalGradient(
-        listOf(
-            if (dark) NovelGlassEdgeTopDark else NovelGlassEdgeTopLight,
-            if (dark) NovelGlassEdgeBottomDark else NovelGlassEdgeBottomLight,
-        ),
+    // [T-novel-glass-l1] 2026-12-08 从竖向渐变改成 150° 斜向：镜面高光从左上打进来，
+    // 右上会自然暗下去，比"上亮下暗"更像一块有厚度的玻璃。仍是纯 Paint 操作。
+    val edgeTop = if (dark) NovelGlassEdgeTopDark else NovelGlassEdgeTopLight
+    val edgeBottom = if (dark) NovelGlassEdgeBottomDark else NovelGlassEdgeBottomLight
+    val edge = Brush.linearGradient(
+        0f to edgeTop,
+        0.42f to edgeBottom,
+        1f to edgeTop.copy(alpha = edgeTop.alpha * 0.55f),
     )
+    // 内沿：顶部一条细高光（吃光面）、底部一条细暗线（背光面）。
+    // 这两条是"厚度感"的关键——只有外描边会显得像贴纸，加了内沿才像一块实体玻璃。
+    val innerTop = if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f)
+    val innerBottom = if (dark) Color.Black.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.06f)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -72,6 +81,22 @@ fun NovelGlassCard(
             )
             .clip(shape)
             .background(fill)
+            .drawBehind {
+                // 1 物理像素的线，别用 dp 换算后取整成 0
+                val hairline = 1f
+                drawLine(
+                    color = innerTop,
+                    start = Offset(0f, hairline / 2),
+                    end = Offset(size.width, hairline / 2),
+                    strokeWidth = hairline,
+                )
+                drawLine(
+                    color = innerBottom,
+                    start = Offset(0f, size.height - hairline / 2),
+                    end = Offset(size.width, size.height - hairline / 2),
+                    strokeWidth = hairline,
+                )
+            }
             .border(NovelGlassStrokeWidth, edge, shape),
         content = content,
     )
@@ -86,16 +111,30 @@ fun NovelGlassSection(
     header: String?,
     footer: String? = null,
     modifier: Modifier = Modifier,
+    // [T-novel-literary-font] 本书开了文艺字体时，分组标题换成衬线族。
+    // 只换标题不换正文：阅读区的字该不该文艺是另一件事，别在这里顺手改掉。
+    literary: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val serifFamily = rememberNovelSerifFamily(literary)
+    // Text 的显式参数会盖过 style 里的同名值，所以字距在这里算好、只走一个出口，
+    // 别指望 style 里的 letterSpacing 生效。
+    val headerSpacing = if (literary) 1.2.sp else 0.5.sp
     Column(modifier = modifier.fillMaxWidth().padding(top = 24.dp)) {
         if (header != null) {
             Text(
                 text = header.uppercaseForDisplay(),
-                style = MaterialTheme.typography.labelSmall,
+                style = if (literary) {
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = serifFamily,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                } else {
+                    MaterialTheme.typography.labelSmall
+                },
                 color = NovelTextSecondary,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp,
+                letterSpacing = headerSpacing,
                 modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
             )
         }

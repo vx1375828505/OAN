@@ -28,6 +28,19 @@ object SubAgentLimits {
 
     /** Child-session only; bounded so one definition cannot eat the child's context. */
     const val INSTRUCTIONS_MAX_LENGTH = 4000
+
+    /**
+     * [T-subagent-claim] How many skills one sub agent may claim.
+     *
+     * Bounded for the same reason the roster is: every claimed skill that ends up
+     * enabled for the child session costs a line in the child's skill fragment,
+     * and the point of claiming is to *narrow* what the child reads, not to hand
+     * it the whole library again.
+     */
+    const val MAX_CLAIMED_SKILLS = 8
+
+    /** [T-subagent-tool-gate] 一个 agent 最多能点名的工具数（够细，又不至于配出一张网）。 */
+    const val MAX_ALLOWED_TOOLS = 24
 }
 
 /**
@@ -102,6 +115,31 @@ data class SubAgentDefinition(
      */
     @kotlinx.serialization.Serializable(with = com.ai.assistance.quro.backup.Iso8601MillisSerializer::class)
     var updatedAt: Long = System.currentTimeMillis(),
+    /**
+     * [T-subagent-claim] 「做什么事，领什么规则」的认领清单。
+     *
+     * 主人 2026-12-08 拍板：规则全文**不存**在子代理身上——`instructions` 只写身份、
+     * 领哪几份、交什么格式；判据本体只在技能库里留一份，避免"同一处规则两处全文"。
+     *
+     * 落地方式是**会话粒度**的：派生子会话时，把这些 id 写进该 child session 的
+     * `session_skill_overrides`（`SkillRepository.setSessionOverride`）。这不是新表、
+     * 不是 Room 迁移，用的就是会话技能面板已有的那套开关。之所以是会话而不是全局：
+     * `isEnabledForSession` 先查 override、没有才回落到全局 `is_enabled`，所以一个
+     * "默认关"的流派技能可以只在这一个子代理的子会话里生效，**不污染别的书、别的会话**。
+     *
+     * 空 = 不认领，沿用子会话当前的技能状态（即今天的既有行为）。
+     */
+    var claimedSkillIds: List<String> = emptyList(),
+    /**
+     * [T-subagent-tool-gate] 「这个代理能用哪些工具」。**空 = 不限制**（默认，老行为）。
+     *
+     * 为什么要有它：认领制解决了"读哪些规则"，但没解决"能不能动手"——
+     * 一个只负责读词库给建议的代理，理论上也能调 novel_write 改用户的稿子。
+     * 现在把它挡在 schema 层：不在清单里的工具，模型连名字都看不到。
+     *
+     * 与 claimedSkillIds 同一套做法：字段存 id、默认不填、同步时 clamp。
+     */
+    var allowedTools: List<String> = emptyList(),
 ) {
     /**
      * [T-sub-agents-v1] Localized label for the settings list and editor.
@@ -127,13 +165,28 @@ data class SubAgentDefinition(
         name = name.take(SubAgentLimits.NAME_MAX_LENGTH),
         description = description.take(SubAgentLimits.DESCRIPTION_MAX_LENGTH),
         instructions = instructions.take(SubAgentLimits.INSTRUCTIONS_MAX_LENGTH),
+        // 去空白、去重、保序、截断：同步来的数据可能带着手改的重复项。
+        allowedTools = allowedTools.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(SubAgentLimits.MAX_ALLOWED_TOOLS)
+            .toList(),
+        claimedSkillIds = claimedSkillIds.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(SubAgentLimits.MAX_CLAIMED_SKILLS)
+            .toList(),
     )
 
     /** Whether any field was over its limit — used only to decide whether to log. */
     val exceedsLimits: Boolean
         get() = name.length > SubAgentLimits.NAME_MAX_LENGTH ||
             description.length > SubAgentLimits.DESCRIPTION_MAX_LENGTH ||
-            instructions.length > SubAgentLimits.INSTRUCTIONS_MAX_LENGTH
+            instructions.length > SubAgentLimits.INSTRUCTIONS_MAX_LENGTH ||
+            claimedSkillIds.size > SubAgentLimits.MAX_CLAIMED_SKILLS ||
+            allowedTools.size > SubAgentLimits.MAX_ALLOWED_TOOLS
 
     companion object {
         /**

@@ -14,7 +14,7 @@ import okhttp3.Response
 import org.json.JSONObject
 
 object AnthropicModelsApi {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard).build() // [T-audit-cleartext]
 
     /**
      * Fetch models from Anthropic API.

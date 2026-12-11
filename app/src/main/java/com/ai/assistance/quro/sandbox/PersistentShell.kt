@@ -297,6 +297,9 @@ class PersistentShell(
         // hands it to OffloadPermissionManager so ASK_ONCE grants/denials
         // are scoped per chat session, not globally.
         env["MINIS_CHAT_SESSION_ID"] = sessionId
+        com.ai.assistance.quro.agent.runtime.McpSessionGate.envFor(sessionId)?.let {
+            env[it.first] = it.second
+        }
 
         for ((key, value) in PRootKernel.customEnvironment) {
             env[key] = value

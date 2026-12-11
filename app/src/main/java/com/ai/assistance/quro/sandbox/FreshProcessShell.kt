@@ -303,6 +303,10 @@ internal class FreshProcessShell(
         env["TZ"] = PRootKernel.posixTz()
         if (debugOffload) env["MINIS_NOFF_DEBUG"] = "1"
         env["MINIS_CHAT_SESSION_ID"] = sessionId
+        // [T-mcp-subagent-gate] 子代理的进程带上 MCP 允许名单（主对话没有）。
+        com.ai.assistance.quro.agent.runtime.McpSessionGate.envFor(sessionId)?.let {
+            env[it.first] = it.second
+        }
         for ((k, v) in PRootKernel.customEnvironment) env[k] = v
         // [T-net-android-phase3] Settings > Network "Shell" route: proxy
         // variables for the local entry (empty = direct, unchanged). Before

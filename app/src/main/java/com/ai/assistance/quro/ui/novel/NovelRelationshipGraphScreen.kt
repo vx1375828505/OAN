@@ -74,7 +74,8 @@ fun NovelRelationshipGraphScreen(
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
 
-    var works by remember { mutableStateOf(repository.loadWorks()) }
+    // [T-novel-workspace-truth] 关系图的书单同样并列两个来源
+    var works by remember { mutableStateOf(repository.loadWorks() + repository.workspaceWorks()) }
     var workId by remember { mutableStateOf(initialWorkId ?: works.firstOrNull()?.id) }
 
     // 选中作品后进入画布；返回列表把 workId 清空。
@@ -148,7 +149,7 @@ private fun NovelGraphCanvasScreen(
     var resetKey by remember(workId) { mutableIntStateOf(0) }
 
     val workTitle = remember(workId, relationships) {
-        NovelRepository.fromContext(context).loadWorks().firstOrNull { it.id == workId }?.title ?: workId
+        NovelRepository.fromContext(context).findWorkAny(workId)?.title ?: workId
     }
 
     val allTypes = remember(relationships) {

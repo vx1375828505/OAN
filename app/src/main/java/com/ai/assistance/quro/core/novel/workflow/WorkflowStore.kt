@@ -23,16 +23,11 @@ class WorkflowStore(private val root: File) {
         if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
             throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法创建工作流目录 ${dir.absolutePath}")
         }
-        val tmp = File(dir, "${target.name}.tmp")
-        runCatching { tmp.writeText(state.toJson().toString()) }
-            .getOrElse { throw WorkflowException(WorkflowError.DELIVERY_FAILED, "写工作流状态失败: ${it.message}", it) }
-        if (target.exists() && !target.delete()) {
-            tmp.delete()
-            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法替换旧状态文件 ${target.name}")
-        }
-        if (!tmp.renameTo(target)) {
-            tmp.delete()
-            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "无法原子提交 ${target.name}")
+        // [T-audit] 不再「先删旧状态再换名」：换名失败时旧状态也没了，断点续跑就断了。
+        try {
+            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(target, state.toJson().toString())
+        } catch (e: java.io.IOException) {
+            throw WorkflowException(WorkflowError.DELIVERY_FAILED, "写工作流状态失败: ${e.message}", e)
         }
         return target
     }

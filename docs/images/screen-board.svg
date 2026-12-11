@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650">
+<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#F7F2E9"/><stop offset="1" stop-color="#EFE6D5"/></linearGradient></defs>
+<rect width="300" height="650" rx="28" fill="#2A2118"/>
+<rect x="9" y="9" width="282" height="632" rx="22" fill="url(#p)"/>
+<rect x="128" y="22" width="44" height="6" rx="3" fill="#2A2118" opacity=".25"/>
+<text x="25" y="52" font-size="15" font-family="serif" font-weight="bold" fill="#B5402E">协作动态</text>
+<line x1="25" y1="64" x2="275" y2="64" stroke="#D9CFBC"/>
+<rect x="22" y="80" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
+<circle cx="42" cy="102" r="9" fill="#4A90D9"/>
+<text x="60" y="98" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">重写第12章结尾</text>
+<text x="60" y="116" font-size="10" fill="#8A7A66" font-family="sans-serif">✍️ 写手 · 进行中</text>
+<text x="60" y="134" font-size="9" fill="#8A7A66" font-family="sans-serif">领了：023 / 019 · 写进 05_草稿</text>
+<rect x="240" y="92" width="26" height="16" rx="8" fill="#E5B9AC"/>
+<text x="248" y="104" font-size="8" fill="#B5402E" font-family="sans-serif">▶</text>
+<rect x="22" y="188" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
+<circle cx="42" cy="210" r="9" fill="#E5735F"/>
+<text x="60" y="206" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">核对拉扯节奏</text>
+<text x="60" y="224" font-size="10" fill="#8A7A66" font-family="sans-serif">🔎 审读 · 已完成 ✓</text>
+<text x="60" y="242" font-size="9" fill="#8A7A66" font-family="sans-serif">证据：正文/第012章.txt:87</text>
+<rect x="22" y="296" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
+<circle cx="42" cy="318" r="9" fill="#C9A227"/>
+<text x="60" y="314" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">埋新钩子</text>
+<text x="60" y="332" font-size="10" fill="#8A7A66" font-family="sans-serif">📚 伏笔 · 等你点头</text>
+<rect x="240" y="308" width="26" height="16" rx="8" fill="#B5402E"/>
+<text x="246" y="320" font-size="8" fill="#fff" font-family="sans-serif">?</text>
+</svg>

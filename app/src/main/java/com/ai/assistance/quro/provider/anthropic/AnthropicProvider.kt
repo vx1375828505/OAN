@@ -88,6 +88,8 @@ class AnthropicProvider(
         // [T-android-stale-conn-retry-hang] Shared pool — see NetworkMonitor.
         // Network-transition eviction must reach provider connections.
         .connectionPool(com.ai.assistance.quro.network.NetworkMonitor.sharedLLMConnectionPool)
+        // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+        .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
         .build()
 
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */
@@ -387,22 +389,32 @@ class AnthropicProvider(
                 put("text", claudeCodePrefix)
             })
             // Block 2 (optional): user tail with ephemeral cache_control for max cache hits.
-            if (tail.isNotEmpty()) {
-                arr.put(JSONObject().apply {
-                    put("type", "text")
-                    put("text", tail)
-                    put("cache_control", ephemeralCacheControl())
-                })
-            }
+            // [T-prompt-cache-split] 尾巴里「随时会变」的一段单独成块、不打标记。
+            if (tail.isNotEmpty()) putCachedSplit(arr, tail)
             return arr
         }
         // API key path: single cached block, or null when prompt is missing/empty.
         if (userPrompt.isNullOrEmpty()) return null
-        return JSONArray().put(JSONObject().apply {
+        return JSONArray().also { putCachedSplit(it, userPrompt) }
+    }
+
+    /**
+     * [T-prompt-cache-split] 固定段打缓存标记，变动段（日期、留言、当天记忆）跟在后面不打。
+     * 标记总数不变（系统提示仍只占 1 个），只是位置挪到固定段末尾。
+     */
+    private fun putCachedSplit(arr: JSONArray, prompt: String) {
+        val (stable, volatile) = com.ai.assistance.quro.provider.PromptCacheLayout.split(prompt)
+        arr.put(JSONObject().apply {
             put("type", "text")
-            put("text", userPrompt)
+            put("text", stable)
             put("cache_control", ephemeralCacheControl())
         })
+        if (volatile != null) {
+            arr.put(JSONObject().apply {
+                put("type", "text")
+                put("text", volatile)
+            })
+        }
     }
 
     private fun buildRequestBody(

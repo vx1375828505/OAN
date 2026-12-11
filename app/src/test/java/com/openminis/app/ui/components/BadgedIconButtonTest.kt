@@ -31,8 +31,8 @@ class BadgedIconButtonTest {
     @Test
     fun `home toolbar badges use BadgedIconButton and keep their position`() {
         val home = ProductionSources.read("ui/sessions/SessionListScreen.kt")
-        // Three home-toolbar actions: novel workspace, scheduled tasks, shell.
-        assertEquals(3, Regex("""BadgedIconButton\(""").findAll(home).count())
+        // Four home-toolbar actions: novel workspace, team activity ([T-collab-feed]), scheduled tasks, shell.
+        assertEquals(4, Regex("""BadgedIconButton\(""").findAll(home).count())
         val helper = ProductionSources.read("ui/components/BadgedIconButton.kt")
         assertTrue("badge outside the button", helper.indexOf("BadgedBox(") < helper.lastIndexOf("IconButton(onClick = onClick, enabled = enabled)"))
         assertTrue("offset back to the icon's corner", helper.contains("Modifier.offset(x = -ANCHOR_INSET, y = ANCHOR_INSET)"))

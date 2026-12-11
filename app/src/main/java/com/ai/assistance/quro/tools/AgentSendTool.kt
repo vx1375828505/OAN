@@ -21,7 +21,11 @@ object AgentSendTool {
             "Only agents subscribed to the same work topic are reachable; you cannot choose " +
             "an arbitrary agent. Use it to hand over a finding or ask a peer for one piece " +
             "of information, not to re-delegate your whole task. Delivery is asynchronous " +
-            "and at-least-once; the recipient de-duplicates by message id.",
+            "and at-least-once; the recipient de-duplicates by message id. " +
+            "Budget: a task may exchange at most 10 peer messages in total (not per turn). " +
+            "When the budget is gone the send is refused with reason task_limit — that is the " +
+            "signal to stop talking to peers and report your conclusion, evidence and open " +
+            "questions to the main agent instead.",
         parameters = mapOf(
             "tool_title" to AgentToolParam("string", "A concise 5-10 word summary shown to the user."),
             "to_agent" to AgentToolParam("string", "The peer agent id exactly as listed in your context."),

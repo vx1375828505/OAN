@@ -40,6 +40,32 @@ data class HelperConfig(
     val agentInstructions: String = "",
     /** S5: 1 for a direct child; incremented only when nested delegation is enabled. */
     val depth: Int = 1,
+    /** [T-subagent-tool-gate] 这个子代理允许用的工具名；空 = 不限制。 */
+    val allowedTools: List<String> = emptyList(),
+    /**
+     * [T-subagent-write-gate] 父代理派活时明确授权的写入目录（`write_paths`）。
+     *
+     * 空 = 这个子代理**只读**：写工具不进 schema，执行层也一律拒。
+     * 为什么要有它：子代理拿不到 `user_ask`（工具集里就没有），因此永远得不到
+     * 用户批准；而它此前完全绕开写前确认门，等于无授权动盘。现在它的"批准"
+     * 只能来自父代理划的地盘，且只在那几个目录之内。
+     */
+    val allowedWritePaths: List<String> = emptyList(),
+    /**
+     * [T-subagent-tools-grant] 总管派活时点名给的工具。null = 老路子（恢复中断的旧任务、
+     * 或功能上线前派的活）：不额外收工具；非 null = 只开这几样，浏览器不在里面就不给 `browser_use`。
+     * 技能 / MCP 的开关落在子会话的会话级开关上（见 ChatViewModel.applyGrantedTools），
+     * 所以中断后续跑也还是那几样。
+     */
+    val grantedTools: List<String>? = null,
+    /**
+     * [T-subagent-claim] 父代理派活时指定要认领的资料（绝对路径）。
+     *
+     * 只认沙箱看得见的三类根：工作区 `mounts/`、技能 `skills/`、共享 `workspace|shared/`。
+     * APK assets 里的预设与应用私有目录**不在其中**——那些内容要么在绑定工作区时
+     * 铺进了工作区，要么根本读不到，给一个读不到的路径只会让子代理空转。
+     */
+    val claimPaths: List<String> = emptyList(),
 )
 
 data class DelegateTaskArgs(
@@ -65,6 +91,20 @@ data class DelegateTaskArgs(
     val wait: Boolean,
     /** none | frequent | moderate (background only). */
     val progressLevel: String,
+    /** [T-subagent-write-gate] 父代理授权的写入目录；空 = 只读。最多 3 个。 */
+    val writePaths: List<String> = emptyList(),
+    /** [T-subagent-claim] 要认领的资料路径；空 = 这次没有指定资料。最多 8 份。 */
+    val claimPaths: List<String> = emptyList(),
+    /**
+     * [T-subagent-acceptance] 验收点：这件活怎样算做完，一条一句，最多 [HelperRunner.MAX_ACCEPTANCE] 条。
+     * 子代理交付时逐条对照，协作动态卡片上也显示；空 = 总管这次没写。
+     */
+    val acceptance: List<String> = emptyList(),
+    /**
+     * [T-subagent-tools-grant] 总管这次点名给的工具（技能 id、MCP 服务器 id、`browser`）。
+     * 空 = 一样都不给。名字在派活时对照技能库 / MCP 列表校验，认不出就整单拒绝。
+     */
+    val tools: List<String> = emptyList(),
 )
 
 enum class HelperWrapUpReason { TURNS, BUDGET }
@@ -216,6 +256,31 @@ object HelperRunner {
         turnCap: Int,
     ): Boolean = isHelper && !alreadySent && !turnHasText && turn + 1 < turnCap
 
+    /**
+     * [T-subagent-claim] 沙箱能看见的根。APK assets（软件预设）和应用私有目录
+     * 不在这里：预设在绑定工作区时已铺进 mounts，内置技能要么播种到 skills，
+     * 要么子代理根本读不到——给读不到的路径等于让它空转。
+     */
+    val CLAIM_ROOTS = listOf(
+        "/var/minis/mounts/",
+        "/var/minis/skills/",
+        "/var/minis/workspace/",
+        "/var/minis/shared/",
+    )
+
+    /** [T-subagent-claim] 一次最多认领 8 份，防止把整个库塞进一个子会话。 */
+    const val MAX_CLAIM_PATHS = 8
+
+    /** [T-subagent-acceptance] 验收点最多几条、每条最多几个字。多了卡片看不过来，也说明活没拆细。 */
+    const val MAX_ACCEPTANCE = 6
+    const val MAX_ACCEPTANCE_CHARS = 120
+
+    /** [T-subagent-tools-grant] 一次派活最多点名几样工具。 */
+    const val MAX_GRANTED_TOOLS = 8
+
+    /** [T-subagent-tools-grant] 浏览器在「工具」名单里的名字（对应内置的 browser_use）。 */
+    const val BROWSER_TOOL_GRANT = "browser"
+
     fun parseArgs(argsJson: String): DelegateTaskArgs {
         val o = runCatching { JSONObject(argsJson) }.getOrElse { JSONObject() }
         val title = o.optString("tool_title", "").trim()
@@ -228,6 +293,36 @@ object HelperRunner {
         val modelChoice = SubAgentModelChoice.parse(o.optString("model_choice", "").trim())
         val minutesRaw = if (o.has("max_minutes")) o.optDouble("max_minutes", DEFAULT_MINUTES.toDouble()).toInt() else DEFAULT_MINUTES
         val level = o.optString("progress_report", "none").trim().lowercase()
+        // [T-subagent-write-gate] 只认绝对路径，最多 3 个；相对路径与空串一律丢掉，
+        // 免得 "." 或 "" 变成"整台机器都能写"的后门。
+        val writePaths = o.optString("write_paths", "")
+            .split(',', '\n', ';')
+            .map { it.trim().trimEnd('/') }
+            .filter { it.startsWith("/") && it.length > 1 }
+            .distinct()
+            .take(3)
+        // [T-subagent-claim] 认领清单：只收沙箱可见的三类根下的绝对路径。
+        val claimPaths = o.optString("claim", "")
+            .split(',', '\n', ';')
+            .map { it.trim() }
+            .filter { p -> CLAIM_ROOTS.any { p.startsWith(it) } && p.length > 1 }
+            .distinct()
+            .take(MAX_CLAIM_PATHS)
+        // [T-subagent-tools-grant] 点名给的工具：去空、去重，最多 MAX_GRANTED_TOOLS 个。
+        // 模型偶尔会传 JSON 数组或用中文逗号分隔，一并接住。
+        val rawTools = o.opt("tools")
+        val toolNames = if (rawTools is org.json.JSONArray) {
+            (0 until rawTools.length()).map { rawTools.optString(it, "") }
+        } else {
+            o.optString("tools", "").split(',', '\n', ';', '，', '、')
+        }
+        val tools = toolNames
+            .map { it.trim().trim('"', '\'', '[', ']', '`').trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(MAX_GRANTED_TOOLS)
+        // [T-subagent-acceptance] 验收点：一行一条（也接分号、JSON 数组）；不按逗号拆，一句标准里常有逗号。
+        val acceptance = parseAcceptance(o.opt("acceptance"))
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
@@ -244,13 +339,63 @@ object HelperRunner {
             // the opt-in for "the next step needs this result".
             wait = if (o.has("wait")) o.optBoolean("wait", false) else false,
             progressLevel = if (level in setOf("none", "frequent", "moderate")) level else "none",
+            writePaths = writePaths,
+            claimPaths = claimPaths,
+            acceptance = acceptance,
+            tools = tools,
         )
     }
 
+    /**
+     * [T-subagent-acceptance] 验收点解析：字符串按换行 / 分号拆，JSON 数组逐项取；
+     * 去掉行首的「- 」「1.」「①」这类编号，去空、去重，每条截到 [MAX_ACCEPTANCE_CHARS] 字，最多 [MAX_ACCEPTANCE] 条。
+     */
+    fun parseAcceptance(raw: Any?): List<String> {
+        val items = when (raw) {
+            null, org.json.JSONObject.NULL -> emptyList()
+            is org.json.JSONArray -> (0 until raw.length()).map { raw.optString(it, "") }
+            else -> raw.toString().split('\n', ';', '；')
+        }
+        return items
+            .map { it.trim().replace(ACCEPTANCE_BULLET, "").trim() }
+            .filter { it.isNotEmpty() }
+            .map { if (it.length <= MAX_ACCEPTANCE_CHARS) it else it.take(MAX_ACCEPTANCE_CHARS) + "…" }
+            .distinct()
+            .take(MAX_ACCEPTANCE)
+    }
+
+    private val ACCEPTANCE_BULLET = Regex("^(?:[-*•·]\\s*|\\d{1,2}(?:[.)）](?!\\d)|、)\\s*|[①②③④⑤⑥⑦⑧⑨⑩]\\s*)")
+
     /** The prompt the child receives: task + optional verbatim context. */
-    fun childPrompt(args: DelegateTaskArgs): String =
-        if (args.context.isEmpty()) args.task
+    fun childPrompt(args: DelegateTaskArgs): String {
+        val brief = if (args.context.isEmpty()) args.task
         else args.task + "\n\n--- Context from the delegating agent ---\n" + args.context
+        // [T-subagent-acceptance] 验收点放在任务后面：总管会逐条对照，交付时每条都要有交代。
+        val base = if (args.acceptance.isEmpty()) brief
+        else brief + "\n\n--- Acceptance criteria (the delegating agent checks your deliverable against each) ---\n" +
+            args.acceptance.mapIndexed { i, a -> "${i + 1}. $a" }.joinToString("\n") +
+            "\nIn your CONCLUSION, go through every criterion by number and say met or not met, with the reason. " +
+            "Do not mark one met unless your EVIDENCE shows it."
+        // [T-subagent-claim] 认领清单放在任务最前面：先读，再动手。
+        if (args.claimPaths.isEmpty()) return base
+        return "--- Claimed material (read these FIRST) ---\n" +
+            args.claimPaths.joinToString("\n") { "- $it" } +
+            "\nRead every path above before doing anything else. If one could not be read, " +
+            "say so explicitly in your deliverable instead of guessing its content.\n\n" + base
+    }
+
+    /**
+     * [T-subagent-deliverable] 交付三段式。主代理要能判断结论可不可信，
+     * 而不是照单全收——所以结论、证据、未决问题必须分开写。
+     */
+    fun deliverableSection(): String =
+        "\nDeliverable format — three parts, in this order:\n" +
+            "1. CONCLUSION: the answer itself, complete (no \"see above\", no pointer to a file).\n" +
+            "2. EVIDENCE: for each claim that rests on material, name the file and quote the " +
+            "line or give its line number. Claims you could not verify go in part 3, not here.\n" +
+            "3. OPEN: what you could not read, could not verify, or need the parent to decide. " +
+            "Write \"none\" only when it really is none.\n"
+
 
     /** The child session's title — the one place that spells the prefix. */
     /**
@@ -326,6 +471,7 @@ object HelperRunner {
             "A parent agent delegated ONE focused task to you: \"${cfg.title}\". You cannot see the parent conversation and it cannot see yours; everything you need is in the task text. Work the task to completion using your tools, then finish with a single clear final answer — that final message is returned verbatim to the parent agent as the result, and it is the ONLY thing the parent receives. So the final message must contain the complete deliverable itself: the full report, document, list, code or answer the task asked for, in full — never a summary of what you did, a pointer to a file you wrote, or \"see above\". If you produced a file, paste its full content into the final message as well. Do not ask the parent or the user questions; make reasonable assumptions and state them. Do not restate the task or add meta-commentary. Do not create scheduled tasks or delegate further.\n" +
             browserSharingSection(browserEnabled) +
             "You have at most ${cfg.maxTurns} tool rounds; on the last one tools are withdrawn and you are asked to write the deliverable from what you have, so start writing before you run out. If the task genuinely exceeds what you can do at your capability level, end your final message with a line `[ESCALATE] <one-line reason>` so the parent can rerun it on a stronger model.\n\n" +
+            deliverableSection() + "\n" +
             subAgentInstructionsSection(cfg.agentInstructions)
 
     /**
@@ -409,7 +555,8 @@ object HelperRunner {
     /** The parent-tier system-prompt bullet (byte-identical to iOS), or "" when
      *  the tool is not offered (helper vm, or Settings › Agents off). */
     fun systemPromptBullet(enabled: Boolean): String = if (!enabled) "" else
-        "- subagent_task: Delegate a self-contained task to a sub agent that runs its own tool loop in an isolated hidden session, and inspect or stop the ones you started. Full contract in the tool schema. Two things it does not say: the `<agent_callback>` result and progress messages are written by the system, not typed by the user; and while a sub agent runs the user sees it in the tool bar and can watch or stop it.\n"
+        "- subagent_task: Delegate a self-contained task to a sub agent that runs its own tool loop in an isolated hidden session, and inspect or stop the ones you started. Full contract in the tool schema. Two things it does not say: the `<agent_callback>` result and progress messages are written by the system, not typed by the user; and while a sub agent runs the user sees it in the tool bar and can watch or stop it.\n" +
+            "  YOU own their lifecycle: a sub agent never closes itself and never restarts itself. A run that lost its process or network is reported `interrupted`/degraded and simply waits — check `action=status`, then send `action=resume` to continue it with its context, or `action=cancel` to close it and keep what it produced. Nothing else will do this for you, and nothing will clean up after you: close finished runs yourself instead of leaving them open.\n"
 
     // ── Payloads (block content + tool_result JSON) ─────────────────────
 

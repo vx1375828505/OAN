@@ -105,12 +105,12 @@ class SeedNovelSkillsTest {
         val sink = FakeSink()
         val guard = FakeGuard()
 
-        assertEquals(26, seed(sink, guard)) // 25 流派 + 1 父技能
-        assertEquals(26, sink.skills.size)
+        assertEquals(28, seed(sink, guard)) // 25 流派 + 1 父技能 + 番茄写作课要点 + 总管模式
+        assertEquals(28, sink.skills.size)
         assertEquals(true, guard.values[NovelSkillGuard.KEY_SEEDED])
 
         assertEquals(0, seed(sink, guard)) // 守卫命中
-        assertEquals(26, sink.skills.size)
+        assertEquals(28, sink.skills.size)
     }
 
     @Test
@@ -126,8 +126,8 @@ class SeedNovelSkillsTest {
             )
         )
 
-        assertEquals(25, seed(sink))
-        assertEquals(26, sink.skills.size)
+        assertEquals(27, seed(sink))
+        assertEquals(28, sink.skills.size)
         assertEquals("用户改过的名字", sink.skills[first.id]!!.name)
         assertEquals("用户改过的描述", sink.skills[first.id]!!.description)
     }
@@ -147,8 +147,10 @@ class SeedNovelSkillsTest {
         val entries = NovelSkillPack.GENRE_ENTRIES
         assertEquals(25, entries.size)
         assertEquals(expectedGenreIds, entries.map { it.id })
-        assertEquals(26, NovelSkillPack.ENTRIES.size)
-        assertEquals(NovelSkillGuard.PARENT_ID, NovelSkillPack.ENTRIES.last().id)
+        assertEquals(28, NovelSkillPack.ENTRIES.size)
+        assertEquals(NovelSkillGuard.PARENT_ID, NovelSkillPack.ENTRIES[25].id)
+        assertEquals(NovelSkillPack.TOMATO_ENTRY.id, NovelSkillPack.ENTRIES[26].id)
+        assertEquals(NovelSkillPack.SUPERVISOR_ENTRY.id, NovelSkillPack.ENTRIES.last().id)
 
         for (entry in entries) {
             assertTrue(entry.id.startsWith(NovelSkillGuard.GENRE_ID_PREFIX))
@@ -177,15 +179,18 @@ class SeedNovelSkillsTest {
         val sink = FakeSink()
         seed(sink)
 
-        assertEquals(26, sink.skills.size)
+        assertEquals(28, sink.skills.size)
         for (id in expectedGenreIds) {
             assertFalse("$id must be disabled", sink.skills[id]!!.isEnabled)
         }
         assertTrue(sink.skills[NovelSkillGuard.PARENT_ID]!!.isEnabled)
+        assertFalse("番茄写作课要点默认关", sink.skills[NovelSkillPack.TOMATO_ENTRY.id]!!.isEnabled)
+        assertFalse("总管模式默认关", sink.skills[NovelSkillPack.SUPERVISOR_ENTRY.id]!!.isEnabled)
 
-        assertEquals(26, sink.enabledCalls.size)
+        assertEquals(28, sink.enabledCalls.size)
         assertEquals(
-            expectedGenreIds.associateWith { false } + (NovelSkillGuard.PARENT_ID to true),
+            expectedGenreIds.associateWith { false } + (NovelSkillGuard.PARENT_ID to true) +
+                (NovelSkillPack.TOMATO_ENTRY.id to false) + (NovelSkillPack.SUPERVISOR_ENTRY.id to false),
             sink.enabledCalls.toMap(),
         )
     }
@@ -202,13 +207,19 @@ class SeedNovelSkillsTest {
         assertTrue(parent.isEnabled)
         assertEquals(SkillRepository.ImportSource.BUNDLED, parent.importSource)
 
-        assertEquals(1, sink.siblingCopies.size)
-        val (id, paths) = sink.siblingCopies.single()
+        // 父技能与番茄写作课要点各复制一次 references
+        assertEquals(2, sink.siblingCopies.size)
+        val (id, paths) = sink.siblingCopies.single { it.first == NovelSkillGuard.PARENT_ID }
         assertEquals(NovelSkillGuard.PARENT_ID, id)
-        assertEquals(9, paths.size)
+        assertEquals(10, paths.size)
         assertEquals("skills-novel/novel-writing/references/outline.md", paths.first())
         assertEquals("skills-novel/novel-writing/references/style-tokens.md", paths.last())
-        assertTrue("no genre skill should copy siblings", sink.siblingCopies.all { it.first == NovelSkillGuard.PARENT_ID })
+        val tomatoPaths = sink.siblingCopies.single { it.first == NovelSkillPack.TOMATO_ENTRY.id }.second
+        assertEquals(NovelSkillPack.TOMATO_ENTRY.siblingAssets.map { "skills-novel/tomato-craft/$it" }, tomatoPaths)
+        assertTrue(
+            "no genre skill should copy siblings",
+            sink.siblingCopies.all { it.first == NovelSkillGuard.PARENT_ID || it.first == NovelSkillPack.TOMATO_ENTRY.id },
+        )
     }
 
     @Test
@@ -234,13 +245,13 @@ class SeedNovelSkillsTest {
         val guard = FakeGuard()
         val sink = FakeSink()
 
-        assertEquals(25, seed(sink, guard, failingReader)) // 26 - 1 个坏资产
+        assertEquals(27, seed(sink, guard, failingReader)) // 28 - 1 个坏资产
         assertEquals(false, guard.values[NovelSkillGuard.KEY_SEEDED] ?: false)
         assertFalse(sink.skills.containsKey(NovelSkillPack.GENRE_ENTRIES[3].id))
 
-        // 下次启动重试：已存在的 25 条跳过，只补 1 条，然后守卫落定。
+        // 下次启动重试：已存在的 27 条跳过，只补 1 条，然后守卫落定。
         assertEquals(1, seed(sink, guard))
-        assertEquals(26, sink.skills.size)
+        assertEquals(28, sink.skills.size)
         assertEquals(true, guard.values[NovelSkillGuard.KEY_SEEDED])
     }
 }

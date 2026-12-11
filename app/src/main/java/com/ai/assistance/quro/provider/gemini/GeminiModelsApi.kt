@@ -12,7 +12,7 @@ import okhttp3.Request
 import org.json.JSONObject
 
 object GeminiModelsApi {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard).build() // [T-audit-cleartext]
     private val cache = ProviderModelsCache("gemini")
 
     /**

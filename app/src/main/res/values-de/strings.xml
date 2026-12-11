@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenAnise-Novel</string>
+    <string name="app_name">OAN</string>
     <string name="new_chat">Neuer Chat</string>
     <string name="settings">Einstellungen</string>
     <string name="providers">KI-Anbieter</string>
@@ -1990,4 +1990,12 @@
     <string name="mcp_signin_not_signed_in">Nicht angemeldet</string>
     <string name="mcp_signin_sign_in">Anmelden</string>
     <string name="mcp_signin_reset_confirm">Zurücksetzen</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">Vom Agent genutzte Skills</string>
+    <string name="sub_agent_skills_footer">Diese Skills sind nur in den Sitzungen aktiv, die dieser Agent startet. Der Regeltext bleibt in der Skill-Bibliothek und wird nie oben in die Anweisungen kopiert.</string>
+    <string name="sub_agent_skills_count">%1$d von %2$d ausgewählt</string>
+    <string name="sub_agent_tools">Erlaubte Tools</string>
+    <string name="sub_agent_tools_footer">Alles leer lassen heißt unbegrenzt (wie bisher). Sobald eines angehakt ist, bekommt dieser Agent nur die angehakten Tools — die Auswahl passiert im Tool-Schema, das Modell sieht die übrigen nicht einmal.</string>
+    <string name="sub_agent_tools_count">%1$d von %2$d erlaubt</string>
+    <string name="sub_agent_tools_unrestricted">Keine Einschränkung — alle Tools verfügbar</string>
 </resources>

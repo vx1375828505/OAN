@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenAnise-Novel</string>
+    <string name="app_name">OAN</string>
     <string name="new_chat">新增對話</string>
     <string name="settings">設定</string>
     <string name="providers">供應商</string>
@@ -2510,4 +2510,12 @@
     <string name="mcp_dcr_registration_unreadable">無法讀取註冊回應。</string>
     <string name="mcp_dcr_http_status">%1$s 回傳了 HTTP %2$d。</string>
     <string name="mcp_dcr_unreadable">%1$s 回傳的資料無法讀取。</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">認領的技能</string>
+    <string name="sub_agent_skills_footer">這些技能只在该代理執行的子工作階段生效。規則本文始終留在技能庫，不會複製進上方的說明。</string>
+    <string name="sub_agent_skills_count">已選 %1$d / %2$d 個</string>
+    <string name="sub_agent_tools">允許使用的工具</string>
+    <string name="sub_agent_tools_footer">全部不勾=不限制（預設，與以前相同）。一旦勾選任一項，這個代理只會拿到勾選的工具——裁剪發生在工具清單層，模型連名字都看不到。</string>
+    <string name="sub_agent_tools_count">已允許 %1$d / %2$d 個</string>
+    <string name="sub_agent_tools_unrestricted">不限制——所有工具都可用</string>
 </resources>

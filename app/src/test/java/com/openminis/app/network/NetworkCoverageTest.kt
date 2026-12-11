@@ -191,6 +191,9 @@ class NetworkCoverageTest {
         val routed = setOf(
             "MinisApp.kt", "auth/OAuthManager.kt", "auth/OpenAIOAuthManager.kt", "auth/OpenRouterOAuthManager.kt",
             "data/UpdateChecker.kt", "data/repository/SkillRepository.kt", "offload/WeatherManager.kt",
+            // [T-novel-literary-font] 13.3MB 的字体下载与 APK 更新同级：必须尊重用户在
+            // 设置 > 网络 里配的路由，不能因为「只是个字体」就悄悄直连。
+            "core/novel/NovelFontStore.kt",
             "provider/ModelsDevApi.kt", "provider/anthropic/AnthropicModelsApi.kt", "provider/anthropic/AnthropicProvider.kt",
             "provider/antigravity/AntigravityModelsApi.kt", "provider/gemini/GeminiModelsApi.kt", "provider/gemini/GeminiProvider.kt",
             "provider/openai/CodexModelsApi.kt", "provider/openai/OpenAIModelsApi.kt", "provider/openai/OpenAIProvider.kt",

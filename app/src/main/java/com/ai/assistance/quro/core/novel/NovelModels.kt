@@ -118,6 +118,20 @@ data class NovelWork(
     val sessionId: String? = null,
     val volumes: List<NovelVolume> = emptyList(),
     val chapters: List<NovelChapter> = emptyList(),
+    /**
+     * [T-novel-literary-font] 本书是否启用文艺（衬线）字体。
+     *
+     * 默认 false——**不默认开启**是主人拍板：字体是 13.3MB 的按需下载物，
+     * 不该在用户不知情时占他的流量与存储。开关是**作品级**（不是全局），
+     * 因为「这本书想要什么气质」本来就是书的事。
+     *
+     * 写在 works.json 里，与 [sessionId] 同一套做法：**只有为真时才写这个键**，
+     * 老索引逐字节不变，回滚到旧版本也读得懂。
+     *
+     * 字体本体的下载与缓存见 [com.ai.assistance.quro.core.novel.NovelFontStore]；
+     * 本字段为真但字体没到位时，渲染侧回退 `FontFamily.Serif`（中文仍是黑体），不报错。
+     */
+    val serifFont: Boolean = false,
 ) {
     /** 卷内章节按 order 升序（稳定：同 order 按创建时间）。 */
     fun chaptersOfVolume(volumeId: String): List<NovelChapter> =
@@ -136,6 +150,8 @@ data class NovelWork(
         sessionId?.let { put("sessionId", it) }
         put("volumes", JSONArray().also { arr -> volumes.forEach { v -> arr.put(v.toJson()) } })
         put("chapters", JSONArray().also { arr -> chapters.forEach { c -> arr.put(c.toJson()) } })
+        // 同上：只在开启时写，未开启的索引与旧版本逐字节一致。
+        if (serifFont) put("serifFont", true)
     }
 
     companion object {
@@ -159,6 +175,7 @@ data class NovelWork(
                 sessionId = o.optString("sessionId", "").takeIf { it.isNotBlank() },
                 volumes = volumes,
                 chapters = chapters,
+                serifFont = o.optBoolean("serifFont", false),
             )
         }
     }

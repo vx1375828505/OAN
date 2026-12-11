@@ -18,6 +18,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.ChapterVersions
 import com.ai.assistance.quro.core.novel.NovelChapter
 import com.ai.assistance.quro.core.novel.NovelChapterStatus
 import com.ai.assistance.quro.core.novel.NovelRepository
@@ -111,11 +116,28 @@ fun NovelChapterEditorScreen(
     // [T-novel-editor-adjacent] 全书顺序里的相邻章节 id（null = 到头）
     var prevChapterId by remember { mutableStateOf<String?>(null) }
     var nextChapterId by remember { mutableStateOf<String?>(null) }
+    // [T-novel-undo] 磁盘上应有的正文（读入/保存后更新），用来发现「编辑页开着时别处改过这章」；
+    // 每次打开后的第一次保存先存一份旧版，所以用户自己的改动也能撤回。
+    var diskBaseline by remember { mutableStateOf<String?>(null) }
+    var firstSaveDone by remember { mutableStateOf(false) }
+    var showVersions by remember { mutableStateOf(false) }
+    var versions by remember { mutableStateOf<List<ChapterVersions.Version>>(emptyList()) }
+    var pendingRestore by remember { mutableStateOf<ChapterVersions.Version?>(null) }
+    var versionError by remember { mutableStateOf<String?>(null) }
+    // [T-novel-undo] 保存时发现这章刚被别处（多半是 AI）改过：那一版已存进历史版本，弹一句告诉用户。
+    var showExternalChange by remember { mutableStateOf(false) }
+    // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
+    var sealTick by remember { mutableStateOf(0) }
+    // [T-novel-xuanzhi-fix] 这本书开没开文艺字体（章名标题跟着换衬线族）
+    var serifBook by remember { mutableStateOf(false) }
+    // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
+    val pageTurn = remember { NovelPageTurn.consume() }
 
     LaunchedEffect(workId, chapterId) {
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
-            val work = repository.loadWorks().firstOrNull { it.id == workId }
+            // [T-novel-workspace-truth] 同上：正文读取已在仓库里认 ws- 前缀，这里只负责找到书
+            val work = repository.findWorkAny(workId)
             val found = work?.chapters?.firstOrNull { it.id == chapterId }
             // 阅读顺序由仓库统一给出（目录页与这里共用一份，避免两处排序错位）
             val ordered = repository.orderedChapterIds(workId)
@@ -126,13 +148,17 @@ fun NovelChapterEditorScreen(
                 sessionId = work?.sessionId,
                 prevId = if (index > 0) ordered[index - 1] else null,
                 nextId = if (index >= 0 && index < ordered.lastIndex) ordered[index + 1] else null,
+                serif = work?.serifFont == true,
             )
         }
         chapter = loaded.chapter
         content = loaded.content
+        diskBaseline = loaded.content
+        firstSaveDone = false
         boundSessionId = loaded.sessionId
         prevChapterId = loaded.prevId
         nextChapterId = loaded.nextId
+        serifBook = loaded.serif
         isDirty = false
         saveState = NovelSaveState.SAVED
         isLoading = false
@@ -140,12 +166,21 @@ fun NovelChapterEditorScreen(
 
     suspend fun persist(force: Boolean): Boolean {
         if (!force && !isDirty) return true
+        // [T-novel-workspace-truth] 工作区的书现在能存了：
+        // repository.writeChapterContent 认 ws- 前缀，直接写工作区那个 txt（tmp+rename，不截断原稿）。
         val snapshot = content
         saveState = NovelSaveState.SAVING
         return try {
             val updated = withContext(Dispatchers.IO) {
-                repository.writeChapterContent(workId, chapterId, snapshot)
+                repository.writeChapterContent(
+                    workId, chapterId, snapshot,
+                    expectedOnDisk = diskBaseline,
+                    snapshotReason = if (firstSaveDone) null else ChapterVersions.REASON_EDITOR,
+                    onExternalChange = { showExternalChange = true },
+                )
             }
+            diskBaseline = snapshot
+            firstSaveDone = true
             chapter = updated
             if (content == snapshot) {
                 isDirty = false
@@ -230,6 +265,8 @@ fun NovelChapterEditorScreen(
         wordCount = withContext(Dispatchers.Default) { countWords(content) }
     }
 
+    // [T-novel-xuanzhi-2] 整页（连顶栏）绕书脊翻过来；不是换章进来时原样显示，没有额外开销。
+    NovelPageTurnIn(direction = pageTurn, modifier = Modifier.fillMaxSize()) {
     SettingsScaffold(
         title = chapter?.title.orEmpty(),
         onBack = saveAndBack,
@@ -257,12 +294,32 @@ fun NovelChapterEditorScreen(
                             ),
                         )
                     }
+                    // [T-novel-undo] 历史版本：AI 覆盖前、手动编辑前、润色前存下的旧版都在这里。
+                    add(
+                        NovelActionEntry(
+                            label = stringResource(R.string.novel_versions_title),
+                            onClick = {
+                                versionError = null
+                                scope.launch {
+                                    versions = withContext(Dispatchers.IO) {
+                                        runCatching { repository.chapterVersions(workId, chapterId) }.getOrDefault(emptyList())
+                                    }
+                                    showVersions = true
+                                }
+                            },
+                        ),
+                    )
                     val prev = prevChapterId
                     add(
                         NovelActionEntry(
                             label = stringResource(R.string.novel_editor_prev_chapter),
                             enabled = prev != null,
-                            onClick = { prev?.let(onOpenChapter) },
+                            onClick = {
+                                prev?.let {
+                                    NovelPageTurn.mark(-1)
+                                    onOpenChapter(it)
+                                }
+                            },
                         ),
                     )
                     val next = nextChapterId
@@ -270,14 +327,19 @@ fun NovelChapterEditorScreen(
                         NovelActionEntry(
                             label = stringResource(R.string.novel_editor_next_chapter),
                             enabled = next != null,
-                            onClick = { next?.let(onOpenChapter) },
+                            onClick = {
+                                next?.let {
+                                    NovelPageTurn.mark(1)
+                                    onOpenChapter(it)
+                                }
+                            },
                         ),
                     )
                 },
                 contentDescription = stringResource(R.string.novel_action_more),
             )
             TextButton(
-                onClick = { scope.launch { persist(force = true) } },
+                onClick = { scope.launch { if (persist(force = true)) sealTick++ } },
                 enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
             ) {
                 Text(stringResource(R.string.novel_editor_save))
@@ -292,6 +354,7 @@ fun NovelChapterEditorScreen(
                     saveState = saveState,
                     wordCount = wordCount,
                     metaError = metaError,
+                    sealTick = sealTick,
                     onSetStatus = { applyStatus(it) },
                     onOpenDisplay = { showDisplaySheet = true },
                 )
@@ -327,6 +390,19 @@ fun NovelChapterEditorScreen(
                 ),
                 cursorBrush = SolidColor(NovelAccent),
                 decorationBox = { inner ->
+                    // [T-novel-xuanzhi-fix] 第一批「墨迹浮现标题」本该用在章名上，之前只用在空白页：
+                    // 稿纸顶上加章名，逐字墨迹晕开（改名后重播一次）。放在装饰层里，跟正文一起滚，
+                    // 输入框仍铺满整页，点哪儿都能落笔。
+                    Column {
+                        chapter?.title?.takeIf { it.isNotBlank() }?.let { heading ->
+                            NovelSerifTitle(
+                                text = heading,
+                                size = NovelType.title2,
+                                color = NovelTextPrimary,
+                                literary = serifBook,
+                                modifier = Modifier.padding(bottom = NovelRhythm.sectionTopGapDense),
+                            )
+                        }
                     Box {
                         if (content.isEmpty()) {
                             Text(
@@ -340,9 +416,11 @@ fun NovelChapterEditorScreen(
                         }
                         inner()
                     }
+                    }
                 },
             )
         }
+    }
     }
 
     if (showDisplaySheet) {
@@ -403,6 +481,75 @@ fun NovelChapterEditorScreen(
         }
     }
 
+    if (showVersions) {
+        ChapterVersionsDialog(
+            versions = versions,
+            errorMessage = versionError,
+            onPick = { pendingRestore = it },
+            onDismiss = { showVersions = false },
+        )
+    }
+
+    if (showExternalChange) {
+        AlertDialog(
+            onDismissRequest = { showExternalChange = false },
+            title = { Text(stringResource(R.string.novel_external_change_title)) },
+            text = { Text(stringResource(R.string.novel_external_change_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExternalChange = false
+                    versionError = null
+                    scope.launch {
+                        versions = withContext(Dispatchers.IO) {
+                            runCatching { repository.chapterVersions(workId, chapterId) }.getOrDefault(emptyList())
+                        }
+                        showVersions = true
+                    }
+                }) { Text(stringResource(R.string.novel_external_change_view)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExternalChange = false }) {
+                    Text(stringResource(R.string.novel_external_change_ok))
+                }
+            },
+        )
+    }
+
+    pendingRestore?.let { picked ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text(stringResource(R.string.novel_versions_restore_title)) },
+            text = { Text(stringResource(R.string.novel_versions_restore_body, picked.reason, versionTime(picked.savedAt))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestore = null
+                    scope.launch {
+                        // 先把正在打的字存下来（也会进历史版本），再退回。
+                        if (!persist(force = false)) {
+                            versionError = "当前内容没保存成功，先不退回"
+                            return@launch
+                        }
+                        val restored = withContext(Dispatchers.IO) {
+                            runCatching { repository.restoreChapterVersion(workId, chapterId, picked.file.name) }
+                        }
+                        restored.onSuccess {
+                            content = it
+                            diskBaseline = it
+                            isDirty = false
+                            saveState = NovelSaveState.SAVED
+                            showVersions = false
+                        }.onFailure { versionError = it.message ?: it.toString() }
+                    }
+                }) { Text(stringResource(R.string.novel_versions_restore_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) {
+                    Text(stringResource(R.string.novel_workspace_cancel))
+                }
+            },
+        )
+    }
+
     if (showRename) {
         NovelTextInputDialog(
             title = stringResource(R.string.novel_action_rename_chapter),
@@ -427,6 +574,7 @@ private fun EditorStatusBar(
     saveState: NovelSaveState,
     wordCount: Int,
     metaError: String?,
+    sealTick: Int,
     onSetStatus: (NovelChapterStatus) -> Unit,
     onOpenDisplay: () -> Unit,
 ) {
@@ -469,6 +617,10 @@ private fun EditorStatusBar(
             style = MaterialTheme.typography.labelSmall,
             color = saveColor,
         )
+        if (sealTick > 0 && metaError == null) {
+            Spacer(Modifier.width(6.dp))
+            NovelSealStamp(trigger = sealTick)
+        }
         Spacer(Modifier.weight(1f))
         Text(
             text = stringResource(R.string.novel_editor_word_count, wordCount),
@@ -507,4 +659,64 @@ private data class Data(
     val sessionId: String?,
     val prevId: String?,
     val nextId: String?,
+    /** [T-novel-xuanzhi-fix] 作品级文艺字体开关。 */
+    val serif: Boolean = false,
 )
+
+
+private fun versionTime(millis: Long): String =
+    java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
+
+/** [T-novel-undo] 历史版本列表：最新在前，点一条再确认才退回。 */
+@Composable
+private fun ChapterVersionsDialog(
+    versions: List<ChapterVersions.Version>,
+    errorMessage: String?,
+    onPick: (ChapterVersions.Version) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.novel_versions_title)) },
+        text = {
+            Column {
+                if (errorMessage != null) {
+                    Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (versions.isEmpty()) {
+                    Text(
+                        stringResource(R.string.novel_versions_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NovelTextSecondary,
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(versions, key = { it.file.name }) { v ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onPick(v) }
+                                    .padding(vertical = 10.dp),
+                            ) {
+                                Text(
+                                    "${v.reason} · ${versionTime(v.savedAt)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NovelTextPrimary,
+                                )
+                                Text(
+                                    stringResource(R.string.novel_versions_chars, v.chars),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NovelTextTertiary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.novel_editor_done)) }
+        },
+    )
+}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenAnise-Novel</string>
+    <string name="app_name">OAN</string>
     <string name="new_chat">新しいチャット</string>
     <string name="settings">設定</string>
     <string name="providers">AIプロバイダー</string>
@@ -2028,4 +2028,12 @@
     <string name="mcp_signin_not_signed_in">サインインしていません</string>
     <string name="mcp_signin_sign_in">サインイン</string>
     <string name="mcp_signin_reset_confirm">リセット</string>
+    <!-- [T-subagent-claim] 认领的技能 -->
+    <string name="sub_agent_skills">このエージェントが使うスキル</string>
+    <string name="sub_agent_skills_footer">これらのスキルはこのエージェントが起動するサブセッションでのみ有効です。ルールの本文はスキルライブラリに置いたまま、上の説明にコピーされることはありません。</string>
+    <string name="sub_agent_skills_count">%1$d / %2$d 件を選択中</string>
+    <string name="sub_agent_tools">使用を許可するツール</string>
+    <string name="sub_agent_tools_footer">すべて未選択なら制限なし（従来どおり）。ひとつでも選ぶと、このエージェントは選んだツールだけを受け取ります。除外はツール定義の層で行うため、モデルは他のツール名すら見えません。</string>
+    <string name="sub_agent_tools_count">%1$d / %2$d を許可</string>
+    <string name="sub_agent_tools_unrestricted">制限なし——すべてのツールが利用可能</string>
 </resources>

@@ -430,7 +430,10 @@ object PRootKernel {
      * uses honest "Locked / Unlocked" wording. Defense-in-depth via a
      * shell-level wrapper is tracked as T219-4 follow-up (optional).
      */
-    fun isLinuxPathUnderReadOnlyMount(linuxPath: String): Boolean {
+    fun isLinuxPathUnderReadOnlyMount(rawLinuxPath: String): Boolean {
+        // [T-audit] 先归一化：`/var/minis/mounts/可写/../只读/x` 不能被当成「可写」那个挂载。
+        // 归一化失败（相对路径带 `..`）时这里不下结论：后面的路径解析会直接拒绝它。
+        val linuxPath = normalizeLinuxPath(rawLinuxPath) ?: return false
         if (!linuxPath.startsWith(MOUNTS_LINUX_PREFIX)) return false
         val store = mountedFoldersStore ?: return false
         val rest = linuxPath.removePrefix(MOUNTS_LINUX_PREFIX)
@@ -792,7 +795,11 @@ object PRootKernel {
      * Falls back to [resolveHostPath] for paths outside `/var/minis/` or for the
      * shared subdirs (memory/skills/shared) which don't depend on sessionId.
      */
-    fun resolveSessionHostPath(sessionId: String, linuxPath: String, context: Context): File? {
+    fun resolveSessionHostPath(sessionId: String, rawLinuxPath: String, context: Context): File? {
+        // [T-audit] `..` 先按 Linux 语义归一化，再映射到宿主目录：否则
+        // `/var/minis/mounts/书/../../../…` 会被拼成 `File(挂载目录, "../../…")`，
+        // 在宿主上跳出挂载点（能读到应用私有目录里的配置）。
+        val linuxPath = normalizeLinuxPath(rawLinuxPath) ?: return null
         if (!linuxPath.startsWith("/var/minis/")) return resolveHostPath(linuxPath)
         val rest = linuxPath.removePrefix("/var/minis/")
         val slash = rest.indexOf('/')
@@ -804,10 +811,31 @@ object PRootKernel {
     }
 
     /**
+     * [T-audit] 按 Linux 路径语义去掉 `.`、`..` 与重复斜杠（纯字符串，不碰磁盘）。
+     * 绝对路径里 `..` 到根就停在根（与内核一致）；相对路径带 `..` 时返回 null——
+     * 映射层把相对路径当成相对根目录处理，`..` 在这里没有确定含义，宁可拒绝。
+     */
+    internal fun normalizeLinuxPath(path: String): String? {
+        val absolute = path.startsWith("/")
+        val out = ArrayList<String>()
+        for (seg in path.split('/')) {
+            when (seg) {
+                "", "." -> Unit
+                ".." -> if (!absolute) return null else if (out.isNotEmpty()) out.removeAt(out.size - 1)
+                else -> out.add(seg)
+            }
+        }
+        val joined = out.joinToString("/")
+        return if (absolute) "/$joined" else joined
+    }
+
+    /**
      * Resolve a Linux path to a host filesystem File by checking bind mounts.
      * Returns null if no matching mount is found.
      */
-    fun resolveHostPath(linuxPath: String): File? {
+    fun resolveHostPath(rawLinuxPath: String): File? {
+        // [T-audit] 同上：先归一化 `..` / `.` / 重复斜杠，归一化后的路径才拿去匹配挂载点。
+        val linuxPath = normalizeLinuxPath(rawLinuxPath) ?: return null
         // Check bind mounts (longest prefix match)
         val sorted = bindMounts.keys.sortedByDescending { it.length }
         for (mountPoint in sorted) {

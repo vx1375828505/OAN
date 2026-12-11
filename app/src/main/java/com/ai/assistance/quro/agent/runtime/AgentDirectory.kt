@@ -45,6 +45,19 @@ object AgentDirectory {
     /** Sessions in the resident pool; never evicted by LRU or memory pressure. */
     fun residentSessionIds(): Set<String> = residentSessions
 
+    /**
+     * [T-resident-cap] 常驻子代理会话数量上限。
+     *
+     * 子代理改成一律常驻（resident=1）之后，跑完也不会自动关，活着的会话只增不减——
+     * 不加闸会一直吃内存。这里设上限：到线就拒绝新派活，提醒助理先 `status` 查一遍、
+     * 把跑完的 `cancel` 掉，再派新的。数字取和名册上限一致（10），宽裕但不放任。
+     * 计数来自 [residentSessions]（由 refreshResidents 按 DB 里 resident=1 的行刷新），
+     * 可能比实际晚一拍，但作为闸门够用。
+     */
+    const val MAX_RESIDENTS = 10
+
+    fun residentAtCapacity(): Boolean = residentSessions.size >= MAX_RESIDENTS
+
     fun isResidentSession(sessionId: String?): Boolean =
         sessionId != null && sessionId in residentSessions
 
@@ -77,7 +90,11 @@ object AgentDirectory {
                 state = existing?.state ?: AgentState.IDLE.wire,
                 heartbeatAt = existing?.heartbeatAt ?: now,
                 restartCount = existing?.restartCount ?: 0,
-                resident = if (def.resident) 1 else 0,
+                // [T-assistant-owns-children] 子代理一律常驻：会话不自动关、
+                // 不被 LRU 淘汰、空闲也不注销。生命周期只由主代理决定
+                // （subagent_task 的 status / resume / cancel），不是巡检说了算。
+                // 定义里的 resident 字段保留只为兼容老数据，不再参与判定。
+                resident = 1,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
             )

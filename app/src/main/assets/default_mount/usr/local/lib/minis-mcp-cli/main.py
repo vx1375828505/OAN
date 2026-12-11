@@ -304,10 +304,40 @@ def _pop_opt_all(args, name):
 
 # --- subcommands ------------------------------------------------------------
 
-def cmd_list(args, pretty):
+def _filter_servers_list(result, allowed):
+    """[T-mcp-subagent-gate] 只留 allowed 里的服务器。list 结果可能是
+    {servers:[...]}、{servers:{"name":{...}}} 或裸列表，逐形态过滤。"""
+    if allowed is None:
+        return result
+
+    def keep(item):
+        if not isinstance(item, dict):
+            return True
+        sid = item.get("id") or item.get("name") or item.get("server")
+        return sid is None or sid in allowed
+
+    if isinstance(result, list):
+        return [x for x in result if keep(x)]
+    if isinstance(result, dict):
+        out = {}
+        for k, v in result.items():
+            if k == "servers":
+                if isinstance(v, dict):
+                    out[k] = {n: it for n, it in v.items() if n in allowed}
+                elif isinstance(v, list):
+                    out[k] = [it for it in v if keep(it)]
+                else:
+                    out[k] = v
+            else:
+                out[k] = v
+        return out
+    return result
+
+
+def cmd_list(args, pretty, allowed=None):
     show_all = _pop_flag(args, "--all")
     result = call_daemon({"cmd": "list", "all": show_all}, pretty)
-    _emit(result, pretty)
+    _emit(_filter_servers_list(result, allowed), pretty)
 
 
 def cmd_info(args, pretty):
@@ -637,6 +667,24 @@ def main():
     pretty = _pop_flag(argv, "--pretty")
     cmd = argv[0]
     rest = argv[1:]
+    # [T-mcp-subagent-gate] 子代理进程带 MINIS_MCP_ALLOWED（主对话没有这个变量 =
+    # 行为不变）。名单为空串也是一个都不许，不等同于"没这道门"。
+    _allow_raw = os.environ.get("MINIS_MCP_ALLOWED")
+    _allowed = None if _allow_raw is None else set(_allow_raw.split(",")) - {""}
+    _server_arg_cmds = {"tools", "refresh", "info", "ping", "call"}
+    _mutating_cmds = {"add", "remove", "enable", "disable"}
+    if _allowed is not None and cmd in _mutating_cmds:
+        _fail("MCP servers are managed by the assistant; '%s' is not allowed for this sub agent" % cmd,
+              "NOT_ALLOWED", None, pretty)
+    if _allowed is not None and cmd in _server_arg_cmds:
+        if not rest:
+            _fail("usage: %s <server>" % cmd, "PARSE_ERROR", None, pretty)
+        if rest[0] not in _allowed:
+            _fail("MCP server not allowed for this sub agent: %s" % rest[0],
+                  "NOT_ALLOWED", rest[0], pretty)
+    if _allowed is not None and cmd == "list":
+        cmd_list(rest, pretty, allowed=_allowed)
+        sys.exit(0)
     try:
         if cmd == "list":
             cmd_list(rest, pretty)

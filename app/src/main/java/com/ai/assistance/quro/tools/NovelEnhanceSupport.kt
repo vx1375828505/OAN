@@ -33,8 +33,14 @@ internal object NovelEnhanceSupport {
      * 把 `/var/minis/...` 项目路径解析成宿主 File（同 NovelTools.execute 的第一跳）。
      * 返回 null = 该 session 没有对应挂载映射（调用方按显式错误上报，不猜路径）。
      */
-    fun resolveProjectDir(args: JSONObject, sessionId: String, context: Context): File? =
-        PRootKernel.resolveSessionHostPath(sessionId, projectPathArg(args), context)
+    fun resolveProjectDir(args: JSONObject, sessionId: String, context: Context): File? {
+        // [T-novel-workspace-truth] 缺省路径按用户实际绑定的工作区算，不再吃写死的常量。
+        // 这里显式传 project_path 的调用方行为完全不变；只有"没传"的才走动态缺省。
+        val explicit = args.optString("project_path").trim()
+        // [T-novel-work-inherit] 没传时先看这段对话绑定的书。
+        val path = if (explicit.isNotEmpty()) explicit else NovelProjectLocator.defaultProject(context, sessionId)
+        return PRootKernel.resolveSessionHostPath(sessionId, path, context)
+    }
 
     /** 读文本；IO 失败返回 null（调用方转成显式错误，不静默兜底成空串）。 */
     fun readTextOrNull(file: File): String? = runCatching { file.readText() }.getOrNull()
@@ -91,8 +97,24 @@ internal object NovelEnhanceSupport {
         return candidates
     }
 
-    fun findRuleFile(projectDir: File, ruleName: String): File? =
-        ruleCandidates(projectDir, ruleName).firstOrNull { it.isFile }
+    fun findRuleFile(projectDir: File, ruleName: String): File? {
+        // [T-audit] rule_name 带 `../` 时不许跳出规则目录。
+        val ruleDir = NovelTools.resolveDir(projectDir, NovelTools.RULE_DIR)
+        ruleCandidates(projectDir, ruleName).firstOrNull {
+            it.isFile && com.ai.assistance.quro.core.novel.NovelFileSafety.isInside(ruleDir, it)
+        }?.let { return it }
+        // 专项规则收在更深一层（`文章精修规则/_专项规则字典/072_文风.md`）时，按完整文件名往下找。
+        if (ruleName.contains('/') || ruleName.contains('\\')) return null
+        for (sub in RULE_SUBDIRS) {
+            val d = File(ruleDir, sub)
+            if (!d.isDirectory) continue
+            val hit = runCatching {
+                d.walkTopDown().maxDepth(3).firstOrNull { it.isFile && it.name == ruleName }
+            }.getOrNull()
+            if (hit != null) return hit
+        }
+        return null
+    }
 
     /**
      * 规则目录下一层（含四个子目录）的规则文件名清单，最多 [limit] 条。

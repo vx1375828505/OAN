@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650">
+<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#F7F2E9"/><stop offset="1" stop-color="#EFE6D5"/></linearGradient></defs>
+<rect width="300" height="650" rx="28" fill="#2A2118"/>
+<rect x="9" y="9" width="282" height="632" rx="22" fill="url(#p)"/>
+<rect x="128" y="22" width="44" height="6" rx="3" fill="#2A2118" opacity=".25"/>
+<text x="25" y="52" font-size="15" font-family="serif" font-weight="bold" fill="#B5402E">第012章</text>
+<line x1="25" y1="64" x2="275" y2="64" stroke="#D9CFBC"/>
+<rect x="22" y="80" width="256" height="200" rx="12" fill="#fff" stroke="#D9CFBC"/>
+<text x="34" y="106" font-size="12" font-weight="bold" fill="#2A2118" font-family="serif">第012章 · 夜探</text>
+<line x1="34" y1="118" x2="266" y2="118" stroke="#E5DCC8"/>
+<text x="34" y="140" font-size="10" fill="#5A4A3A" font-family="sans-serif">夜半，院墙外传来三声轻响。</text>
+<text x="34" y="160" font-size="10" fill="#5A4A3A" font-family="sans-serif">林风按住剑柄，没有出声。</text>
+<text x="34" y="180" font-size="10" fill="#5A4A3A" font-family="sans-serif">门缝里伸进一张泛黄的密信…</text>
+<text x="34" y="210" font-size="10" fill="#8A7A66" font-family="sans-serif">⋯⋯</text>
+<rect x="90" y="300" width="120" height="120" rx="14" fill="#FDF6EE" stroke="#B5402E" stroke-width="3"/>
+<text x="110" y="382" font-size="46" font-weight="bold" fill="#B5402E" font-family="serif" text-anchor="middle">存</text>
+<text x="150" y="460" font-size="11" fill="#8A7A66" font-family="sans-serif" text-anchor="middle">保存成功 ·已归档旧版</text>
+<rect x="22" y="490" width="256" height="50" rx="12" fill="#fff" stroke="#D9CFBC"/>
+<text x="34" y="520" font-size="11" fill="#2A2118" font-family="sans-serif">历史版本 · 6 个</text>
+<text x="230" y="520" font-size="11" fill="#B5402E" font-family="sans-serif">查看 →</text>
+</svg>

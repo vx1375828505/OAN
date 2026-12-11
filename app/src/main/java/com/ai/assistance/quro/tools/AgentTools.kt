@@ -5,7 +5,6 @@ import com.ai.assistance.quro.data.model.AgentToolDefinition
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryGraphTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryTextTool
-import com.ai.assistance.quro.tools.novel.NovelDbMaintenanceTool
 import com.ai.assistance.quro.tools.novel.NovelGraphTools
 import com.ai.assistance.quro.data.model.AgentToolParam
 import com.ai.assistance.quro.data.model.SubAgentDefinition
@@ -58,6 +57,19 @@ object AgentTools {
         // S5: a helper's delegation depth. Depth 1 (default) keeps "a sub agent
         // cannot delegate"; AgentRuntimeConfig.maxDelegationDepth=2 opts in.
         helperDepth: Int = 1,
+        /**
+         * [T-subagent-tool-gate] 这个 agent 允许用的工具名。**空 = 不限制**（默认，老行为）。
+         *
+         * 子代理的允许清单来自 `SubAgentDefinition.allowedTools`，经 HelperConfig 传进来。
+         * 裁剪发生在**schema 层**：不在清单里的工具既不会出现在提示词里，也不会被分发——
+         * 这比在规则文本里写"你不许用 novel_write"硬得多，模型想违规都没有那个工具。
+         */
+        allowedTools: List<String> = emptyList(),
+        /**
+         * [T-subagent-write-gate] 父代理授权的写入目录（HelperConfig.allowedWritePaths）。
+         * 子代理 + 空清单 = 只读：写工具连 schema 都不给，模型想违规也没有那把刀。
+         */
+        helperWritePaths: List<String> = emptyList(),
         // S5: peer messaging within one work topic (helpers only).
         p2pEnabled: Boolean = true,
     ): List<AgentToolDefinition> = buildList {
@@ -65,11 +77,13 @@ object AgentTools {
         add(FileReadTool.definition())
         add(FileWriteTool.definition())
         add(FileEditTool.definition())
-        // [T-anise-write] 小说写作工具集（从 Anise Write 迁移，现名 OpenAnise-Novel，操作 /var/minis/mounts/ 下的 .txt 章节）
+        // [T-anise-write] 小说写作工具集（从 Anise Write 迁移，现名 OAN，操作 /var/minis/mounts/ 下的 .txt 章节）
         add(NovelTools.definition())
         // [T-anise-write] 审读/润色（纯文件项目目录）
         add(NovelReviewTools.definition())
         add(NovelPolishTools.definition())
+        // [T-novel-lexicon] 词库取用：只读词造数据库 + 写一份使用账本
+        add(NovelLexiconTool.definition())
         // [T-anise-write] 记忆双轨（依赖 core/novel 数据层：NovelRepository/GraphStore/NovelMemoryStore 已随 17 文件交付）
         add(NovelMemoryTextTool.definition())
         add(NovelMemoryLinkTool.definition())
@@ -77,8 +91,8 @@ object AgentTools {
         // [T-novel-write-gate] 文本库记忆读写：落 /var/minis/mounts 下项目目录的 019/020 两份 md
         add(NovelGraphTools.saveDefinition())
         add(NovelGraphTools.queryDefinition())
-        // [T-novel-db-maintenance] 数据库维护：体检 / 度量 / 变更日志 / 退役归档
-        add(NovelDbMaintenanceTool.definition())
+        // [T-novel-template-v2] 数据库维护工具（novel_db_maintenance）已于 2026-12-10 按主人决定移除，
+        // 旧资料进书里的 99_历史归档/ 即可，软件不再带这把工具。
         if (supportsImageInput || visionGroupConfigured) {
             add(ReadImageTool.definition())
         }
@@ -97,8 +111,41 @@ object AgentTools {
             add(subAgentTaskDefinition(rosterNames))
         }
         if (isHelper && p2pEnabled) add(AgentSendTool.definition())
+        // [T-collab-feed] 总管给派出去的活补一句话状态（协作动态卡片上显示）；子代理不需要。
+        // 放在 user_ask 前面：user_ask 按约定排最后。
+        if (!isHelper && delegateEnabled) add(NovelCollabTool.definition())
         if (userAskExposed && !isHelper) add(com.ai.assistance.quro.agent.userask.UserAskPromptText.definition())
+    }.let { list ->
+        // [T-subagent-write-gate] 没拿到父代理授权的子代理 = 只读。口径与
+        // WriteConfirmationGate.WRITE_TOOLS 一致；shell_execute 留着（只读命令要用），
+        // 它的写模式由执行层那道门按授权目录拦。
+        if (isHelper && helperWritePaths.isEmpty()) {
+            val writers = setOf(
+                "file_write", "file_edit", "novel_write", "novel_polish",
+                "novel_memory_save",
+            )
+            list.filter { it.name !in writers }
+        } else {
+            list
+        }
+    }.let { list ->
+        // 空清单 = 不限制（默认）。非空 = 硬裁剪，不给自己开后门。
+        if (allowedTools.isEmpty()) list else list.filter { it.name in allowedTools }
+    }.let { list ->
+        // [T-subagent-tool-request] 子代理向总管申请工具 / 写入权限。放在白名单裁剪之后：
+        // 它不是一种能力，只是「跟总管说一声」，裁掉了子代理就没法开口要。
+        if (isHelper) list + NovelToolRequestTool.definition() else list
     }
+
+    /**
+     * [T-subagent-tool-gate] 全部工具名，给"允许哪些工具"的选择界面用。
+     *
+     * 用默认参数构建一次：这是**目录**不是实际下发的集合——
+     * 实际集合还要看模型有没有视觉、记忆开关、浏览器开关等运行时条件。
+     * 选单里多列一个不可用的工具不会造成误会（它本来就不存在），
+     * 少列一个才会让人以为没有这个能力。
+     */
+    fun allToolNames(): List<String> = makeAgentTools().map { it.name }.distinct().sorted()
 
     /**
      * [T-sub-agents-v1] The one sub agent tool: delegate, and inspect or stop
@@ -130,17 +177,23 @@ object AgentTools {
             "agent" to AgentToolParam("string", "action=delegate only. Which sub agent runs this task. Pick the one whose description matches the work; omit it to use the general one.", enumValues = rosterNames),
             "model_choice" to AgentToolParam("string", "action=delegate only, and only when the chosen sub agent is set to Auto — one the user pinned to a group ignores it. DEFAULT TO \"same_as_me\". The user picked the model this conversation runs on, and that choice covers the work you delegate from it: a sub agent on a different model can cost far more, or be far weaker, than what they chose, and they never see it happen. Only depart from it when the task itself gives you a specific reason, judged by what the task demands and not by how long it will take. \"same_as_me\" (default): this conversation's model — anything continuing the work at hand, and every case where you are unsure. \"default_model\": the user's strongest group — only when this task clearly needs more capability than the current model, e.g. multi-step reasoning, design judgment, ambiguous requirements where a wrong answer is expensive. \"sub_model\": the user's light group — only when the task is clearly mechanical and well-bounded, verifiable at a glance (collecting files against a list, format conversion, fixed commands, lookups).", enumValues = listOf("same_as_me", "default_model", "sub_model")),
             "context" to AgentToolParam("string", "action=delegate only. Optional raw material to hand over verbatim (file excerpts, error output, a list of paths). Appended to the task."),
+            "claim" to AgentToolParam("string", "action=delegate only. The material this sub agent must CLAIM and read before doing anything else — absolute paths, comma-separated, at most 8. Only paths the sandbox can see are accepted: /var/minis/mounts/** (the bound workspace, where the preset is laid down), /var/minis/skills/**, /var/minis/workspace/** and /var/minis/shared/**. APK assets and app-private files are NOT readable — claim the workspace copy instead. The child is told to read every path first and to report any it could not read, so a missing file surfaces instead of being guessed around. Give paths, not pasted text: a paraphrase loses detail and inflates the bill."),
+            // [T-subagent-acceptance] 主人 12-09 定的协作动态卡片要有「验收点」：怎样算这件活做完。
+            "acceptance" to AgentToolParam("string", "action=delegate only. The ACCEPTANCE CRITERIA for this task — how you will judge the deliverable done: one checkable criterion per line, at most 6, each one sentence (e.g. '2500-3500 characters', 'the chapter-12 foreshadowing about the jade is paid off', 'no change outside 草稿/'). Write the user's own standards here when they gave any. The sub agent is told to report met / not met for each by number, and the user sees them on the task card. Check the deliverable against them before you accept it."),
+            "write_paths" to AgentToolParam("string", "action=delegate only. The ONLY directories this sub agent may write to — absolute paths, comma-separated, at most 3. OMIT IT (the default) and the sub agent is READ-ONLY: write tools are not even in its schema and any write is refused. A sub agent cannot ask the user for permission, so this is how you authorise it: grant the narrowest directory that covers the deliverable (e.g. one book's 草稿 folder), never a whole mount or /var/minis. Reads are unaffected. Resume does not carry the grant — re-delegate with write_paths if the run needs to write. With action=steer: grant a RUNNING sub agent write access it asked for (request_tools) — needs the user's OK first (user_ask confirm naming the folder in this turn), or the app refuses."),
+            // [T-subagent-tools-grant] 主人 12-10 定：技能、MCP、浏览器这些「工具」对子代理默认全关，派活时点名才开。
+            "tools" to AgentToolParam("string", "action=delegate, or action=steer to grant more to a RUNNING sub agent that asked (request_tools). The extra TOOLS this sub agent may use on this task — names, comma-separated, at most 8: a skill id (e.g. novel-writing, genre-urban_zhuixu), an MCP server id, or \"browser\". OMIT IT (the default) and the sub agent gets NONE of them: no skills, no MCP servers, no browser — only its basic file and novel tools (writes still need write_paths). Grant only what the task needs; for novel work follow the role plan (novel-writing/references/role-plan.md). An unknown name rejects the call with the list of valid names. With action=steer, \"browser\" and MCP servers need the user's OK first (user_ask confirm naming each in this turn), or the app refuses; skills you may grant yourself."),
             "max_minutes" to AgentToolParam("integer", "action=delegate only. Wall-clock budget in minutes (default 10, maximum 60). The sub agent is stopped when it runs out and whatever it produced so far is returned with status=timeout."),
             "wait" to AgentToolParam("boolean", "action=delegate only. false (default): return at once with status=running; the result is posted here as a new message when done. true: block until it finishes and return the result here — only when the next step cannot proceed without it. If the user sends a message while you wait, the run moves to the background and the call returns status=running."),
             "progress_report" to AgentToolParam("string", "action=delegate only. Mid-run [Background task progress …] messages (status, current tool, elapsed, latest message). \"none\" (default): final result only. \"frequent\": every 15s when something changed. \"moderate\": once a minute. Each costs you a turn — leave at none unless the user asked to follow along or you must react mid-way. Answer one with at most a short sentence, or just carry on; never re-delegate or poll because of one. Ignored when wait=true.", enumValues = listOf("none", "frequent", "moderate")),
             "job_id" to AgentToolParam("string", "action=status/steer/cancel. The job_id this tool returned when it started the sub agent (a prefix is accepted). Required for steer and cancel; omit on status to list every sub agent of this conversation."),
-            "message" to AgentToolParam("string", "action=steer only, required. The correction, phrased as an instruction to the running sub agent (e.g. 'focus on pricing, skip the migration notes'). Use when new information changes what it should do — it keeps the work already done, unlike cancelling and re-delegating. Read at its next turn, so a running tool call is not interrupted; if the run finishes first the result reports the steer as missed."),
+            "message" to AgentToolParam("string", "action=steer only; required unless you are only granting `tools`/`write_paths`. The correction, phrased as an instruction to the running sub agent (e.g. 'focus on pricing, skip the migration notes'). Use when new information changes what it should do — it keeps the work already done, unlike cancelling and re-delegating. Read at its next turn, so a running tool call is not interrupted; if the run finishes first the result reports the steer as missed."),
             "child_session_id" to AgentToolParam("string", "action=resume only, optional. The child_session_id of one interrupted sub agent to restart. Omit to resume every interrupted sub agent in this conversation."),
             ),
             required = listOf("tool_title"),
             propertyOrdering = listOf(
                 "tool_title", "action", "task", "agent", "model_choice", "context",
-                "max_minutes", "wait", "progress_report", "job_id", "message",
+                "claim", "acceptance", "write_paths", "tools", "max_minutes", "wait", "progress_report", "job_id", "message",
                 "child_session_id",
             ),
         )

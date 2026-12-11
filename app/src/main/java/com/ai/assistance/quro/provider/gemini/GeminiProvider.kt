@@ -47,6 +47,8 @@ class GeminiProvider(
         // [T-android-stale-conn-retry-hang] Shared pool — see NetworkMonitor.
         // Network-transition eviction must reach provider connections.
         .connectionPool(com.ai.assistance.quro.network.NetworkMonitor.sharedLLMConnectionPool)
+        // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+        .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
         .build()
 
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */

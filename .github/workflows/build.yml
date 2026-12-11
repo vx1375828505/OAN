@@ -1,5 +1,5 @@
 # ============================================================================
-# OpenAnise-Novel 云端构建（build）
+# OAN 云端构建（build）
 #
 # 基座：OpenMinis（迁移线 minis-migration），替代旧 ZorvAI 时代 build.yml。
 # 触发：push / PR 到 minis-migration、main、feature/**；另开 workflow_dispatch。
@@ -81,7 +81,7 @@ jobs:
           cp app/provider-customization.properties.example app/provider-customization.properties
           # 公开镜像不携带真实 OAuth 身份串；OAuth 路径的单测需要非空值。
           # API-key 路径不再读取该值（AnthropicProvider 只在 isOAuth 时取）。
-          sed -i 's|^ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=.*|ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=OpenAnise-Novel CI placeholder|' app/provider-customization.properties
+          sed -i 's|^ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=.*|ANTHROPIC_OAUTH_IDENTIFIER_PROMPT=OAN CI placeholder|' app/provider-customization.properties
 
       - name: gomobile init
         run: |
@@ -118,7 +118,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: openanise-novel-debug-apk
+          name: oan-debug-apk
           path: app/build/outputs/apk/**/*.apk
           retention-days: 30
 
@@ -126,7 +126,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: openanise-novel-unit-test-reports
+          name: oan-unit-test-reports
           path: |
             app/build/reports/tests/**
             app/build/test-results/**

@@ -1,7 +1,6 @@
 package com.ai.assistance.quro.agent.runtime
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -46,32 +45,26 @@ class AgentLifecyclePolicyTest {
     }
 
     @Test
-    fun `restart spacing is 5s 30s 2min 10min`() {
-        val expected = listOf(5_000L, 30_000L, 120_000L, 600_000L)
-        var origin = 0L
-        for (attempt in 0 until expected.size) {
-            val due = origin + policy.staleMs + expected[attempt]
-            val degraded = resident(state = AgentState.DEGRADED.wire, heartbeatAt = origin, restartCount = attempt)
-            assertEquals(
-                "attempt $attempt must not fire early",
-                AgentDecision.None,
-                policy.evaluate(degraded, due - 1, false),
+    fun `a degraded resident never restarts itself`() {
+        // [T-assistant-owns-children] 掉线只标记 degraded，续不续由主代理
+        // （subagent_task 的 resume / cancel）决定，巡检不许替它做决定。
+        for (attempt in 0..5) {
+            val degraded = resident(
+                state = AgentState.DEGRADED.wire, heartbeatAt = 0L, restartCount = attempt,
             )
             assertEquals(
-                "attempt $attempt fires after ${expected[attempt]}ms",
-                AgentDecision.Restart(attempt + 1, expected[attempt]),
-                policy.evaluate(degraded, due, false),
+                "attempt $attempt 不该自动重启",
+                AgentDecision.None,
+                policy.evaluate(degraded, Long.MAX_VALUE / 2, false),
             )
         }
     }
 
     @Test
-    fun `sixth degradation with five restarts spent fails`() {
-        val due = 0L + policy.staleMs + policy.backoffFor(5)
+    fun `a degraded resident is not failed by the supervisor either`() {
+        // 预算耗尽也不判死：会话还在，主代理可以选择继续或收掉。
         val exhausted = resident(state = AgentState.DEGRADED.wire, restartCount = 5)
-        assertEquals(AgentDecision.None, policy.evaluate(exhausted, due - 1, false))
-        val failed = policy.evaluate(exhausted, due, false)
-        assertTrue("expected FAILED, got $failed", failed is AgentDecision.Failed)
+        assertEquals(AgentDecision.None, policy.evaluate(exhausted, Long.MAX_VALUE / 2, false))
     }
 
     @Test

@@ -676,6 +676,8 @@ class OpenAIProvider private constructor(
         // a local proxy got reused on every retry (silent infinite hang).
         .connectionPool(com.ai.assistance.quro.network.NetworkMonitor.sharedLLMConnectionPool)
         .eventListenerFactory { OkHttpNetTraceListener() }
+        // [T-audit-cleartext] 密钥不走公网明文 http（局域网/本机照常）
+        .addInterceptor(com.ai.assistance.quro.network.CleartextSecretGuard)
         .build()
 
     /** [T-net-android-phase3] Policy tag (prov:<instanceId>), set by ProviderFactory. */

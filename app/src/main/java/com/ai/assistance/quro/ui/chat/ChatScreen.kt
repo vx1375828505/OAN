@@ -8321,9 +8321,18 @@ fun ChatScreen(
                     if (genreSkillId != null && genreSkillName != null) {
                         append("本流派技能：").append(genreSkillName)
                             .append("（id=").append(genreSkillId).append("，已启用）。")
-                            .append("写作前必须先读该技能的 SKILL.md 并遵守其规则。\n")
+                            .append("写作前必须先读该技能的 SKILL.md 并遵守其规则。")
+                            // [T-novel-genre-skill-match] 主人 2026-12-08 拍板：25 个流派规约是**按作品领一份**，
+                            // 不是每次开工全读。少了这句限定，技能列表里那 20 多份 genre-* 会诱使模型
+                            // 横向翻库、把不同流派的爽点节拍混进同一本书。
+                            .append("\n只领这一份流派规约：技能库里其余 genre-* 流派包一律不读、不比、不混用。")
+                            .append('\n')
                     } else {
-                        append("本项目未指定流派技能；若技能库里有已启用的流派技能，先读它再动笔。\n")
+                        // 没匹配到就不硬套某个流派——原来那句「若库里有已启用的流派技能，先读它」
+                        // 会让模型自己去翻流派包，等于无流派的书被套上别人的流派规约。
+                        append("本项目未指定流派技能，按库内通用规则执行；")
+                            .append("不要因为技能列表里存在 genre-* 流派包就自行套用某一派的规约。")
+                            .append('\n')
                     }
                     append("\n")
                     append("请直接出建库清单（目录 + 关键文件 + 目标路径）用 user_ask(confirm) 等我确认；")
