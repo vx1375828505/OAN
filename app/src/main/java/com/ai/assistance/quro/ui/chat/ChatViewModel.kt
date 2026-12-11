@@ -2581,20 +2581,32 @@ class ChatViewModel(
             )
         }
         val wanted = o.optString("child_session_id", "").trim()
-        val candidates = interruptedChildIds(activeSessionId)
+        // [T-subagent-continue] `resume` 现在两种含义：没 message 时是"救回被杀掉的"，
+        // 带 message 且目标是已跑完的子会话时，是"在同一份记录上继续派活"。
+        val followUp = o.optString("message", "").trim().ifEmpty { null }
+        val interrupted = interruptedChildIds(activeSessionId)
+        val candidates = interrupted
             .let { all -> if (wanted.isEmpty()) all else all.filter { it == wanted } }
+            .let { list ->
+                if (list.isEmpty() && wanted.isNotEmpty() && followUp != null && wanted in finishedChildIds()) {
+                    listOf(wanted)
+                } else {
+                    list
+                }
+            }
         if (candidates.isEmpty()) {
+            val noInterruptReply = if (wanted.isEmpty()) {
+                "No interrupted sub agents in this conversation."
+            } else if (followUp != null) {
+                "That sub agent is neither interrupted nor finished in this conversation; nothing to continue."
+            } else {
+                "That sub agent is not interrupted; nothing to resume. To give a finished one more work, " +
+                    "call resume again with this child_session_id AND a `message`."
+            }
             return ToolExecutionResult(
                 JSONObject()
                     .put("ok", true).put("resumed", 0)
-                    .put(
-                        "detail",
-                        if (wanted.isEmpty()) {
-                            "No interrupted sub agents in this conversation."
-                        } else {
-                            "That sub agent is not interrupted; nothing to resume."
-                        },
-                    ).toString(),
+                    .put("detail", noInterruptReply).toString(),
                 true, toolTitle = toolTitle,
             )
         }
@@ -2617,7 +2629,7 @@ class ChatViewModel(
             when {
                 // [T-new-limits] This conversation's own sub agent slots.
                 registry.canStartChildJob(activeSessionId) -> {
-                    if (resumeInterruptedChild(childId)) resumed.put(childId) else deferred.put(childId)
+                    if (resumeInterruptedChild(childId, followUp)) resumed.put(childId) else deferred.put(childId)
                 }
                 enqueueResume(childId) -> queued.put(childId)
                 // The backlog itself is full — a real refusal, and the only
@@ -2956,7 +2968,7 @@ class ChatViewModel(
         board.grantedToolsForResume(events)
     }.onFailure { AppLogger.warning(TAG, "[subagent_task] resume tools not restored: ${it.message}") }.getOrNull()
 
-    private fun resumeInterruptedChild(childId: String): Boolean {
+    private fun resumeInterruptedChild(childId: String, followUp: String? = null): Boolean {
         val hr = com.ai.assistance.quro.agent.jobs.HelperRunner
         val registry = com.ai.assistance.quro.agent.jobs.AgentJobRegistry
         val parentSid = activeSessionId
@@ -3012,7 +3024,9 @@ class ChatViewModel(
             // [T-android-subagent-prompt-parity] This IS the resume path, so the
             // final payload must carry the caveat about lost tool context and
             // partial elapsed/turn counts.
-            wasResumed = true,
+            // [T-subagent-continue] 续派（带 followUp）不是中断恢复：现场没丢，
+            // 不能给父代理挂"工具上下文已丢失"的 resumed_note。
+            wasResumed = followUp.isNullOrBlank(),
         )
         registry.registerInterruptedCounter(parentSid) { countInterruptedChildren(parentSid) }
         registry.registerQueuedStarter(parentSid) { item ->
@@ -3048,6 +3062,13 @@ class ChatViewModel(
                 registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
                 // [T-subagent-tool-request] 续跑的子代理一样能申请、能被批
                 registerToolGrantChannel(job, childId, childVm)
+                // [T-subagent-steer-continue] 插话没赶上这一轮 → 当下一轮输入再跑一次
+                // 同一个子会话；槽位不够时不硬塞，仍按老行为只回报"没读到"。
+                registry.registerMissedSteerContinue(job.id) { texts ->
+                    if (registry.canStartChildJob(parentSid)) {
+                        resumeInterruptedChild(childId, texts.joinToString("\n\n"))
+                    }
+                }
                 // [T-sub-agents-resume] Reattach the block to this run BEFORE
                 // it writes anything: the transcript button reads the child id
                 // off the block, and the first progress write overwrites the
@@ -3084,7 +3105,7 @@ class ChatViewModel(
                             facts.turns, finished.elapsedMs ?: 0L, childId, finished.id,
                             summary, deliveredAs = "new turn in this conversation",
                             agentName = subAgent.name.takeIf { !subAgent.isBuiltIn },
-                            wasResumed = true,
+                            wasResumed = followUp.isNullOrBlank(),
                             errorText = childVm.messages.value.lastOrNull { it.role == "assistant" }?.error,
                             thinkingLevel = chatRepository.getSession(childId)?.thinkingOverride,
                             termination = termination,
@@ -3100,7 +3121,10 @@ class ChatViewModel(
                         AppLogger.info(TAG, "[subagent_task] RESUME END job=${finished.id.take(8)} state=${finished.state.wire}")
                     }
                 }
-                val outcome = withContext(Dispatchers.Main) { childVm.submitPrompt(hr.resumeNotice()) }
+                // [T-subagent-continue] 续派走同一套机制，只是开场白换成
+                // "上一份结果有效，做这一步补充"，不再谎称现场丢失。
+                val opening = if (!followUp.isNullOrBlank()) hr.followUpNotice(followUp) else hr.resumeNotice()
+                val outcome = withContext(Dispatchers.Main) { childVm.submitPrompt(opening) }
                 if (outcome is SubmitOutcome.Rejected) {
                     AppLogger.warning(TAG, "[subagent_task] resume not started for ${childId.take(8)}: ${outcome.reason}")
                     registry.finish(job.id, com.ai.assistance.quro.agent.jobs.AgentJobState.FAILED, null)
@@ -3142,6 +3166,33 @@ class ChatViewModel(
             }
         }
         return true
+    }
+
+    /**
+     * [T-subagent-continue] 本对话里**已经收尾**的子会话（跑完 / 失败 / 被停）。
+     *
+     * 与 [interruptedChildIds] 一样从对话记录里读，不看内存的任务表：任务表在进程
+     * 被杀后就空了，而"跑完的能不能继续派"恰恰要在它不在表里时也能判断。
+     */
+    private fun finishedChildIds(): List<String> {
+        val registry = com.ai.assistance.quro.agent.jobs.AgentJobRegistry
+        val out = mutableListOf<String>()
+        for (m in _messages.value) {
+            if (m.role != "assistant") continue
+            for (b in m.toolBlocks) {
+                if (b.kind != "tool_use") continue
+                if (!com.ai.assistance.quro.agent.jobs.HelperRunner.isSubAgentToolName(b.toolName)) continue
+                val o = runCatching { JSONObject(b.content) }.getOrNull() ?: continue
+                val childId = o.optString("child_session_id", "")
+                if (childId.isEmpty() || childId in out) continue
+                val status = o.optString("status", "")
+                if (status == "running" || status.isEmpty() || status == "queued") continue
+                // 还活着的任务不算"已结束"，那种情况该走 steer。
+                if (registry.jobForSession(childId) != null) continue
+                out.add(childId)
+            }
+        }
+        return out
     }
 
     /** [T-sub-agents-resume] The child sessions of this conversation the app lost. */
@@ -14961,6 +15012,12 @@ class ChatViewModel(
         registry.registerMissedSteerDrain(job.id) { childVm.drainMissedSteers() }
         // [T-subagent-tool-request] 子代理中途申请工具 → 送到这段对话；总管批了 → 给它开。
         registerToolGrantChannel(job, child.id, childVm)
+        // [T-subagent-steer-continue] 同 resume 路径：漏读的插话当下一轮再跑一次。
+        registry.registerMissedSteerContinue(job.id) { texts ->
+            if (registry.canStartChildJob(parentSid)) {
+                resumeInterruptedChild(child.id, texts.joinToString("\n\n"))
+            }
+        }
         // [T-android-browser-tab-ownership] Give this child's tabs back when its
         // job ends, whatever the outcome. Fired from AgentJobRegistry.finish so
         // a cancelled or timed-out agent releases too, not just a clean one.
