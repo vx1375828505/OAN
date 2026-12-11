@@ -2,6 +2,7 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } // [T-release-429] Central 回 429 时兜底
         gradlePluginPortal()
     }
 }
@@ -11,6 +12,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // [T-release-429] Maven Central 偶尔对 GitHub 编译机回 429（太多请求），
+        // v1.17 发版就因此失败。Central 一出错 Gradle 会接着问下一个仓库，
+        // 这里放 Google 官方的 Maven Central 镜像兜底（内容和 Central 一模一样）。
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         // [T-android-vad] RealTimeCutVADLibraryForAndroid ships via JitPack
         // only. Same author and same underlying stack (Silero + ONNX Runtime +
         // WebRTC APM) as the RealTimeCutVADLibrary SPM package iOS already
