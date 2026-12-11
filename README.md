@@ -138,7 +138,7 @@
 
 > 📌 **AI 接手 / 看进度先读 [PROGRESS.md](./PROGRESS.md)**（唯一进度记录，避免全仓扫描）；项目总档案见 [PROJECT_RECORD.md](PROJECT_RECORD.md)。
 
-本项目在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）之上改造，用 Kotlin + Jetpack Compose 编写。基座提供终端、脚本引擎、工具运行时、插件、记忆与通用对话界面；本项目加的是小说相关的工作流、工具、技能、子代理和写作界面。原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 改名 OAN（安卓包名不变，保证能覆盖升级）。
+本项目在 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）之上改造，用 Kotlin + Jetpack Compose 编写。基座提供终端、脚本引擎、工具运行时、插件、记忆与通用对话界面；本项目加的是小说相关的工作流、工具、技能、子代理和写作界面。原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 起用现在的全称，2026-12-11 仓库和文档改叫 OAN（安卓包名不变，保证能覆盖升级）。
 
 <details>
 <summary><b>目录速览</b></summary>
