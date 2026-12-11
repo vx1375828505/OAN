@@ -19,27 +19,10 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        // [T-android-alarm-reschedule-on-restart] Both actions mean the same
-        // thing for us: AlarmManager has dropped our pending alarms and they
-        // need re-registering. BOOT_COMPLETED covers a reboot;
-        // MY_PACKAGE_REPLACED covers an app update, which is far more frequent
-        // and previously left every scheduled task dead until the next reboot.
-        // Same handling for both — rescheduleAll() is idempotent.
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            AppLogger.info(TAG, "${intent.action} — re-registering scheduled task alarms")
-            // [T-android-scheduled-tasks-design] Re-register every enabled
-            // ScheduledTask with AlarmManager. The OS drops all pending
-            // alarms on reboot, so persisted tasks would silently stop
-            // firing without this. The legacy AlarmOffloadManager entries
-            // are repeating alarms and DO survive reboot via the OS, so
-            // we don't have to re-register them here.
-            try {
-                com.ai.assistance.quro.scheduled.ScheduledTaskManager(context).rescheduleAll()
-            } catch (t: Throwable) {
-                AppLogger.warning(TAG, "scheduled-task rescheduleAll failed: ${t.message}")
-            }
+        // [T-alarm-receiver-export] 开机 / 升级广播现在由 BootRescheduleReceiver 收；本接收器不再对外开放，
+        // 按理收不到这两个动作。万一旧系统还投递过来，照样重新登记，不丢定时任务。
+        if (BootRescheduleReceiver.isRescheduleAction(intent.action)) {
+            BootRescheduleReceiver.rescheduleAll(context, intent.action)
             return
         }
 
