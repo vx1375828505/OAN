@@ -1,5 +1,5 @@
 # ============================================================================
-# OpenAnise-Novel 云端发布（release）
+# OAN 云端发布（release）
 #
 # 触发：push tag `v*`（如 v1.0.0）→ 产物附带到同名 GitHub Release。
 # 链路：4 Secret 预检 → 与 build.yml 相同的构建环境（JDK17/SDK36/CMake3.22.1/NDK27/
@@ -120,7 +120,7 @@ jobs:
           SIGNED="$(find app/build/outputs/apk -path '*signed*' -name '*.apk' | head -1)"
           [[ -n "$SIGNED" ]] || SIGNED="$(find app/build/outputs/apk -name '*.apk' | grep -vE 'signed|aligned' | head -1)"
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" --title "OpenAnise-Novel ${GITHUB_REF_NAME}" --generate-notes
+            gh release create "${GITHUB_REF_NAME}" --title "OAN ${GITHUB_REF_NAME}" --generate-notes
           gh release upload --clobber "${GITHUB_REF_NAME}" "$SIGNED"
         env:
           GH_TOKEN: ${{ github.token }}

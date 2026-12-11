@@ -53,5 +53,5 @@
 |---|---|
 | 名字 | **OAN**（仓库名即此，2026-12-11 由 OpenAnise-Novel 改来；OpenAnise-Novel/PenAi/AniseWrite/Anise-Write 旧名均 302 跳转） |
 | 包名 | `com.ai.assistance.quro` |
-| 启动器名 | `app_name` = OpenAnise-Novel（23 个语言包已改，`polish` 分支） |
+| 启动器名 | `app_name` = OAN（23 个语言包，2026-12-11 由 OpenAnise-Novel 改来） |
 | 签名 | 沿用老钥匙，4 个 Secret：`ZORV_KEYSTORE_BASE64`/`ZORV_KEY_ALIAS`/`ZORV_STORE_PASS`/`ZORV_KEY_PASS`（清单见 `.github/workflows/README.md`） |

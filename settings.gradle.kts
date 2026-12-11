@@ -27,5 +27,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenAnise-Novel"
+rootProject.name = "OAN"
 include(":app")
