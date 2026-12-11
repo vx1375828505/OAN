@@ -115,6 +115,8 @@ object AgentTaskPersistence {
         writePaths: List<String>,
         /** [T-subagent-tools-grant] 总管这次点名给的工具；协作动态卡片上显示。 */
         tools: List<String> = emptyList(),
+        /** [T-subagent-acceptance] 验收点：怎样算这件活做完；协作动态卡片上显示。 */
+        acceptance: List<String> = emptyList(),
     ) = mirror(job) { d ->
         d.insertEvent(
             job.event(
@@ -123,7 +125,8 @@ object AgentTaskPersistence {
                 payload = JSONObject()
                     .put("claim", JSONArray(claimPaths))
                     .put("write_paths", JSONArray(writePaths))
-                    .put("tools", JSONArray(tools)),
+                    .put("tools", JSONArray(tools))
+                    .put("acceptance", JSONArray(acceptance)),
             ),
         )
     }

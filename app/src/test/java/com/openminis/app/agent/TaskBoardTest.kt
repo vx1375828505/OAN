@@ -67,6 +67,19 @@ class TaskBoardTest {
     }
 
     @Test
+    fun `grant carries acceptance criteria, old grants have none`() {
+        val cards = TaskBoard.cards(
+            listOf(task("a", 1), task("b", 2)),
+            listOf(
+                grant("a", 3, """{"claim":[],"write_paths":[],"acceptance":["字数 2500-3500","第12章玉佩伏笔回收"]}"""),
+                grant("b", 4, """{"claim":[],"write_paths":[]}"""),
+            ),
+        ).associateBy { it.taskId }
+        assertEquals(listOf("字数 2500-3500", "第12章玉佩伏笔回收"), cards.getValue("a").acceptance)
+        assertTrue("上线前的派活记录没有验收点，不报错", cards.getValue("b").acceptance.isEmpty())
+    }
+
+    @Test
     fun `task without grant says unknown, not read only`() {
         val c = TaskBoard.cards(listOf(task("a", 1)), emptyList()).single()
         assertFalse("任务栏上线前派的活没有授权记录，不能当成只读", c.grantKnown)

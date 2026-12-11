@@ -299,6 +299,14 @@ fun NovelCollabDetailScreen(
                                 else -> c.claimPaths.joinToString("、") { it.substringAfterLast('/') }
                             },
                         )
+                        // [T-subagent-acceptance] 验收点：一条一行，旧任务（没记录）不显示这一栏。
+                        if (c.grantKnown) {
+                            LabeledLine(
+                                label = stringResource(R.string.novel_tasks_acceptance),
+                                value = if (c.acceptance.isEmpty()) stringResource(R.string.novel_tasks_acceptance_none)
+                                else c.acceptance.mapIndexed { i, a -> "${i + 1}. $a" }.joinToString("\n"),
+                            )
+                        }
                         LabeledLine(
                             label = stringResource(R.string.novel_tasks_write),
                             value = when {

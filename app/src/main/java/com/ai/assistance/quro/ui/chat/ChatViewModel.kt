@@ -14905,7 +14905,7 @@ class ChatViewModel(
         registry.setTierUsed(job.id, resolution.tierUsed.wire)
         registry.setProgressLevel(job.id, if (args.wait) "none" else args.progressLevel)
         // [T-task-board] 认领资料与写入授权记进事件表，任务栏要显示"领了什么料、写到哪"。
-        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onGrant(job, args.claimPaths, args.writePaths, args.tools)
+        com.ai.assistance.quro.agent.runtime.AgentTaskPersistence.onGrant(job, args.claimPaths, args.writePaths, args.tools, args.acceptance)
 
         // ── Child vm: helper config, no memory, parent's browser tabs ───
         val childVm = withContext(Dispatchers.Main) {

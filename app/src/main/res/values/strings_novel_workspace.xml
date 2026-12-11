@@ -125,6 +125,8 @@
     <string name="novel_tasks_claim">Material</string>
     <string name="novel_tasks_claim_none">none claimed</string>
     <string name="novel_tasks_count">%1$d files</string>
+    <string name="novel_tasks_acceptance">Acceptance</string>
+    <string name="novel_tasks_acceptance_none">not set</string>
     <string name="novel_tasks_write">Writes to</string>
     <string name="novel_tasks_read_only">read-only</string>
     <string name="novel_tasks_no_record">not recorded (older task)</string>

@@ -96,6 +96,11 @@ data class DelegateTaskArgs(
     /** [T-subagent-claim] 要认领的资料路径；空 = 这次没有指定资料。最多 8 份。 */
     val claimPaths: List<String> = emptyList(),
     /**
+     * [T-subagent-acceptance] 验收点：这件活怎样算做完，一条一句，最多 [HelperRunner.MAX_ACCEPTANCE] 条。
+     * 子代理交付时逐条对照，协作动态卡片上也显示；空 = 总管这次没写。
+     */
+    val acceptance: List<String> = emptyList(),
+    /**
      * [T-subagent-tools-grant] 总管这次点名给的工具（技能 id、MCP 服务器 id、`browser`）。
      * 空 = 一样都不给。名字在派活时对照技能库 / MCP 列表校验，认不出就整单拒绝。
      */
@@ -266,6 +271,10 @@ object HelperRunner {
     /** [T-subagent-claim] 一次最多认领 8 份，防止把整个库塞进一个子会话。 */
     const val MAX_CLAIM_PATHS = 8
 
+    /** [T-subagent-acceptance] 验收点最多几条、每条最多几个字。多了卡片看不过来，也说明活没拆细。 */
+    const val MAX_ACCEPTANCE = 6
+    const val MAX_ACCEPTANCE_CHARS = 120
+
     /** [T-subagent-tools-grant] 一次派活最多点名几样工具。 */
     const val MAX_GRANTED_TOOLS = 8
 
@@ -312,6 +321,8 @@ object HelperRunner {
             .filter { it.isNotEmpty() }
             .distinct()
             .take(MAX_GRANTED_TOOLS)
+        // [T-subagent-acceptance] 验收点：一行一条（也接分号、JSON 数组）；不按逗号拆，一句标准里常有逗号。
+        val acceptance = parseAcceptance(o.opt("acceptance"))
         return DelegateTaskArgs(
             title = title.ifEmpty { task.take(40) },
             task = task,
@@ -330,14 +341,41 @@ object HelperRunner {
             progressLevel = if (level in setOf("none", "frequent", "moderate")) level else "none",
             writePaths = writePaths,
             claimPaths = claimPaths,
+            acceptance = acceptance,
             tools = tools,
         )
     }
 
+    /**
+     * [T-subagent-acceptance] 验收点解析：字符串按换行 / 分号拆，JSON 数组逐项取；
+     * 去掉行首的「- 」「1.」「①」这类编号，去空、去重，每条截到 [MAX_ACCEPTANCE_CHARS] 字，最多 [MAX_ACCEPTANCE] 条。
+     */
+    fun parseAcceptance(raw: Any?): List<String> {
+        val items = when (raw) {
+            null, org.json.JSONObject.NULL -> emptyList()
+            is org.json.JSONArray -> (0 until raw.length()).map { raw.optString(it, "") }
+            else -> raw.toString().split('\n', ';', '；')
+        }
+        return items
+            .map { it.trim().replace(ACCEPTANCE_BULLET, "").trim() }
+            .filter { it.isNotEmpty() }
+            .map { if (it.length <= MAX_ACCEPTANCE_CHARS) it else it.take(MAX_ACCEPTANCE_CHARS) + "…" }
+            .distinct()
+            .take(MAX_ACCEPTANCE)
+    }
+
+    private val ACCEPTANCE_BULLET = Regex("^(?:[-*•·]\\s*|\\d{1,2}(?:[.)）](?!\\d)|、)\\s*|[①②③④⑤⑥⑦⑧⑨⑩]\\s*)")
+
     /** The prompt the child receives: task + optional verbatim context. */
     fun childPrompt(args: DelegateTaskArgs): String {
-        val base = if (args.context.isEmpty()) args.task
+        val brief = if (args.context.isEmpty()) args.task
         else args.task + "\n\n--- Context from the delegating agent ---\n" + args.context
+        // [T-subagent-acceptance] 验收点放在任务后面：总管会逐条对照，交付时每条都要有交代。
+        val base = if (args.acceptance.isEmpty()) brief
+        else brief + "\n\n--- Acceptance criteria (the delegating agent checks your deliverable against each) ---\n" +
+            args.acceptance.mapIndexed { i, a -> "${i + 1}. $a" }.joinToString("\n") +
+            "\nIn your CONCLUSION, go through every criterion by number and say met or not met, with the reason. " +
+            "Do not mark one met unless your EVIDENCE shows it."
         // [T-subagent-claim] 认领清单放在任务最前面：先读，再动手。
         if (args.claimPaths.isEmpty()) return base
         return "--- Claimed material (read these FIRST) ---\n" +
