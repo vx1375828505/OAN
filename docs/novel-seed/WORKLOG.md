@@ -1,9 +1,9 @@
-# OpenAnise-Novel 技能包移植 · 工作日志
+# OAN 技能包移植 · 工作日志
 
 日期：2026-11-23
 
 ## 背景
-- 主项目 `OpenAnise-Novel`（Android 网文写作 Agent），旧账号被封，代码已镜像到 `vx1375828505/OpenAnise-Novel`。
+- 主项目 `OAN`（Android 网文写作 Agent），旧账号被封，代码已镜像到 `vx1375828505/OAN`。
 - 用户要求：先本地完成、不要急着提交远端。
 - 用户说"做不过来叫团队" → 组建 `openanise-port` 团队并行推进。
 

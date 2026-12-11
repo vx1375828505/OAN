@@ -1,7 +1,7 @@
-# OpenAnise-Novel App 能力落地可行性报告
+# OAN App 能力落地可行性报告
 
 > 调研角色：app-scout（只读调研，未修改任何 App 代码、未提交远端）
-> 代码来源：`vx1375828505/OpenAnise-Novel` main 分支（HEAD `f3e4472`，2026-11-22）。本地镜像 `C:\temp\git-transfer\OpenAnise-Novel.git` 为中断的空壳（无 refs，fetch 报 `invalid index-pack output`），故全部证据取自 GitHub raw API 只读拉取。
+> 代码来源：`vx1375828505/OAN` main 分支（HEAD `f3e4472`，2026-11-22）。本地镜像 `C:\temp\git-transfer\OpenAnise-Novel.git` 为中断的空壳（无 refs，fetch 报 `invalid index-pack output`），故全部证据取自 GitHub raw API 只读拉取。
 > 说明：文中 `文件:行` 均指上述 main 分支快照。
 
 ---
@@ -219,7 +219,7 @@
 
 ## 八、工作区机制调研
 
-> 补充调研（仍为只读，未改任何文件）。代码来源同上（`vx1375828505/OpenAnise-Novel` main，HEAD `f3e4472`）。
+> 补充调研（仍为只读，未改任何文件）。代码来源同上（`vx1375828505/OAN` main，HEAD `f3e4472`）。
 
 ### 8.0 一句话结论
 

@@ -125,6 +125,8 @@
     <string name="novel_tasks_claim">领料</string>
     <string name="novel_tasks_claim_none">没领资料</string>
     <string name="novel_tasks_count">%1$d 份</string>
+    <string name="novel_tasks_acceptance">验收点</string>
+    <string name="novel_tasks_acceptance_none">没写</string>
     <string name="novel_tasks_write">写到</string>
     <string name="novel_tasks_read_only">只读</string>
     <string name="novel_tasks_no_record">没有记录（较早的任务）</string>

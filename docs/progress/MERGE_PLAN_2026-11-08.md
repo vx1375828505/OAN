@@ -54,7 +54,7 @@
 ## 3. 每步 API 形态
 
 ```
-POST /repos/vx1375828505/OpenAnise-Novel/merges
+POST /repos/vx1375828505/OAN/merges
 {"base": "fix-compile", "head": "polish", "commit_message": "[T-merge] 合并 polish：产品身份改名"}
 ```
 - 201 = 成功（返回合并 commit）→ 等 CI

@@ -74,6 +74,8 @@ object TaskBoard {
         val waitingOnUser: Boolean = false,
         /** [T-collab-feed] 用户在这张卡上的留言条数。 */
         val userNoteCount: Int = 0,
+        /** [T-subagent-acceptance] 验收点：总管派活时写的「怎样算做完」；没写过为空。 */
+        val acceptance: List<String> = emptyList(),
     ) {
         /** [T-collab-feed] 给用户看的状态。还在跑的一律「进行中」；失败、超时 =「卡住」。 */
         val boardState: BoardState
@@ -148,6 +150,7 @@ object TaskBoard {
                     summary = note?.first,
                     waitingOnUser = note?.second ?: false,
                     userNoteCount = userNotes.count { mine(it, t) },
+                    acceptance = grantJson?.let { parseList(it, "acceptance") }.orEmpty(),
                 )
             }
     }

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="docx-page-size" content="A4">
-<title>OpenAnise-Novel 软件改造计划书</title>
+<title>OAN 软件改造计划书</title>
 <style>
 /* 页面规则：正文页脚居中页码（仅当前页） */
 @page { @bottom-center { content: "第 " counter(page) " 页"; } }
@@ -303,13 +303,13 @@ nav.doc-toc { padding: 0; }
 <!-- 封面 -->
 <section role="cover" class="cover">
   <p class="cover-category" style="text-align: center;">软件改造计划书 · SOFTWARE RENOVATION PLAN</p>
-  <p class="cover-title" style="text-align: center;">OpenAnise-Novel 软件改造计划书</p>
+  <p class="cover-title" style="text-align: center;">OAN 软件改造计划书</p>
   <p class="cover-subtitle" style="text-align: center;">——基于 ZorvAI 基座的网文写作 AI Agent 改造方案</p>
   <div class="cover-meta" style="text-align: center;">
     <p class="cover-meta-item" style="text-align: center;">文档版本：V1.1</p>
     <p class="cover-meta-item" style="text-align: center;">编制日期：2026 年 10 月 16 日</p>
     <p class="cover-meta-item" style="text-align: center;">基座版本：ZorvAI v1.1.7（Kotlin 2.3 + Jetpack Compose，Apache-2.0）</p>
-    <p class="cover-meta-item" style="text-align: center;">目标仓库：vx1375828505/OpenAnise-Novel</p>
+    <p class="cover-meta-item" style="text-align: center;">目标仓库：vx1375828505/OAN</p>
     <p class="cover-meta-item" style="text-align: center;">修订说明：V1.1 纳入用户评审决策（2026-10-16）</p>
   </div>
 </section>
@@ -324,10 +324,10 @@ nav.doc-toc { padding: 0; }
       <tr>
         <td>
           <p class="summary-metric-line"><strong>新增工具域</strong>：30 个 novel_* 工具 ｜ <strong>基座缺陷修复</strong>：7 项（3 项 P0） ｜ <strong>移植资产</strong>：50 个工具定义 + 25 个流派预设 + 6 个子 Agent ｜ <strong>实施阶段</strong>：Phase 0–9 共 10 个</p>
-          <p>本项目以开源安卓端侧 AI Agent <strong>ZorvAI</strong>（v1.1.7，Apache-2.0）为基座，通过领域化改造构建专注于小说创作的 AI Agent 软件 <strong>OpenAnise-Novel</strong>（目标仓库 vx1375828505/OpenAnise-Novel）。改造遵循「基座最小侵入、端到端闭环先行、资产平移而非重造」三大原则：Agent 内核（ReAct 主循环、长程编排、交付闸门、记忆四型、知识库 RAG）零改动复用，全部工作量集中于网文领域层。</p>
-          <p>领域层建设以两个既有资产来源为输入：novelIDE 的 50 个工具定义与三段式中文描述、25 个番茄流派预设、6 个子 Agent 提示词与双轨记忆设计；AIGC-NetNov 的实体数据模型、章节状态机与上下文管理设计；两者均经代码级核查，确认约 95% 业务逻辑与 UI 框架无关，具备整体平移条件。同时，针对使用者向 ZorvAI 官方仓库反馈的 <span class="data-emphasis">7 项缺陷</span>（Issues #15–#21），本文档第 7 章逐条给出代码级核实结论、根因分析与修复方案，随 OpenAnise-Novel 分支同步修复并回馈上游。</p>
+          <p>本项目以开源安卓端侧 AI Agent <strong>ZorvAI</strong>（v1.1.7，Apache-2.0）为基座，通过领域化改造构建专注于小说创作的 AI Agent 软件 <strong>OAN</strong>（目标仓库 vx1375828505/OAN）。改造遵循「基座最小侵入、端到端闭环先行、资产平移而非重造」三大原则：Agent 内核（ReAct 主循环、长程编排、交付闸门、记忆四型、知识库 RAG）零改动复用，全部工作量集中于网文领域层。</p>
+          <p>领域层建设以两个既有资产来源为输入：novelIDE 的 50 个工具定义与三段式中文描述、25 个番茄流派预设、6 个子 Agent 提示词与双轨记忆设计；AIGC-NetNov 的实体数据模型、章节状态机与上下文管理设计；两者均经代码级核查，确认约 95% 业务逻辑与 UI 框架无关，具备整体平移条件。同时，针对使用者向 ZorvAI 官方仓库反馈的 <span class="data-emphasis">7 项缺陷</span>（Issues #15–#21），本文档第 7 章逐条给出代码级核实结论、根因分析与修复方案，随 OAN 分支同步修复并回馈上游。</p>
           <p>经用户评审决策，本版计划书冻结以下关键设计：<strong>多角色集群整体硬裁剪</strong>（子 Agent 降级为 callable 技能，经 novel_delegate_subagent 统一调度，零写权限、写操作一律回流主 AI，以职责边界矩阵消除冲突）；<strong>提示词资产以双技能套件承载</strong>（novel-writing 写作规约 + tomato-genre 二十五流派预设，用户可查看、修改、开关、导出）；<strong>富文本编辑器以独立可插拔模块保留</strong>（桥接契约冻结 + 端到端验收 + 降级纯文本不阻塞）；<strong>新增人物关系图系统</strong>（三表数据 + Compose Canvas 物理渲染，5-7 人周）；<strong>不做导入导出</strong>（数据依托基座本地工作区）；界面采用 iOS 对齐范式（分组列表、inset 分隔线、去饱和 iOS 蓝强调色、数值自 iOS 参考截图逐像素测量、单一真相源）。</p>
-          <p>实施按 Phase 0–9 十个阶段推进，第一里程碑为端到端最小闭环（入口→工作台→建作品→AI 写一章→保存），全面规避 AIGC-NetNov「最后一公里失守」的失败模式。预期产出：可安装发布的 OpenAnise-Novel 应用、完整网文领域层代码、25 个流派预设与全套中文 prompt 资产、基座修复 Patch 及配套单测与端到端测试套件。</p>
+          <p>实施按 Phase 0–9 十个阶段推进，第一里程碑为端到端最小闭环（入口→工作台→建作品→AI 写一章→保存），全面规避 AIGC-NetNov「最后一公里失守」的失败模式。预期产出：可安装发布的 OAN 应用、完整网文领域层代码、25 个流派预设与全套中文 prompt 资产、基座修复 Patch 及配套单测与端到端测试套件。</p>
         </td>
       </tr>
     </tbody>
@@ -371,7 +371,7 @@ nav.doc-toc { padding: 0; }
         <ol>
           <li><a href="#section-5-1">4.1 项目概况</a></li>
           <li><a href="#section-5-2">4.2 已验证有效的架构决策</a></li>
-          <li><a href="#section-5-3">4.3 失败模式分析（OpenAnise-Novel 必须规避）</a></li>
+          <li><a href="#section-5-3">4.3 失败模式分析（OAN 必须规避）</a></li>
         </ol>
       </li>
       <li><a href="#section-6">5. 总体改造方案</a>
@@ -443,7 +443,7 @@ nav.doc-toc { padding: 0; }
 <p>本章说明项目的提出背景、产品定位与核心目标、改造对象与范围，并约定全文使用的术语体系。</p>
 <h3 id="section-2-1">1.1 项目背景</h3>
 <p>网文创作是典型的高强度长文本生产活动：一部长篇作品涉及数十万至数百万字的正文、成体系的世界观设定、密集的人物关系与伏笔网络，且对「爽点密度」「节奏控制」「去 AI 味」等流派技法有专业化要求。通用 AI 对话工具无法承载这一工作流，而纯人工创作的认知负荷极高。</p>
-<p>本项目选定 <strong>ZorvAI</strong>（开源安卓端侧 AI Agent，包名 <code>com.ai.assistance.quro</code>，当前版本 1.1.7）作为基座，通过领域化改造，构建一款专注于小说创作的 AI Agent 软件 <strong>OpenAnise-Novel</strong>。改造完成后，OpenAnise-Novel 需同时满足两类用户场景：面向读者的「能写」（续写、润色、精修、风格化改写）与面向作者的「能管」（作品结构、资料库、伏笔跟踪、一致性审查）。</p>
+<p>本项目选定 <strong>ZorvAI</strong>（开源安卓端侧 AI Agent，包名 <code>com.ai.assistance.quro</code>，当前版本 1.1.7）作为基座，通过领域化改造，构建一款专注于小说创作的 AI Agent 软件 <strong>OAN</strong>。改造完成后，OAN 需同时满足两类用户场景：面向读者的「能写」（续写、润色、精修、风格化改写）与面向作者的「能管」（作品结构、资料库、伏笔跟踪、一致性审查）。</p>
 <h3 id="section-2-2">1.2 产品定位与目标</h3>
 <p><strong>产品定位</strong>：端侧优先的网文创作智能体——以 Agent 自主执行为核心，以网文领域知识为约束，以本地数据主权为底线。</p>
 <p><strong>核心目标</strong>：</p>
@@ -467,7 +467,7 @@ nav.doc-toc { padding: 0; }
 <tr><td>基座</td><td>ZorvAI v1.1.7（Kotlin 2.3 + Jetpack Compose，Apache-2.0）</td></tr>
 <tr><td>领域资产来源一</td><td>novelIDE（Flutter 网文写作 IDE，MIT，50 工具 + 6 子 Agent + 25 流派预设 + 双轨记忆）</td></tr>
 <tr><td>领域资产来源二</td><td>AIGC-NetNov（Operit 分支的网文化改造尝试，20 张数据表 + 66 工具 + 107 桥接方法的设计资产）</td></tr>
-<tr><td>交付物</td><td>OpenAnise-Novel 安卓应用（仓库 <code>vx1375828505/OpenAnise-Novel</code>，应用名 OpenAnise-Novel）</td></tr>
+<tr><td>交付物</td><td>OAN 安卓应用（仓库 <code>vx1375828505/OAN</code>，应用名 OpenAnise-Novel）</td></tr>
 <tr><td>基座缺陷输入</td><td>使用者通过 GitHub Issues #15–#21 提交的 <span class="data-emphasis">7 项</span>问题（全部纳入第 7 章）</td></tr>
 </tbody>
 </table>
@@ -499,7 +499,7 @@ nav.doc-toc { padding: 0; }
 <tr>
 <th>能力</th>
 <th>实现位置</th>
-<th>对 OpenAnise-Novel 的价值</th>
+<th>对 OAN 的价值</th>
 </tr>
 </thead>
 <tbody>
@@ -511,7 +511,7 @@ nav.doc-toc { padding: 0; }
 <tr><td>死循环防护</td><td>签名滑动窗口（LOOP_WINDOW=16）</td><td>防写作循环空转</td></tr>
 </tbody>
 </table>
-<p class="callout-info">&nbsp;&nbsp;<strong>结论：Agent 内核无需任何改造， OpenAnise-Novel 的全部工作量集中在领域层。</strong></p>
+<p class="callout-info">&nbsp;&nbsp;<strong>结论：Agent 内核无需任何改造， OAN 的全部工作量集中在领域层。</strong></p>
 <h3 id="section-3-3">2.3 工具系统与扩展机制</h3>
 <p>工具接口定义（<code>core/tools/QuroTool.kt:31-55</code>）：</p>
 <pre><code>interface QuroTool {
@@ -532,14 +532,14 @@ nav.doc-toc { padding: 0; }
 <li>（建议）<code>QuroToolUsageHints.TOOL_USAGE_HINTS</code> 补口语映射，注入系统提示词；</li>
 <li>按 <code>app/src/test/</code> 现成范式补 JVM 单测。</li>
 </ol>
-<p class="callout-warning">&nbsp;&nbsp;⚠ 第 3、4 步为隐性硬约束：在默认 PROGRESSIVE 配置下，未入 <code>coreNames</code> 或 <code>ALWAYS_ON</code> 的工具模型永远不可见——这是基座仓库内大量「功能完好但模型调不到」故障的根因，OpenAnise-Novel 工具域必须双写。</p>
+<p class="callout-warning">&nbsp;&nbsp;⚠ 第 3、4 步为隐性硬约束：在默认 PROGRESSIVE 配置下，未入 <code>coreNames</code> 或 <code>ALWAYS_ON</code> 的工具模型永远不可见——这是基座仓库内大量「功能完好但模型调不到」故障的根因，OAN 工具域必须双写。</p>
 <p>现有 <span class="data-emphasis">248 个工具注册</span>（<code>QuroBuiltInTools.kt</code> 实测 248 处 <code>register(</code>），其中 <span class="data-emphasis">203 个</span>进入 <code>coreNames</code> 默认下发白名单、<span class="data-emphasis">154 个</span>进入 <code>ALWAYS_ON</code> 常驻集；按能力域组织（基础/设备、应用管理、通信、文件、联网、代码执行、终端、特权控屏、记忆、知识库、文档生成、UI 组件、生成式界面、多媒体、构建台、CMS/ACI/MCP/插件、集群/工作流、UI 动作、技能工具等）。其中文件读写、联网检索、记忆、知识库、代码执行（QuickJS）、文档生成（AIP 排版）六类与写作场景直接相关，全部保留。</p>
 <h3 id="section-3-4">2.4 技能、人格与提示词体系</h3>
 <ul>
 <li><strong>技能系统</strong>：内置技能播种自 <code>assets/skills/zorv/manifest.json</code>（<code>core/skill/QuroSkill.kt</code> 的 <code>seedBuiltinZorvSkills</code>），技能可 <code>alwaysOn</code> 注入系统提示词，或 <code>callable</code> 注册为 <code>skill__*</code> 工具（上限 16 个）。<code>suite</code> 字段分组，现有唯一默认启用套件为 <code>design-studio</code>。增量播种有一次性守卫 key 机制，新增技能套件需新开守卫 key。</li>
 <li><strong>人格卡</strong>：<code>core/QuroPersona.kt</code> 的 <code>seed()</code>（:163-193）定义默认人格，持久化于 <code>filesDir/quro_personas.json</code>；<code>roleSetting</code> 即系统提示词核心。</li>
 <li><strong>系统提示词组装</strong>：<code>ui/QuroChatViewModel.kt:1889</code> <code>buildSystemPrompt()</code>，顺序为 <code>QuroPlatformManifest.SYSTEM</code>（能力环境基座）→ 语言指令 → 灵魂层 → 真实下发工具集同源生成的工具清单 → alwaysOn 技能段 → 经验库段。新工具注册后自动出现在清单中，无需手写。</li>
-<li><strong>本地模型分支</strong>：MNN/llama.cpp 走极简提示词（:1903-1943，仅人格核心 + 回复纪律），且只下发设备类小子集（<code>deviceToolNames</code>，:564-576）。OpenAnise-Novel 若主打端侧，写作纪律必须压缩进 persona 核心，且小说工具名需加入该子集。</li>
+<li><strong>本地模型分支</strong>：MNN/llama.cpp 走极简提示词（:1903-1943，仅人格核心 + 回复纪律），且只下发设备类小子集（<code>deviceToolNames</code>，:564-576）。OAN 若主打端侧，写作纪律必须压缩进 persona 核心，且小说工具名需加入该子集。</li>
 </ul>
 <h3 id="section-3-5">2.5 数据与记忆层</h3>
 <p>基座 <strong>未使用 Room</strong>（全仓仅 <code>:cluster-storage</code> 用 Room + SQLCipher），持久化为自研 JSON 文件 + SharedPreferences + 少量原生 SQLite：</p>
@@ -564,7 +564,7 @@ nav.doc-toc { padding: 0; }
 <h3 id="section-3-6">2.6 推理层</h3>
 <p>云端多 Provider（含上游拒答回执归一化、四家思考字段互斥编译、工具调用容错解析）与端侧 MNN / llama.cpp 共用 <code>onToken</code> 流式接口，离线/在线对上层透明。模型管理：<code>core/model/QuroLocalModelManager.kt</code> 扫描 <code>filesDir/local_models/</code>，<code>QuroHuggingFace.kt</code> 支持 HF/ModelScope 搜索 GGUF（hf-mirror 镜像 + 手机可跑量化过滤）。</p>
 <h3 id="section-3-7">2.7 许可证分析</h3>
-<p>ZorvAI 主体代码为 <strong>Apache-2.0</strong>，允许修改、商用与闭源分发，仅需保留 NOTICE 归属。GeckoView（MPL-2.0，file-level copyleft）为可选依赖且当前渲染实际走系统 WebView；端侧 CPython 为 PSF-2.0。<strong>OpenAnise-Novel 基于该基座改造无许可障碍</strong>，但须完整继承 NOTICE 第三方归属清单，并继续遵守签名红线。</p>
+<p>ZorvAI 主体代码为 <strong>Apache-2.0</strong>，允许修改、商用与闭源分发，仅需保留 NOTICE 归属。GeckoView（MPL-2.0，file-level copyleft）为可选依赖且当前渲染实际走系统 WebView；端侧 CPython 为 PSF-2.0。<strong>OAN 基于该基座改造无许可障碍</strong>，但须完整继承 NOTICE 第三方归属清单，并继续遵守签名红线。</p>
 <h2 id="section-4">&nbsp;&nbsp;3. 领域资产移植分析（novelIDE）</h2>
 <p>本章清点 novelIDE 的领域资产，按 P0/P1/P2 分级给出移植结论与映射方法，并明确不宜移植部分。</p>
 <h3 id="section-4-1">3.1 资产清点</h3>
@@ -600,12 +600,12 @@ nav.doc-toc { padding: 0; }
 <li><strong>Prompt 资产抽取</strong>：所有内嵌于 UI 文件与 Provider 的 prompt 统一抽取至 <code>core/novel/prompts/</code> 常量文件，消除「改文案要动 UI」的耦合；</li>
 <li><strong>数据结构映射</strong>：Dart 模型 → Kotlin data class + <code>org.json</code> 序列化（沿用基座 JSON 持久化风格），或评估 Room 化（见 6.4）；</li>
 <li><strong>调度逻辑映射</strong>：五级模糊匹配、3 轮收敛判定（两轮输出长度差 &lt; 5%）转 Kotlin 纯函数，配 JVM 单测；</li>
-<li><strong>网络层不移植</strong>：novelIDE 的 <code>ai_service.dart</code>（Dio）不搬，OpenAnise-Novel 直接用基座 <code>QuroLlmClient</code> 云端 + <code>QuroLocalEngineNative</code> 端侧双通道；仅借鉴其「多认证头兼容、双协议、条件采样参数」的请求组装策略；</li>
-<li><strong>UI 不移植</strong>：Flutter 页面全部不搬，仅参考信息架构（作品区/资料区/统计三类；树形目录按用户决策砍掉，改为扁平章节列表）；novelIDE 的 WebView 富文本编辑器资产不搬代码，但其交互范式作为 OpenAnise-Novel 独立编辑器模块的设计基线（见 6.7）；</li>
+<li><strong>网络层不移植</strong>：novelIDE 的 <code>ai_service.dart</code>（Dio）不搬，OAN 直接用基座 <code>QuroLlmClient</code> 云端 + <code>QuroLocalEngineNative</code> 端侧双通道；仅借鉴其「多认证头兼容、双协议、条件采样参数」的请求组装策略；</li>
+<li><strong>UI 不移植</strong>：Flutter 页面全部不搬，仅参考信息架构（作品区/资料区/统计三类；树形目录按用户决策砍掉，改为扁平章节列表）；novelIDE 的 WebView 富文本编辑器资产不搬代码，但其交互范式作为 OAN 独立编辑器模块的设计基线（见 6.7）；</li>
 </ol>
 <h3 id="section-4-4">3.4 不宜移植部分</h3>
 <ul>
-<li>Flutter Widget 树、Riverpod Provider、主题皮肤（8 套）、富文本 WebView 编辑器资产（不直接复用代码，其交互范式作为 OpenAnise-Novel 编辑器模块的设计基线，见 6.7）；</li>
+<li>Flutter Widget 树、Riverpod Provider、主题皮肤（8 套）、富文本 WebView 编辑器资产（不直接复用代码，其交互范式作为 OAN 编辑器模块的设计基线，见 6.7）；</li>
 <li><code>humanize_text</code> 的「执行器只校验、AI 按工具描述改写」模式需保留其设计思想（规则即 prompt），但实现重写；</li>
 <li>语音通话、系统通知等系统能力绑定部分。</li>
 </ul>
@@ -615,44 +615,44 @@ nav.doc-toc { padding: 0; }
 <p>AIGC-NetNov 是 AAswordman/Operit v1.10.1 的深度改造分支（包名 <code>com.ai.assistance.novelide</code>，版本 1.11.0+6，LGPLv3），目标同样是将通用 AI Agent 基座改造为网文写作 IDE。该仓库沉淀了一套 <span class="data-emphasis">20 篇</span>的改造规划文档与大量领域资产，是<strong>同题实践的完整样本</strong>。</p>
 <h3 id="section-5-2">4.2 已验证有效的架构决策</h3>
 <ol>
-<li><strong>插件包承载业务、宿主最小改造</strong>：网文业务以独立插件包（66 个 <code>novelide:</code> 前缀工具 + 7 个子 Agent）承载，原生层只加导航入口、数据表、桥接 API。该路线使上游可同步、裁剪可回滚，OpenAnise-Novel 应采用同构路线（ZorvAI 侧对应「工具域 + 技能套件」，而非插件 APK）；</li>
-<li><strong>三层数据流边界</strong>：UI 层无数据访问权，全部经桥接 → Repository → 存储。该安全边界正确，OpenAnise-Novel 照搬；</li>
+<li><strong>插件包承载业务、宿主最小改造</strong>：网文业务以独立插件包（66 个 <code>novelide:</code> 前缀工具 + 7 个子 Agent）承载，原生层只加导航入口、数据表、桥接 API。该路线使上游可同步、裁剪可回滚，OAN 应采用同构路线（ZorvAI 侧对应「工具域 + 技能套件」，而非插件 APK）；</li>
+<li><strong>三层数据流边界</strong>：UI 层无数据访问权，全部经桥接 → Repository → 存储。该安全边界正确，OAN 照搬；</li>
 <li><strong>领域建模资产完整</strong>：20 张表（作品/卷/章节/8 类资料/番茄预设/技能/关系图/事件）、25 个番茄预设种子（含完整 systemPrompt）、7 个子 Agent 调度（3 轮推敲 + 相似度 &gt; 90% 收敛提前退出）、「章节状态机 unwritten→draft→polishing→completed→exported」——<strong>与基座无关，可直接平移</strong>；</li>
-<li><strong>上下文管理显式化</strong>：章节/角色/设定三类上下文选择器 + <span class="data-emphasis">4000-8000 字符</span>预算 + 结构化模板，是长篇连贯性保障，OpenAnise-Novel 第一天就要设计；</li>
+<li><strong>上下文管理显式化</strong>：章节/角色/设定三类上下文选择器 + <span class="data-emphasis">4000-8000 字符</span>预算 + 结构化模板，是长篇连贯性保障，OAN 第一天就要设计；</li>
 <li><strong>AI 辅助工程化配方</strong>：CI 构建日志回流给 AI、分阶段验收（每阶段带禁止事项）、commit 规范、多子代理分工（planner / reviewer / build-resolver）、预编译大资源走 Release Assets 不进 git。</li>
 </ol>
-<h3 id="section-5-3">4.3 失败模式分析（OpenAnise-Novel 必须规避）</h3>
+<h3 id="section-5-3">4.3 失败模式分析（OAN 必须规避）</h3>
 <table>
 <thead>
 <tr>
 <th>失败模式</th>
 <th>事实</th>
-<th>OpenAnise-Novel 对策</th>
+<th>OAN 对策</th>
 </tr>
 </thead>
 <tbody>
 <tr><td>最后一公里未闭环</td><td>HTML 调 <code>window.NativeBridge.*</code> 而实际注入名为 <code>NovelNativeBridge</code>；<code>Tools.callNative</code> 的 novel 方法未注册，页面数据链路断裂，自称 95% 实为「代码写完」</td><td><strong>第一里程碑必须是端到端最小闭环</strong>（入口→页面→建作品→AI 写一章→保存），链路通了才算完成</td></tr>
 <tr><td>基座运行时被打桩</td><td>17 个上游文件被 stub 以通过 CI，ToolPkg 运行时残缺，插件能否加载无法验证</td><td>与基座运行时的兼容性验证先于功能开发；不为过编译而桩改基座</td></tr>
 <tr><td>双轨 UI 债务</td><td>同时维护 HTML 设计稿与原生 DSL 页面两套界面，且存在 <code>UI/</code> 与 <code>examples/novelide/</code> 两个同源工程</td><td>开跑前冻结唯一 UI 技术路线</td></tr>
-<tr><td>命名空间晚期更改</td><td><code>com.ai.assistance.operit</code>→<code>novelide</code> 的全仓 R 类污染</td><td>applicationId / namespace / App 名第一天定死（OpenAnise-Novel 已在 Stage 0 确定）</td></tr>
+<tr><td>命名空间晚期更改</td><td><code>com.ai.assistance.operit</code>→<code>novelide</code> 的全仓 R 类污染</td><td>applicationId / namespace / App 名第一天定死（OAN 已在 Stage 0 确定）</td></tr>
 <tr><td>规划反复翻烙饼</td><td>数据库版本 v21→v22→v20→v21、存储方案文件系统→Room、Screen order 三改</td><td>冻结唯一决策文档，所有分册引用，不允许分册自相矛盾</td></tr>
 <tr><td>半裁剪</td><td>gradle 摘了 NDK 模块但 web-chat 仍在构建；NavItem 写了没接线</td><td>裁剪决策落到构建脚本与注册处，可验证</td></tr>
 <tr><td>安全设计纸面化</td><td>WebView <code>allowFileAccess=true</code>、API Key 明文、无证书锁定</td><td>安全配置与功能同轴上线</td></tr>
 </tbody>
 </table>
 <h2 id="section-6">&nbsp;&nbsp;5. 总体改造方案</h2>
-<p>本章给出 OpenAnise-Novel 的改造原则、目标架构、功能矩阵与基座裁剪策略，构成后续详细设计的顶层约束。</p>
+<p>本章给出 OAN 的改造原则、目标架构、功能矩阵与基座裁剪策略，构成后续详细设计的顶层约束。</p>
 <h3 id="section-6-1">5.1 改造原则</h3>
 <ol>
 <li><strong>基座最小侵入</strong>：所有领域能力以「新工具 + 新技能套件 + 新页面 + 新人格」挂载，不改 Agent 内核、不改工具引擎、不动签名体系；</li>
 <li><strong>端到端闭环先行</strong>：任何阶段以「用户可走完一条完整创作路径」为完成定义；</li>
 <li><strong>单一决策文档</strong>：存储方案、包名版本、UI 路线、工具命名在本文档冻结，实现期不允许分册自相矛盾；</li>
 <li><strong>软裁剪优先</strong>：通用功能裁剪以「不注册工具 + 移除设置入口」为主，模块级硬裁剪仅在有包体/合规确需时执行；</li>
-<li><strong>资产平移而非重造</strong>：novelIDE 与 AIGC-NetNov 已验证的 prompt、数据模型、规则集直接平移，OpenAnise-Novel 不重复造轮子。</li>
+<li><strong>资产平移而非重造</strong>：novelIDE 与 AIGC-NetNov 已验证的 prompt、数据模型、规则集直接平移，OAN 不重复造轮子。</li>
 </ol>
 <h3 id="section-6-2">5.2 目标架构</h3>
 <pre><code>┌────────────────────────────────────────────────────────┐
-│ OpenAnise-Novel 应用层（com.ai.assistance.quro，重命名/换皮后交付）  │
+│ OAN 应用层（com.ai.assistance.quro，重命名/换皮后交付）  │
 │  ChatScreen（主对话，继承基座）                          │
 │    └─ NovelStudioScreen（小说工作台：章节/编辑器/资料库/   │
 │       关系图/统计，数据落工作区文件直管）                   │
@@ -860,7 +860,7 @@ nav.doc-toc { padding: 0; }
 <li>工具调用降级：移植 novelIDE XML 降级三层机制，保障不支持的 function calling 的模型可用。</li>
 </ul>
 <h2 id="section-8">&nbsp;&nbsp;7. 基座缺陷修复与优化</h2>
-<p>本章收录使用者向 ZorvAI 官方仓库反馈的全部 <span class="data-emphasis">7 项</span> issue（#15–#21，均处于 open 状态）。所有条目经对 v1.1.7 源码的代码级核实，按「必须修复 / 建议修复 / 复验后处置」分级。修复随 OpenAnise-Novel 分支同步进行，<strong>修复 Patch 同步向上游提交，履行开源回馈义务</strong>。</p>
+<p>本章收录使用者向 ZorvAI 官方仓库反馈的全部 <span class="data-emphasis">7 项</span> issue（#15–#21，均处于 open 状态）。所有条目经对 v1.1.7 源码的代码级核实，按「必须修复 / 建议修复 / 复验后处置」分级。修复随 OAN 分支同步进行，<strong>修复 Patch 同步向上游提交，履行开源回馈义务</strong>。</p>
 <h3 id="section-8-1">7.1 修复总览与优先级</h3>
 <table>
 <thead>
@@ -891,7 +891,7 @@ nav.doc-toc { padding: 0; }
 <li>子代理失败返回附带上文占用估算，便于调用方定位；</li>
 <li>补 JVM 单测：构造超预算子代理会话，断言触发压缩而非超轮失败。</li>
 </ol>
-<p><strong>影响面</strong>：<code>core/QuroAssistant.kt</code> 子代理段（约 :1388-1500）。<strong>OpenAnise-Novel 相关性：高</strong>——「读前文稿 + 产出章节/报告」是写作 Agent 的核心调用形态。</p>
+<p><strong>影响面</strong>：<code>core/QuroAssistant.kt</code> 子代理段（约 :1388-1500）。<strong>OAN 相关性：高</strong>——「读前文稿 + 产出章节/报告」是写作 Agent 的核心调用形态。</p>
 <h3 id="section-8-3">7.3 Issue #16：长耗时任务进度不可观测</h3>
 <p><strong>现象</strong>：工具执行超数秒后对话框仅静态「正在执行: xxx…」；网络重试无提示；子代理中间状态曾被当作最终结果交付；用户反复催问造成重复调用。</p>
 <p><strong>修复方案</strong>：</p>
@@ -901,7 +901,7 @@ nav.doc-toc { padding: 0; }
 <li>网络类工具自动重试时展示重试过程；</li>
 <li>子代理返回非最终结论时打标记，调用方可见状态。</li>
 </ol>
-<p><strong>影响面</strong>：<code>QuroToolEngine</code> 执行回调 + 子代理结果判定。<strong>OpenAnise-Novel 相关性：高</strong>——章节生成属典型长任务。</p>
+<p><strong>影响面</strong>：<code>QuroToolEngine</code> 执行回调 + 子代理结果判定。<strong>OAN 相关性：高</strong>——章节生成属典型长任务。</p>
 <h3 id="section-8-4">7.4 Issue #17：文件读取链路与技能库工具缺口</h3>
 <p><strong>现象与根因</strong>：① <code>run_code</code> 读 736KB 本地文件无限挂起，声明的 15s 超时未触发（执行异常无明确错误返回）；② <code>file_read</code> 无 offset/maxBytes 却建议分段读取；<code>read_text_file</code> 有 maxBytes 无 offset 且两工具根路径语义不一致；③ 宿主技能库（81 个技能）无 AI 可列、可增删的接口，<code>cluster_skill_install</code> 安装后无法代启用。</p>
 <p><strong>修复方案</strong>：</p>
@@ -910,7 +910,7 @@ nav.doc-toc { padding: 0; }
 <li><code>file_read</code> 增加 <code>offset</code>/<code>maxBytes</code>；<code>read_text_file</code> 支持绝对路径或在报错中说明可访问根；两者行为对齐；</li>
 <li>新增 <code>skill_list</code> / <code>skill_enable</code> / <code>skill_disable</code> 工具（七步法注册，注意 coreNames + ALWAYS_ON 双写），打通「安装→启用」链路。</li>
 </ol>
-<p><strong>影响面</strong>：<code>core/tools/</code> 文件读取族 + 技能系统。<strong>OpenAnise-Novel 相关性：高</strong>——长篇小说章节文件常在数百 KB 级，网文技能包的启用依赖第 3 项。</p>
+<p><strong>影响面</strong>：<code>core/tools/</code> 文件读取族 + 技能系统。<strong>OAN 相关性：高</strong>——长篇小说章节文件常在数百 KB 级，网文技能包的启用依赖第 3 项。</p>
 <h3 id="section-8-5">7.5 Issue #18：技能列表中文化</h3>
 <p><strong>现象</strong>：81 个技能中开源来源的技能仅英文 name/description，中文用户无法判断该启用哪个；开关不可逆（81 选 6），选错成本高。</p>
 <p><strong>修复方案</strong>：</p>
@@ -919,11 +919,11 @@ nav.doc-toc { padding: 0; }
 <li>技能选择界面优先显示中文，无则降级英文；支持中文关键词搜索（复用 <code>ToolCapabilityDirectory.matchToolsByIntent</code> 分词）；</li>
 <li>与 7.4 第 3 项联动：AI 用中文给出启用裁决清单，用户确认后经 <code>skill_enable</code> 代启用。</li>
 </ol>
-<p><strong>影响面</strong>：技能模型 + 技能页 UI。<strong>OpenAnise-Novel 相关性：高</strong>——novel-writing 套件面向中文作者，此为实现易用性的前置。</p>
+<p><strong>影响面</strong>：技能模型 + 技能页 UI。<strong>OAN 相关性：高</strong>——novel-writing 套件面向中文作者，此为实现易用性的前置。</p>
 <h3 id="section-8-6">7.6 Issue #19 / #20：甘特图卡片渲染崩溃（复验项）</h3>
 <p><strong>现象</strong>：渲染 gantt 卡片时主线程 <code>NoSuchElementException</code>（<code>QuroChatCardsEx2.kt:82</code>，Compose 重组路径）。</p>
 <p><strong>核实结论</strong>：v1.1.7 源码该行已为 <code>val total = (card.total.takeIf { it &gt; 0 } ?: card.tasks.maxOfOrNull { it.start + it.duration } ?: 1).coerceAtLeast(1)</code>，且存在 <code>if (card.tasks.isEmpty())</code> 空数据分支与相应注释，<strong>疑似已在某版本修复</strong>。</p>
-<p><strong>处置</strong>：OpenAnise-Novel 分支基于 v1.1.7 构建后，按 issue 复现路径（对话框渲染 gantt 卡片）真机复验。若仍现，执行原修复建议（空安全 + 空数据降级为 note 卡 + 三类单测：空数组/缺字段/畸形 JSON）；若已修，补回归单测防回潮，issue 标注关闭。</p>
+<p><strong>处置</strong>：OAN 分支基于 v1.1.7 构建后，按 issue 复现路径（对话框渲染 gantt 卡片）真机复验。若仍现，执行原修复建议（空安全 + 空数据降级为 note 卡 + 三类单测：空数组/缺字段/畸形 JSON）；若已修，补回归单测防回潮，issue 标注关闭。</p>
 <h3 id="section-8-7">7.7 Issue #21：深度思考开关对 Anthropic 兼容端点不生效</h3>
 <p><strong>现象</strong>：开启「深度思考」后选 Agnes 3.0 Flash（Anthropic 兼容 Messages API），输出与关闭时逐字节相同。</p>
 <p><strong>根因</strong>：<code>QuroReasoningControl.kt</code> 的 <code>detectFamily</code>（:173-196）仅按 baseUrl 关键词判定家族（<code>anthropic.com</code> / <code>api.openai.com</code> / <code>dashscope</code>），其他一律 <code>Family.NONE</code>；<code>apihub.agnes-ai.com</code> 不匹配任何关键词，NONE 家族返回空 plan，请求体不含任何 thinking 字段。</p>
@@ -934,7 +934,7 @@ nav.doc-toc { padding: 0; }
 <li>通用化：对「协议特征探测」（如端点响应 <code>anthropic-version</code> 头）增加兜底识别，避免逐厂商打补丁；</li>
 <li>补 <code>QuroReasoningControlTest</code> 用例：Agnes 端点 + 开关两态断言请求体差异。</li>
 </ol>
-<p><strong>影响面</strong>：<code>core/network/QuroReasoningControl.kt</code>。<strong>OpenAnise-Novel 相关性：高</strong>——国产 Anthropic 兼容端点是中文网文作者的常用模型来源。</p>
+<p><strong>影响面</strong>：<code>core/network/QuroReasoningControl.kt</code>。<strong>OAN 相关性：高</strong>——国产 Anthropic 兼容端点是中文网文作者的常用模型来源。</p>
 <h2 id="section-9">&nbsp;&nbsp;8. 实施路线图</h2>
 <p>本章将改造工作划分为十个阶段，明确各阶段目标、出口验收标准与禁止事项，并约定环境准备与工程协作规范。</p>
 <h3 id="section-9-1">8.1 阶段划分</h3>
@@ -954,7 +954,7 @@ nav.doc-toc { padding: 0; }
 <tr><td>Phase 3 工具域全量</td><td>30 个工具族 + 8 类资料 + 伏笔跟踪 + 前文检索 + 关系图三表数据层</td><td>AI 可完成「读资料→写章节→更新角色卡」全链路</td><td>不忘 coreNames/ALWAYS_ON 双写</td></tr>
 <tr><td>Phase 4 技能与流派</td><td>novel-writing + tomato-genre 双套件 + 25 预设注入链路 + 技能页中文化（7.5）</td><td>用户选流派→AI 输出符合流派规约，用户可改提示词</td><td>不挤爆本地提示词预算</td></tr>
 <tr><td>Phase 5 子 Agent</td><td>6 个子 Agent 技能化 + 模糊匹配 + 3 轮收敛 + 职责边界矩阵落地</td><td>爽点/水文/标题/去AI味报告可产出，写操作全部经主 AI</td><td>子 Agent 不得绕过主 AI 直写数据</td></tr>
-<tr><td>Phase 6 基座修复</td><td>7.4 / 7.7 修复 + 7.6 复验 + 7.3 / 7.5 优化（7.2 随集群移除在 OpenAnise-Novel 分支失去触发路径，仅向上游提交 Patch）</td><td>各 issue 复现路径通过 + 单测</td><td>不桩改基座代码</td></tr>
+<tr><td>Phase 6 基座修复</td><td>7.4 / 7.7 修复 + 7.6 复验 + 7.3 / 7.5 优化（7.2 随集群移除在 OAN 分支失去触发路径，仅向上游提交 Patch）</td><td>各 issue 复现路径通过 + 单测</td><td>不桩改基座代码</td></tr>
 <tr><td>Phase 7 关系图与编辑器</td><td>关系图三表 + Canvas 物理渲染 + 独立富文本编辑器模块（桥接契约冻结）</td><td>关系图可交互渲染；编辑器端到端读写通；模块摘除后功能降级不阻塞</td><td>桥接对象名/schema 未冻结不动工</td></tr>
 <tr><td>Phase 8 审查与精修</td><td>一致性审查 + 精修 + 工作区绑定验证（卸载重装不丢稿）</td><td>审查报告可产出；重装恢复验证通过</td><td>安全配置不同轴不上线</td></tr>
 <tr><td>Phase 9 裁剪与发布</td><td>硬裁剪集群 + 软裁剪 IM/设备控制等 + MCP 动手术 + 包体优化 + R8 keep 规则 + 签名发布</td><td>发布包体积较基座下降且功能回归通过</td><td>裁剪不落地可验证不算完成</td></tr>
@@ -1010,7 +1010,7 @@ nav.doc-toc { padding: 0; }
 </table>
 <h2 id="section-12">&nbsp;&nbsp;11. 预期产出</h2>
 <ol>
-<li>OpenAnise-Novel 安卓应用（可安装发布包，中文网文创作定位）；</li>
+<li>OAN 安卓应用（可安装发布包，中文网文创作定位）；</li>
 <li>网文工具域（30 工具）+ 双技能套件 + 6 子 Agent 的完整领域层代码；</li>
 <li>25 流派预设库与全套 prompt 资产（中文，用户可改）；</li>
 <li>基座修复 Patch（回馈上游）；</li>

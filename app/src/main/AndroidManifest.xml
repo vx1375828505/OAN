@@ -517,8 +517,14 @@
              sends MY_PACKAGE_REPLACED rather than BOOT_COMPLETED. Without this
              filter every update silently stopped the user's scheduled tasks
              until the next reboot. -->
+        <!-- [T-alarm-receiver-export] 拆开：闹钟响了发通知的 AlarmReceiver 不对外开放（别的 App
+             不能再发显式广播让本软件弹假闹钟通知）；只有 BootRescheduleReceiver 对外开放，
+             而且只认下面两个系统保护的广播。 -->
         <receiver
             android:name=".offload.AlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".offload.BootRescheduleReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

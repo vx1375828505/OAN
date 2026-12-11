@@ -12,7 +12,7 @@ import com.ai.assistance.quro.ui.theme.ChatColors
 import com.ai.assistance.quro.ui.theme.LocalChatPalette
 
 /**
- * OpenAnise-Novel 设计令牌单一真相源。
+ * OAN 设计令牌单一真相源。
  *
  * ## 契约（docs/design/OpenAnise-Novel_UI_SPEC.md §1 方法论）
  * - 本文件是 Kotlin 侧唯一的节奏/颜色来源；**禁止在 Composable 里写裸 dp/sp 数值**。
