@@ -116,10 +116,12 @@ fun NovelStaggerReveal(
     modifier: Modifier = Modifier,
     baseMillis: Int = 500,
     staggerMillis: Int = 90,
+    play: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember { Animatable(0f) }
+    val progress = remember { Animatable(if (play) 0f else 1f) }
     LaunchedEffect(Unit) {
+        if (!play) return@LaunchedEffect
         progress.animateTo(
             targetValue = 1f,
             animationSpec = tween(
@@ -301,6 +303,27 @@ fun NovelSealStamp(
 // 系统「移除动画 / 动画缩放 0」时 Compose 的 tween 直接跳到终点，不用另写开关。
 
 /**
+ * [T-novel-ui-polish-2] 本次进入小说工作台期间，已经展开过的卷轴 key。
+ *
+ * 在工作台内部（作品页 ↔ 目录页 ↔ 编辑页）来回切换时不再重复播卷轴展开；
+ * 退出作品页离开工作台时调用 [reset]，下次重新进工作台再展一次。
+ * 目录页新建的卷有新的 key，出现时照常展一次。
+ */
+internal object NovelScrollUnrollSeen {
+    private val seen = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<String, Boolean>(),
+    )
+
+    /** 首次见到 [key] 返回 true 并记录；已见过返回 false。 */
+    fun consumePlay(key: String): Boolean = seen.add(key)
+
+    /** 离开工作台时清空，下次进工作台重新展开。 */
+    fun reset() {
+        seen.clear()
+    }
+}
+
+/**
  * 卷轴展开：内容从上往下一点点露出来，露出的下沿压着一根朱砂「轴」和一抹淡墨影，
  * 展完轴淡掉。布局高度一开始就是满的，所以下面的内容不会被顶来顶去。
  *
@@ -312,10 +335,12 @@ fun NovelScrollUnroll(
     modifier: Modifier = Modifier,
     delayMillis: Int = 0,
     durationMillis: Int = 680,
+    play: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember { Animatable(0f) }
+    val progress = remember { Animatable(if (play) 0f else 1f) }
     LaunchedEffect(Unit) {
+        if (!play) return@LaunchedEffect
         progress.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = durationMillis, delayMillis = delayMillis, easing = FastOutSlowInEasing),

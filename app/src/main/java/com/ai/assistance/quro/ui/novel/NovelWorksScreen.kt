@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.novel
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
@@ -141,9 +142,16 @@ fun NovelWorksScreen(
         }
     }
 
+    // [T-novel-ui-polish-2] 离开工作台时重置卷轴播放记录，下次再进工作台重新展一次
+    val leaveWorkbench: () -> Unit = {
+        NovelScrollUnrollSeen.reset()
+        onBack()
+    }
+    BackHandler { leaveWorkbench() }
+
     SettingsScaffold(
         title = stringResource(R.string.novel_workspace_title),
-        onBack = onBack,
+        onBack = leaveWorkbench,
         actions = {
             // [T-collab-feed] 协作动态改从首页进，这里只留「上次没做完」横幅。
             IconButton(onClick = { openCreate() }) {
@@ -189,13 +197,16 @@ fun NovelWorksScreen(
                 onAction = { openCreate() },
             )
             // [T-novel-xuanzhi-2] 第二批 ①：书架卡进页时像卷轴从上往下展开（书再各自错开浮现，第一批）。
-            else -> NovelScrollUnroll { NovelGlassSection(
+            // [T-novel-ui-polish-2] 每次进入工作台只播一次，从目录页返回时不重播。
+            else -> {
+                val playUnroll = remember { NovelScrollUnrollSeen.consumePlay("works") }
+                NovelScrollUnroll(play = playUnroll) { NovelGlassSection(
                 header = stringResource(R.string.novel_workspace_section_works),
                 footer = stringResource(R.string.novel_workspace_section_works_footer),
             ) {
                 works.forEachIndexed { index, work ->
                   // [T-novel-xuanzhi] 书架错开浮现：首屏每本书错开 90ms 从下往上浮出（第 9 本起不再加延迟）。
-                  NovelStaggerReveal(index = index.coerceAtMost(8)) {
+                  NovelStaggerReveal(index = index.coerceAtMost(8), play = playUnroll) {
                     SettingsRow(
                         title = work.title.ifBlank { work.id },
                         subtitle = buildString {
@@ -344,6 +355,7 @@ fun NovelWorksScreen(
                   }
                 }
             } }
+            }
         }
     }
 

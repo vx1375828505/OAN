@@ -206,4 +206,9 @@
     <string name="novel_error_tap_to_dismiss">点一下关掉</string>
     <string name="novel_versions_restore_save_first">当前内容没保存成功，先不退回</string>
     <string name="novel_list_separator">、</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">保存失败，仍要退出？</string>
+    <string name="novel_editor_leave_unsaved_body">刚刚没能把改动写进文件（可能是文件夹不可写或被移走）。留在页面可以重试保存或复制正文；直接退出会丢掉这次没存上的改动。</string>
+    <string name="novel_editor_leave_unsaved_confirm">不保存直接退</string>
+    <string name="novel_editor_leave_unsaved_stay">留在页面</string>
 </resources>

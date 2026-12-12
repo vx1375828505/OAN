@@ -206,4 +206,9 @@
     <string name="novel_error_tap_to_dismiss">Tap to dismiss</string>
     <string name="novel_versions_restore_save_first">The current text didn\'t save, so nothing was restored yet.</string>
     <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Save failed. Leave anyway?</string>
+    <string name="novel_editor_leave_unsaved_body">Your changes could not be written to the file (the folder may be unwritable or moved). Stay to retry saving or copy your text, or leave and discard the unsaved changes.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Discard and leave</string>
+    <string name="novel_editor_leave_unsaved_stay">Stay</string>
 </resources>
