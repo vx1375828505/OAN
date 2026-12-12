@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-bookshelf] [T-novel-polish] 小说界面打磨：书架、接着写、编辑器 -->
+    <string name="novel_continue_label">PISZ DALEJ</string>
+    <string name="novel_continue_meta">%1$s · %2$d słów · %3$s</string>
+    <string name="novel_continue_open_cd">Otwórz ten rozdział i pisz dalej</string>
+    <string name="novel_time_just_now">przed chwilą</string>
+    <string name="novel_book_edited">Ostatnia edycja %1$s</string>
+    <string name="novel_book_private_tag">W aplikacji</string>
+    <string name="novel_catalog_continue">Kontynuuj „%1$s”</string>
+</resources>

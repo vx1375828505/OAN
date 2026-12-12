@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-bookshelf] [T-novel-polish] 小说界面打磨：书架、接着写、编辑器 -->
+    <string name="novel_continue_label">VERDER SCHRIJVEN</string>
+    <string name="novel_continue_meta">%1$s · %2$d woorden · %3$s</string>
+    <string name="novel_continue_open_cd">Dit hoofdstuk openen en verder schrijven</string>
+    <string name="novel_time_just_now">zojuist</string>
+    <string name="novel_book_edited">Laatst bewerkt %1$s</string>
+    <string name="novel_book_private_tag">In de app</string>
+    <string name="novel_catalog_continue">Verder met ‘%1$s’</string>
+</resources>

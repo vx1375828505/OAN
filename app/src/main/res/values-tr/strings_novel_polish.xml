@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-bookshelf] [T-novel-polish] 小说界面打磨：书架、接着写、编辑器 -->
+    <string name="novel_continue_label">YAZMAYA DEVAM ET</string>
+    <string name="novel_continue_meta">%1$s · %2$d kelime · %3$s</string>
+    <string name="novel_continue_open_cd">Bu bölümü aç ve yazmaya devam et</string>
+    <string name="novel_time_just_now">az önce</string>
+    <string name="novel_book_edited">Son düzenleme %1$s</string>
+    <string name="novel_book_private_tag">Uygulamada</string>
+    <string name="novel_catalog_continue">Devam et: “%1$s”</string>
+</resources>

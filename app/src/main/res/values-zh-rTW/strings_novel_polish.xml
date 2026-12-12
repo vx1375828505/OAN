@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-bookshelf] [T-novel-polish] 小说界面打磨：书架、接着写、编辑器 -->
+    <string name="novel_continue_label">接著寫</string>
+    <string name="novel_continue_meta">《%1$s》 · %2$d 字 · %3$s</string>
+    <string name="novel_continue_open_cd">打開這一章接著寫</string>
+    <string name="novel_time_just_now">剛剛</string>
+    <string name="novel_book_edited">上次動筆 %1$s</string>
+    <string name="novel_book_private_tag">軟體內</string>
+    <string name="novel_catalog_continue">接著寫「%1$s」</string>
+</resources>
