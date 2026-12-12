@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Psaní románu</string>
+    <string name="novel_workspace_settings_row">Psaní románu</string>
+    <string name="novel_workspace_settings_row_subtitle">Procházejte díla, svazky a kapitoly; otevřete kapitolu a pište</string>
+    <string name="novel_workspace_entry">Psaní románu</string>
+    <string name="novel_workspace_loading">Načítání…</string>
+    <string name="novel_workspace_section_works">Díla</string>
+    <string name="novel_workspace_section_works_footer">Klepnutím na dílo zobrazíte jeho svazky a kapitoly.</string>
+    <string name="novel_workspace_empty_title">Zatím žádná díla</string>
+    <string name="novel_workspace_empty_body">Vytvořte dílo zde, nebo požádejte agenta, aby ho připravil v nástrojích pro psaní.</string>
+    <string name="novel_workspace_pick_target">Kam má tato kniha patřit?</string>
+    <string name="novel_workspace_need_folder_title">Nejprve vyberte složku</string>
+    <string name="novel_workspace_need_folder_body">Nová díla se ukládají do vámi zvolené složky, abyste je mohli sami otevírat, upravovat a zálohovat. Nejprve připojte složku v části Připojené složky a pak se vraťte a vytvořte dílo.</string>
+    <string name="novel_workspace_need_folder_go">Připojit složku</string>
+    <string name="novel_workspace_create_work">Nové dílo</string>
+    <string name="novel_workspace_work_title_hint">Název díla</string>
+    <string name="novel_workspace_create">Vytvořit</string>
+    <string name="novel_workspace_cancel">Zrušit</string>
+    <string name="novel_workspace_default_volume">Svazek 1</string>
+    <string name="novel_workspace_work_subtitle">Svazky: %1$d · kapitoly: %2$d · slova: %3$d</string>
+
+    <string name="novel_chapters_title">Kapitoly</string>
+    <string name="novel_chapters_add_volume">Nový svazek</string>
+    <string name="novel_chapters_add_chapter">Nová kapitola</string>
+    <string name="novel_chapters_volume_hint">Název svazku</string>
+    <string name="novel_chapters_chapter_hint">Název kapitoly</string>
+    <string name="novel_chapters_empty_title">Zatím žádné svazky</string>
+    <string name="novel_chapters_empty_body">Přidejte svazek a pak v něm vytvořte kapitoly.</string>
+    <string name="novel_chapters_not_found_title">Dílo nenalezeno</string>
+    <string name="novel_chapters_not_found_body">Mohlo být smazáno. Vraťte se a vyberte jiné dílo.</string>
+    <string name="novel_chapters_no_chapters">Zatím žádné kapitoly</string>
+    <string name="novel_chapters_no_chapters_hint">Klepnutím vytvoříte první kapitolu v tomto svazku.</string>
+    <string name="novel_chapters_volume_footer">Kapitoly: %1$d · slova: %2$d</string>
+    <string name="novel_chapters_workspace_hint">Kapitoly: %1$d, znaky: %2$d. Kapitoly jsou ve vaší pracovní složce: přejmenování, mazání a nové kapitoly se zapisují přímo do těchto souborů. Svazek a stav jsou interní evidence aplikace, proto jsou zde skryté.</string>
+    <string name="novel_chapters_word_count">Slova: %1$d</string>
+
+    <string name="novel_status_unwritten">Nenapsáno</string>
+    <string name="novel_status_draft">Koncept</string>
+    <string name="novel_status_polishing">Úpravy</string>
+    <string name="novel_status_completed">Hotovo</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Možnosti</string>
+    <string name="novel_action_more_volume">Možnosti: %1$s</string>
+    <string name="novel_action_rename">Přejmenovat</string>
+    <string name="novel_action_rename_work">Přejmenovat dílo</string>
+    <string name="novel_action_rename_volume">Přejmenovat svazek</string>
+    <string name="novel_action_rename_chapter">Přejmenovat kapitolu</string>
+    <string name="novel_action_save">Uložit</string>
+    <string name="novel_action_delete">Smazat</string>
+    <string name="novel_action_delete_work">Smazat dílo</string>
+    <string name="novel_action_delete_volume">Smazat svazek</string>
+    <string name="novel_action_delete_chapter">Smazat kapitolu</string>
+    <string name="novel_action_move_up">Posunout nahoru</string>
+    <string name="novel_action_move_down">Posunout dolů</string>
+    <string name="novel_action_move_to">Přesunout do: %1$s</string>
+    <string name="novel_action_set_status">Změnit stav: %1$s</string>
+    <string name="novel_status_set_to">Nastavit: %1$s</string>
+    <string name="novel_confirm_delete_work">Smazat %1$s včetně svazků (%2$d), kapitol (%3$d) a veškerého jejich textu? Nelze vrátit zpět.</string>
+    <string name="novel_confirm_delete_volume">Smazat %1$s včetně kapitol (%2$d) a jejich textu? Nelze vrátit zpět.</string>
+    <string name="novel_confirm_delete_chapter">Smazat %1$s (slova: %2$d) a jeho text? Nelze vrátit zpět.</string>
+
+    <string name="novel_editor_loading">Načítání kapitoly…</string>
+    <string name="novel_editor_not_found_title">Kapitola nenalezena</string>
+    <string name="novel_editor_not_found_body">Mohla být smazána. Vraťte se do seznamu kapitol.</string>
+    <string name="novel_editor_placeholder">Začněte psát…</string>
+    <string name="novel_editor_save">Uložit</string>
+    <string name="novel_editor_saved">Uloženo</string>
+    <string name="novel_editor_unsaved">Neuložené změny</string>
+    <string name="novel_editor_saving">Ukládání…</string>
+    <string name="novel_editor_save_failed">Uložení se nezdařilo</string>
+    <string name="novel_editor_word_count">Slova: %1$d</string>
+    <string name="novel_editor_display">Zobrazení textu</string>
+    <string name="novel_editor_font_size_value">Velikost písma · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Řádkování · %1$.1f×</string>
+    <string name="novel_editor_done">Hotovo</string>
+
+    <string name="novel_session_bind">Propojit chat</string>
+    <string name="novel_session_open">Otevřít chat</string>
+    <string name="novel_session_unbind">Odpojit chat</string>
+    <string name="novel_session_picker_title">Vyberte chat pro: %1$s</string>
+    <string name="novel_session_picker_empty">Zatím žádné chaty</string>
+    <string name="novel_session_open_chapter">Chat</string>
+    <string name="novel_session_bound">Chat propojen</string>
+    <string name="novel_workspace_source">Z pracovní složky</string>
+    <string name="novel_editor_prev_chapter">Předchozí kapitola</string>
+    <string name="novel_editor_next_chapter">Další kapitola</string>
+    <string name="novel_action_graph">Graf vztahů</string>
+    <string name="novel_action_sections">Soubory projektu</string>
+    <string name="novel_sections_title">Soubory projektu</string>
+    <string name="novel_sections_header">Oddíly</string>
+    <string name="novel_sections_footer">Náhled složky tohoto díla jen pro čtení. Požádejte agenta o změnu těchto souborů, nebo je upravte ve správci souborů.</string>
+    <string name="novel_sections_not_found_body">Složku tohoto díla nelze najít. Připojená složka mohla být odpojena nebo přesunuta.</string>
+    <string name="novel_sections_empty_title">Složka je prázdná</string>
+    <string name="novel_sections_empty_body">Ve složce tohoto díla zatím nic není.</string>
+    <string name="novel_sections_text_dir_hint">Kapitoly, otevře seznam kapitol</string>
+    <string name="novel_sections_truncated">Příliš mnoho položek, zobrazena jen část</string>
+    <string name="novel_sections_not_viewable">Zde nelze zobrazit náhled</string>
+    <string name="novel_sections_read_only">Jen pro čtení</string>
+    <string name="novel_sections_file_too_big">Tento soubor má přes 1 MB a nelze ho zde zobrazit.</string>
+    <string name="novel_sections_file_missing">Tento soubor už ve složce díla není.</string>
+    <string name="novel_sections_file_error_title">Soubor nelze otevřít</string>
+    <string name="novel_sections_file_empty">(prázdný soubor)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Literární písmo</string>
+    <string name="novel_serif_dialog_title">Použít v této knize literární písmo?</string>
+    <string name="novel_serif_dialog_body">Názvy a nadpisy přejdou na LXGW WenKai (SIL Open Font License 1.1). Písmo není součástí aplikace: stáhne se jednou, asi 24,7 MB, a uloží se do externí složky souborů aplikace. Doporučeno Wi-Fi. Vypnutí nikdy nenaruší čtení: když písmo chybí, názvy použijí systémové písmo.</string>
+    <string name="novel_serif_enable">Stáhnout a zapnout</string>
+    <string name="novel_serif_disable">Vypnout</string>
+    <string name="novel_serif_downloading">Stahování písma… %1$d%%</string>
+    <string name="novel_serif_failed">Stažení písma se nezdařilo: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Práce týmu</string>
+    <string name="novel_tasks_refresh">Obnovit</string>
+    <string name="novel_tasks_section">Nedávná práce</string>
+    <string name="novel_tasks_footer">Každý úkol, který vedoucí předá subagentovi, se zaznamená automaticky. Klepnutím na kartu si přečtete, co si řekli.</string>
+    <string name="novel_tasks_empty_title">Zatím žádná aktivita</string>
+    <string name="novel_tasks_empty_body">Když vedoucí předá práci subagentovi, objeví se zde.</string>
+    <string name="novel_tasks_error_title">Práci týmu nelze načíst</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Pomocník vedoucího</string>
+    <string name="novel_tasks_claim">Materiály</string>
+    <string name="novel_tasks_claim_none">nic nezabráno</string>
+    <string name="novel_tasks_count">Soubory: %1$d</string>
+    <string name="novel_tasks_acceptance">Kritéria přijetí</string>
+    <string name="novel_tasks_acceptance_none">nenastaveno</string>
+    <string name="novel_tasks_write">Zapisuje do</string>
+    <string name="novel_tasks_read_only">jen pro čtení</string>
+    <string name="novel_tasks_no_record">nezaznamenáno (starší úkol)</string>
+    <string name="novel_tasks_open_transcript">Zobrazit průběh</string>
+    <string name="novel_tasks_status_pending">Čeká</string>
+    <string name="novel_tasks_status_running">Probíhá</string>
+    <string name="novel_tasks_status_done">Hotovo</string>
+    <string name="novel_tasks_status_failed">Selhalo</string>
+    <string name="novel_tasks_status_cancelled">Zrušeno</string>
+    <string name="novel_tasks_status_timeout">Vypršel čas</string>
+    <string name="novel_tasks_status_unknown">Neznámé</string>
+    <string name="novel_tasks_carry_over_section">Nedokončené</string>
+    <string name="novel_tasks_carry_over_footer">Práce zadaná před dneškem, která nikdy neskončila (selhala, vypršel čas nebo ji přerušilo zavření aplikace). Vraťte se do toho chatu a požádejte vedoucího, aby pokračoval.</string>
+    <string name="novel_tasks_continue">Zpět do toho chatu</string>
+    <string name="novel_tasks_carry_over_banner">Nedokončené úkoly z minula: %1$d</string>
+    <string name="novel_tasks_carry_over_banner_hint">Otevřete Práci týmu a pokračujte</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Historie</string>
+    <string name="novel_versions_empty">Zatím žádné starší verze. Pokaždé, když vy nebo AI tuto kapitolu přepíšete, starý text se uloží sem.</string>
+    <string name="novel_versions_chars">Znaky: %1$d</string>
+    <string name="novel_versions_restore_title">Obnovit tuto verzi?</string>
+    <string name="novel_versions_restore_body">Nahradit kapitolu verzí uloženou %2$s (%1$s). Současný text se také uloží jako verze, takže se můžete vrátit.</string>
+    <string name="novel_versions_restore_confirm">Obnovit</string>
+    <string name="novel_external_change_title">Tato kapitola byla změněna jinde</string>
+    <string name="novel_external_change_body">Zatímco byla tato stránka otevřená, kapitola se změnila jinde (často to dělá AI). Váš text je uložen; nahrazená verze je v Historii, takže se k ní můžete kdykoli vrátit.</string>
+    <string name="novel_external_change_view">Otevřít Historii</string>
+    <string name="novel_external_change_ok">Rozumím</string>
+    <string name="novel_packs_title">Balíčky pro psaní</string>
+    <string name="novel_packs_intro">Každý balíček zapne dovednosti pro daný žánr a přidá několik zkratek pro psaní (napište / do pole chatu). Vaše soubory se nikdy nepřepisují; odebrání balíčku přesune jeho nezměněné soubory do 99_历史归档.</string>
+    <string name="novel_packs_install">Přidat</string>
+    <string name="novel_packs_uninstall">Odebrat</string>
+    <string name="novel_packs_done">Hotovo</string>
+    <string name="novel_packs_bind_hint">Tato kniha ještě není propojena s chatem. Žánrové dovednosti se zapnou, jakmile chat propojíte.</string>
+    <string name="novel_packs_no_dir">Složku této knihy nelze najít.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Nástroje</string>
+    <string name="novel_collab_tools_none">nepřiděleny žádné nástroje</string>
+    <string name="novel_collab_note_count">Vaše poznámky: %1$d</string>
+    <string name="novel_collab_state_running">Probíhá</string>
+    <string name="novel_collab_state_waiting">Čeká na vás</string>
+    <string name="novel_collab_state_stuck">Zaseklo se</string>
+    <string name="novel_collab_state_done">Hotovo</string>
+    <string name="novel_collab_entry">Práce týmu</string>
+    <string name="novel_collab_detail_title">Tento úkol</string>
+    <string name="novel_collab_not_found">Tento úkol nelze najít. Mohl být vymazán.</string>
+    <string name="novel_collab_summary">Vedoucí píše</string>
+    <string name="novel_collab_result">Výsledek</string>
+    <string name="novel_collab_exchange_section">Co si řekli</string>
+    <string name="novel_collab_exchange_footer">Zaznamenáno automaticky: pokyny vedoucího, odpovědi subagenta a vaše poznámky. Které nástroje použil, uvidíte po klepnutí na „Zobrazit průběh“.</string>
+    <string name="novel_collab_exchange_empty">Zatím nic (starší úkol, nebo subagent ještě neodpověděl).</string>
+    <string name="novel_collab_speaker_supervisor">Vedoucí</string>
+    <string name="novel_collab_speaker_user">Vy</string>
+    <string name="novel_collab_note_section">Zanechat poznámku</string>
+    <string name="novel_collab_note_footer">Pro vedoucího. Uvidí ji při příští odpovědi a zařídí se podle ní. Na cokoli, co potřebuje vaše rozhodnutí, se vedoucí zeptá v chatu.</string>
+    <string name="novel_collab_note_hint">např. tempo je pomalé, ať přepíše začátek</string>
+    <string name="novel_collab_note_send">Zanechat poznámku</string>
+    <string name="novel_collab_note_failed">Poznámka neuložena: %1$s</string>
+    <string name="novel_collab_tool_request">Požádal o: %1$s</string>
+    <string name="novel_collab_tool_grant">Uděleno: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Odebráno: %1$s</string>
+    <string name="novel_collab_edit_tools">Změnit nástroje</string>
+    <string name="novel_collab_edit_title">Nástroje tohoto agenta</string>
+    <string name="novel_collab_edit_hint">Zaškrtnuto = zapnuto, nezaškrtnuto = vypnuto. Platí od dalšího kroku agenta a vedoucí dostane upozornění. Oprávnění k zápisu do složek se zde nemění.</string>
+    <string name="novel_collab_edit_none">Nejsou k dispozici žádné dovednosti, servery MCP ani prohlížeč.</string>
+    <string name="novel_collab_edit_save">Uložit</string>
+    <string name="novel_collab_edit_cancel">Zrušit</string>
+    <string name="novel_collab_edit_failed">Nezměněno: tento agent skončil nebo už neběží.</string>
+    <string name="novel_collab_kind_skill">Dovednost</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Prohlížeč</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">„%1$s“ je připraveno</string>
+    <string name="novel_scaffold_reveal_body">Soubory: %1$d ve složkách: %2$d, uvnitř připojené složky. Můžete je hned otevírat a upravovat.</string>
+    <string name="novel_scaffold_reveal_ok">Začít psát</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Klepnutím zavřete</string>
+    <string name="novel_versions_restore_save_first">Současný text se neuložil, takže zatím nebylo nic obnoveno.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Uložení se nezdařilo. Přesto odejít?</string>
+    <string name="novel_editor_leave_unsaved_body">Změny nešlo zapsat do souboru (složka může být jen pro čtení nebo přesunutá). Zůstaňte a zkuste uložit znovu nebo text zkopírujte, nebo odejděte a neuložené změny zahoďte.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Zahodit a odejít</string>
+    <string name="novel_editor_leave_unsaved_stay">Zůstat</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Exportovat celou knihu (txt)</string>
+    <string name="novel_export_book_failed">Export se nezdařil: %1$s</string>
+    <string name="novel_find_title">Najít a nahradit</string>
+    <string name="novel_find_query">Najít</string>
+    <string name="novel_find_replacement">Nahradit čím</string>
+    <string name="novel_find_count">Nalezeno v této kapitole: %1$d</string>
+    <string name="novel_find_none">V této kapitole nenalezeno</string>
+    <string name="novel_find_mark">Zvýraznit</string>
+    <string name="novel_find_replace_all">Nahradit vše</string>
+    <string name="novel_find_replaced">Nahrazeno: %1$d. Starý text je v Historii.</string>
+    <string name="novel_find_clear">Zrušit zvýraznění</string>
+</resources>

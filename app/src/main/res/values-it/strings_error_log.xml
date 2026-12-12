@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Registro errori</string>
+    <string name="error_log_footer">Sempre attivo, nessun interruttore. Registra arresti anomali, chiamate al modello non riuscite, strumenti non riusciti e sottoagenti fermati da un errore, ognuno con ora, versione dell’app, modello del telefono, versione di Android e punto dell’errore. Le chiavi API sono mascherate e il testo del tuo romanzo non viene mai scritto. Conserva circa l’ultimo 1 MB.</string>
+    <string name="error_log_view">Vedi registro errori</string>
+    <string name="error_log_none">Nessun errore</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Copia tutto</string>
+    <string name="error_log_copied">Registro errori copiato</string>
+    <string name="error_log_export">Esporta / Condividi</string>
+    <string name="error_log_export_subtitle">Un unico file .txt da mandare a chi sta esaminando il problema</string>
+    <string name="error_log_export_failed">Impossibile esportare il registro errori</string>
+    <string name="error_log_clear">Svuota registro errori</string>
+    <string name="error_log_clear_confirm_title">Svuotare il registro errori?</string>
+    <string name="error_log_clear_confirm_text">Tutte le %1$d voci verranno eliminate. Non si può annullare.</string>
+    <string name="error_log_crash_header">Rapporti di arresto anomalo</string>
+    <string name="error_log_crash_footer">Gli ultimi %1$d rapporti di arresto anomalo, con il log di sistema attorno a ciascuno.</string>
+</resources>

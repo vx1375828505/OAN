@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">İlişki grafiği</string>
+    <string name="novel_graph_settings_row">İlişki grafiği</string>
+    <string name="novel_graph_settings_row_subtitle">Eserdeki karakterler arasındaki ilişkiler, güç dağılımı</string>
+    <string name="novel_graph_pick_work">Bir eser seçin</string>
+    <string name="novel_graph_pick_work_footer">Grafik, bu eser için kaydedilen ilişkileri gösterir.</string>
+    <string name="novel_graph_no_works_title">Henüz eser yok</string>
+    <string name="novel_graph_no_works_body">Önce yazma araçlarında bir eser oluşturun; ilişki ekledikçe burada görünür.</string>
+    <string name="novel_graph_work_subtitle">%1$d bölüm · %2$d ilişki</string>
+    <string name="novel_graph_stats">%1$d karakter · %2$d ilişki</string>
+    <string name="novel_graph_node_no_relations">Bu karakter için kayıtlı ilişki yok.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · güç %3$d</string>
+    <string name="novel_graph_relation_more">%1$d tane daha</string>
+    <string name="novel_graph_canvas_empty">Henüz ilişki yok</string>
+    <string name="novel_graph_canvas_single">Tek karakter var, bağlanacak bir şey yok</string>
+    <string name="novel_graph_settings_back">Geri</string>
+
+    <string name="novel_graph_search_hint">Karakter ara</string>
+    <string name="novel_graph_reset_view">Sıfırla</string>
+    <string name="novel_graph_no_match">Eşleşen karakter yok. Aramayı veya filtreleri temizleyin.</string>
+    <string name="novel_graph_focus_one">Yalnızca bu karakter</string>
+    <string name="novel_graph_focus_exit">Tüm ilişkileri göster</string>
+    <string name="novel_graph_hidden_more">%1$d yan karakter gizli · tümünü göster</string>
+</resources>

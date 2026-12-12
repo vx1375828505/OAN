@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Scrierea romanului</string>
+    <string name="novel_workspace_settings_row">Scrierea romanului</string>
+    <string name="novel_workspace_settings_row_subtitle">Răsfoiește opere, volume și capitole; deschide un capitol ca să scrii</string>
+    <string name="novel_workspace_entry">Scrierea romanului</string>
+    <string name="novel_workspace_loading">Se încarcă…</string>
+    <string name="novel_workspace_section_works">Opere</string>
+    <string name="novel_workspace_section_works_footer">Atinge o operă ca să vezi volumele și capitolele ei.</string>
+    <string name="novel_workspace_empty_title">Nicio operă încă</string>
+    <string name="novel_workspace_empty_body">Creează o operă aici sau cere agentului să o pregătească în instrumentele de scris.</string>
+    <string name="novel_workspace_pick_target">Unde să fie salvată această carte?</string>
+    <string name="novel_workspace_need_folder_title">Alege mai întâi un dosar</string>
+    <string name="novel_workspace_need_folder_body">Operele noi sunt salvate într-un dosar ales de tine, ca să le poți deschide, edita și salva tu însuți. Conectează mai întâi un dosar în Dosare montate, apoi revino ca să creezi opera.</string>
+    <string name="novel_workspace_need_folder_go">Conectează un dosar</string>
+    <string name="novel_workspace_create_work">Operă nouă</string>
+    <string name="novel_workspace_work_title_hint">Titlul operei</string>
+    <string name="novel_workspace_create">Creează</string>
+    <string name="novel_workspace_cancel">Anulează</string>
+    <string name="novel_workspace_default_volume">Volumul 1</string>
+    <string name="novel_workspace_work_subtitle">%1$d volume · %2$d capitole · %3$d cuvinte</string>
+
+    <string name="novel_chapters_title">Capitole</string>
+    <string name="novel_chapters_add_volume">Volum nou</string>
+    <string name="novel_chapters_add_chapter">Capitol nou</string>
+    <string name="novel_chapters_volume_hint">Titlul volumului</string>
+    <string name="novel_chapters_chapter_hint">Titlul capitolului</string>
+    <string name="novel_chapters_empty_title">Niciun volum încă</string>
+    <string name="novel_chapters_empty_body">Adaugă un volum, apoi creează capitole în el.</string>
+    <string name="novel_chapters_not_found_title">Opera nu a fost găsită</string>
+    <string name="novel_chapters_not_found_body">Este posibil să fi fost ștearsă. Revino și alege altă operă.</string>
+    <string name="novel_chapters_no_chapters">Niciun capitol încă</string>
+    <string name="novel_chapters_no_chapters_hint">Atinge ca să creezi primul capitol din acest volum.</string>
+    <string name="novel_chapters_volume_footer">%1$d capitole · %2$d cuvinte</string>
+    <string name="novel_chapters_workspace_hint">%1$d capitole, %2$d caractere. Capitolele sunt în dosarul tău de lucru: redenumirea, ștergerea și capitolele noi se scriu direct în acele fișiere. Volumul și starea sunt evidența internă a aplicației, de aceea sunt ascunse aici.</string>
+    <string name="novel_chapters_word_count">%1$d cuvinte</string>
+
+    <string name="novel_status_unwritten">Nescris</string>
+    <string name="novel_status_draft">Ciornă</string>
+    <string name="novel_status_polishing">În revizuire</string>
+    <string name="novel_status_completed">Terminat</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Opțiuni</string>
+    <string name="novel_action_more_volume">Opțiuni: %1$s</string>
+    <string name="novel_action_rename">Redenumește</string>
+    <string name="novel_action_rename_work">Redenumește opera</string>
+    <string name="novel_action_rename_volume">Redenumește volumul</string>
+    <string name="novel_action_rename_chapter">Redenumește capitolul</string>
+    <string name="novel_action_save">Salvează</string>
+    <string name="novel_action_delete">Șterge</string>
+    <string name="novel_action_delete_work">Șterge opera</string>
+    <string name="novel_action_delete_volume">Șterge volumul</string>
+    <string name="novel_action_delete_chapter">Șterge capitolul</string>
+    <string name="novel_action_move_up">Mută în sus</string>
+    <string name="novel_action_move_down">Mută în jos</string>
+    <string name="novel_action_move_to">Mută în: %1$s</string>
+    <string name="novel_action_set_status">Schimbă starea: %1$s</string>
+    <string name="novel_status_set_to">Setează: %1$s</string>
+    <string name="novel_confirm_delete_work">Ștergi %1$s, cu %2$d volume, %3$d capitole și tot textul lor? Nu se poate anula.</string>
+    <string name="novel_confirm_delete_volume">Ștergi %1$s, cu %2$d capitole și textul lor? Nu se poate anula.</string>
+    <string name="novel_confirm_delete_chapter">Ștergi %1$s (%2$d cuvinte) și textul lui? Nu se poate anula.</string>
+
+    <string name="novel_editor_loading">Se încarcă capitolul…</string>
+    <string name="novel_editor_not_found_title">Capitolul nu a fost găsit</string>
+    <string name="novel_editor_not_found_body">Este posibil să fi fost șters. Revino la lista de capitole.</string>
+    <string name="novel_editor_placeholder">Începe să scrii…</string>
+    <string name="novel_editor_save">Salvează</string>
+    <string name="novel_editor_saved">Salvat</string>
+    <string name="novel_editor_unsaved">Modificări nesalvate</string>
+    <string name="novel_editor_saving">Se salvează…</string>
+    <string name="novel_editor_save_failed">Salvarea a eșuat</string>
+    <string name="novel_editor_word_count">%1$d cuvinte</string>
+    <string name="novel_editor_display">Afișarea textului</string>
+    <string name="novel_editor_font_size_value">Mărimea fontului · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Spațiere rânduri · %1$.1f×</string>
+    <string name="novel_editor_done">Gata</string>
+
+    <string name="novel_session_bind">Leagă un chat</string>
+    <string name="novel_session_open">Deschide chatul</string>
+    <string name="novel_session_unbind">Dezleagă chatul</string>
+    <string name="novel_session_picker_title">Alege un chat pentru %1$s</string>
+    <string name="novel_session_picker_empty">Niciun chat încă</string>
+    <string name="novel_session_open_chapter">Chat</string>
+    <string name="novel_session_bound">Chat legat</string>
+    <string name="novel_workspace_source">Din dosarul de lucru</string>
+    <string name="novel_editor_prev_chapter">Capitolul anterior</string>
+    <string name="novel_editor_next_chapter">Capitolul următor</string>
+    <string name="novel_action_graph">Graful relațiilor</string>
+    <string name="novel_action_sections">Fișierele proiectului</string>
+    <string name="novel_sections_title">Fișierele proiectului</string>
+    <string name="novel_sections_header">Secțiuni</string>
+    <string name="novel_sections_footer">Vizualizare doar pentru citire a dosarului acestei opere. Cere agentului să modifice aceste fișiere sau editează-le într-un manager de fișiere.</string>
+    <string name="novel_sections_not_found_body">Dosarul acestei opere nu a fost găsit. Dosarul montat poate fi deconectat sau mutat.</string>
+    <string name="novel_sections_empty_title">Dosarul este gol</string>
+    <string name="novel_sections_empty_body">Dosarul acestei opere nu conține încă nimic.</string>
+    <string name="novel_sections_text_dir_hint">Capitole, deschide lista de capitole</string>
+    <string name="novel_sections_truncated">Prea multe elemente, se arată doar o parte</string>
+    <string name="novel_sections_not_viewable">Nu poate fi previzualizat aici</string>
+    <string name="novel_sections_read_only">Doar citire</string>
+    <string name="novel_sections_file_too_big">Acest fișier depășește 1 MB și nu poate fi afișat aici.</string>
+    <string name="novel_sections_file_missing">Acest fișier nu mai este în dosarul operei.</string>
+    <string name="novel_sections_file_error_title">Fișierul nu poate fi deschis</string>
+    <string name="novel_sections_file_empty">(fișier gol)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Font literar</string>
+    <string name="novel_serif_dialog_title">Folosești fontul literar în această carte?</string>
+    <string name="novel_serif_dialog_body">Titlurile și subtitlurile trec la LXGW WenKai (SIL Open Font License 1.1). Fontul nu vine cu aplicația: se descarcă o singură dată, circa 24,7 MB, și se păstrează în dosarul extern de fișiere al aplicației. Se recomandă Wi-Fi. Dezactivarea nu strică niciodată citirea: dacă fontul lipsește, titlurile folosesc fontul sistemului.</string>
+    <string name="novel_serif_enable">Descarcă și activează</string>
+    <string name="novel_serif_disable">Dezactivează</string>
+    <string name="novel_serif_downloading">Se descarcă fontul… %1$d%%</string>
+    <string name="novel_serif_failed">Descărcarea fontului a eșuat: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Munca echipei</string>
+    <string name="novel_tasks_refresh">Reîmprospătează</string>
+    <string name="novel_tasks_section">Activitate recentă</string>
+    <string name="novel_tasks_footer">Fiecare sarcină pe care coordonatorul o dă unui subagent, înregistrată automat. Atinge un card ca să citești ce și-au spus.</string>
+    <string name="novel_tasks_empty_title">Nicio activitate încă</string>
+    <string name="novel_tasks_empty_body">Când coordonatorul dă de lucru unui subagent, apare aici.</string>
+    <string name="novel_tasks_error_title">Munca echipei nu poate fi citită</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Asistentul coordonatorului</string>
+    <string name="novel_tasks_claim">Materiale</string>
+    <string name="novel_tasks_claim_none">nimic rezervat</string>
+    <string name="novel_tasks_count">%1$d fișiere</string>
+    <string name="novel_tasks_acceptance">Criterii de acceptare</string>
+    <string name="novel_tasks_acceptance_none">nesetate</string>
+    <string name="novel_tasks_write">Scrie în</string>
+    <string name="novel_tasks_read_only">doar citire</string>
+    <string name="novel_tasks_no_record">neînregistrat (sarcină veche)</string>
+    <string name="novel_tasks_open_transcript">Vezi desfășurarea</string>
+    <string name="novel_tasks_status_pending">În așteptare</string>
+    <string name="novel_tasks_status_running">În desfășurare</string>
+    <string name="novel_tasks_status_done">Gata</string>
+    <string name="novel_tasks_status_failed">Eșuat</string>
+    <string name="novel_tasks_status_cancelled">Anulat</string>
+    <string name="novel_tasks_status_timeout">Timp expirat</string>
+    <string name="novel_tasks_status_unknown">Necunoscut</string>
+    <string name="novel_tasks_carry_over_section">Neterminate</string>
+    <string name="novel_tasks_carry_over_footer">Muncă dată înainte de azi care nu s-a terminat niciodată (a eșuat, a expirat sau a fost întreruptă la închiderea aplicației). Revino în acel chat și cere coordonatorului să continue.</string>
+    <string name="novel_tasks_continue">Înapoi la acel chat</string>
+    <string name="novel_tasks_carry_over_banner">%1$d sarcini neterminate de data trecută</string>
+    <string name="novel_tasks_carry_over_banner_hint">Deschide Munca echipei ca să le reiei</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Istoric</string>
+    <string name="novel_versions_empty">Nicio versiune mai veche încă. De fiecare dată când tu sau AI-ul suprascrieți acest capitol, textul vechi ajunge aici.</string>
+    <string name="novel_versions_chars">%1$d caractere</string>
+    <string name="novel_versions_restore_title">Restaurezi această versiune?</string>
+    <string name="novel_versions_restore_body">Înlocuiește capitolul cu versiunea salvată la %2$s (%1$s). Textul actual este păstrat și el ca versiune, deci poți reveni.</string>
+    <string name="novel_versions_restore_confirm">Restaurează</string>
+    <string name="novel_external_change_title">Acest capitol a fost modificat în altă parte</string>
+    <string name="novel_external_change_body">Cât timp pagina era deschisă, capitolul a fost modificat în altă parte (de obicei de AI). Textul tău este salvat; versiunea înlocuită e în Istoric, poți reveni la ea oricând.</string>
+    <string name="novel_external_change_view">Deschide Istoricul</string>
+    <string name="novel_external_change_ok">Am înțeles</string>
+    <string name="novel_packs_title">Pachete de scriere</string>
+    <string name="novel_packs_intro">Fiecare pachet activează abilitățile unui gen și adaugă câteva scurtături de scriere (tastează / în caseta de chat). Fișierele tale nu sunt niciodată suprascrise; eliminarea unui pachet mută fișierele lui nemodificate în 99_历史归档.</string>
+    <string name="novel_packs_install">Adaugă</string>
+    <string name="novel_packs_uninstall">Elimină</string>
+    <string name="novel_packs_done">Gata</string>
+    <string name="novel_packs_bind_hint">Această carte nu e încă legată de un chat. Abilitățile de gen se activează după ce legi un chat.</string>
+    <string name="novel_packs_no_dir">Dosarul acestei cărți nu a fost găsit.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Instrumente</string>
+    <string name="novel_collab_tools_none">niciun instrument acordat</string>
+    <string name="novel_collab_note_count">Notițele tale: %1$d</string>
+    <string name="novel_collab_state_running">În desfășurare</string>
+    <string name="novel_collab_state_waiting">Te așteaptă</string>
+    <string name="novel_collab_state_stuck">Blocat</string>
+    <string name="novel_collab_state_done">Gata</string>
+    <string name="novel_collab_entry">Munca echipei</string>
+    <string name="novel_collab_detail_title">Această sarcină</string>
+    <string name="novel_collab_not_found">Sarcina nu a fost găsită. Poate a fost ștearsă.</string>
+    <string name="novel_collab_summary">Coordonatorul scrie</string>
+    <string name="novel_collab_result">Rezultat</string>
+    <string name="novel_collab_exchange_section">Ce și-au spus</string>
+    <string name="novel_collab_exchange_footer">Înregistrat automat: instrucțiunile coordonatorului, răspunsurile subagentului și notițele tale. Ca să vezi ce instrumente a folosit, atinge „Vezi desfășurarea”.</string>
+    <string name="novel_collab_exchange_empty">Nimic încă (sarcină veche sau subagentul nu a răspuns încă).</string>
+    <string name="novel_collab_speaker_supervisor">Coordonator</string>
+    <string name="novel_collab_speaker_user">Tu</string>
+    <string name="novel_collab_note_section">Lasă o notiță</string>
+    <string name="novel_collab_note_footer">Pentru coordonator. O vede la următorul răspuns și ține cont de ea. Orice are nevoie de decizia ta, coordonatorul te întreabă în chat.</string>
+    <string name="novel_collab_note_hint">de ex. ritmul e lent, să rescrie începutul</string>
+    <string name="novel_collab_note_send">Lasă notița</string>
+    <string name="novel_collab_note_failed">Notița nu a fost salvată: %1$s</string>
+    <string name="novel_collab_tool_request">A cerut: %1$s</string>
+    <string name="novel_collab_tool_grant">Acordat: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Retras: %1$s</string>
+    <string name="novel_collab_edit_tools">Schimbă instrumentele</string>
+    <string name="novel_collab_edit_title">Instrumentele acestui agent</string>
+    <string name="novel_collab_edit_hint">Bifat = activat, nebifat = dezactivat. Se aplică de la următorul pas al agentului, iar coordonatorul este anunțat. Permisiunea de scriere în dosare nu se schimbă aici.</string>
+    <string name="novel_collab_edit_none">Nu există abilități, servere MCP sau browser de ales.</string>
+    <string name="novel_collab_edit_save">Salvează</string>
+    <string name="novel_collab_edit_cancel">Anulează</string>
+    <string name="novel_collab_edit_failed">Neschimbat: acest agent a terminat sau nu mai rulează.</string>
+    <string name="novel_collab_kind_skill">Abilitate</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Browser</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">„%1$s” este gata</string>
+    <string name="novel_scaffold_reveal_body">%1$d fișiere în %2$d dosare, în dosarul tău conectat. Le poți deschide și edita imediat.</string>
+    <string name="novel_scaffold_reveal_ok">Începe să scrii</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Atinge ca să închizi</string>
+    <string name="novel_versions_restore_save_first">Textul actual nu s-a salvat, așa că încă nu s-a restaurat nimic.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Salvarea a eșuat. Ieși oricum?</string>
+    <string name="novel_editor_leave_unsaved_body">Modificările nu au putut fi scrise în fișier (dosarul poate fi protejat la scriere sau mutat). Rămâi ca să încerci din nou sau să copiezi textul, ori ieși și renunță la modificările nesalvate.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Renunță și ieși</string>
+    <string name="novel_editor_leave_unsaved_stay">Rămâi</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Exportă toată cartea (txt)</string>
+    <string name="novel_export_book_failed">Exportul a eșuat: %1$s</string>
+    <string name="novel_find_title">Caută și înlocuiește</string>
+    <string name="novel_find_query">Caută</string>
+    <string name="novel_find_replacement">Înlocuiește cu</string>
+    <string name="novel_find_count">%1$d rezultate în acest capitol</string>
+    <string name="novel_find_none">Nu s-a găsit în acest capitol</string>
+    <string name="novel_find_mark">Evidențiază</string>
+    <string name="novel_find_replace_all">Înlocuiește tot</string>
+    <string name="novel_find_replaced">%1$d înlocuiri. Textul vechi e în Istoric.</string>
+    <string name="novel_find_clear">Șterge evidențierea</string>
+</resources>

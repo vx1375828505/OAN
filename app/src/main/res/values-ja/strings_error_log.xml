@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">エラーログ</string>
+    <string name="error_log_footer">常にオンで、切り替えは不要です。クラッシュ、モデル呼び出しの失敗、ツールの失敗、エラーで止まったサブエージェントを、日時・アプリのバージョン・機種・Android のバージョン・発生箇所付きで記録します。API キーは伏せられ、小説の本文は記録されません。直近の約 1 MB を保持します。</string>
+    <string name="error_log_view">エラーログを見る</string>
+    <string name="error_log_none">エラーはありません</string>
+    <string name="error_log_count">%1$d 件 · %2$s</string>
+    <string name="error_log_copy">すべてコピー</string>
+    <string name="error_log_copied">エラーログをコピーしました</string>
+    <string name="error_log_export">書き出し / 共有</string>
+    <string name="error_log_export_subtitle">1 つの .txt ファイルにまとめ、問題を調べる人に送れます</string>
+    <string name="error_log_export_failed">エラーログを書き出せませんでした</string>
+    <string name="error_log_clear">エラーログを消去</string>
+    <string name="error_log_clear_confirm_title">エラーログを消去しますか？</string>
+    <string name="error_log_clear_confirm_text">%1$d 件の記録がすべて削除されます。元に戻せません。</string>
+    <string name="error_log_crash_header">クラッシュレポート</string>
+    <string name="error_log_crash_footer">最新 %1$d 件のクラッシュレポート。クラッシュ前後のシステムログ付き。</string>
+</resources>

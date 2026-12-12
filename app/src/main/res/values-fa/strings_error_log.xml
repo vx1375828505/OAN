@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">گزارش خطاها</string>
+    <string name="error_log_footer">همیشه روشن است و کلیدی لازم ندارد. بسته‌شدن ناگهانی برنامه، تماس‌های ناموفق با مدل، خطای ابزارها و زیرعامل‌هایی که با خطا متوقف شدند را ثبت می‌کند، هرکدام با زمان، نسخه برنامه، مدل گوشی، نسخه اندروید و محل خطا. کلیدهای API پوشانده می‌شوند و متن رمان شما هرگز نوشته نمی‌شود. حدود ۱ مگابایت آخر نگه داشته می‌شود.</string>
+    <string name="error_log_view">دیدن گزارش خطاها</string>
+    <string name="error_log_none">خطایی نیست</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">کپی همه</string>
+    <string name="error_log_copied">گزارش خطاها کپی شد</string>
+    <string name="error_log_export">خروجی / اشتراک‌گذاری</string>
+    <string name="error_log_export_subtitle">یک فایل .txt برای فرستادن به کسی که مشکل را بررسی می‌کند</string>
+    <string name="error_log_export_failed">خروجی گرفتن از گزارش خطاها ناموفق بود</string>
+    <string name="error_log_clear">پاک کردن گزارش خطاها</string>
+    <string name="error_log_clear_confirm_title">گزارش خطاها پاک شود؟</string>
+    <string name="error_log_clear_confirm_text">همه %1$d مورد حذف می‌شوند. برگشت‌پذیر نیست.</string>
+    <string name="error_log_crash_header">گزارش‌های بسته‌شدن ناگهانی</string>
+    <string name="error_log_crash_footer">%1$d گزارش آخر بسته‌شدن ناگهانی، با گزارش سیستم پیرامون هرکدام.</string>
+</resources>

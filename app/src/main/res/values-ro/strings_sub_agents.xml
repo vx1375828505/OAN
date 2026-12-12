@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Subagenți</string>
+    <string name="sub_agents_add">Adaugă subagent</string>
+    <string name="sub_agents_list_header">Subagenți</string>
+    <string name="sub_agent_name">Nume</string>
+    <string name="sub_agent_description">Când se folosește</string>
+    <string name="sub_agent_description_footer">Modelul principal citește asta ca să decidă ce să delege aici. Scrie scurt și precis: costă tokeni la fiecare cerere.</string>
+    <string name="sub_agent_instructions">Instrucțiuni</string>
+    <string name="sub_agent_instructions_footer">Se adaugă la promptul propriu al acestui subagent. Conversația principală nu vede niciodată asta.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Automat</string>
+    <string name="sub_agent_model_footer">Automat lasă modelul care deleagă să aleagă; implicit este modelul acestei conversații. Fixează un grup ca să fie folosit mereu.</string>
+    <string name="sub_agent_reasoning">Raționament</string>
+    <string name="sub_agent_reasoning_override">Setează nivelul de raționament</string>
+    <string name="sub_agent_reasoning_footer_off">Dezactivat: rulările folosesc nivelul de raționament al grupului de modele de mai sus sau al conversației care deleagă, când modelul este automat.</string>
+    <string name="sub_agent_reasoning_footer_on">Fiecare rulare a acestui subagent folosește acest nivel în locul celui implicit al grupului de modele. Modelele care nu pot raționa atât de profund se opresc la maximul lor.</string>
+    <string name="sub_agent_delete">Șterge subagentul</string>
+    <string name="sub_agents_limit_reached">Poți avea cel mult %1$d subagenți.</string>
+    <string name="sub_agent_name_required">Numele este obligatoriu.</string>
+    <string name="sub_agent_name_taken">Alt subagent folosește deja acest nume.</string>
+    <string name="sub_agent_builtin_name">Subagent general</string>
+    <string name="sub_agent_builtin_description">Muncă deschisă care are nevoie de propria buclă de instrumente: cercetare în mai mulți pași prin cod sau pe web, rezumarea unor rezultate mari într-o concluzie sau desfășurarea în paralel a unor fire independente.</string>
+    <string name="sub_agent_skills">Instrumente permanente</string>
+    <string name="sub_agent_skills_footer">Acest agent primește mereu aceste instrumente; coordonatorul le adaugă pe cele pe care le numește când dă sarcina. Instrumentele care nu sunt aici și nu au fost numite de coordonator sunt dezactivate. Se aplică doar în chaturile în care lucrează acest agent.</string>
+    <string name="sub_agent_skills_count">%1$d din %2$d selectate</string>
+    <string name="sub_agent_tools">Funcții integrate permise</string>
+    <string name="sub_agent_tools_footer">Funcțiile integrate, precum citirea și scrierea fișierelor, nu sunt instrumente. Nu bifa nimic ca să le permiți pe toate (implicit). După ce bifezi una, agentul le primește doar pe cele bifate.</string>
+    <string name="sub_agent_tools_count">%1$d din %2$d permise</string>
+    <string name="sub_agent_tools_unrestricted">Fără restricții: toate funcțiile integrate sunt disponibile</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Registro de errores</string>
+    <string name="error_log_footer">Siempre activo, sin interruptor. Registra cierres inesperados, llamadas al modelo fallidas, herramientas fallidas y subagentes que se detuvieron con un error, cada uno con hora, versión de la app, modelo del teléfono, versión de Android y dónde falló. Las claves de API se ocultan y el texto de tu novela nunca se guarda. Conserva aproximadamente el último 1 MB.</string>
+    <string name="error_log_view">Ver registro de errores</string>
+    <string name="error_log_none">Sin errores</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Copiar todo</string>
+    <string name="error_log_copied">Registro de errores copiado</string>
+    <string name="error_log_export">Exportar / Compartir</string>
+    <string name="error_log_export_subtitle">Un solo archivo .txt para enviar a quien esté revisando el problema</string>
+    <string name="error_log_export_failed">No se pudo exportar el registro de errores</string>
+    <string name="error_log_clear">Borrar registro de errores</string>
+    <string name="error_log_clear_confirm_title">¿Borrar el registro de errores?</string>
+    <string name="error_log_clear_confirm_text">Se eliminarán las %1$d entradas. No se puede deshacer.</string>
+    <string name="error_log_crash_header">Informes de cierres</string>
+    <string name="error_log_crash_footer">Los últimos %1$d informes de cierres, con el registro del sistema de cada uno.</string>
+</resources>

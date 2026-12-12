@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Graf vztahů</string>
+    <string name="novel_graph_settings_row">Graf vztahů</string>
+    <string name="novel_graph_settings_row_subtitle">Vztahy mezi postavami díla, rozložení sil</string>
+    <string name="novel_graph_pick_work">Vyberte dílo</string>
+    <string name="novel_graph_pick_work_footer">Graf ukazuje vztahy zaznamenané pro toto dílo.</string>
+    <string name="novel_graph_no_works_title">Zatím žádná díla</string>
+    <string name="novel_graph_no_works_body">Nejprve vytvořte dílo v nástrojích pro psaní; vztahy se zde objeví, jakmile je přidáte.</string>
+    <string name="novel_graph_work_subtitle">Kapitoly: %1$d · vztahy: %2$d</string>
+    <string name="novel_graph_stats">Postavy: %1$d · vztahy: %2$d</string>
+    <string name="novel_graph_node_no_relations">Tato postava nemá zaznamenané žádné vztahy.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · síla %3$d</string>
+    <string name="novel_graph_relation_more">ještě %1$d</string>
+    <string name="novel_graph_canvas_empty">Zatím žádné vztahy</string>
+    <string name="novel_graph_canvas_single">Jen jedna postava, není co spojit</string>
+    <string name="novel_graph_settings_back">Zpět</string>
+
+    <string name="novel_graph_search_hint">Hledat postavu</string>
+    <string name="novel_graph_reset_view">Obnovit</string>
+    <string name="novel_graph_no_match">Žádná postava neodpovídá. Vymažte hledání nebo filtry.</string>
+    <string name="novel_graph_focus_one">Jen tato postava</string>
+    <string name="novel_graph_focus_exit">Zobrazit všechny vztahy</string>
+    <string name="novel_graph_hidden_more">Skryté vedlejší postavy: %1$d · zobrazit vše</string>
+</resources>

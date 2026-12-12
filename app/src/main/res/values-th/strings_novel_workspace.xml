@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">เขียนนิยาย</string>
+    <string name="novel_workspace_settings_row">เขียนนิยาย</string>
+    <string name="novel_workspace_settings_row_subtitle">ดูผลงาน เล่ม และตอน เปิดตอนเพื่อเขียน</string>
+    <string name="novel_workspace_entry">เขียนนิยาย</string>
+    <string name="novel_workspace_loading">กำลังโหลด…</string>
+    <string name="novel_workspace_section_works">ผลงาน</string>
+    <string name="novel_workspace_section_works_footer">แตะผลงานเพื่อดูเล่มและตอน</string>
+    <string name="novel_workspace_empty_title">ยังไม่มีผลงาน</string>
+    <string name="novel_workspace_empty_body">สร้างผลงานที่นี่ หรือขอให้เอเจนต์เตรียมให้ในเครื่องมือเขียน</string>
+    <string name="novel_workspace_pick_target">จะเก็บหนังสือเล่มนี้ไว้ที่ไหน</string>
+    <string name="novel_workspace_need_folder_title">เลือกโฟลเดอร์ก่อน</string>
+    <string name="novel_workspace_need_folder_body">ผลงานใหม่จะบันทึกในโฟลเดอร์ที่คุณเลือก เพื่อให้คุณเปิด แก้ไข และสำรองได้เอง เชื่อมโฟลเดอร์ในโฟลเดอร์ที่เมานต์ไว้ก่อน แล้วค่อยกลับมาสร้างผลงาน</string>
+    <string name="novel_workspace_need_folder_go">เชื่อมโฟลเดอร์</string>
+    <string name="novel_workspace_create_work">ผลงานใหม่</string>
+    <string name="novel_workspace_work_title_hint">ชื่อผลงาน</string>
+    <string name="novel_workspace_create">สร้าง</string>
+    <string name="novel_workspace_cancel">ยกเลิก</string>
+    <string name="novel_workspace_default_volume">เล่ม 1</string>
+    <string name="novel_workspace_work_subtitle">%1$d เล่ม · %2$d ตอน · %3$d คำ</string>
+
+    <string name="novel_chapters_title">ตอน</string>
+    <string name="novel_chapters_add_volume">เล่มใหม่</string>
+    <string name="novel_chapters_add_chapter">ตอนใหม่</string>
+    <string name="novel_chapters_volume_hint">ชื่อเล่ม</string>
+    <string name="novel_chapters_chapter_hint">ชื่อตอน</string>
+    <string name="novel_chapters_empty_title">ยังไม่มีเล่ม</string>
+    <string name="novel_chapters_empty_body">เพิ่มเล่ม แล้วสร้างตอนในเล่มนั้น</string>
+    <string name="novel_chapters_not_found_title">ไม่พบผลงาน</string>
+    <string name="novel_chapters_not_found_body">อาจถูกลบไปแล้ว กลับไปเลือกผลงานอื่น</string>
+    <string name="novel_chapters_no_chapters">ยังไม่มีตอน</string>
+    <string name="novel_chapters_no_chapters_hint">แตะเพื่อสร้างตอนแรกในเล่มนี้</string>
+    <string name="novel_chapters_volume_footer">%1$d ตอน · %2$d คำ</string>
+    <string name="novel_chapters_workspace_hint">%1$d ตอน %2$d ตัวอักษร ตอนต่าง ๆ อยู่ในโฟลเดอร์งานของคุณ การเปลี่ยนชื่อ การลบ และตอนใหม่จะเขียนลงไฟล์เหล่านั้นโดยตรง เล่มและสถานะเป็นบันทึกภายในของแอป จึงซ่อนไว้ที่นี่</string>
+    <string name="novel_chapters_word_count">%1$d คำ</string>
+
+    <string name="novel_status_unwritten">ยังไม่เขียน</string>
+    <string name="novel_status_draft">ฉบับร่าง</string>
+    <string name="novel_status_polishing">กำลังขัดเกลา</string>
+    <string name="novel_status_completed">เสร็จแล้ว</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">ตัวเลือก</string>
+    <string name="novel_action_more_volume">ตัวเลือก: %1$s</string>
+    <string name="novel_action_rename">เปลี่ยนชื่อ</string>
+    <string name="novel_action_rename_work">เปลี่ยนชื่อผลงาน</string>
+    <string name="novel_action_rename_volume">เปลี่ยนชื่อเล่ม</string>
+    <string name="novel_action_rename_chapter">เปลี่ยนชื่อตอน</string>
+    <string name="novel_action_save">บันทึก</string>
+    <string name="novel_action_delete">ลบ</string>
+    <string name="novel_action_delete_work">ลบผลงาน</string>
+    <string name="novel_action_delete_volume">ลบเล่ม</string>
+    <string name="novel_action_delete_chapter">ลบตอน</string>
+    <string name="novel_action_move_up">เลื่อนขึ้น</string>
+    <string name="novel_action_move_down">เลื่อนลง</string>
+    <string name="novel_action_move_to">ย้ายไปที่ %1$s</string>
+    <string name="novel_action_set_status">เปลี่ยนสถานะ: %1$s</string>
+    <string name="novel_status_set_to">ตั้งเป็น %1$s</string>
+    <string name="novel_confirm_delete_work">ลบ %1$s พร้อม %2$d เล่ม %3$d ตอน และข้อความทั้งหมดหรือไม่ ย้อนกลับไม่ได้</string>
+    <string name="novel_confirm_delete_volume">ลบ %1$s พร้อม %2$d ตอนและข้อความหรือไม่ ย้อนกลับไม่ได้</string>
+    <string name="novel_confirm_delete_chapter">ลบ %1$s (%2$d คำ) และข้อความหรือไม่ ย้อนกลับไม่ได้</string>
+
+    <string name="novel_editor_loading">กำลังโหลดตอน…</string>
+    <string name="novel_editor_not_found_title">ไม่พบตอน</string>
+    <string name="novel_editor_not_found_body">อาจถูกลบไปแล้ว กลับไปที่รายการตอน</string>
+    <string name="novel_editor_placeholder">เริ่มเขียน…</string>
+    <string name="novel_editor_save">บันทึก</string>
+    <string name="novel_editor_saved">บันทึกแล้ว</string>
+    <string name="novel_editor_unsaved">มีการเปลี่ยนแปลงที่ยังไม่บันทึก</string>
+    <string name="novel_editor_saving">กำลังบันทึก…</string>
+    <string name="novel_editor_save_failed">บันทึกไม่สำเร็จ</string>
+    <string name="novel_editor_word_count">%1$d คำ</string>
+    <string name="novel_editor_display">การแสดงข้อความ</string>
+    <string name="novel_editor_font_size_value">ขนาดตัวอักษร · %1$d</string>
+    <string name="novel_editor_line_spacing_value">ระยะห่างบรรทัด · %1$.1f×</string>
+    <string name="novel_editor_done">เสร็จ</string>
+
+    <string name="novel_session_bind">ผูกแชท</string>
+    <string name="novel_session_open">เปิดแชท</string>
+    <string name="novel_session_unbind">เลิกผูกแชท</string>
+    <string name="novel_session_picker_title">เลือกแชทสำหรับ %1$s</string>
+    <string name="novel_session_picker_empty">ยังไม่มีแชท</string>
+    <string name="novel_session_open_chapter">แชท</string>
+    <string name="novel_session_bound">ผูกแชทแล้ว</string>
+    <string name="novel_workspace_source">จากโฟลเดอร์งาน</string>
+    <string name="novel_editor_prev_chapter">ตอนก่อนหน้า</string>
+    <string name="novel_editor_next_chapter">ตอนถัดไป</string>
+    <string name="novel_action_graph">แผนผังความสัมพันธ์</string>
+    <string name="novel_action_sections">ไฟล์โปรเจกต์</string>
+    <string name="novel_sections_title">ไฟล์โปรเจกต์</string>
+    <string name="novel_sections_header">ส่วนต่าง ๆ</string>
+    <string name="novel_sections_footer">มุมมองแบบอ่านอย่างเดียวของโฟลเดอร์ผลงานนี้ ขอให้เอเจนต์แก้ไฟล์เหล่านี้ หรือแก้ในตัวจัดการไฟล์</string>
+    <string name="novel_sections_not_found_body">ไม่พบโฟลเดอร์ของผลงานนี้ โฟลเดอร์ที่เมานต์ไว้อาจถูกตัดการเชื่อมต่อหรือย้ายไป</string>
+    <string name="novel_sections_empty_title">โฟลเดอร์ว่างเปล่า</string>
+    <string name="novel_sections_empty_body">ยังไม่มีอะไรในโฟลเดอร์ของผลงานนี้</string>
+    <string name="novel_sections_text_dir_hint">ตอน เปิดรายการตอน</string>
+    <string name="novel_sections_truncated">รายการมากเกินไป แสดงเพียงบางส่วน</string>
+    <string name="novel_sections_not_viewable">ดูตัวอย่างที่นี่ไม่ได้</string>
+    <string name="novel_sections_read_only">อ่านอย่างเดียว</string>
+    <string name="novel_sections_file_too_big">ไฟล์นี้ใหญ่กว่า 1 MB แสดงที่นี่ไม่ได้</string>
+    <string name="novel_sections_file_missing">ไฟล์นี้ไม่อยู่ในโฟลเดอร์ผลงานแล้ว</string>
+    <string name="novel_sections_file_error_title">เปิดไฟล์ไม่ได้</string>
+    <string name="novel_sections_file_empty">(ไฟล์ว่าง)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">ฟอนต์วรรณกรรม</string>
+    <string name="novel_serif_dialog_title">ใช้ฟอนต์วรรณกรรมกับหนังสือเล่มนี้หรือไม่</string>
+    <string name="novel_serif_dialog_body">ชื่อเรื่องและหัวข้อจะเปลี่ยนเป็น LXGW WenKai (SIL Open Font License 1.1) ฟอนต์ไม่ได้มากับแอป จะดาวน์โหลดครั้งเดียว ประมาณ 24.7 MB และเก็บไว้ในโฟลเดอร์ไฟล์ภายนอกของแอป แนะนำให้ใช้ Wi-Fi การปิดไม่ทำให้การอ่านเสียหาย เมื่อไม่มีฟอนต์ ชื่อเรื่องจะใช้ฟอนต์ของระบบ</string>
+    <string name="novel_serif_enable">ดาวน์โหลดและเปิด</string>
+    <string name="novel_serif_disable">ปิด</string>
+    <string name="novel_serif_downloading">กำลังดาวน์โหลดฟอนต์… %1$d%%</string>
+    <string name="novel_serif_failed">ดาวน์โหลดฟอนต์ไม่สำเร็จ: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">งานของทีม</string>
+    <string name="novel_tasks_refresh">รีเฟรช</string>
+    <string name="novel_tasks_section">งานล่าสุด</string>
+    <string name="novel_tasks_footer">ทุกงานที่ผู้นำมอบให้เอเจนต์ย่อยจะบันทึกโดยอัตโนมัติ แตะการ์ดเพื่ออ่านว่าคุยอะไรกัน</string>
+    <string name="novel_tasks_empty_title">ยังไม่มีกิจกรรม</string>
+    <string name="novel_tasks_empty_body">เมื่อผู้นำมอบงานให้เอเจนต์ย่อย งานจะแสดงที่นี่</string>
+    <string name="novel_tasks_error_title">อ่านงานของทีมไม่ได้</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">ผู้ช่วยของผู้นำ</string>
+    <string name="novel_tasks_claim">วัตถุดิบ</string>
+    <string name="novel_tasks_claim_none">ไม่ได้จองอะไร</string>
+    <string name="novel_tasks_count">%1$d ไฟล์</string>
+    <string name="novel_tasks_acceptance">เกณฑ์การตรวจรับ</string>
+    <string name="novel_tasks_acceptance_none">ไม่ได้ตั้ง</string>
+    <string name="novel_tasks_write">เขียนลงที่</string>
+    <string name="novel_tasks_read_only">อ่านอย่างเดียว</string>
+    <string name="novel_tasks_no_record">ไม่ได้บันทึก (งานเก่า)</string>
+    <string name="novel_tasks_open_transcript">ดูขั้นตอน</string>
+    <string name="novel_tasks_status_pending">รออยู่</string>
+    <string name="novel_tasks_status_running">กำลังทำ</string>
+    <string name="novel_tasks_status_done">เสร็จแล้ว</string>
+    <string name="novel_tasks_status_failed">ล้มเหลว</string>
+    <string name="novel_tasks_status_cancelled">ยกเลิกแล้ว</string>
+    <string name="novel_tasks_status_timeout">หมดเวลา</string>
+    <string name="novel_tasks_status_unknown">ไม่ทราบ</string>
+    <string name="novel_tasks_carry_over_section">ยังไม่เสร็จ</string>
+    <string name="novel_tasks_carry_over_footer">งานที่มอบไว้ก่อนวันนี้และไม่เคยเสร็จ (ล้มเหลว หมดเวลา หรือถูกขัดจังหวะตอนปิดแอป) กลับไปที่แชทนั้นแล้วขอให้ผู้นำทำต่อ</string>
+    <string name="novel_tasks_continue">กลับไปที่แชทนั้น</string>
+    <string name="novel_tasks_carry_over_banner">งานที่ค้างจากครั้งก่อน %1$d งาน</string>
+    <string name="novel_tasks_carry_over_banner_hint">เปิดงานของทีมเพื่อทำต่อ</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">ประวัติ</string>
+    <string name="novel_versions_empty">ยังไม่มีเวอร์ชันเก่า ทุกครั้งที่คุณหรือ AI เขียนทับตอนนี้ ข้อความเดิมจะเก็บไว้ที่นี่</string>
+    <string name="novel_versions_chars">%1$d ตัวอักษร</string>
+    <string name="novel_versions_restore_title">กู้คืนเวอร์ชันนี้หรือไม่</string>
+    <string name="novel_versions_restore_body">แทนที่ตอนด้วยเวอร์ชันที่บันทึกเมื่อ %2$s (%1$s) ข้อความปัจจุบันจะถูกเก็บเป็นเวอร์ชันด้วย จึงย้อนกลับได้</string>
+    <string name="novel_versions_restore_confirm">กู้คืน</string>
+    <string name="novel_external_change_title">ตอนนี้ถูกแก้ไขจากที่อื่น</string>
+    <string name="novel_external_change_body">ระหว่างที่หน้านี้เปิดอยู่ ตอนนี้ถูกแก้ไขจากที่อื่น (ส่วนใหญ่เป็น AI) ข้อความของคุณบันทึกแล้ว เวอร์ชันที่ถูกแทนที่อยู่ในประวัติ ย้อนกลับได้ทุกเมื่อ</string>
+    <string name="novel_external_change_view">เปิดประวัติ</string>
+    <string name="novel_external_change_ok">เข้าใจแล้ว</string>
+    <string name="novel_packs_title">แพ็กการเขียน</string>
+    <string name="novel_packs_intro">แต่ละแพ็กจะเปิดทักษะของแนวเรื่องหนึ่งและเพิ่มทางลัดการเขียนสองสามอย่าง (พิมพ์ / ในช่องแชท) ไฟล์ของคุณจะไม่ถูกเขียนทับ การนำแพ็กออกจะย้ายไฟล์ที่ไม่ได้แก้ไขของแพ็กไปที่ 99_历史归档</string>
+    <string name="novel_packs_install">เพิ่ม</string>
+    <string name="novel_packs_uninstall">นำออก</string>
+    <string name="novel_packs_done">เสร็จ</string>
+    <string name="novel_packs_bind_hint">หนังสือเล่มนี้ยังไม่ได้ผูกกับแชท ทักษะของแนวเรื่องจะเปิดเมื่อคุณผูกแชท</string>
+    <string name="novel_packs_no_dir">ไม่พบโฟลเดอร์ของหนังสือเล่มนี้</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">เครื่องมือ</string>
+    <string name="novel_collab_tools_none">ไม่ได้ให้เครื่องมือ</string>
+    <string name="novel_collab_note_count">บันทึกของคุณ: %1$d</string>
+    <string name="novel_collab_state_running">กำลังทำ</string>
+    <string name="novel_collab_state_waiting">รอคุณอยู่</string>
+    <string name="novel_collab_state_stuck">ติดขัด</string>
+    <string name="novel_collab_state_done">เสร็จแล้ว</string>
+    <string name="novel_collab_entry">งานของทีม</string>
+    <string name="novel_collab_detail_title">งานนี้</string>
+    <string name="novel_collab_not_found">ไม่พบงานนี้ อาจถูกล้างไปแล้ว</string>
+    <string name="novel_collab_summary">ผู้นำเขียนว่า</string>
+    <string name="novel_collab_result">ผลลัพธ์</string>
+    <string name="novel_collab_exchange_section">คุยอะไรกัน</string>
+    <string name="novel_collab_exchange_footer">บันทึกโดยอัตโนมัติ: คำสั่งของผู้นำ คำตอบของเอเจนต์ย่อย และบันทึกของคุณ หากต้องการดูว่าใช้เครื่องมืออะไร แตะ “ดูขั้นตอน”</string>
+    <string name="novel_collab_exchange_empty">ยังไม่มี (งานเก่า หรือเอเจนต์ย่อยยังไม่ตอบ)</string>
+    <string name="novel_collab_speaker_supervisor">ผู้นำ</string>
+    <string name="novel_collab_speaker_user">คุณ</string>
+    <string name="novel_collab_note_section">ฝากบันทึก</string>
+    <string name="novel_collab_note_footer">สำหรับผู้นำ ผู้นำจะเห็นในคำตอบถัดไปและทำตาม เรื่องที่ต้องให้คุณตัดสินใจ ผู้นำจะถามในแชท</string>
+    <string name="novel_collab_note_hint">เช่น จังหวะช้า ให้เขียนตอนเปิดใหม่</string>
+    <string name="novel_collab_note_send">ฝากบันทึก</string>
+    <string name="novel_collab_note_failed">บันทึกไม่ได้ถูกเก็บ: %1$s</string>
+    <string name="novel_collab_tool_request">ขอ: %1$s</string>
+    <string name="novel_collab_tool_grant">ให้แล้ว: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">เพิกถอน: %1$s</string>
+    <string name="novel_collab_edit_tools">เปลี่ยนเครื่องมือ</string>
+    <string name="novel_collab_edit_title">เครื่องมือของเอเจนต์นี้</string>
+    <string name="novel_collab_edit_hint">ติ๊ก = เปิด ไม่ติ๊ก = ปิด มีผลตั้งแต่ขั้นถัดไปของเอเจนต์ และผู้นำจะได้รับแจ้ง สิทธิ์เขียนโฟลเดอร์ไม่ได้เปลี่ยนที่นี่</string>
+    <string name="novel_collab_edit_none">ไม่มีทักษะ เซิร์ฟเวอร์ MCP หรือเบราว์เซอร์ให้เลือก</string>
+    <string name="novel_collab_edit_save">บันทึก</string>
+    <string name="novel_collab_edit_cancel">ยกเลิก</string>
+    <string name="novel_collab_edit_failed">ไม่ได้เปลี่ยน: เอเจนต์นี้ทำเสร็จแล้วหรือไม่ได้ทำงานอยู่</string>
+    <string name="novel_collab_kind_skill">ทักษะ</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">เบราว์เซอร์</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">“%1$s” พร้อมแล้ว</string>
+    <string name="novel_scaffold_reveal_body">%1$d ไฟล์ใน %2$d โฟลเดอร์ ภายในโฟลเดอร์ที่คุณเชื่อมไว้ เปิดและแก้ไขได้ทันที</string>
+    <string name="novel_scaffold_reveal_ok">เริ่มเขียน</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">แตะเพื่อปิด</string>
+    <string name="novel_versions_restore_save_first">บันทึกข้อความปัจจุบันไม่สำเร็จ จึงยังไม่ได้กู้คืนอะไร</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">บันทึกไม่สำเร็จ ออกเลยหรือไม่</string>
+    <string name="novel_editor_leave_unsaved_body">เขียนการเปลี่ยนแปลงลงไฟล์ไม่ได้ (โฟลเดอร์อาจเขียนไม่ได้หรือถูกย้าย) อยู่ต่อเพื่อลองบันทึกใหม่หรือคัดลอกข้อความ หรือออกแล้วทิ้งการเปลี่ยนแปลงที่ยังไม่บันทึก</string>
+    <string name="novel_editor_leave_unsaved_confirm">ทิ้งและออก</string>
+    <string name="novel_editor_leave_unsaved_stay">อยู่ต่อ</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">ส่งออกทั้งเล่ม (txt)</string>
+    <string name="novel_export_book_failed">ส่งออกไม่สำเร็จ: %1$s</string>
+    <string name="novel_find_title">ค้นหาและแทนที่</string>
+    <string name="novel_find_query">ค้นหา</string>
+    <string name="novel_find_replacement">แทนที่ด้วย</string>
+    <string name="novel_find_count">พบ %1$d แห่งในตอนนี้</string>
+    <string name="novel_find_none">ไม่พบในตอนนี้</string>
+    <string name="novel_find_mark">ไฮไลต์</string>
+    <string name="novel_find_replace_all">แทนที่ทั้งหมด</string>
+    <string name="novel_find_replaced">แทนที่แล้ว %1$d แห่ง ข้อความเดิมอยู่ในประวัติ</string>
+    <string name="novel_find_clear">ล้างไฮไลต์</string>
+</resources>

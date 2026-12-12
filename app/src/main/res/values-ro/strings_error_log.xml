@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Jurnal de erori</string>
+    <string name="error_log_footer">Mereu activ, fără comutator. Înregistrează blocările aplicației, apelurile eșuate la model, instrumentele eșuate și subagenții opriți de o eroare, fiecare cu ora, versiunea aplicației, modelul telefonului, versiunea Android și locul erorii. Cheile API sunt mascate, iar textul romanului tău nu este scris niciodată. Păstrează aproximativ ultimul 1 MB.</string>
+    <string name="error_log_view">Vezi jurnalul de erori</string>
+    <string name="error_log_none">Nicio eroare</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Copiază tot</string>
+    <string name="error_log_copied">Jurnalul de erori a fost copiat</string>
+    <string name="error_log_export">Exportă / Distribuie</string>
+    <string name="error_log_export_subtitle">Un singur fișier .txt de trimis celui care investighează problema</string>
+    <string name="error_log_export_failed">Jurnalul de erori nu a putut fi exportat</string>
+    <string name="error_log_clear">Golește jurnalul de erori</string>
+    <string name="error_log_clear_confirm_title">Golești jurnalul de erori?</string>
+    <string name="error_log_clear_confirm_text">Toate cele %1$d intrări vor fi șterse. Nu se poate anula.</string>
+    <string name="error_log_crash_header">Rapoarte de blocare</string>
+    <string name="error_log_crash_footer">Ultimele %1$d rapoarte de blocare, cu jurnalul de sistem din jurul fiecăreia.</string>
+</resources>

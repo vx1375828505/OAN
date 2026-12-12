@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Log ng error</string>
+    <string name="error_log_footer">Laging naka-on, walang switch. Itinatala ang mga crash, nabigong tawag sa model, nabigong tool at mga subagent na huminto dahil sa error, bawat isa may oras, bersyon ng app, modelo ng telepono, bersyon ng Android at kung saan nabigo. Nakatago ang mga API key at hindi kailanman isinusulat ang teksto ng nobela mo. Itinatabi ang huling mga 1 MB.</string>
+    <string name="error_log_view">Tingnan ang log ng error</string>
+    <string name="error_log_none">Walang error</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Kopyahin lahat</string>
+    <string name="error_log_copied">Nakopya ang log ng error</string>
+    <string name="error_log_export">I-export / Ibahagi</string>
+    <string name="error_log_export_subtitle">Isang .txt na file, ipadala sa taong tumitingin sa problema</string>
+    <string name="error_log_export_failed">Hindi ma-export ang log ng error</string>
+    <string name="error_log_clear">I-clear ang log ng error</string>
+    <string name="error_log_clear_confirm_title">I-clear ang log ng error?</string>
+    <string name="error_log_clear_confirm_text">Mabubura ang lahat ng %1$d entry. Hindi na ito maibabalik.</string>
+    <string name="error_log_crash_header">Mga ulat ng crash</string>
+    <string name="error_log_crash_footer">Ang huling %1$d ulat ng crash, kasama ang system log sa paligid ng bawat crash.</string>
+</resources>

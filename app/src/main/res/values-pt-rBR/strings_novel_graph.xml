@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Grafo de relações</string>
+    <string name="novel_graph_settings_row">Grafo de relações</string>
+    <string name="novel_graph_settings_row_subtitle">Relações entre os personagens de uma obra, layout por forças</string>
+    <string name="novel_graph_pick_work">Escolha uma obra</string>
+    <string name="novel_graph_pick_work_footer">O grafo mostra as relações registradas para essa obra.</string>
+    <string name="novel_graph_no_works_title">Nenhuma obra ainda</string>
+    <string name="novel_graph_no_works_body">Crie primeiro uma obra nas ferramentas de escrita; as relações aparecem aqui quando você as adiciona.</string>
+    <string name="novel_graph_work_subtitle">%1$d capítulos · %2$d relações</string>
+    <string name="novel_graph_stats">%1$d personagens · %2$d relações</string>
+    <string name="novel_graph_node_no_relations">Este personagem não tem relações registradas.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · intensidade %3$d</string>
+    <string name="novel_graph_relation_more">mais %1$d</string>
+    <string name="novel_graph_canvas_empty">Nenhuma relação ainda</string>
+    <string name="novel_graph_canvas_single">Só um personagem, nada para ligar</string>
+    <string name="novel_graph_settings_back">Voltar</string>
+
+    <string name="novel_graph_search_hint">Buscar um personagem</string>
+    <string name="novel_graph_reset_view">Redefinir</string>
+    <string name="novel_graph_no_match">Nenhum personagem encontrado. Limpe a busca ou os filtros.</string>
+    <string name="novel_graph_focus_one">Só este personagem</string>
+    <string name="novel_graph_focus_exit">Mostrar todas as relações</string>
+    <string name="novel_graph_hidden_more">%1$d personagens secundários ocultos · mostrar todos</string>
+</resources>

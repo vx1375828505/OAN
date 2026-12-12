@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="retry_badge_a11y">Mencuba semula, cubaan %1$d daripada %2$d. Ketik untuk melihat cubaan semula.</string>
+    <string name="retry_sheet_title">Cubaan semula automatik</string>
+    <string name="retry_sheet_subtitle">Permintaan yang dicuba semula dalam tugas ini. Senarai dikosongkan apabila balasan tamat.</string>
+    <string name="retry_sheet_empty">Tiada cubaan semula dalam tugas ini.</string>
+    <string name="retry_record_title">Cubaan semula %1$d daripada %2$d</string>
+    <string name="retry_record_error">Ralat: %1$s</string>
+    <string name="retry_record_model">Model: %1$s</string>
+    <string name="retry_record_endpoint">Titik akhir: %1$s</string>
+    <string name="retry_record_delay">Menunggu %1$d s sebelum mencuba semula</string>
+    <string name="retry_record_switched">Model berbeza daripada cubaan semula sebelumnya</string>
+</resources>

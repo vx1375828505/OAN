@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Dziennik błędów</string>
+    <string name="error_log_footer">Zawsze włączony, bez przełącznika. Zapisuje awarie, nieudane wywołania modelu, nieudane narzędzia i subagentów zatrzymanych przez błąd, każdy z czasem, wersją aplikacji, modelem telefonu, wersją Androida i miejscem błędu. Klucze API są maskowane, a tekst twojej powieści nigdy nie jest zapisywany. Przechowuje mniej więcej ostatni 1 MB.</string>
+    <string name="error_log_view">Pokaż dziennik błędów</string>
+    <string name="error_log_none">Brak błędów</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Kopiuj wszystko</string>
+    <string name="error_log_copied">Skopiowano dziennik błędów</string>
+    <string name="error_log_export">Eksportuj / Udostępnij</string>
+    <string name="error_log_export_subtitle">Jeden plik .txt do wysłania osobie, która sprawdza problem</string>
+    <string name="error_log_export_failed">Nie udało się wyeksportować dziennika błędów</string>
+    <string name="error_log_clear">Wyczyść dziennik błędów</string>
+    <string name="error_log_clear_confirm_title">Wyczyścić dziennik błędów?</string>
+    <string name="error_log_clear_confirm_text">Wszystkie wpisy (%1$d) zostaną usunięte. Tego nie można cofnąć.</string>
+    <string name="error_log_crash_header">Raporty awarii</string>
+    <string name="error_log_crash_footer">Ostatnie raporty awarii (%1$d) z dziennikiem systemu wokół każdej awarii.</string>
+</resources>

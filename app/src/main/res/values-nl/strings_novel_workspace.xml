@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Roman schrijven</string>
+    <string name="novel_workspace_settings_row">Roman schrijven</string>
+    <string name="novel_workspace_settings_row_subtitle">Blader door werken, delen en hoofdstukken; open een hoofdstuk om te schrijven</string>
+    <string name="novel_workspace_entry">Roman schrijven</string>
+    <string name="novel_workspace_loading">Laden…</string>
+    <string name="novel_workspace_section_works">Werken</string>
+    <string name="novel_workspace_section_works_footer">Tik op een werk om de delen en hoofdstukken te zien.</string>
+    <string name="novel_workspace_empty_title">Nog geen werken</string>
+    <string name="novel_workspace_empty_body">Maak hier een werk aan, of vraag de agent er een op te zetten in de schrijfhulpmiddelen.</string>
+    <string name="novel_workspace_pick_target">Waar moet dit boek komen?</string>
+    <string name="novel_workspace_need_folder_title">Kies eerst een map</string>
+    <string name="novel_workspace_need_folder_body">Nieuwe werken worden opgeslagen in een map die je zelf kiest, zodat je ze zelf kunt openen, bewerken en back-uppen. Koppel eerst een map onder Gekoppelde mappen en kom dan terug om het werk aan te maken.</string>
+    <string name="novel_workspace_need_folder_go">Map koppelen</string>
+    <string name="novel_workspace_create_work">Nieuw werk</string>
+    <string name="novel_workspace_work_title_hint">Titel van het werk</string>
+    <string name="novel_workspace_create">Aanmaken</string>
+    <string name="novel_workspace_cancel">Annuleren</string>
+    <string name="novel_workspace_default_volume">Deel 1</string>
+    <string name="novel_workspace_work_subtitle">%1$d delen · %2$d hoofdstukken · %3$d woorden</string>
+
+    <string name="novel_chapters_title">Hoofdstukken</string>
+    <string name="novel_chapters_add_volume">Nieuw deel</string>
+    <string name="novel_chapters_add_chapter">Nieuw hoofdstuk</string>
+    <string name="novel_chapters_volume_hint">Titel van het deel</string>
+    <string name="novel_chapters_chapter_hint">Titel van het hoofdstuk</string>
+    <string name="novel_chapters_empty_title">Nog geen delen</string>
+    <string name="novel_chapters_empty_body">Voeg een deel toe en maak daarin hoofdstukken aan.</string>
+    <string name="novel_chapters_not_found_title">Werk niet gevonden</string>
+    <string name="novel_chapters_not_found_body">Het is misschien verwijderd. Ga terug en kies een ander werk.</string>
+    <string name="novel_chapters_no_chapters">Nog geen hoofdstukken</string>
+    <string name="novel_chapters_no_chapters_hint">Tik om het eerste hoofdstuk in dit deel te maken.</string>
+    <string name="novel_chapters_volume_footer">%1$d hoofdstukken · %2$d woorden</string>
+    <string name="novel_chapters_workspace_hint">%1$d hoofdstukken, %2$d tekens. Hoofdstukken staan in je werkmap: hernoemen, verwijderen en nieuwe hoofdstukken schrijven rechtstreeks naar die bestanden. Deel en status houdt de app zelf bij, daarom zijn ze hier verborgen.</string>
+    <string name="novel_chapters_word_count">%1$d woorden</string>
+
+    <string name="novel_status_unwritten">Niet geschreven</string>
+    <string name="novel_status_draft">Concept</string>
+    <string name="novel_status_polishing">Bijschaven</string>
+    <string name="novel_status_completed">Voltooid</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Opties</string>
+    <string name="novel_action_more_volume">Opties voor %1$s</string>
+    <string name="novel_action_rename">Naam wijzigen</string>
+    <string name="novel_action_rename_work">Werk hernoemen</string>
+    <string name="novel_action_rename_volume">Deel hernoemen</string>
+    <string name="novel_action_rename_chapter">Hoofdstuk hernoemen</string>
+    <string name="novel_action_save">Opslaan</string>
+    <string name="novel_action_delete">Verwijderen</string>
+    <string name="novel_action_delete_work">Werk verwijderen</string>
+    <string name="novel_action_delete_volume">Deel verwijderen</string>
+    <string name="novel_action_delete_chapter">Hoofdstuk verwijderen</string>
+    <string name="novel_action_move_up">Omhoog</string>
+    <string name="novel_action_move_down">Omlaag</string>
+    <string name="novel_action_move_to">Verplaatsen naar %1$s</string>
+    <string name="novel_action_set_status">Status van %1$s wijzigen</string>
+    <string name="novel_status_set_to">Instellen op %1$s</string>
+    <string name="novel_confirm_delete_work">%1$s verwijderen, samen met %2$d delen, %3$d hoofdstukken en alle hoofdstuktekst? Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="novel_confirm_delete_volume">%1$s verwijderen, samen met de %2$d hoofdstukken en hun tekst? Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="novel_confirm_delete_chapter">%1$s (%2$d woorden) en de tekst verwijderen? Dit kan niet ongedaan worden gemaakt.</string>
+
+    <string name="novel_editor_loading">Hoofdstuk laden…</string>
+    <string name="novel_editor_not_found_title">Hoofdstuk niet gevonden</string>
+    <string name="novel_editor_not_found_body">Het is misschien verwijderd. Ga terug naar de inhoudsopgave.</string>
+    <string name="novel_editor_placeholder">Begin met schrijven…</string>
+    <string name="novel_editor_save">Opslaan</string>
+    <string name="novel_editor_saved">Opgeslagen</string>
+    <string name="novel_editor_unsaved">Niet-opgeslagen wijzigingen</string>
+    <string name="novel_editor_saving">Opslaan…</string>
+    <string name="novel_editor_save_failed">Opslaan mislukt</string>
+    <string name="novel_editor_word_count">%1$d woorden</string>
+    <string name="novel_editor_display">Tekstweergave</string>
+    <string name="novel_editor_font_size_value">Lettergrootte · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Regelafstand · %1$.1f×</string>
+    <string name="novel_editor_done">Klaar</string>
+
+    <string name="novel_session_bind">Chat koppelen</string>
+    <string name="novel_session_open">Chat openen</string>
+    <string name="novel_session_unbind">Chat ontkoppelen</string>
+    <string name="novel_session_picker_title">Kies een chat voor %1$s</string>
+    <string name="novel_session_picker_empty">Nog geen chats</string>
+    <string name="novel_session_open_chapter">Chat</string>
+    <string name="novel_session_bound">Chat gekoppeld</string>
+    <string name="novel_workspace_source">Uit werkmap</string>
+    <string name="novel_editor_prev_chapter">Vorig hoofdstuk</string>
+    <string name="novel_editor_next_chapter">Volgend hoofdstuk</string>
+    <string name="novel_action_graph">Relatiegrafiek</string>
+    <string name="novel_action_sections">Projectbestanden</string>
+    <string name="novel_sections_title">Projectbestanden</string>
+    <string name="novel_sections_header">Onderdelen</string>
+    <string name="novel_sections_footer">Alleen-lezen weergave van de map van dit werk. Vraag de agent deze bestanden te wijzigen, of bewerk ze in je bestandsbeheerder.</string>
+    <string name="novel_sections_not_found_body">De map van dit werk is niet gevonden. De gekoppelde map is misschien ontkoppeld of verplaatst.</string>
+    <string name="novel_sections_empty_title">De map is leeg</string>
+    <string name="novel_sections_empty_body">Er staat nog niets in de map van dit werk.</string>
+    <string name="novel_sections_text_dir_hint">Hoofdstukken, opent de hoofdstuklijst</string>
+    <string name="novel_sections_truncated">Te veel items, alleen een deel wordt getoond</string>
+    <string name="novel_sections_not_viewable">Hier geen voorbeeld mogelijk</string>
+    <string name="novel_sections_read_only">Alleen-lezen</string>
+    <string name="novel_sections_file_too_big">Dit bestand is groter dan 1 MB en kan hier niet worden getoond.</string>
+    <string name="novel_sections_file_missing">Dit bestand staat niet meer in de map van het werk.</string>
+    <string name="novel_sections_file_error_title">Kan het bestand niet openen</string>
+    <string name="novel_sections_file_empty">(leeg bestand)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Literair lettertype</string>
+    <string name="novel_serif_dialog_title">Een literair lettertype gebruiken voor dit boek?</string>
+    <string name="novel_serif_dialog_body">Titels en kopjes gaan naar LXGW WenKai (SIL Open Font License 1.1). Het lettertype zit niet in de app: het wordt één keer gedownload, ongeveer 24,7 MB, en bewaard in de externe bestandenmap van de app. Wifi aanbevolen. Uitzetten maakt lezen nooit onmogelijk: ontbreekt het lettertype, dan gebruiken titels het systeemlettertype.</string>
+    <string name="novel_serif_enable">Downloaden en inschakelen</string>
+    <string name="novel_serif_disable">Uitschakelen</string>
+    <string name="novel_serif_downloading">Lettertype downloaden… %1$d%%</string>
+    <string name="novel_serif_failed">Lettertype downloaden mislukt: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Teamactiviteit</string>
+    <string name="novel_tasks_refresh">Vernieuwen</string>
+    <string name="novel_tasks_section">Recent werk</string>
+    <string name="novel_tasks_footer">Elke taak die de leider aan een subagent geeft, automatisch vastgelegd. Tik op een kaart om te lezen wat ze tegen elkaar zeiden.</string>
+    <string name="novel_tasks_empty_title">Nog geen activiteit</string>
+    <string name="novel_tasks_empty_body">Als de leider werk aan een subagent geeft, verschijnt het hier.</string>
+    <string name="novel_tasks_error_title">Kan teamactiviteit niet lezen</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Helper van de leider</string>
+    <string name="novel_tasks_claim">Materiaal</string>
+    <string name="novel_tasks_claim_none">niets geclaimd</string>
+    <string name="novel_tasks_count">%1$d bestanden</string>
+    <string name="novel_tasks_acceptance">Acceptatie</string>
+    <string name="novel_tasks_acceptance_none">niet ingesteld</string>
+    <string name="novel_tasks_write">Schrijft naar</string>
+    <string name="novel_tasks_read_only">alleen-lezen</string>
+    <string name="novel_tasks_no_record">niet vastgelegd (oudere taak)</string>
+    <string name="novel_tasks_open_transcript">Bekijk hoe het ging</string>
+    <string name="novel_tasks_status_pending">Wachten</string>
+    <string name="novel_tasks_status_running">Bezig</string>
+    <string name="novel_tasks_status_done">Klaar</string>
+    <string name="novel_tasks_status_failed">Mislukt</string>
+    <string name="novel_tasks_status_cancelled">Geannuleerd</string>
+    <string name="novel_tasks_status_timeout">Time-out</string>
+    <string name="novel_tasks_status_unknown">Onbekend</string>
+    <string name="novel_tasks_carry_over_section">Niet afgemaakt</string>
+    <string name="novel_tasks_carry_over_footer">Werk dat vóór vandaag is uitgedeeld en nooit is afgemaakt (mislukt, time-out, of afgebroken toen de app sloot). Ga terug naar die chat en vraag de leider om verder te gaan.</string>
+    <string name="novel_tasks_continue">Terug naar die chat</string>
+    <string name="novel_tasks_carry_over_banner">%1$d taak/taken vorige keer niet afgemaakt</string>
+    <string name="novel_tasks_carry_over_banner_hint">Open Teamactiviteit om ze op te pakken</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Geschiedenis</string>
+    <string name="novel_versions_empty">Nog geen eerdere versies. Elke keer dat jij of de AI dit hoofdstuk overschrijft, wordt de oude tekst hier bewaard.</string>
+    <string name="novel_versions_chars">%1$d tekens</string>
+    <string name="novel_versions_restore_title">Deze versie terugzetten?</string>
+    <string name="novel_versions_restore_body">Vervang het hoofdstuk door de versie opgeslagen op %2$s (%1$s). De huidige tekst wordt ook als versie bewaard, zodat je terug kunt.</string>
+    <string name="novel_versions_restore_confirm">Terugzetten</string>
+    <string name="novel_external_change_title">Dit hoofdstuk is elders gewijzigd</string>
+    <string name="novel_external_change_body">Terwijl deze pagina open was, is het hoofdstuk ergens anders gewijzigd (vaak door de AI). Je tekst is opgeslagen; de vervangen versie staat in Geschiedenis, zodat je altijd terug kunt.</string>
+    <string name="novel_external_change_view">Geschiedenis openen</string>
+    <string name="novel_external_change_ok">Begrepen</string>
+    <string name="novel_packs_title">Schrijfpakketten</string>
+    <string name="novel_packs_intro">Elk pakket zet vaardigheden voor een genre aan en voegt een paar schrijfsnelkoppelingen toe (typ / in het chatvak). Je eigen bestanden worden nooit overschreven; bij verwijderen gaan de ongewijzigde bestanden van het pakket naar 99_历史归档.</string>
+    <string name="novel_packs_install">Toevoegen</string>
+    <string name="novel_packs_uninstall">Verwijderen</string>
+    <string name="novel_packs_done">Klaar</string>
+    <string name="novel_packs_bind_hint">Dit boek is nog niet aan een chat gekoppeld. De genrevaardigheden gaan aan zodra je er een koppelt.</string>
+    <string name="novel_packs_no_dir">Kan de map van dit boek niet vinden.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Hulpmiddelen</string>
+    <string name="novel_collab_tools_none">geen hulpmiddelen gegeven</string>
+    <string name="novel_collab_note_count">Je liet %1$d notitie(s) achter</string>
+    <string name="novel_collab_state_running">Bezig</string>
+    <string name="novel_collab_state_waiting">Wacht op jou</string>
+    <string name="novel_collab_state_stuck">Vastgelopen</string>
+    <string name="novel_collab_state_done">Klaar</string>
+    <string name="novel_collab_entry">Teamactiviteit</string>
+    <string name="novel_collab_detail_title">Deze taak</string>
+    <string name="novel_collab_not_found">Kan deze taak niet vinden. Misschien is hij gewist.</string>
+    <string name="novel_collab_summary">De leider zegt</string>
+    <string name="novel_collab_result">Resultaat</string>
+    <string name="novel_collab_exchange_section">Wat ze zeiden</string>
+    <string name="novel_collab_exchange_footer">Automatisch vastgelegd: de instructies van de leider, de antwoorden van de subagent en jouw notities. Tik op \"Bekijk hoe het ging\" om te zien welke hulpmiddelen hij gebruikte.</string>
+    <string name="novel_collab_exchange_empty">Nog niets gezegd (een oudere taak, of de subagent heeft nog niet geantwoord).</string>
+    <string name="novel_collab_speaker_supervisor">Leider</string>
+    <string name="novel_collab_speaker_user">Jij</string>
+    <string name="novel_collab_note_section">Notitie achterlaten</string>
+    <string name="novel_collab_note_footer">Voor de leider. Die ziet de notitie bij het volgende antwoord en handelt ernaar. Moet jij iets beslissen, dan vraagt de leider het je in de chat.</string>
+    <string name="novel_collab_note_hint">bijv. het tempo is traag, laat het de opening herschrijven</string>
+    <string name="novel_collab_note_send">Notitie achterlaten</string>
+    <string name="novel_collab_note_failed">Notitie niet opgeslagen: %1$s</string>
+    <string name="novel_collab_tool_request">Gevraagd: %1$s</string>
+    <string name="novel_collab_tool_grant">Toegekend: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Verwijderd: %1$s</string>
+    <string name="novel_collab_edit_tools">Hulpmiddelen wijzigen</string>
+    <string name="novel_collab_edit_title">Hulpmiddelen voor deze agent</string>
+    <string name="novel_collab_edit_hint">Aangevinkt = aan, niet aangevinkt = uit. Geldt vanaf de volgende stap van de agent, en de leider krijgt het te horen. Schrijftoegang tot mappen verander je hier niet.</string>
+    <string name="novel_collab_edit_none">Geen vaardigheden, MCP-servers of browser om uit te kiezen.</string>
+    <string name="novel_collab_edit_save">Opslaan</string>
+    <string name="novel_collab_edit_cancel">Annuleren</string>
+    <string name="novel_collab_edit_failed">Niet gewijzigd: deze agent is klaar of draait niet meer.</string>
+    <string name="novel_collab_kind_skill">Vaardigheid</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Browser</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">\"%1$s\" is klaar</string>
+    <string name="novel_scaffold_reveal_body">%1$d bestanden in %2$d mappen, in de map die je hebt gekoppeld. Je kunt ze direct openen en bewerken.</string>
+    <string name="novel_scaffold_reveal_ok">Begin met schrijven</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Tik om te sluiten</string>
+    <string name="novel_versions_restore_save_first">De huidige tekst is niet opgeslagen, dus er is nog niets teruggezet.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Opslaan mislukt. Toch weggaan?</string>
+    <string name="novel_editor_leave_unsaved_body">Je wijzigingen konden niet naar het bestand worden geschreven (de map is misschien niet beschrijfbaar of verplaatst). Blijf om opnieuw op te slaan of je tekst te kopiëren, of ga weg en verwerp de niet-opgeslagen wijzigingen.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Verwerpen en weggaan</string>
+    <string name="novel_editor_leave_unsaved_stay">Blijven</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Heel boek exporteren (txt)</string>
+    <string name="novel_export_book_failed">Exporteren mislukt: %1$s</string>
+    <string name="novel_find_title">Zoeken en vervangen</string>
+    <string name="novel_find_query">Zoeken</string>
+    <string name="novel_find_replacement">Vervangen door</string>
+    <string name="novel_find_count">%1$d gevonden in dit hoofdstuk</string>
+    <string name="novel_find_none">Niet gevonden in dit hoofdstuk</string>
+    <string name="novel_find_mark">Markeren</string>
+    <string name="novel_find_replace_all">Alles vervangen</string>
+    <string name="novel_find_replaced">%1$d vervangen. De oude tekst staat in Geschiedenis.</string>
+    <string name="novel_find_clear">Markering wissen</string>
+</resources>

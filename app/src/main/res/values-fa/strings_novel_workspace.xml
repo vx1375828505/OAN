@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">رمان‌نویسی</string>
+    <string name="novel_workspace_settings_row">رمان‌نویسی</string>
+    <string name="novel_workspace_settings_row_subtitle">مرور آثار، جلدها و فصل‌ها؛ برای نوشتن یک فصل را باز کنید</string>
+    <string name="novel_workspace_entry">رمان‌نویسی</string>
+    <string name="novel_workspace_loading">در حال بارگذاری…</string>
+    <string name="novel_workspace_section_works">آثار</string>
+    <string name="novel_workspace_section_works_footer">برای دیدن جلدها و فصل‌های یک اثر، روی آن ضربه بزنید.</string>
+    <string name="novel_workspace_empty_title">هنوز اثری نیست</string>
+    <string name="novel_workspace_empty_body">اینجا یک اثر بسازید، یا از عامل بخواهید آن را در ابزارهای نوشتن آماده کند.</string>
+    <string name="novel_workspace_pick_target">این کتاب کجا ذخیره شود؟</string>
+    <string name="novel_workspace_need_folder_title">ابتدا یک پوشه انتخاب کنید</string>
+    <string name="novel_workspace_need_folder_body">آثار جدید در پوشه‌ای که خودتان انتخاب می‌کنید ذخیره می‌شوند تا بتوانید خودتان آن‌ها را باز کنید، ویرایش کنید و پشتیبان بگیرید. ابتدا در بخش پوشه‌های متصل یک پوشه وصل کنید، سپس برای ساختن اثر برگردید.</string>
+    <string name="novel_workspace_need_folder_go">اتصال پوشه</string>
+    <string name="novel_workspace_create_work">اثر جدید</string>
+    <string name="novel_workspace_work_title_hint">عنوان اثر</string>
+    <string name="novel_workspace_create">ساختن</string>
+    <string name="novel_workspace_cancel">لغو</string>
+    <string name="novel_workspace_default_volume">جلد ۱</string>
+    <string name="novel_workspace_work_subtitle">%1$d جلد · %2$d فصل · %3$d واژه</string>
+
+    <string name="novel_chapters_title">فصل‌ها</string>
+    <string name="novel_chapters_add_volume">جلد جدید</string>
+    <string name="novel_chapters_add_chapter">فصل جدید</string>
+    <string name="novel_chapters_volume_hint">عنوان جلد</string>
+    <string name="novel_chapters_chapter_hint">عنوان فصل</string>
+    <string name="novel_chapters_empty_title">هنوز جلدی نیست</string>
+    <string name="novel_chapters_empty_body">یک جلد اضافه کنید، سپس در آن فصل بسازید.</string>
+    <string name="novel_chapters_not_found_title">اثر پیدا نشد</string>
+    <string name="novel_chapters_not_found_body">ممکن است حذف شده باشد. برگردید و اثر دیگری انتخاب کنید.</string>
+    <string name="novel_chapters_no_chapters">هنوز فصلی نیست</string>
+    <string name="novel_chapters_no_chapters_hint">برای ساختن نخستین فصل این جلد ضربه بزنید.</string>
+    <string name="novel_chapters_volume_footer">%1$d فصل · %2$d واژه</string>
+    <string name="novel_chapters_workspace_hint">%1$d فصل، %2$d نویسه. فصل‌ها در پوشه کاری شما هستند: تغییر نام، حذف و فصل‌های جدید مستقیم در همان فایل‌ها نوشته می‌شوند. جلد و وضعیت سوابق داخلی برنامه‌اند، برای همین اینجا پنهان هستند.</string>
+    <string name="novel_chapters_word_count">%1$d واژه</string>
+
+    <string name="novel_status_unwritten">نوشته‌نشده</string>
+    <string name="novel_status_draft">پیش‌نویس</string>
+    <string name="novel_status_polishing">در حال ویرایش</string>
+    <string name="novel_status_completed">تمام‌شده</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">گزینه‌ها</string>
+    <string name="novel_action_more_volume">گزینه‌ها: %1$s</string>
+    <string name="novel_action_rename">تغییر نام</string>
+    <string name="novel_action_rename_work">تغییر نام اثر</string>
+    <string name="novel_action_rename_volume">تغییر نام جلد</string>
+    <string name="novel_action_rename_chapter">تغییر نام فصل</string>
+    <string name="novel_action_save">ذخیره</string>
+    <string name="novel_action_delete">حذف</string>
+    <string name="novel_action_delete_work">حذف اثر</string>
+    <string name="novel_action_delete_volume">حذف جلد</string>
+    <string name="novel_action_delete_chapter">حذف فصل</string>
+    <string name="novel_action_move_up">انتقال به بالا</string>
+    <string name="novel_action_move_down">انتقال به پایین</string>
+    <string name="novel_action_move_to">انتقال به %1$s</string>
+    <string name="novel_action_set_status">تغییر وضعیت: %1$s</string>
+    <string name="novel_status_set_to">تنظیم روی %1$s</string>
+    <string name="novel_confirm_delete_work">%1$s همراه با %2$d جلد، %3$d فصل و همه متن‌هایشان حذف شود؟ این کار برگشت‌پذیر نیست.</string>
+    <string name="novel_confirm_delete_volume">%1$s همراه با %2$d فصل و متن‌هایشان حذف شود؟ این کار برگشت‌پذیر نیست.</string>
+    <string name="novel_confirm_delete_chapter">%1$s (%2$d واژه) و متن آن حذف شود؟ این کار برگشت‌پذیر نیست.</string>
+
+    <string name="novel_editor_loading">در حال بارگذاری فصل…</string>
+    <string name="novel_editor_not_found_title">فصل پیدا نشد</string>
+    <string name="novel_editor_not_found_body">ممکن است حذف شده باشد. به فهرست فصل‌ها برگردید.</string>
+    <string name="novel_editor_placeholder">نوشتن را شروع کنید…</string>
+    <string name="novel_editor_save">ذخیره</string>
+    <string name="novel_editor_saved">ذخیره شد</string>
+    <string name="novel_editor_unsaved">تغییرات ذخیره‌نشده</string>
+    <string name="novel_editor_saving">در حال ذخیره…</string>
+    <string name="novel_editor_save_failed">ذخیره نشد</string>
+    <string name="novel_editor_word_count">%1$d واژه</string>
+    <string name="novel_editor_display">نمایش متن</string>
+    <string name="novel_editor_font_size_value">اندازه قلم · %1$d</string>
+    <string name="novel_editor_line_spacing_value">فاصله خطوط · %1$.1f×</string>
+    <string name="novel_editor_done">تمام</string>
+
+    <string name="novel_session_bind">پیوند گفتگو</string>
+    <string name="novel_session_open">باز کردن گفتگو</string>
+    <string name="novel_session_unbind">لغو پیوند گفتگو</string>
+    <string name="novel_session_picker_title">گفتگویی برای %1$s انتخاب کنید</string>
+    <string name="novel_session_picker_empty">هنوز گفتگویی نیست</string>
+    <string name="novel_session_open_chapter">گفتگو</string>
+    <string name="novel_session_bound">گفتگو پیوند خورد</string>
+    <string name="novel_workspace_source">از پوشه کاری</string>
+    <string name="novel_editor_prev_chapter">فصل قبلی</string>
+    <string name="novel_editor_next_chapter">فصل بعدی</string>
+    <string name="novel_action_graph">نمودار روابط</string>
+    <string name="novel_action_sections">فایل‌های پروژه</string>
+    <string name="novel_sections_title">فایل‌های پروژه</string>
+    <string name="novel_sections_header">بخش‌ها</string>
+    <string name="novel_sections_footer">نمای فقط‌خواندنی پوشه این اثر. از عامل بخواهید این فایل‌ها را تغییر دهد، یا آن‌ها را در مدیر فایل ویرایش کنید.</string>
+    <string name="novel_sections_not_found_body">پوشه این اثر پیدا نشد. ممکن است پوشه متصل جدا یا جابه‌جا شده باشد.</string>
+    <string name="novel_sections_empty_title">پوشه خالی است</string>
+    <string name="novel_sections_empty_body">هنوز چیزی در پوشه این اثر نیست.</string>
+    <string name="novel_sections_text_dir_hint">فصل‌ها، فهرست فصل‌ها را باز می‌کند</string>
+    <string name="novel_sections_truncated">موارد زیاد است، فقط بخشی نمایش داده می‌شود</string>
+    <string name="novel_sections_not_viewable">اینجا پیش‌نمایش ندارد</string>
+    <string name="novel_sections_read_only">فقط‌خواندنی</string>
+    <string name="novel_sections_file_too_big">این فایل بیش از ۱ مگابایت است و اینجا نمایش داده نمی‌شود.</string>
+    <string name="novel_sections_file_missing">این فایل دیگر در پوشه اثر نیست.</string>
+    <string name="novel_sections_file_error_title">فایل باز نمی‌شود</string>
+    <string name="novel_sections_file_empty">(فایل خالی)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">قلم ادبی</string>
+    <string name="novel_serif_dialog_title">در این کتاب از قلم ادبی استفاده شود؟</string>
+    <string name="novel_serif_dialog_body">عنوان‌ها و سرفصل‌ها به LXGW WenKai (SIL Open Font License 1.1) تغییر می‌کنند. این قلم همراه برنامه نیست: یک بار، حدود ۲۴٫۷ مگابایت، دانلود و در پوشه فایل‌های خارجی برنامه نگه‌داری می‌شود. استفاده از Wi-Fi توصیه می‌شود. خاموش کردن هرگز خواندن را خراب نمی‌کند: اگر قلم نباشد، عنوان‌ها از قلم سیستم استفاده می‌کنند.</string>
+    <string name="novel_serif_enable">دانلود و روشن کردن</string>
+    <string name="novel_serif_disable">خاموش کردن</string>
+    <string name="novel_serif_downloading">در حال دانلود قلم… %1$d%%</string>
+    <string name="novel_serif_failed">دانلود قلم ناموفق بود: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">کار تیمی</string>
+    <string name="novel_tasks_refresh">تازه‌سازی</string>
+    <string name="novel_tasks_section">کارهای اخیر</string>
+    <string name="novel_tasks_footer">هر کاری که سرپرست به یک زیرعامل می‌سپارد، خودکار ثبت می‌شود. برای خواندن گفتگویشان روی یک کارت ضربه بزنید.</string>
+    <string name="novel_tasks_empty_title">هنوز فعالیتی نیست</string>
+    <string name="novel_tasks_empty_body">وقتی سرپرست کاری به یک زیرعامل بسپارد، اینجا نمایش داده می‌شود.</string>
+    <string name="novel_tasks_error_title">کار تیمی خوانده نمی‌شود</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">دستیار سرپرست</string>
+    <string name="novel_tasks_claim">مواد</string>
+    <string name="novel_tasks_claim_none">چیزی برداشته نشده</string>
+    <string name="novel_tasks_count">%1$d فایل</string>
+    <string name="novel_tasks_acceptance">معیار پذیرش</string>
+    <string name="novel_tasks_acceptance_none">تعیین نشده</string>
+    <string name="novel_tasks_write">می‌نویسد در</string>
+    <string name="novel_tasks_read_only">فقط‌خواندنی</string>
+    <string name="novel_tasks_no_record">ثبت نشده (کار قدیمی)</string>
+    <string name="novel_tasks_open_transcript">دیدن روند</string>
+    <string name="novel_tasks_status_pending">در انتظار</string>
+    <string name="novel_tasks_status_running">در حال انجام</string>
+    <string name="novel_tasks_status_done">انجام شد</string>
+    <string name="novel_tasks_status_failed">ناموفق</string>
+    <string name="novel_tasks_status_cancelled">لغو شد</string>
+    <string name="novel_tasks_status_timeout">زمان تمام شد</string>
+    <string name="novel_tasks_status_unknown">نامشخص</string>
+    <string name="novel_tasks_carry_over_section">ناتمام</string>
+    <string name="novel_tasks_carry_over_footer">کارهایی که پیش از امروز سپرده شدند و هرگز تمام نشدند (ناموفق بودند، زمانشان تمام شد یا با بستن برنامه قطع شدند). به همان گفتگو برگردید و از سرپرست بخواهید ادامه دهد.</string>
+    <string name="novel_tasks_continue">بازگشت به همان گفتگو</string>
+    <string name="novel_tasks_carry_over_banner">%1$d کار ناتمام از دفعه قبل</string>
+    <string name="novel_tasks_carry_over_banner_hint">برای ادامه، کار تیمی را باز کنید</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">تاریخچه</string>
+    <string name="novel_versions_empty">هنوز نسخه قدیمی‌تری نیست. هر بار که شما یا هوش مصنوعی این فصل را بازنویسی کنید، متن قبلی اینجا نگه داشته می‌شود.</string>
+    <string name="novel_versions_chars">%1$d نویسه</string>
+    <string name="novel_versions_restore_title">این نسخه بازگردانده شود؟</string>
+    <string name="novel_versions_restore_body">فصل با نسخه ذخیره‌شده در %2$s (%1$s) جایگزین شود. متن فعلی هم به‌صورت نسخه نگه داشته می‌شود، پس می‌توانید برگردید.</string>
+    <string name="novel_versions_restore_confirm">بازگرداندن</string>
+    <string name="novel_external_change_title">این فصل جای دیگری تغییر کرد</string>
+    <string name="novel_external_change_body">وقتی این صفحه باز بود، فصل جای دیگری تغییر کرد (معمولاً توسط هوش مصنوعی). متن شما ذخیره شده است؛ نسخه جایگزین‌شده در تاریخچه است و هر وقت بخواهید می‌توانید به آن برگردید.</string>
+    <string name="novel_external_change_view">باز کردن تاریخچه</string>
+    <string name="novel_external_change_ok">متوجه شدم</string>
+    <string name="novel_packs_title">بسته‌های نوشتن</string>
+    <string name="novel_packs_intro">هر بسته مهارت‌های یک ژانر را روشن می‌کند و چند میان‌بر نوشتن اضافه می‌کند (در کادر گفتگو / بنویسید). فایل‌های شما هرگز بازنویسی نمی‌شوند؛ حذف یک بسته فایل‌های تغییرنکرده آن را به 99_历史归档 منتقل می‌کند.</string>
+    <string name="novel_packs_install">افزودن</string>
+    <string name="novel_packs_uninstall">حذف</string>
+    <string name="novel_packs_done">تمام</string>
+    <string name="novel_packs_bind_hint">این کتاب هنوز به گفتگویی پیوند نخورده است. مهارت‌های ژانر پس از پیوند گفتگو روشن می‌شوند.</string>
+    <string name="novel_packs_no_dir">پوشه این کتاب پیدا نشد.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">ابزارها</string>
+    <string name="novel_collab_tools_none">ابزاری داده نشده</string>
+    <string name="novel_collab_note_count">یادداشت‌های شما: %1$d</string>
+    <string name="novel_collab_state_running">در حال انجام</string>
+    <string name="novel_collab_state_waiting">منتظر شماست</string>
+    <string name="novel_collab_state_stuck">گیر کرده</string>
+    <string name="novel_collab_state_done">انجام شد</string>
+    <string name="novel_collab_entry">کار تیمی</string>
+    <string name="novel_collab_detail_title">این کار</string>
+    <string name="novel_collab_not_found">این کار پیدا نشد. ممکن است پاک شده باشد.</string>
+    <string name="novel_collab_summary">سرپرست می‌نویسد</string>
+    <string name="novel_collab_result">نتیجه</string>
+    <string name="novel_collab_exchange_section">چه گفتند</string>
+    <string name="novel_collab_exchange_footer">خودکار ثبت می‌شود: دستورهای سرپرست، پاسخ‌های زیرعامل و یادداشت‌های شما. برای دیدن ابزارهایی که به کار برد، روی «دیدن روند» ضربه بزنید.</string>
+    <string name="novel_collab_exchange_empty">هنوز چیزی نیست (کار قدیمی، یا زیرعامل هنوز پاسخ نداده است).</string>
+    <string name="novel_collab_speaker_supervisor">سرپرست</string>
+    <string name="novel_collab_speaker_user">شما</string>
+    <string name="novel_collab_note_section">گذاشتن یادداشت</string>
+    <string name="novel_collab_note_footer">برای سرپرست. در پاسخ بعدی آن را می‌بیند و طبق آن عمل می‌کند. هر چیزی که به تصمیم شما نیاز دارد، سرپرست در گفتگو از شما می‌پرسد.</string>
+    <string name="novel_collab_note_hint">مثلاً ریتم کند است، آغاز را دوباره بنویسد</string>
+    <string name="novel_collab_note_send">گذاشتن یادداشت</string>
+    <string name="novel_collab_note_failed">یادداشت ذخیره نشد: %1$s</string>
+    <string name="novel_collab_tool_request">درخواست کرد: %1$s</string>
+    <string name="novel_collab_tool_grant">داده شد: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">پس گرفته شد: %1$s</string>
+    <string name="novel_collab_edit_tools">تغییر ابزارها</string>
+    <string name="novel_collab_edit_title">ابزارهای این عامل</string>
+    <string name="novel_collab_edit_hint">تیک‌خورده = روشن، بدون تیک = خاموش. از گام بعدی عامل اعمال می‌شود و به سرپرست اطلاع داده می‌شود. اجازه نوشتن در پوشه‌ها اینجا تغییر نمی‌کند.</string>
+    <string name="novel_collab_edit_none">مهارت، سرور MCP یا مرورگری برای انتخاب نیست.</string>
+    <string name="novel_collab_edit_save">ذخیره</string>
+    <string name="novel_collab_edit_cancel">لغو</string>
+    <string name="novel_collab_edit_failed">تغییر نکرد: این عامل کارش تمام شده یا دیگر در حال اجرا نیست.</string>
+    <string name="novel_collab_kind_skill">مهارت</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">مرورگر</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">«%1$s» آماده است</string>
+    <string name="novel_scaffold_reveal_body">%1$d فایل در %2$d پوشه، درون پوشه‌ای که وصل کرده‌اید. همین حالا می‌توانید آن‌ها را باز و ویرایش کنید.</string>
+    <string name="novel_scaffold_reveal_ok">شروع نوشتن</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">برای بستن ضربه بزنید</string>
+    <string name="novel_versions_restore_save_first">متن فعلی ذخیره نشد، پس هنوز چیزی بازگردانده نشده است.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">ذخیره نشد. باز هم خارج می‌شوید؟</string>
+    <string name="novel_editor_leave_unsaved_body">تغییرات در فایل نوشته نشد (ممکن است پوشه قابل نوشتن نباشد یا جابه‌جا شده باشد). بمانید و دوباره ذخیره کنید یا متن را کپی کنید، یا خارج شوید و تغییرات ذخیره‌نشده را دور بریزید.</string>
+    <string name="novel_editor_leave_unsaved_confirm">دور ریختن و خروج</string>
+    <string name="novel_editor_leave_unsaved_stay">ماندن</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">خروجی کل کتاب (txt)</string>
+    <string name="novel_export_book_failed">خروجی گرفتن ناموفق بود: %1$s</string>
+    <string name="novel_find_title">یافتن و جایگزینی</string>
+    <string name="novel_find_query">یافتن</string>
+    <string name="novel_find_replacement">جایگزینی با</string>
+    <string name="novel_find_count">%1$d مورد در این فصل</string>
+    <string name="novel_find_none">در این فصل پیدا نشد</string>
+    <string name="novel_find_mark">برجسته کردن</string>
+    <string name="novel_find_replace_all">جایگزینی همه</string>
+    <string name="novel_find_replaced">%1$d مورد جایگزین شد. متن قبلی در تاریخچه است.</string>
+    <string name="novel_find_clear">پاک کردن برجسته‌ها</string>
+</resources>

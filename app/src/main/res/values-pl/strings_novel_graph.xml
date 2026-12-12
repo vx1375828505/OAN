@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Graf relacji</string>
+    <string name="novel_graph_settings_row">Graf relacji</string>
+    <string name="novel_graph_settings_row_subtitle">Relacje między postaciami utworu, układ siłowy</string>
+    <string name="novel_graph_pick_work">Wybierz utwór</string>
+    <string name="novel_graph_pick_work_footer">Graf pokazuje relacje zapisane dla tego utworu.</string>
+    <string name="novel_graph_no_works_title">Brak utworów</string>
+    <string name="novel_graph_no_works_body">Najpierw utwórz utwór w narzędziach do pisania; relacje pojawią się tutaj, gdy je dodasz.</string>
+    <string name="novel_graph_work_subtitle">Rozdziały: %1$d · relacje: %2$d</string>
+    <string name="novel_graph_stats">Postacie: %1$d · relacje: %2$d</string>
+    <string name="novel_graph_node_no_relations">Ta postać nie ma zapisanych relacji.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · siła %3$d</string>
+    <string name="novel_graph_relation_more">jeszcze %1$d</string>
+    <string name="novel_graph_canvas_empty">Brak relacji</string>
+    <string name="novel_graph_canvas_single">Tylko jedna postać, nie ma czego łączyć</string>
+    <string name="novel_graph_settings_back">Wstecz</string>
+
+    <string name="novel_graph_search_hint">Szukaj postaci</string>
+    <string name="novel_graph_reset_view">Resetuj</string>
+    <string name="novel_graph_no_match">Żadna postać nie pasuje. Wyczyść wyszukiwanie lub filtry.</string>
+    <string name="novel_graph_focus_one">Tylko ta postać</string>
+    <string name="novel_graph_focus_exit">Pokaż wszystkie relacje</string>
+    <string name="novel_graph_hidden_more">Ukryte postacie drugoplanowe: %1$d · pokaż wszystkie</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Graf hubungan</string>
+    <string name="novel_graph_settings_row">Graf hubungan</string>
+    <string name="novel_graph_settings_row_subtitle">Hubungan antara watak dalam karya, peta kekuatan</string>
+    <string name="novel_graph_pick_work">Pilih karya</string>
+    <string name="novel_graph_pick_work_footer">Graf memaparkan hubungan yang direkodkan untuk karya ini.</string>
+    <string name="novel_graph_no_works_title">Belum ada karya</string>
+    <string name="novel_graph_no_works_body">Cipta karya dahulu di alat menulis; hubungan akan muncul di sini semasa anda menambahkannya.</string>
+    <string name="novel_graph_work_subtitle">%1$d bab · %2$d hubungan</string>
+    <string name="novel_graph_stats">%1$d watak · %2$d hubungan</string>
+    <string name="novel_graph_node_no_relations">Watak ini belum mempunyai hubungan yang direkodkan.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · kekuatan %3$d</string>
+    <string name="novel_graph_relation_more">%1$d lagi</string>
+    <string name="novel_graph_canvas_empty">Belum ada hubungan</string>
+    <string name="novel_graph_canvas_single">Hanya satu watak, tiada yang dihubungkan</string>
+    <string name="novel_graph_settings_back">Kembali</string>
+
+    <string name="novel_graph_search_hint">Cari watak</string>
+    <string name="novel_graph_reset_view">Tetapkan semula</string>
+    <string name="novel_graph_no_match">Tiada watak yang sepadan. Padam carian atau penapis.</string>
+    <string name="novel_graph_focus_one">Hanya watak ini</string>
+    <string name="novel_graph_focus_exit">Tunjukkan semua hubungan</string>
+    <string name="novel_graph_hidden_more">%1$d watak sampingan disembunyikan · tunjukkan semua</string>
+</resources>

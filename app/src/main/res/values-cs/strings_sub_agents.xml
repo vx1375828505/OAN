@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agent_skills">Stálé nástroje</string>
+    <string name="sub_agent_skills_footer">Tento agent tyto nástroje dostane vždy; vedoucí přidá ty, které jmenuje při zadání úkolu. Nástroje, které nejsou zde ani je vedoucí nejmenoval, jsou vypnuté. Platí jen v chatech, kde tento agent pracuje.</string>
+    <string name="sub_agent_skills_count">Vybráno %1$d z %2$d</string>
+    <string name="sub_agent_tools">Povolené vestavěné funkce</string>
+    <string name="sub_agent_tools_footer">Vestavěné funkce, například čtení a zápis souborů, nejsou nástroje. Nezaškrtněte nic a povolíte vše (výchozí). Jakmile zaškrtnete jednu, agent dostane jen zaškrtnuté.</string>
+    <string name="sub_agent_tools_count">Povoleno %1$d z %2$d</string>
+    <string name="sub_agent_tools_unrestricted">Bez omezení: k dispozici jsou všechny vestavěné funkce</string>
+</resources>

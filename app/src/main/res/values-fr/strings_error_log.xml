@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Journal des erreurs</string>
+    <string name="error_log_footer">Toujours actif, aucun réglage à activer. Enregistre les plantages, les appels de modèle échoués, les outils en échec et les sous-agents arrêtés sur une erreur, avec l’heure, la version de l’app, le modèle du téléphone, la version d’Android et l’endroit de l’échec. Les clés API sont masquées et le texte de votre roman n’est jamais enregistré. Conserve environ le dernier 1 Mo.</string>
+    <string name="error_log_view">Voir le journal des erreurs</string>
+    <string name="error_log_none">Aucune erreur</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Tout copier</string>
+    <string name="error_log_copied">Journal des erreurs copié</string>
+    <string name="error_log_export">Exporter / Partager</string>
+    <string name="error_log_export_subtitle">Un seul fichier .txt, à envoyer à la personne qui examine le problème</string>
+    <string name="error_log_export_failed">Impossible d’exporter le journal des erreurs</string>
+    <string name="error_log_clear">Effacer le journal des erreurs</string>
+    <string name="error_log_clear_confirm_title">Effacer le journal des erreurs ?</string>
+    <string name="error_log_clear_confirm_text">Les %1$d entrées seront supprimées. Action irréversible.</string>
+    <string name="error_log_crash_header">Rapports de plantage</string>
+    <string name="error_log_crash_footer">Les %1$d derniers rapports de plantage, avec le journal système autour de chaque plantage.</string>
+</resources>

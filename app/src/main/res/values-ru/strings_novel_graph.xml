@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Граф связей</string>
+    <string name="novel_graph_settings_row">Граф связей</string>
+    <string name="novel_graph_settings_row_subtitle">Связи персонажей произведения, силовая раскладка</string>
+    <string name="novel_graph_pick_work">Выберите произведение</string>
+    <string name="novel_graph_pick_work_footer">Граф показывает связи, записанные для этого произведения.</string>
+    <string name="novel_graph_no_works_title">Произведений пока нет</string>
+    <string name="novel_graph_no_works_body">Сначала создайте произведение в инструментах письма; связи появятся здесь, когда вы их добавите.</string>
+    <string name="novel_graph_work_subtitle">Глав: %1$d · связей: %2$d</string>
+    <string name="novel_graph_stats">Персонажей: %1$d · связей: %2$d</string>
+    <string name="novel_graph_node_no_relations">У этого персонажа нет записанных связей.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · сила %3$d</string>
+    <string name="novel_graph_relation_more">ещё %1$d</string>
+    <string name="novel_graph_canvas_empty">Связей пока нет</string>
+    <string name="novel_graph_canvas_single">Всего один персонаж, соединять нечего</string>
+    <string name="novel_graph_settings_back">Назад</string>
+
+    <string name="novel_graph_search_hint">Найти персонажа</string>
+    <string name="novel_graph_reset_view">Сбросить</string>
+    <string name="novel_graph_no_match">Ни один персонаж не подходит. Очистите поиск или фильтры.</string>
+    <string name="novel_graph_focus_one">Только этот персонаж</string>
+    <string name="novel_graph_focus_exit">Показать все связи</string>
+    <string name="novel_graph_hidden_more">Скрыто второстепенных персонажей: %1$d · показать всех</string>
+</resources>
