@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">關係圖</string>
+    <string name="novel_graph_settings_row">關係圖</string>
+    <string name="novel_graph_settings_row_subtitle">依作品看人物關係，力導向配置</string>
+    <string name="novel_graph_pick_work">選擇作品</string>
+    <string name="novel_graph_pick_work_footer">這裡只顯示該作品已登記的關係。</string>
+    <string name="novel_graph_no_works_title">還沒有作品</string>
+    <string name="novel_graph_no_works_body">先在寫作工具裡建立作品並登記人物關係，這裡就會顯示。</string>
+    <string name="novel_graph_work_subtitle">%1$d 章 · %2$d 條關係</string>
+    <string name="novel_graph_stats">%1$d 位人物 · %2$d 條關係</string>
+    <string name="novel_graph_node_no_relations">這個人物還沒有登記關係。</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · 強度 %3$d</string>
+    <string name="novel_graph_relation_more">還有 %1$d 條</string>
+    <string name="novel_graph_canvas_empty">還沒有關係資料</string>
+    <string name="novel_graph_canvas_single">只有一位人物，暫無關係可顯示</string>
+    <string name="novel_graph_settings_back">返回</string>
+
+    <string name="novel_graph_search_hint">搜尋人物</string>
+    <string name="novel_graph_reset_view">復位</string>
+    <string name="novel_graph_no_match">沒有符合的人物，請清除搜尋或取消篩選。</string>
+    <string name="novel_graph_focus_one">只看這位</string>
+    <string name="novel_graph_focus_exit">看全部關係</string>
+    <string name="novel_graph_hidden_more">還有 %1$d 位次要人物沒畫 · 全部展開</string>
+</resources>

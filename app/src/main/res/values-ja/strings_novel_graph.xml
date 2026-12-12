@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">相関図</string>
+    <string name="novel_graph_settings_row">相関図</string>
+    <string name="novel_graph_settings_row_subtitle">作品ごとの人物関係を力学配置で表示</string>
+    <string name="novel_graph_pick_work">作品を選択</string>
+    <string name="novel_graph_pick_work_footer">その作品に登録された関係だけを表示します。</string>
+    <string name="novel_graph_no_works_title">作品はまだありません</string>
+    <string name="novel_graph_no_works_body">先に執筆ツールで作品を作り、人物関係を登録するとここに表示されます。</string>
+    <string name="novel_graph_work_subtitle">%1$d 章 · 関係 %2$d 件</string>
+    <string name="novel_graph_stats">人物 %1$d 人 · 関係 %2$d 件</string>
+    <string name="novel_graph_node_no_relations">この人物にはまだ登録された関係がありません。</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · 強さ %3$d</string>
+    <string name="novel_graph_relation_more">ほか %1$d 件</string>
+    <string name="novel_graph_canvas_empty">関係はまだありません</string>
+    <string name="novel_graph_canvas_single">人物が一人だけなので、つなぐ関係がありません</string>
+    <string name="novel_graph_settings_back">戻る</string>
+
+    <string name="novel_graph_search_hint">人物を検索</string>
+    <string name="novel_graph_reset_view">リセット</string>
+    <string name="novel_graph_no_match">一致する人物がいません。検索かフィルターを解除してください。</string>
+    <string name="novel_graph_focus_one">この人物だけ</string>
+    <string name="novel_graph_focus_exit">すべての関係を表示</string>
+    <string name="novel_graph_hidden_more">脇役 %1$d 人を非表示 · すべて表示</string>
+</resources>

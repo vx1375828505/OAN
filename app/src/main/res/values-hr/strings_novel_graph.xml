@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Mapa odnosa</string>
+    <string name="novel_graph_settings_row">Mapa odnosa</string>
+    <string name="novel_graph_settings_row_subtitle">Odnosi likova u djelu, raspored prema silama</string>
+    <string name="novel_graph_pick_work">Odaberite djelo</string>
+    <string name="novel_graph_pick_work_footer">Mapa prikazuje odnose zabilježene za to djelo.</string>
+    <string name="novel_graph_no_works_title">Još nema djela</string>
+    <string name="novel_graph_no_works_body">Najprije stvorite djelo u alatima za pisanje; odnosi će se ovdje pojaviti kad ih dodate.</string>
+    <string name="novel_graph_work_subtitle">Poglavlja: %1$d · odnosa: %2$d</string>
+    <string name="novel_graph_stats">Likova: %1$d · odnosa: %2$d</string>
+    <string name="novel_graph_node_no_relations">Ovaj lik nema zabilježenih odnosa.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · jačina %3$d</string>
+    <string name="novel_graph_relation_more">+%1$d više</string>
+    <string name="novel_graph_canvas_empty">Još nema odnosa</string>
+    <string name="novel_graph_canvas_single">Samo jedan lik, nema se što povezati</string>
+    <string name="novel_graph_settings_back">Natrag</string>
+
+    <string name="novel_graph_search_hint">Potraži lik</string>
+    <string name="novel_graph_reset_view">Vrati</string>
+    <string name="novel_graph_no_match">Nijedan lik ne odgovara. Očistite pretragu ili filtre.</string>
+    <string name="novel_graph_focus_one">Samo ovaj lik</string>
+    <string name="novel_graph_focus_exit">Prikaži sve odnose</string>
+    <string name="novel_graph_hidden_more">Skriveno sporednih likova: %1$d · prikaži sve</string>
+</resources>

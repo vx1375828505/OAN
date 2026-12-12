@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Pisanje romana</string>
+    <string name="novel_workspace_settings_row">Pisanje romana</string>
+    <string name="novel_workspace_settings_row_subtitle">Pregledajte djela, svezke i poglavlja; otvorite poglavlje i pišite</string>
+    <string name="novel_workspace_entry">Pisanje romana</string>
+    <string name="novel_workspace_loading">Učitavanje…</string>
+    <string name="novel_workspace_section_works">Djela</string>
+    <string name="novel_workspace_section_works_footer">Dodirnite djelo da biste vidjeli njegove svezke i poglavlja.</string>
+    <string name="novel_workspace_empty_title">Još nema djela</string>
+    <string name="novel_workspace_empty_body">Stvorite djelo ovdje ili zamolite agenta da ga postavi u alatima za pisanje.</string>
+    <string name="novel_workspace_pick_target">Gdje treba biti ova knjiga?</string>
+    <string name="novel_workspace_need_folder_title">Najprije odaberite mapu</string>
+    <string name="novel_workspace_need_folder_body">Nova djela spremaju se u mapu koju sami odaberete, kako biste ih mogli sami otvarati, uređivati i sigurnosno kopirati. Najprije povežite mapu pod Montirane mape, a zatim se vratite i stvorite djelo.</string>
+    <string name="novel_workspace_need_folder_go">Poveži mapu</string>
+    <string name="novel_workspace_create_work">Novo djelo</string>
+    <string name="novel_workspace_work_title_hint">Naslov djela</string>
+    <string name="novel_workspace_create">Stvori</string>
+    <string name="novel_workspace_cancel">Odustani</string>
+    <string name="novel_workspace_default_volume">Svezak 1</string>
+    <string name="novel_workspace_work_subtitle">Svezaka: %1$d · poglavlja: %2$d · riječi: %3$d</string>
+
+    <string name="novel_chapters_title">Poglavlja</string>
+    <string name="novel_chapters_add_volume">Novi svezak</string>
+    <string name="novel_chapters_add_chapter">Novo poglavlje</string>
+    <string name="novel_chapters_volume_hint">Naslov sveska</string>
+    <string name="novel_chapters_chapter_hint">Naslov poglavlja</string>
+    <string name="novel_chapters_empty_title">Još nema svezaka</string>
+    <string name="novel_chapters_empty_body">Dodajte svezak, a zatim u njemu stvorite poglavlja.</string>
+    <string name="novel_chapters_not_found_title">Djelo nije pronađeno</string>
+    <string name="novel_chapters_not_found_body">Možda je izbrisano. Vratite se i odaberite drugo djelo.</string>
+    <string name="novel_chapters_no_chapters">Još nema poglavlja</string>
+    <string name="novel_chapters_no_chapters_hint">Dodirnite za stvaranje prvog poglavlja u ovom svesku.</string>
+    <string name="novel_chapters_volume_footer">Poglavlja: %1$d · riječi: %2$d</string>
+    <string name="novel_chapters_workspace_hint">Poglavlja: %1$d, znakova: %2$d. Poglavlja su u vašoj radnoj mapi: preimenovanje, brisanje i nova poglavlja pišu izravno u te datoteke. Svezak i status interna su evidencija aplikacije pa su ovdje skriveni.</string>
+    <string name="novel_chapters_word_count">Riječi: %1$d</string>
+
+    <string name="novel_status_unwritten">Nenapisano</string>
+    <string name="novel_status_draft">Skica</string>
+    <string name="novel_status_polishing">Dorada</string>
+    <string name="novel_status_completed">Dovršeno</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Opcije</string>
+    <string name="novel_action_more_volume">Opcije za %1$s</string>
+    <string name="novel_action_rename">Preimenuj</string>
+    <string name="novel_action_rename_work">Preimenuj djelo</string>
+    <string name="novel_action_rename_volume">Preimenuj svezak</string>
+    <string name="novel_action_rename_chapter">Preimenuj poglavlje</string>
+    <string name="novel_action_save">Spremi</string>
+    <string name="novel_action_delete">Izbriši</string>
+    <string name="novel_action_delete_work">Izbriši djelo</string>
+    <string name="novel_action_delete_volume">Izbriši svezak</string>
+    <string name="novel_action_delete_chapter">Izbriši poglavlje</string>
+    <string name="novel_action_move_up">Pomakni gore</string>
+    <string name="novel_action_move_down">Pomakni dolje</string>
+    <string name="novel_action_move_to">Premjesti u %1$s</string>
+    <string name="novel_action_set_status">Promijeni status: %1$s</string>
+    <string name="novel_status_set_to">Postavi na %1$s</string>
+    <string name="novel_confirm_delete_work">Izbrisati %1$s zajedno sa svescima (%2$d), poglavljima (%3$d) i svim tekstom? To se ne može poništiti.</string>
+    <string name="novel_confirm_delete_volume">Izbrisati %1$s zajedno s poglavljima (%2$d) i njihovim tekstom? To se ne može poništiti.</string>
+    <string name="novel_confirm_delete_chapter">Izbrisati %1$s (riječi: %2$d) i njegov tekst? To se ne može poništiti.</string>
+
+    <string name="novel_editor_loading">Učitavanje poglavlja…</string>
+    <string name="novel_editor_not_found_title">Poglavlje nije pronađeno</string>
+    <string name="novel_editor_not_found_body">Možda je izbrisano. Vratite se na popis poglavlja.</string>
+    <string name="novel_editor_placeholder">Počnite pisati…</string>
+    <string name="novel_editor_save">Spremi</string>
+    <string name="novel_editor_saved">Spremljeno</string>
+    <string name="novel_editor_unsaved">Nespremljene promjene</string>
+    <string name="novel_editor_saving">Spremanje…</string>
+    <string name="novel_editor_save_failed">Spremanje nije uspjelo</string>
+    <string name="novel_editor_word_count">Riječi: %1$d</string>
+    <string name="novel_editor_display">Prikaz teksta</string>
+    <string name="novel_editor_font_size_value">Veličina slova · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Prored · %1$.1f×</string>
+    <string name="novel_editor_done">Gotovo</string>
+
+    <string name="novel_session_bind">Poveži razgovor</string>
+    <string name="novel_session_open">Otvori razgovor</string>
+    <string name="novel_session_unbind">Prekini vezu s razgovorom</string>
+    <string name="novel_session_picker_title">Odaberite razgovor za %1$s</string>
+    <string name="novel_session_picker_empty">Još nema razgovora</string>
+    <string name="novel_session_open_chapter">Razgovor</string>
+    <string name="novel_session_bound">Razgovor povezan</string>
+    <string name="novel_workspace_source">Iz radne mape</string>
+    <string name="novel_editor_prev_chapter">Prethodno poglavlje</string>
+    <string name="novel_editor_next_chapter">Sljedeće poglavlje</string>
+    <string name="novel_action_graph">Mapa odnosa</string>
+    <string name="novel_action_sections">Datoteke projekta</string>
+    <string name="novel_sections_title">Datoteke projekta</string>
+    <string name="novel_sections_header">Odjeljci</string>
+    <string name="novel_sections_footer">Prikaz mape ovog djela samo za čitanje. Zamolite agenta da promijeni ove datoteke ili ih uredite u upravitelju datoteka.</string>
+    <string name="novel_sections_not_found_body">Mapa ovog djela nije pronađena. Montirana mapa možda je odvojena ili premještena.</string>
+    <string name="novel_sections_empty_title">Mapa je prazna</string>
+    <string name="novel_sections_empty_body">U mapi ovog djela još nema ničega.</string>
+    <string name="novel_sections_text_dir_hint">Poglavlja, otvara popis poglavlja</string>
+    <string name="novel_sections_truncated">Previše stavki, prikazan je samo dio</string>
+    <string name="novel_sections_not_viewable">Ovdje nije moguć pregled</string>
+    <string name="novel_sections_read_only">Samo za čitanje</string>
+    <string name="novel_sections_file_too_big">Ova datoteka veća je od 1 MB i ne može se ovdje prikazati.</string>
+    <string name="novel_sections_file_missing">Ova datoteka više nije u mapi djela.</string>
+    <string name="novel_sections_file_error_title">Datoteka se ne može otvoriti</string>
+    <string name="novel_sections_file_empty">(prazna datoteka)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Književni font</string>
+    <string name="novel_serif_dialog_title">Koristiti književni font za ovu knjigu?</string>
+    <string name="novel_serif_dialog_body">Naslovi i podnaslovi prelaze na LXGW WenKai (SIL Open Font License 1.1). Font nije uključen u aplikaciju – preuzima se jednom, oko 24,7 MB, i čuva u mapi vanjskih datoteka ove aplikacije. Preporučuje se Wi-Fi. Isključivanje nikad ne ometa čitanje: ako fonta nema, naslovi koriste font sustava.</string>
+    <string name="novel_serif_enable">Preuzmi i uključi</string>
+    <string name="novel_serif_disable">Isključi</string>
+    <string name="novel_serif_downloading">Preuzimanje fonta… %1$d%%</string>
+    <string name="novel_serif_failed">Preuzimanje fonta nije uspjelo: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Aktivnost tima</string>
+    <string name="novel_tasks_refresh">Osvježi</string>
+    <string name="novel_tasks_section">Nedavni poslovi</string>
+    <string name="novel_tasks_footer">Svaki posao koji voditelj preda podagentu bilježi se automatski. Dodirnite karticu da pročitate što su si rekli.</string>
+    <string name="novel_tasks_empty_title">Još nema aktivnosti</string>
+    <string name="novel_tasks_empty_body">Kad voditelj preda posao podagentu, pojavit će se ovdje.</string>
+    <string name="novel_tasks_error_title">Aktivnost tima ne može se pročitati</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Voditeljev pomoćnik</string>
+    <string name="novel_tasks_claim">Materijal</string>
+    <string name="novel_tasks_claim_none">ništa preuzeto</string>
+    <string name="novel_tasks_count">Datoteka: %1$d</string>
+    <string name="novel_tasks_acceptance">Uvjet prihvaćanja</string>
+    <string name="novel_tasks_acceptance_none">nije postavljeno</string>
+    <string name="novel_tasks_write">Piše u</string>
+    <string name="novel_tasks_read_only">samo za čitanje</string>
+    <string name="novel_tasks_no_record">nije zabilježeno (stariji posao)</string>
+    <string name="novel_tasks_open_transcript">Pogledaj tijek</string>
+    <string name="novel_tasks_status_pending">Čeka</string>
+    <string name="novel_tasks_status_running">U tijeku</string>
+    <string name="novel_tasks_status_done">Gotovo</string>
+    <string name="novel_tasks_status_failed">Neuspjelo</string>
+    <string name="novel_tasks_status_cancelled">Otkazano</string>
+    <string name="novel_tasks_status_timeout">Isteklo vrijeme</string>
+    <string name="novel_tasks_status_unknown">Nepoznato</string>
+    <string name="novel_tasks_carry_over_section">Ostalo nedovršeno</string>
+    <string name="novel_tasks_carry_over_footer">Posao predan prije danas koji nikad nije dovršen (neuspjeh, isteklo vrijeme ili prekid pri zatvaranju aplikacije). Vratite se u taj razgovor i zamolite voditelja da nastavi.</string>
+    <string name="novel_tasks_continue">Natrag u taj razgovor</string>
+    <string name="novel_tasks_carry_over_banner">Prošli put ostalo je nedovršeno poslova: %1$d</string>
+    <string name="novel_tasks_carry_over_banner_hint">Otvorite Aktivnost tima da ih nastavite</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Povijest</string>
+    <string name="novel_versions_empty">Još nema ranijih verzija. Svaki put kad AI ili vi prepišete ovo poglavlje, stari tekst ostaje ovdje.</string>
+    <string name="novel_versions_chars">Znakova: %1$d</string>
+    <string name="novel_versions_restore_title">Vratiti ovu verziju?</string>
+    <string name="novel_versions_restore_body">Zamijeniti poglavlje verzijom spremljenom %2$s (%1$s). Trenutačni tekst također se čuva kao verzija pa se možete vratiti.</string>
+    <string name="novel_versions_restore_confirm">Vrati</string>
+    <string name="novel_external_change_title">Ovo poglavlje promijenjeno je drugdje</string>
+    <string name="novel_external_change_body">Dok je ova stranica bila otvorena, poglavlje je promijenjeno drugdje (često ga mijenja AI). Vaš tekst je spremljen; zamijenjena verzija čuva se u Povijesti pa se možete vratiti kad god želite.</string>
+    <string name="novel_external_change_view">Otvori povijest</string>
+    <string name="novel_external_change_ok">U redu</string>
+    <string name="novel_packs_title">Paketi za pisanje</string>
+    <string name="novel_packs_intro">Svaki paket uključuje vještine žanra i dodaje nekoliko prečaca za pisanje (upišite / u okvir za razgovor). Vaše datoteke nikad se ne prepisuju; uklanjanje paketa premješta njegove nepromijenjene datoteke u 99_历史归档.</string>
+    <string name="novel_packs_install">Dodaj</string>
+    <string name="novel_packs_uninstall">Ukloni</string>
+    <string name="novel_packs_done">Gotovo</string>
+    <string name="novel_packs_bind_hint">Ova knjiga još nije povezana s razgovorom. Vještine žanra uključit će se kad ga povežete.</string>
+    <string name="novel_packs_no_dir">Mapa ove knjige nije pronađena.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Alati</string>
+    <string name="novel_collab_tools_none">nema dodijeljenih alata</string>
+    <string name="novel_collab_note_count">Ostavljenih bilješki: %1$d</string>
+    <string name="novel_collab_state_running">U tijeku</string>
+    <string name="novel_collab_state_waiting">Treba vas</string>
+    <string name="novel_collab_state_stuck">Zapelo</string>
+    <string name="novel_collab_state_done">Gotovo</string>
+    <string name="novel_collab_entry">Aktivnost tima</string>
+    <string name="novel_collab_detail_title">Ovaj posao</string>
+    <string name="novel_collab_not_found">Ovaj posao nije pronađen. Možda je obrisan.</string>
+    <string name="novel_collab_summary">Voditelj kaže</string>
+    <string name="novel_collab_result">Rezultat</string>
+    <string name="novel_collab_exchange_section">Što su rekli</string>
+    <string name="novel_collab_exchange_footer">Bilježi se automatski: voditeljeve upute, odgovori podagenta i vaše bilješke. Da biste vidjeli koje je alate koristio, dodirnite „Pogledaj tijek”.</string>
+    <string name="novel_collab_exchange_empty">Još ništa nije rečeno (stariji posao ili podagent još nije odgovorio).</string>
+    <string name="novel_collab_speaker_supervisor">Voditelj</string>
+    <string name="novel_collab_speaker_user">Vi</string>
+    <string name="novel_collab_note_section">Ostavite bilješku</string>
+    <string name="novel_collab_note_footer">Za voditelja. Vidjet će bilješku pri sljedećem odgovoru i postupiti prema njoj. Ono što traži vašu odluku voditelj će vas pitati u razgovoru.</string>
+    <string name="novel_collab_note_hint">npr. tempo je spor, neka prepiše početak</string>
+    <string name="novel_collab_note_send">Ostavi bilješku</string>
+    <string name="novel_collab_note_failed">Bilješka nije spremljena: %1$s</string>
+    <string name="novel_collab_tool_request">Zatraženo: %1$s</string>
+    <string name="novel_collab_tool_grant">Odobreno: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Uklonjeno: %1$s</string>
+    <string name="novel_collab_edit_tools">Promijeni alate</string>
+    <string name="novel_collab_edit_title">Alati za ovog agenta</string>
+    <string name="novel_collab_edit_hint">Označeno = uključeno, neoznačeno = isključeno. Vrijedi od sljedećeg koraka agenta, a voditelj se obavještava. Pravo pisanja u mape ovdje se ne mijenja.</string>
+    <string name="novel_collab_edit_none">Nema vještina, MCP poslužitelja ni preglednika za odabir.</string>
+    <string name="novel_collab_edit_save">Spremi</string>
+    <string name="novel_collab_edit_cancel">Odustani</string>
+    <string name="novel_collab_edit_failed">Nije promijenjeno: ovaj agent je završio ili više ne radi.</string>
+    <string name="novel_collab_kind_skill">Vještina</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Preglednik</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">„%1$s” je spreman</string>
+    <string name="novel_scaffold_reveal_body">Datoteka: %1$d u mapama: %2$d, unutar mape koju ste povezali. Možete ih izravno otvoriti i uređivati.</string>
+    <string name="novel_scaffold_reveal_ok">Počni pisati</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Dodirnite za zatvaranje</string>
+    <string name="novel_versions_restore_save_first">Trenutačni tekst nije spremljen pa još ništa nije vraćeno.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Spremanje nije uspjelo. Ipak izaći?</string>
+    <string name="novel_editor_leave_unsaved_body">Vaše promjene nisu se mogle zapisati u datoteku (mapa možda nije zapisiva ili je premještena). Ostanite kako biste ponovno pokušali spremiti ili kopirali tekst, ili izađite i odbacite nespremljene promjene.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Odbaci i izađi</string>
+    <string name="novel_editor_leave_unsaved_stay">Ostani</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Izvezi cijelu knjigu (txt)</string>
+    <string name="novel_export_book_failed">Izvoz nije uspio: %1$s</string>
+    <string name="novel_find_title">Traži i zamijeni</string>
+    <string name="novel_find_query">Traži</string>
+    <string name="novel_find_replacement">Zamijeni s</string>
+    <string name="novel_find_count">Pronađeno u ovom poglavlju: %1$d</string>
+    <string name="novel_find_none">Nije pronađeno u ovom poglavlju</string>
+    <string name="novel_find_mark">Istakni</string>
+    <string name="novel_find_replace_all">Zamijeni sve</string>
+    <string name="novel_find_replaced">Zamijenjeno: %1$d. Stari tekst je u Povijesti.</string>
+    <string name="novel_find_clear">Ukloni isticanje</string>
+</resources>

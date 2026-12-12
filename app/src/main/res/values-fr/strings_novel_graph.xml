@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Carte des relations</string>
+    <string name="novel_graph_settings_row">Carte des relations</string>
+    <string name="novel_graph_settings_row_subtitle">Relations entre les personnages d’une œuvre, disposition par forces</string>
+    <string name="novel_graph_pick_work">Choisir une œuvre</string>
+    <string name="novel_graph_pick_work_footer">La carte montre les relations enregistrées pour cette œuvre.</string>
+    <string name="novel_graph_no_works_title">Aucune œuvre pour l’instant</string>
+    <string name="novel_graph_no_works_body">Créez d’abord une œuvre dans les outils d’écriture ; les relations apparaîtront ici une fois ajoutées.</string>
+    <string name="novel_graph_work_subtitle">%1$d chapitres · %2$d relations</string>
+    <string name="novel_graph_stats">%1$d personnages · %2$d relations</string>
+    <string name="novel_graph_node_no_relations">Ce personnage n’a aucune relation enregistrée.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · intensité %3$d</string>
+    <string name="novel_graph_relation_more">+%1$d de plus</string>
+    <string name="novel_graph_canvas_empty">Aucune relation pour l’instant</string>
+    <string name="novel_graph_canvas_single">Un seul personnage, rien à relier</string>
+    <string name="novel_graph_settings_back">Retour</string>
+
+    <string name="novel_graph_search_hint">Chercher un personnage</string>
+    <string name="novel_graph_reset_view">Réinitialiser</string>
+    <string name="novel_graph_no_match">Aucun personnage ne correspond. Effacez la recherche ou les filtres.</string>
+    <string name="novel_graph_focus_one">Ce personnage seulement</string>
+    <string name="novel_graph_focus_exit">Voir toutes les relations</string>
+    <string name="novel_graph_hidden_more">+%1$d personnages secondaires masqués · tout afficher</string>
+</resources>

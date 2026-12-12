@@ -221,6 +221,6 @@
     <string name="novel_find_none">Not found in this chapter</string>
     <string name="novel_find_mark">Highlight</string>
     <string name="novel_find_replace_all">Replace all</string>
-    <string name="novel_find_replaced">Replaced %1$d. The old text is in Version history.</string>
+    <string name="novel_find_replaced">Replaced %1$d. The old text is in History.</string>
     <string name="novel_find_clear">Clear highlights</string>
 </resources>

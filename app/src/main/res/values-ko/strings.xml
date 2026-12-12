@@ -1989,11 +1989,11 @@
     <string name="mcp_signin_sign_in">로그인</string>
     <string name="mcp_signin_reset_confirm">초기화</string>
     <!-- [T-subagent-claim] 认领的技能 -->
-    <string name="sub_agent_skills">이 에이전트가 사용할 스킬</string>
-    <string name="sub_agent_skills_footer">이 스킬은 이 에이전트가 실행하는 하위 세션에서만 활성화됩니다. 규칙 본문은 계속 스킬 라이브러리에 남아 있으며 위의 설명에 복사되지 않습니다.</string>
+    <string name="sub_agent_skills">상비 도구</string>
+    <string name="sub_agent_skills_footer">이 에이전트는 매번 이 도구들을 가지고 작업합니다. 리더가 일을 맡길 때 지정한 도구도 추가됩니다. 여기에도 없고 리더도 지정하지 않은 도구는 쓸 수 없습니다. 이 에이전트가 작업하는 대화 안에서만 적용됩니다.</string>
     <string name="sub_agent_skills_count">%1$d / %2$d 선택됨</string>
-    <string name="sub_agent_tools">허용할 도구</string>
-    <string name="sub_agent_tools_footer">모두 선택하지 않으면 제한 없음(기존과 동일). 하나라도 선택하면 이 에이전트는 선택한 도구만 받습니다. 차단은 도구 스키마 단계에서 이루어지므로 모델은 나머지 도구 이름조차 볼 수 없습니다.</string>
+    <string name="sub_agent_tools">허용된 기본 기능</string>
+    <string name="sub_agent_tools_footer">파일 읽기·쓰기처럼 앱에 내장된 기능은 도구가 아닙니다. 모두 선택하지 않으면 제한 없음(기본값). 하나라도 선택하면 이 에이전트는 선택한 기능만 받습니다.</string>
     <string name="sub_agent_tools_count">%1$d / %2$d 허용</string>
-    <string name="sub_agent_tools_unrestricted">제한 없음——모든 도구 사용 가능</string>
+    <string name="sub_agent_tools_unrestricted">제한 없음 — 모든 기본 기능 사용 가능</string>
 </resources>
