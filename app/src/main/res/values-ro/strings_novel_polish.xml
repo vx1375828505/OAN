@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Ultima editare %1$s</string>
     <string name="novel_book_private_tag">În aplicație</string>
     <string name="novel_catalog_continue">Continuă „%1$s”</string>
+    <string name="novel_editor_session_delta_cd">Cuvinte în această sesiune: %1$+d</string>
 </resources>

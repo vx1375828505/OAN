@@ -8,4 +8,5 @@
     <string name="novel_book_edited">上次動筆 %1$s</string>
     <string name="novel_book_private_tag">軟體內</string>
     <string name="novel_catalog_continue">接著寫「%1$s」</string>
+    <string name="novel_editor_session_delta_cd">本次寫作 %1$+d 字</string>
 </resources>

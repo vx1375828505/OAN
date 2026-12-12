@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Изменено %1$s</string>
     <string name="novel_book_private_tag">В приложении</string>
     <string name="novel_catalog_continue">Продолжить «%1$s»</string>
+    <string name="novel_editor_session_delta_cd">Слов за этот сеанс: %1$+d</string>
 </resources>

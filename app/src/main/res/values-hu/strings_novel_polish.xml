@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Utoljára szerkesztve %1$s</string>
     <string name="novel_book_private_tag">Az appban</string>
     <string name="novel_catalog_continue">Folytatás: „%1$s”</string>
+    <string name="novel_editor_session_delta_cd">Szavak ebben a munkamenetben: %1$+d</string>
 </resources>

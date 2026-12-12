@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Laatst bewerkt %1$s</string>
     <string name="novel_book_private_tag">In de app</string>
     <string name="novel_catalog_continue">Verder met ‘%1$s’</string>
+    <string name="novel_editor_session_delta_cd">Woorden deze sessie: %1$+d</string>
 </resources>
