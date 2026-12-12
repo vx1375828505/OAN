@@ -102,6 +102,12 @@ fun NovelChapterCatalogScreen(
         val from = ordered.indexOf(chapter.id)
         val to = from + delta
         if (from < 0 || to < 0 || to >= ordered.size) return
+        // [T-novel-chapter-reorder] 工作区的书：顺序就是文件名里的序号，跟相邻那章互换序号。
+        if (repository.isWorkspaceWork(workId)) {
+            val neighbor = ordered[to]
+            runAction { withContext(Dispatchers.IO) { repository.swapWorkspaceChapters(workId, chapter.id, neighbor) } }
+            return
+        }
         val next = ordered.toMutableList().also { it.add(to, it.removeAt(from)) }
         runAction { withContext(Dispatchers.IO) { repository.reorderChapters(workId, volume.id, next) } }
     }
@@ -442,8 +448,9 @@ private fun VolumeSection(
                     onClick = { onRenameChapter(chapter) },
                 ),
             )
-            // 顺序由文件名里的序号决定，工作区的书改排序就得改文件名，暂不支持
-            if (!workspace) {
+            // [T-novel-chapter-reorder] 工作区的书顺序由文件名里的序号决定：上移 / 下移 = 跟相邻那章互换序号。
+            // 移到别的卷仍只给软件里的书（工作区的书只有一个卷）。
+            run {
                 chapterEntries.add(
                     NovelActionEntry(
                         label = stringResource(R.string.novel_action_move_up),

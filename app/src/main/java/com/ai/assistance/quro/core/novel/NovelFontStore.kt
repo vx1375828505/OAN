@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -59,14 +60,25 @@ object NovelFontStore {
 
     /**
      * 下载地址（GitHub release 直链，会 302 到 CDN，OkHttp 默认跟随）。
-     * 版本号与轻量版对齐 v1.530；本会话网络够不到 github.com，地址未能实测，
-     * 万一 404，下载会失败并原样报错，标题照旧回退系统字体，不影响阅读。
+     * [T-novel-font-verify] 2026-12-12 实测：200，跟随到 release-assets 的 CDN，
+     * 文件 25,928,940 字节，开头是 TrueType 魔数 `00 01 00 00`，SHA-256 见 [FONT_SHA256]。
+     * 万一以后 404，下载会失败并原样报错，标题照旧回退系统字体，不影响阅读。
      */
     const val FONT_URL =
         "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/$FONT_FILE_NAME"
 
-    /** 约数（12-08 记录全量版 24.7MB），仅用于没有 content-length 时估进度，不作为硬失败条件。 */
-    const val EXPECTED_BYTES = 25_900_000L
+    /**
+     * [T-novel-font-verify] v1.530 全量版的实测字节数（12-12）。没有 content-length 时用它估进度；
+     * 下载完的文件也必须正好这么大。
+     */
+    const val EXPECTED_BYTES = 25_928_940L
+
+    /**
+     * [T-novel-font-verify] v1.530 全量版的 SHA-256（12-12 实测）。下载完不对就当失败、删掉半成品：
+     * 防的是网关/代理塞进来的错误页、截断文件，或被人换掉的字体文件（字体解析器也是攻击面）。
+     * 换字体版本时这里和 [FONT_URL]、[EXPECTED_BYTES] 一起改。
+     */
+    const val FONT_SHA256 = "2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b"
 
     /** 给人看的体积文案。 */
     const val SIZE_LABEL = "24.7 MB"
@@ -134,6 +146,35 @@ object NovelFontStore {
     fun isReady(context: Context): Boolean = cachedFile(context) != null
 
     /**
+     * [T-novel-font-verify] 下载完的文件和官方那份一不一样。一样返回 null，不一样返回给人看的原因。
+     * 只在下载那一刻校验一次；已经缓存的文件不再每次打开都算一遍 25MB 的哈希。
+     */
+    internal fun verifyDownloaded(
+        file: File,
+        expectedBytes: Long = EXPECTED_BYTES,
+        expectedSha256: String = FONT_SHA256,
+    ): String? {
+        val size = file.length()
+        if (size != expectedBytes) return "下载的文件大小不对：$size 字节，应为 $expectedBytes 字节"
+        val actual = runCatching { sha256Hex(file) }.getOrElse { return "读不了下载的文件：${it.message}" }
+        if (!actual.equals(expectedSha256, ignoreCase = true)) return "下载的文件和官方字体对不上（校验值不同）"
+        return null
+    }
+
+    internal fun sha256Hex(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
      * 下载字体到外部缓存目录。幂等：已就绪直接返回现有文件，不重复占流量。
      *
      * 落盘走「先写 .tmp 再 rename」，中途被杀不会留下半个 ttf 骗过 [cachedFile]。
@@ -180,6 +221,8 @@ object NovelFontStore {
                     if (tmpFile.length() < MIN_VALID_BYTES) {
                         error("下载不完整：${tmpFile.length()} 字节")
                     }
+                    // [T-novel-font-verify] 大小和指纹都要对上，才把它当成字体放进缓存。
+                    verifyDownloaded(tmpFile)?.let { problem -> error(problem) }
                     if (!tmpFile.renameTo(outFile)) {
                         // rename 失败退回直接覆盖，保证写入不丢（同 NovelRepository.atomicWrite）。
                         tmpFile.copyTo(outFile, overwrite = true)

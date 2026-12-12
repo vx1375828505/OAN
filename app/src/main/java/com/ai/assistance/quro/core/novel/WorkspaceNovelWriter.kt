@@ -127,14 +127,90 @@ object WorkspaceNovelWriter {
         if (target.exists() && target.absolutePath != chapterFile.absolutePath) {
             return WriteResult.fail("「$name」已经存在，不覆盖")
         }
+        // [T-novel-chapter-reorder] 历史版本按章节文件名挂靠：改名前先记下它的旧版，改完跟着改名。
+        val projectDir = projectDirOf(chapterFile)
+        val history = projectDir?.let { ChapterVersions.historyFiles(it, chapterFile.nameWithoutExtension) }.orEmpty()
         return runCatching {
             if (!chapterFile.renameTo(target)) {
                 // rename 失败常见于跨挂载点或权限；明确报错，绝不退化成"复制一份留两份"
                 error("重命名没成功（可能被别的程序占用）")
             }
+            ChapterVersions.moveHistory(history, chapterFile.nameWithoutExtension, target.nameWithoutExtension)
             WriteResult.ok(target, "已改名为 $name")
         }.getOrElse { WriteResult.fail("改名失败：${it.message}") }
     }
+
+    /**
+     * [T-novel-chapter-reorder] 目录页「上移 / 下移」：两章**互换序号**，标题不动。
+     *
+     * 工作区里章节的顺序就是文件名里的序号，所以排序 = 改文件名：
+     * `第005章：甲.txt` + `第006章：乙.txt` → `第006章：甲.txt` + `第005章：乙.txt`。
+     * 只换文件名里的第一个数字，补零位数照原样（作者自己的 `第5章 甲.txt` 也照样认）。
+     *
+     * 守的规矩和别处一样：两章都必须在本书正文目录里；目标名被别的文件占着就拒绝、不覆盖；
+     * 先把第一章挪到临时名再换，任何一步失败都把已经改过的名字改回去，正文内容一个字都不碰。
+     * 两章的历史版本跟着各自的新名字走。
+     */
+    fun swapChapterNumbers(projectDir: File, first: File, second: File): WriteResult {
+        val textDir = usableTextDir(projectDir)
+            ?: return WriteResult.fail("这个目录不是小说项目（找不到正文目录），不敢动里面的文件")
+        if (!NovelFileSafety.isInside(textDir, first) || !NovelFileSafety.isInside(textDir, second)) {
+            return WriteResult.fail("这两章不都在该项目的正文目录里，不敢动")
+        }
+        if (!first.isFile || !second.isFile) return WriteResult.fail("找不到这一章的文件")
+        if (first.canonicalPath == second.canonicalPath) return WriteResult.fail("是同一章，不用换")
+        val na = numberIn(first.nameWithoutExtension)
+        val nb = numberIn(second.nameWithoutExtension)
+        if (na <= 0 || nb <= 0) return WriteResult.fail("有一章的文件名里没有序号，没法靠改序号来排顺序")
+        if (na == nb) return WriteResult.fail("这两章序号一样（都是第 $na 章），先改掉其中一章的序号再排")
+        val firstTarget = File(first.parentFile, renumber(first.name, nb))
+        val secondTarget = File(second.parentFile, renumber(second.name, na))
+        if (firstTarget.exists() && firstTarget.canonicalPath != second.canonicalPath) {
+            return WriteResult.fail("「${firstTarget.name}」已经存在，不覆盖")
+        }
+        if (secondTarget.exists() && secondTarget.canonicalPath != first.canonicalPath) {
+            return WriteResult.fail("「${secondTarget.name}」已经存在，不覆盖")
+        }
+        val firstStem = first.nameWithoutExtension
+        val secondStem = second.nameWithoutExtension
+        val firstHistory = ChapterVersions.historyFiles(projectDir, firstStem)
+        val secondHistory = ChapterVersions.historyFiles(projectDir, secondStem)
+        // 隐藏的临时名，不以 .txt 结尾，目录列表不会把它当成一章。
+        val parking = File(first.parentFile, ".swap-${System.nanoTime()}.tmp")
+        if (!first.renameTo(parking)) return WriteResult.fail("换序号没成功（可能被别的程序占用），两章都没动")
+        if (!second.renameTo(secondTarget)) {
+            parking.renameTo(first)
+            return WriteResult.fail("换序号没成功（可能被别的程序占用），两章都没动")
+        }
+        if (!parking.renameTo(firstTarget)) {
+            secondTarget.renameTo(second)
+            parking.renameTo(first)
+            return WriteResult.fail("换序号没成功（可能被别的程序占用），两章都没动")
+        }
+        ChapterVersions.moveHistory(firstHistory, firstStem, firstTarget.nameWithoutExtension)
+        ChapterVersions.moveHistory(secondHistory, secondStem, secondTarget.nameWithoutExtension)
+        return WriteResult.ok(firstTarget, "已把「${firstTarget.nameWithoutExtension}」和「${secondTarget.nameWithoutExtension}」换了位置")
+    }
+
+    /**
+     * 把文件名里的第一个数字换成 [n]。原来补了零（`第009章`）就补到同样位数；
+     * 三位以上没补零的（`第100章`）按本库的三位补零约定（换成 99 是 `第099章`）；
+     * 两位以内没补零的（作者自己的 `第10章`）就不补。
+     */
+    internal fun renumber(name: String, n: Int): String {
+        val m = Regex("\\d+").find(name) ?: return name
+        val digits = m.value
+        val width = when {
+            digits.length > 1 && digits.startsWith("0") -> digits.length
+            digits.length >= 3 -> 3
+            else -> 1
+        }
+        return name.replaceRange(m.range, n.toString().padStart(width, '0'))
+    }
+
+    /** 章节文件所在的书（正文目录的上一级）；不像一本书就返回 null。 */
+    private fun projectDirOf(chapterFile: File): File? =
+        chapterFile.absoluteFile.parentFile?.parentFile?.takeIf { WorkspaceNovelLibrary.isProjectDir(it) }
 
     /**
      * "删除"一章：移动到项目的 `草稿/删除备份/` 下并加时间戳，**原文件不物理删除**。

@@ -173,4 +173,92 @@ class WorkspaceNovelWriterTest {
         val notProject = tmp()
         assertFalse(WorkspaceNovelWriter.saveChapter(notProject, File(notProject, "a.txt"), "x").ok)
     }
+
+    // ---- [T-novel-chapter-reorder] 上移 / 下移 = 两章互换序号 ----
+
+    @Test
+    fun `swap exchanges the numbers and keeps every word`() {
+        val p = project(chapterFiles = arrayOf("第005章：甲.txt", "第006章：乙.txt"))
+        val r = WorkspaceNovelWriter.swapChapterNumbers(p, File(p, "正文/第005章：甲.txt"), File(p, "正文/第006章：乙.txt"))
+        assertTrue(r.message, r.ok)
+        assertEquals("旧内容：第005章：甲.txt", File(p, "正文/第006章：甲.txt").readText(Charsets.UTF_8))
+        assertEquals("旧内容：第006章：乙.txt", File(p, "正文/第005章：乙.txt").readText(Charsets.UTF_8))
+        val names = File(p, "正文").list()!!.sorted()
+        assertEquals("不能多出或留下任何文件（包括临时文件）", listOf("第005章：乙.txt", "第006章：甲.txt"), names)
+        val order = WorkspaceNovelLibrary.chaptersOf(File(p, "正文"), "v").map { it.title }
+        assertEquals(listOf("第005章：乙", "第006章：甲"), order)
+    }
+
+    @Test
+    fun `swap works for chapters with the same title and for unpadded author names`() {
+        val p = project(chapterFiles = arrayOf("第9章 同名.txt", "第10章 同名.txt"))
+        val r = WorkspaceNovelWriter.swapChapterNumbers(p, File(p, "正文/第9章 同名.txt"), File(p, "正文/第10章 同名.txt"))
+        assertTrue(r.message, r.ok)
+        assertEquals("旧内容：第9章 同名.txt", File(p, "正文/第10章 同名.txt").readText(Charsets.UTF_8))
+        assertEquals("旧内容：第10章 同名.txt", File(p, "正文/第9章 同名.txt").readText(Charsets.UTF_8))
+        assertEquals("010 补零照原样", "第010章：x.txt", WorkspaceNovelWriter.renumber("第009章：x.txt", 10))
+        assertEquals("第9章 x.txt", WorkspaceNovelWriter.renumber("第10章 x.txt", 9))
+        assertEquals("第099章：x.txt", WorkspaceNovelWriter.renumber("第100章：x.txt", 99))
+    }
+
+    @Test
+    fun `swap refuses duplicate numbers, missing numbers and files outside the book`() {
+        val p = project(chapterFiles = arrayOf("第002章：甲.txt", "第002章：乙.txt", "楔子.txt"))
+        val dup = WorkspaceNovelWriter.swapChapterNumbers(p, File(p, "正文/第002章：甲.txt"), File(p, "正文/第002章：乙.txt"))
+        assertFalse(dup.ok)
+        val noNumber = WorkspaceNovelWriter.swapChapterNumbers(p, File(p, "正文/楔子.txt"), File(p, "正文/第002章：乙.txt"))
+        assertFalse(noNumber.ok)
+        val outside = File(p, "第003章：外面.txt").apply { writeText("别动", Charsets.UTF_8) }
+        val out = WorkspaceNovelWriter.swapChapterNumbers(p, outside, File(p, "正文/第002章：乙.txt"))
+        assertFalse(out.ok)
+        assertEquals(listOf("楔子.txt", "第002章：乙.txt", "第002章：甲.txt"), File(p, "正文").list()!!.sorted())
+        assertTrue(outside.isFile)
+    }
+
+    @Test
+    fun `swap refuses when the new name is taken by a third file`() {
+        // 第 5、7 章互换时，第 7 章改成「第005章：丙」，若正文里正好有一份同名文件就不能覆盖它
+        val p = project(chapterFiles = arrayOf("第005章：甲.txt", "第007章：丙.txt", "第005章：丙.txt"))
+        val r = WorkspaceNovelWriter.swapChapterNumbers(p, File(p, "正文/第005章：甲.txt"), File(p, "正文/第007章：丙.txt"))
+        assertFalse(r.ok)
+        assertTrue(r.message.contains("不覆盖"))
+        assertEquals("旧内容：第005章：丙.txt", File(p, "正文/第005章：丙.txt").readText(Charsets.UTF_8))
+        assertTrue(File(p, "正文/第005章：甲.txt").isFile)
+        assertTrue(File(p, "正文/第007章：丙.txt").isFile)
+    }
+
+    @Test
+    fun `history versions follow the chapter when it is swapped or renamed`() {
+        val p = project(chapterFiles = arrayOf("第001章：甲.txt", "第002章：乙.txt"))
+        File(p, "草稿").mkdirs()
+        val a = File(p, "正文/第001章：甲.txt")
+        val b = File(p, "正文/第002章：乙.txt")
+        ChapterVersions.snapshot(p, a, ChapterVersions.REASON_AI)
+        ChapterVersions.snapshot(p, b, ChapterVersions.REASON_EDITOR)
+        assertTrue(WorkspaceNovelWriter.swapChapterNumbers(p, a, b).ok)
+        val movedA = File(p, "正文/第002章：甲.txt")
+        val movedB = File(p, "正文/第001章：乙.txt")
+        assertEquals(ChapterVersions.REASON_AI, ChapterVersions.list(p, movedA).single().reason)
+        assertEquals(ChapterVersions.REASON_EDITOR, ChapterVersions.list(p, movedB).single().reason)
+
+        val renamed = WorkspaceNovelWriter.renameChapter(movedA, "新甲")
+        assertTrue(renamed.message, renamed.ok)
+        assertEquals("改名后旧版还挂在这一章下", 1, ChapterVersions.list(p, renamed.file!!).size)
+        assertEquals(0, ChapterVersions.list(p, movedA).size)
+    }
+
+    @Test
+    fun `history moves without overwriting when two chapters had the same title`() {
+        val p = project(chapterFiles = arrayOf("第001章：同.txt", "第002章：同.txt"))
+        File(p, "草稿").mkdirs()
+        val a = File(p, "正文/第001章：同.txt")
+        val b = File(p, "正文/第002章：同.txt")
+        ChapterVersions.snapshot(p, a, ChapterVersions.REASON_AI)
+        ChapterVersions.snapshot(p, b, ChapterVersions.REASON_EDITOR)
+        assertTrue(WorkspaceNovelWriter.swapChapterNumbers(p, a, b).ok)
+        // 原第 1 章（AI改写前那份旧版）现在是第 2 章
+        assertEquals(ChapterVersions.REASON_AI, ChapterVersions.list(p, b).single().reason)
+        assertEquals(ChapterVersions.REASON_EDITOR, ChapterVersions.list(p, a).single().reason)
+        assertEquals("两份旧版都还在", 2, ChapterVersions.versionsDir(p).listFiles()!!.size)
+    }
 }
