@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Hata günlüğü</string>
+    <string name="error_log_footer">Her zaman açık, anahtar gerekmez. Çökmeleri, başarısız model çağrılarını, başarısız araçları ve hatayla duran alt ajanları; zaman, uygulama sürümü, telefon modeli, Android sürümü ve hatanın yeriyle birlikte kaydeder. API anahtarları gizlenir, romanınızın metni asla yazılmaz. Yaklaşık son 1 MB saklanır.</string>
+    <string name="error_log_view">Hata günlüğünü görüntüle</string>
+    <string name="error_log_none">Hata yok</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Tümünü kopyala</string>
+    <string name="error_log_copied">Hata günlüğü kopyalandı</string>
+    <string name="error_log_export">Dışa aktar / Paylaş</string>
+    <string name="error_log_export_subtitle">Sorunu inceleyen kişiye gönderilecek tek bir .txt dosyası</string>
+    <string name="error_log_export_failed">Hata günlüğü dışa aktarılamadı</string>
+    <string name="error_log_clear">Hata günlüğünü temizle</string>
+    <string name="error_log_clear_confirm_title">Hata günlüğü temizlensin mi?</string>
+    <string name="error_log_clear_confirm_text">%1$d kaydın tümü silinecek. Bu geri alınamaz.</string>
+    <string name="error_log_crash_header">Çökme raporları</string>
+    <string name="error_log_crash_footer">Son %1$d çökme raporu, her çökmenin çevresindeki sistem günlüğüyle.</string>
+</resources>

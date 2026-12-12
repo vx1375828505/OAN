@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Журнал ошибок</string>
+    <string name="error_log_footer">Всегда включён, переключатель не нужен. Записывает сбои приложения, неудачные вызовы модели, ошибки инструментов и субагентов, остановившихся с ошибкой, — каждый с временем, версией приложения, моделью телефона, версией Android и местом сбоя. API-ключи скрываются, текст вашего романа никогда не записывается. Хранит примерно последний 1 МБ.</string>
+    <string name="error_log_view">Открыть журнал ошибок</string>
+    <string name="error_log_none">Ошибок нет</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Копировать всё</string>
+    <string name="error_log_copied">Журнал ошибок скопирован</string>
+    <string name="error_log_export">Экспорт / Поделиться</string>
+    <string name="error_log_export_subtitle">Один файл .txt для того, кто разбирается с проблемой</string>
+    <string name="error_log_export_failed">Не удалось экспортировать журнал ошибок</string>
+    <string name="error_log_clear">Очистить журнал ошибок</string>
+    <string name="error_log_clear_confirm_title">Очистить журнал ошибок?</string>
+    <string name="error_log_clear_confirm_text">Все записи (%1$d) будут удалены. Отменить нельзя.</string>
+    <string name="error_log_crash_header">Отчёты о сбоях</string>
+    <string name="error_log_crash_footer">Последние отчёты о сбоях (%1$d) с системным журналом вокруг каждого сбоя.</string>
+</resources>

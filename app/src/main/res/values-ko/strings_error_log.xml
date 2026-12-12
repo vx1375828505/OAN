@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">오류 로그</string>
+    <string name="error_log_footer">항상 켜져 있어 스위치가 필요 없습니다. 앱 강제 종료, 모델 호출 실패, 도구 실패, 오류로 멈춘 하위 에이전트를 시간, 앱 버전, 기기 모델, Android 버전, 실패 위치와 함께 기록합니다. API 키는 가려지고 소설 본문은 기록되지 않습니다. 최근 약 1 MB만 보관합니다.</string>
+    <string name="error_log_view">오류 로그 보기</string>
+    <string name="error_log_none">오류 없음</string>
+    <string name="error_log_count">%1$d건 · %2$s</string>
+    <string name="error_log_copy">모두 복사</string>
+    <string name="error_log_copied">오류 로그를 복사했습니다</string>
+    <string name="error_log_export">내보내기 / 공유</string>
+    <string name="error_log_export_subtitle">.txt 파일 하나로 묶어 문제를 살펴보는 사람에게 보냅니다</string>
+    <string name="error_log_export_failed">오류 로그를 내보내지 못했습니다</string>
+    <string name="error_log_clear">오류 로그 지우기</string>
+    <string name="error_log_clear_confirm_title">오류 로그를 지울까요?</string>
+    <string name="error_log_clear_confirm_text">기록 %1$d건이 모두 삭제됩니다. 되돌릴 수 없습니다.</string>
+    <string name="error_log_crash_header">강제 종료 보고서</string>
+    <string name="error_log_crash_footer">최근 강제 종료 보고서 %1$d건, 종료 전후의 시스템 로그 포함.</string>
+</resources>

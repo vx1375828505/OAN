@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Protokol chyb</string>
+    <string name="error_log_footer">Vždy zapnuto, bez přepínače. Zaznamenává pády, neúspěšná volání modelu, selhání nástrojů a subagenty zastavené chybou, vždy s časem, verzí aplikace, modelem telefonu, verzí Androidu a místem chyby. Klíče API jsou skryté a text vašeho románu se nikdy nezapisuje. Uchovává zhruba posledních 1 MB.</string>
+    <string name="error_log_view">Zobrazit protokol chyb</string>
+    <string name="error_log_none">Žádné chyby</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Kopírovat vše</string>
+    <string name="error_log_copied">Protokol chyb zkopírován</string>
+    <string name="error_log_export">Exportovat / Sdílet</string>
+    <string name="error_log_export_subtitle">Jeden soubor .txt pro toho, kdo problém řeší</string>
+    <string name="error_log_export_failed">Protokol chyb se nepodařilo exportovat</string>
+    <string name="error_log_clear">Vymazat protokol chyb</string>
+    <string name="error_log_clear_confirm_title">Vymazat protokol chyb?</string>
+    <string name="error_log_clear_confirm_text">Všech %1$d záznamů bude smazáno. Nelze vrátit zpět.</string>
+    <string name="error_log_crash_header">Hlášení o pádech</string>
+    <string name="error_log_crash_footer">Posledních %1$d hlášení o pádech se systémovým protokolem kolem každého pádu.</string>
+</resources>

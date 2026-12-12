@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Log ralat</string>
+    <string name="error_log_footer">Sentiasa hidup, tiada suis. Merekodkan ranap, panggilan model yang gagal, alat yang gagal dan subejen yang berhenti kerana ralat, setiap satu dengan masa, versi aplikasi, model telefon, versi Android dan tempat ia gagal. Kunci API disembunyikan dan teks novel anda tidak pernah ditulis. Menyimpan kira-kira 1 MB terakhir.</string>
+    <string name="error_log_view">Lihat log ralat</string>
+    <string name="error_log_none">Tiada ralat</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Salin semua</string>
+    <string name="error_log_copied">Log ralat disalin</string>
+    <string name="error_log_export">Eksport / Kongsi</string>
+    <string name="error_log_export_subtitle">Satu fail .txt untuk dihantar kepada orang yang menyemak masalah</string>
+    <string name="error_log_export_failed">Gagal mengeksport log ralat</string>
+    <string name="error_log_clear">Kosongkan log ralat</string>
+    <string name="error_log_clear_confirm_title">Kosongkan log ralat?</string>
+    <string name="error_log_clear_confirm_text">Semua %1$d entri akan dipadam. Tindakan ini tidak boleh dibatalkan.</string>
+    <string name="error_log_crash_header">Laporan ranap</string>
+    <string name="error_log_crash_footer">%1$d laporan ranap terkini, dengan log sistem di sekitar setiap ranap.</string>
+</resources>

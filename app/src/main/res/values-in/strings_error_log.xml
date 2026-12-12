@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Log error</string>
+    <string name="error_log_footer">Selalu aktif, tanpa sakelar. Mencatat aplikasi tertutup paksa, panggilan model gagal, alat gagal, dan subagen yang berhenti karena error, masing-masing dengan waktu, versi aplikasi, model ponsel, versi Android, dan lokasi kegagalan. Kunci API disamarkan dan teks novel Anda tidak pernah dicatat. Menyimpan sekitar 1 MB terakhir.</string>
+    <string name="error_log_view">Lihat log error</string>
+    <string name="error_log_none">Tidak ada error</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Salin semua</string>
+    <string name="error_log_copied">Log error disalin</string>
+    <string name="error_log_export">Ekspor / Bagikan</string>
+    <string name="error_log_export_subtitle">Satu file .txt untuk dikirim ke orang yang memeriksa masalahnya</string>
+    <string name="error_log_export_failed">Gagal mengekspor log error</string>
+    <string name="error_log_clear">Hapus log error</string>
+    <string name="error_log_clear_confirm_title">Hapus log error?</string>
+    <string name="error_log_clear_confirm_text">Semua %1$d entri akan dihapus. Ini tidak bisa dibatalkan.</string>
+    <string name="error_log_crash_header">Laporan tertutup paksa</string>
+    <string name="error_log_crash_footer">%1$d laporan tertutup paksa terakhir, dengan log sistem di sekitar masing-masing.</string>
+</resources>

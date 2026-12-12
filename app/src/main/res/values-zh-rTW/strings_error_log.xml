@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">錯誤日誌</string>
+    <string name="error_log_footer">一直開著，不用打開開關。記錄閃退、模型呼叫失敗、工具出錯、子代理出錯停下，每筆帶時間、軟體版本、機型、Android 版本和出錯位置。API 金鑰會被遮住，小說正文不會寫進來。只保留最近約 1 MB。</string>
+    <string name="error_log_view">查看錯誤日誌</string>
+    <string name="error_log_none">還沒有錯誤</string>
+    <string name="error_log_count">%1$d 筆 · %2$s</string>
+    <string name="error_log_copy">全部複製</string>
+    <string name="error_log_copied">錯誤日誌已複製</string>
+    <string name="error_log_export">匯出 / 分享</string>
+    <string name="error_log_export_subtitle">打包成一個 .txt 檔，傳給幫你查問題的人</string>
+    <string name="error_log_export_failed">錯誤日誌匯出失敗</string>
+    <string name="error_log_clear">清空錯誤日誌</string>
+    <string name="error_log_clear_confirm_title">清空錯誤日誌？</string>
+    <string name="error_log_clear_confirm_text">%1$d 筆記錄都會刪掉，刪了找不回來。</string>
+    <string name="error_log_crash_header">閃退報告</string>
+    <string name="error_log_crash_footer">最近 %1$d 份閃退報告，附閃退前後的系統日誌。</string>
+</resources>

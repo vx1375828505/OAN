@@ -1296,6 +1296,7 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **语言**：捷克 `cs`、波斯 `fa`、菲律宾 `fil`、匈牙利 `hu`、印尼 `in`、意大利 `it`、马来 `ms`、荷兰 `nl`、波兰 `pl`、巴西葡语 `pt-rBR`、罗马尼亚 `ro`、俄 `ru`、泰 `th`、土耳其 `tr`。
 - **小说界面**：每个语言新建 `strings_novel_workspace.xml`、`strings_novel_graph.xml`，共 227 键，以前全回退英文。脚本校验过：键和英文一一对应、占位符一个不少、`'` `"` `&` `<` 已转义、和已有文件没有重复键。
 - **子代理设置页**：每个语言新建 `strings_sub_agents.xml`，只放这个语言 `strings.xml` 里还没有的键。cs、fa、hu、it、nl 缺 7 个（常备工具、允许使用的内置能力那几条）；fil、in、ms、pl、pt-rBR、ro、ru、th、tr 缺 28 个（整页标题、名称、说明、模型、推理等）。
-- **还没翻的**：这 14 个语言和前面 7 个语言里，基座本身没翻的部分（主 `strings.xml` 里几百到一千多条，以及只有中英文的 `strings_error_log` / `strings_usage` / `strings_retry_badge` / `strings_bg_outcome`）仍回退英文。
+- **基座小文件顺手补上**（21 个非中英语言，含繁中）：报错日志页 `strings_error_log`（15 键，以前只有中英文）；重试角标和重试记录 `strings_retry_badge`（10 键，fa、繁中已有，补其余 19 个）；任务暂停通知 `strings_bg_outcome`（1 键，补缺的 15 个）。同样脚本校验键、占位符、转义、无重复键。
+- **还没翻的**：用量统计页 `strings_usage`（36 键，带复数形式，只有中文和繁中）和各语言主 `strings.xml` 里基座本身没翻的几百到一千多条，仍回退英文。
 
 *最后更新：2026-12-12 · 剩下 14 个语言包翻译*

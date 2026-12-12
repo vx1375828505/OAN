@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Zapisnik pogrešaka</string>
+    <string name="error_log_footer">Uvijek uključen, bez prekidača. Bilježi rušenja, neuspjele pozive modela, neuspjele alate i podagente zaustavljene greškom, svaki s vremenom, verzijom aplikacije, modelom telefona, verzijom Androida i mjestom greške. API ključevi su skriveni, a tekst vašeg romana nikad se ne zapisuje. Čuva otprilike zadnji 1 MB.</string>
+    <string name="error_log_view">Prikaži zapisnik pogrešaka</string>
+    <string name="error_log_none">Nema pogrešaka</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Kopiraj sve</string>
+    <string name="error_log_copied">Zapisnik pogrešaka kopiran</string>
+    <string name="error_log_export">Izvezi / Podijeli</string>
+    <string name="error_log_export_subtitle">Jedna .txt datoteka za osobu koja istražuje problem</string>
+    <string name="error_log_export_failed">Zapisnik pogrešaka nije moguće izvesti</string>
+    <string name="error_log_clear">Očisti zapisnik pogrešaka</string>
+    <string name="error_log_clear_confirm_title">Očistiti zapisnik pogrešaka?</string>
+    <string name="error_log_clear_confirm_text">Svih %1$d zapisa bit će izbrisano. To se ne može poništiti.</string>
+    <string name="error_log_crash_header">Izvješća o rušenju</string>
+    <string name="error_log_crash_footer">Zadnja izvješća o rušenju (%1$d), sa zapisnikom sustava oko svakog rušenja.</string>
+</resources>

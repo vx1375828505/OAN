@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">บันทึกข้อผิดพลาด</string>
+    <string name="error_log_footer">เปิดอยู่ตลอด ไม่ต้องเปิดสวิตช์ บันทึกแอปปิดตัวกะทันหัน การเรียกโมเดลที่ล้มเหลว เครื่องมือที่ล้มเหลว และเอเจนต์ย่อยที่หยุดเพราะข้อผิดพลาด แต่ละรายการมีเวลา เวอร์ชันแอป รุ่นโทรศัพท์ เวอร์ชัน Android และตำแหน่งที่ผิดพลาด คีย์ API จะถูกปิดบัง และไม่บันทึกเนื้อหานิยายของคุณ เก็บไว้ประมาณ 1 MB ล่าสุด</string>
+    <string name="error_log_view">ดูบันทึกข้อผิดพลาด</string>
+    <string name="error_log_none">ไม่มีข้อผิดพลาด</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">คัดลอกทั้งหมด</string>
+    <string name="error_log_copied">คัดลอกบันทึกข้อผิดพลาดแล้ว</string>
+    <string name="error_log_export">ส่งออก / แชร์</string>
+    <string name="error_log_export_subtitle">ไฟล์ .txt ไฟล์เดียว ส่งให้คนที่ช่วยตรวจปัญหา</string>
+    <string name="error_log_export_failed">ส่งออกบันทึกข้อผิดพลาดไม่สำเร็จ</string>
+    <string name="error_log_clear">ล้างบันทึกข้อผิดพลาด</string>
+    <string name="error_log_clear_confirm_title">ล้างบันทึกข้อผิดพลาดหรือไม่</string>
+    <string name="error_log_clear_confirm_text">รายการทั้งหมด %1$d รายการจะถูกลบ ย้อนกลับไม่ได้</string>
+    <string name="error_log_crash_header">รายงานแอปปิดตัว</string>
+    <string name="error_log_crash_footer">รายงานแอปปิดตัวล่าสุด %1$d รายการ พร้อมบันทึกระบบรอบแต่ละครั้ง</string>
+</resources>

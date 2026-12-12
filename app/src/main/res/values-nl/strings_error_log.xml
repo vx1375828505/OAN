@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Foutenlogboek</string>
+    <string name="error_log_footer">Altijd aan, geen schakelaar nodig. Legt crashes vast, mislukte modelaanroepen, mislukte tools en subagents die met een fout zijn gestopt, elk met tijd, app-versie, telefoonmodel, Android-versie en waar het misging. API-sleutels worden gemaskeerd en de tekst van je roman wordt nooit vastgelegd. Bewaart ongeveer de laatste 1 MB.</string>
+    <string name="error_log_view">Foutenlogboek bekijken</string>
+    <string name="error_log_none">Geen fouten</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Alles kopiëren</string>
+    <string name="error_log_copied">Foutenlogboek gekopieerd</string>
+    <string name="error_log_export">Exporteren / Delen</string>
+    <string name="error_log_export_subtitle">Eén .txt-bestand om te sturen naar wie het probleem onderzoekt</string>
+    <string name="error_log_export_failed">Foutenlogboek kon niet worden geëxporteerd</string>
+    <string name="error_log_clear">Foutenlogboek wissen</string>
+    <string name="error_log_clear_confirm_title">Foutenlogboek wissen?</string>
+    <string name="error_log_clear_confirm_text">Alle %1$d items worden verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="error_log_crash_header">Crashrapporten</string>
+    <string name="error_log_crash_footer">De laatste %1$d crashrapporten, met het systeemlogboek rond elke crash.</string>
+</resources>

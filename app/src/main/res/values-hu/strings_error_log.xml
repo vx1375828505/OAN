@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Hibanapló</string>
+    <string name="error_log_footer">Mindig be van kapcsolva, nincs hozzá kapcsoló. Rögzíti az összeomlásokat, a sikertelen modellhívásokat, a hibás eszközöket és a hibával leállt alügynököket, mindegyiket idővel, alkalmazásverzióval, telefontípussal, Android-verzióval és a hiba helyével. Az API-kulcsok el vannak takarva, a regényed szövege soha nem kerül bele. Nagyjából az utolsó 1 MB-ot őrzi meg.</string>
+    <string name="error_log_view">Hibanapló megtekintése</string>
+    <string name="error_log_none">Nincs hiba</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Összes másolása</string>
+    <string name="error_log_copied">Hibanapló másolva</string>
+    <string name="error_log_export">Exportálás / Megosztás</string>
+    <string name="error_log_export_subtitle">Egy .txt fájl annak, aki a hibát vizsgálja</string>
+    <string name="error_log_export_failed">A hibanapló exportálása nem sikerült</string>
+    <string name="error_log_clear">Hibanapló törlése</string>
+    <string name="error_log_clear_confirm_title">Törlöd a hibanaplót?</string>
+    <string name="error_log_clear_confirm_text">Mind a(z) %1$d bejegyzés törlődik. Nem vonható vissza.</string>
+    <string name="error_log_crash_header">Összeomlási jelentések</string>
+    <string name="error_log_crash_footer">A legutóbbi %1$d összeomlási jelentés, mindegyik a körülötte lévő rendszernaplóval.</string>
+</resources>

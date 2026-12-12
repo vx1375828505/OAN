@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Fehlerprotokoll</string>
+    <string name="error_log_footer">Immer an, kein Schalter nötig. Erfasst Abstürze, fehlgeschlagene Modellaufrufe, fehlgeschlagene Werkzeuge und Subagenten, die mit einem Fehler gestoppt haben, jeweils mit Zeit, App-Version, Gerätemodell, Android-Version und Fehlerstelle. API-Schlüssel werden maskiert, dein Romantext wird nie gespeichert. Behält etwa das letzte 1 MB.</string>
+    <string name="error_log_view">Fehlerprotokoll anzeigen</string>
+    <string name="error_log_none">Keine Fehler</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Alles kopieren</string>
+    <string name="error_log_copied">Fehlerprotokoll kopiert</string>
+    <string name="error_log_export">Exportieren / Teilen</string>
+    <string name="error_log_export_subtitle">Eine .txt-Datei, die du an die Person schickst, die das Problem untersucht</string>
+    <string name="error_log_export_failed">Fehlerprotokoll konnte nicht exportiert werden</string>
+    <string name="error_log_clear">Fehlerprotokoll leeren</string>
+    <string name="error_log_clear_confirm_title">Fehlerprotokoll leeren?</string>
+    <string name="error_log_clear_confirm_text">Alle %1$d Einträge werden gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="error_log_crash_header">Absturzberichte</string>
+    <string name="error_log_crash_footer">Die letzten %1$d Absturzberichte, jeweils mit dem Systemprotokoll rund um den Absturz.</string>
+</resources>

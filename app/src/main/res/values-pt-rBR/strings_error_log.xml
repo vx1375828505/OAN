@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_log_header">Registro de erros</string>
+    <string name="error_log_footer">Sempre ativado, sem chave. Registra travamentos, chamadas ao modelo que falharam, ferramentas que falharam e subagentes que pararam com erro, cada um com hora, versão do app, modelo do celular, versão do Android e onde falhou. As chaves de API são ocultadas e o texto do seu romance nunca é gravado. Mantém cerca do último 1 MB.</string>
+    <string name="error_log_view">Ver registro de erros</string>
+    <string name="error_log_none">Nenhum erro</string>
+    <string name="error_log_count">%1$d · %2$s</string>
+    <string name="error_log_copy">Copiar tudo</string>
+    <string name="error_log_copied">Registro de erros copiado</string>
+    <string name="error_log_export">Exportar / Compartilhar</string>
+    <string name="error_log_export_subtitle">Um único arquivo .txt para enviar a quem está investigando o problema</string>
+    <string name="error_log_export_failed">Não foi possível exportar o registro de erros</string>
+    <string name="error_log_clear">Limpar registro de erros</string>
+    <string name="error_log_clear_confirm_title">Limpar o registro de erros?</string>
+    <string name="error_log_clear_confirm_text">Todas as %1$d entradas serão apagadas. Não é possível desfazer.</string>
+    <string name="error_log_crash_header">Relatórios de travamento</string>
+    <string name="error_log_crash_footer">Os últimos %1$d relatórios de travamento, com o log do sistema em torno de cada um.</string>
+</resources>
