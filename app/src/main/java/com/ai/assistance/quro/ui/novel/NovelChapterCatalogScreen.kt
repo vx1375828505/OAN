@@ -496,11 +496,16 @@ private fun VolumeSection(
                     onClick = { onDeleteChapter(chapter) },
                 ),
             )
-            SettingsRow(
+            // [T-novel-polish] 第三批：章节行换成带序号的稿纸行，副标题加「上次动笔」。
+            val wordsLabel = stringResource(R.string.novel_chapters_word_count, chapter.wordCount)
+            val editedLabel = if (chapter.wordCount > 0) novelRelativeTime(chapter.updatedAt) else null
+            NovelChapterRow(
+                ordinal = index + 1,
                 title = chapter.title.ifBlank { chapter.id },
-                subtitle = stringResource(R.string.novel_chapters_word_count, chapter.wordCount),
+                subtitle = if (editedLabel != null) "$wordsLabel · $editedLabel" else wordsLabel,
                 onClick = { onOpenChapter(chapter.id) },
                 showDivider = index != chapters.lastIndex,
+                literary = literary,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // [T-novel-workspace-truth] 状态是软件侧的流程元数据，

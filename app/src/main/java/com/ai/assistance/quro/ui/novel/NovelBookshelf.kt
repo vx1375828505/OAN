@@ -569,3 +569,110 @@ fun NovelCatalogHeader(
         }
     }
 }
+
+/**
+ * [T-novel-polish] 第三批：目录页的章节行。
+ *
+ * 以前用基座的 SettingsRow，看着像设置项。现在左边一个衬线序号（本卷第几章），
+ * 副标题是「字数 · 上次动笔」，按下有轻微缩放 + 水波 + 轻点震动，与书架行同一手感。
+ */
+@Composable
+fun NovelChapterRow(
+    ordinal: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    showDivider: Boolean,
+    literary: Boolean,
+    trailing: @Composable () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .novelPressScale(interaction, pressedScale = 0.985f)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = androidx.compose.material3.ripple(),
+                    role = Role.Button,
+                ) {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onClick()
+                }
+                .heightIn(min = 60.dp)
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = ordinal.toString(),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = NovelSerif),
+                color = NovelTextTertiary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.width(28.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = rememberNovelSerifFamily(literary),
+                    ),
+                    color = NovelTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NovelTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            trailing()
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 52.dp),
+                thickness = 0.5.dp,
+                color = NovelSeparator,
+            )
+        }
+    }
+}
+
+/**
+ * [T-novel-polish] 第三批：编辑页打开时的稿纸骨架（章名一条 + 九行正文），代替居中的转圈。
+ * 行宽错落，最后一行短，看起来像一段文字而不是一排横杠。
+ */
+@Composable
+fun NovelPaperSkeleton(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "novelPaperSkeleton")
+    val shift by transition.animateFloat(
+        initialValue = -1f,
+        targetValue = 2f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
+        label = "novelPaperSkeletonShift",
+    )
+    val baseColor = NovelTextTertiary.copy(alpha = 0.16f)
+    val glow = NovelTextTertiary.copy(alpha = 0.05f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = NovelRhythm.firstSectionTopGap),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SkeletonBlock(null, 22.dp, baseColor, glow, shift, widthFraction = 0.45f)
+        Spacer(Modifier.height(6.dp))
+        PAPER_SKELETON_LINES.forEach { fraction ->
+            SkeletonBlock(null, 12.dp, baseColor, glow, shift, widthFraction = fraction)
+        }
+    }
+}
+
+private val PAPER_SKELETON_LINES = listOf(0.96f, 1f, 0.92f, 0.98f, 0.6f, 0.94f, 1f, 0.88f, 0.42f)

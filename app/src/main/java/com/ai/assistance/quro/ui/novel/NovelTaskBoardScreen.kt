@@ -94,7 +94,7 @@ fun NovelTaskBoardScreen(
         },
     ) {
         when {
-            isLoading && cards.isEmpty() -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            isLoading && cards.isEmpty() -> NovelSkeletonList(rows = 4, cover = false)
             loadError != null -> NovelEmptyState(
                 title = stringResource(R.string.novel_tasks_error_title),
                 body = loadError.orEmpty(),

@@ -452,10 +452,8 @@ fun NovelChapterEditorScreen(
         },
     ) {
         when {
-            isLoading -> NovelLoadingState(
-                modifier = Modifier.fillMaxSize(),
-                label = stringResource(R.string.novel_editor_loading),
-            )
+            // [T-novel-polish] 第三批：打开章节时显示稿纸骨架，不再是居中转圈。
+            isLoading -> NovelPaperSkeleton(Modifier.fillMaxSize())
             chapter == null -> NovelEmptyState(
                 title = stringResource(R.string.novel_editor_not_found_title),
                 body = stringResource(R.string.novel_editor_not_found_body),
