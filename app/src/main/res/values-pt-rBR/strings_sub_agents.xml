@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Subagentes</string>
+    <string name="sub_agents_add">Adicionar subagente</string>
+    <string name="sub_agents_list_header">Subagentes</string>
+    <string name="sub_agent_name">Nome</string>
+    <string name="sub_agent_description">Quando usar</string>
+    <string name="sub_agent_description_footer">O modelo principal lê isto para decidir o que delegar aqui. Seja breve e concreto: isto custa tokens em cada pedido.</string>
+    <string name="sub_agent_instructions">Instruções</string>
+    <string name="sub_agent_instructions_footer">Adicionado ao prompt próprio deste subagente. A conversa principal nunca vê.</string>
+    <string name="sub_agent_model">Modelo</string>
+    <string name="sub_agent_model_auto">Automático</string>
+    <string name="sub_agent_model_footer">Automático deixa o modelo que delega escolher, usando por padrão o modelo desta conversa. Fixe um grupo para usá-lo sempre.</string>
+    <string name="sub_agent_reasoning">Raciocínio</string>
+    <string name="sub_agent_reasoning_override">Definir raciocínio</string>
+    <string name="sub_agent_reasoning_footer_off">Desligado: as execuções usam o nível de raciocínio do grupo de modelos acima, ou da conversa que delegou quando o modelo é Automático.</string>
+    <string name="sub_agent_reasoning_footer_on">Toda execução deste subagente usa este nível, no lugar do padrão do grupo de modelos. Modelos que não chegam a esse nível ficam no próprio máximo.</string>
+    <string name="sub_agent_delete">Excluir subagente</string>
+    <string name="sub_agents_limit_reached">Você pode ter no máximo %1$d subagentes.</string>
+    <string name="sub_agent_name_required">O nome é obrigatório.</string>
+    <string name="sub_agent_name_taken">Outro subagente já usa esse nome.</string>
+    <string name="sub_agent_builtin_name">Subagente geral</string>
+    <string name="sub_agent_builtin_description">Trabalho aberto que precisa do próprio ciclo de ferramentas: explorar um código ou a web em várias rodadas, condensar muito resultado numa conclusão, ou tocar ramos independentes em paralelo.</string>
+    <string name="sub_agent_skills">Ferramentas fixas</string>
+    <string name="sub_agent_skills_footer">Este agente sempre recebe estas ferramentas; o coordenador soma as que nomear ao passar uma tarefa. Ferramentas que não estão aqui nem foram nomeadas pelo coordenador ficam desligadas. Vale só nas conversas em que este agente trabalha.</string>
+    <string name="sub_agent_skills_count">%1$d de %2$d selecionadas</string>
+    <string name="sub_agent_tools">Funções integradas permitidas</string>
+    <string name="sub_agent_tools_footer">Funções integradas, como ler e gravar arquivos, não são ferramentas. Deixe tudo desmarcado para permitir todas (padrão). Ao marcar uma, este agente só recebe as marcadas.</string>
+    <string name="sub_agent_tools_count">%1$d de %2$d permitidas</string>
+    <string name="sub_agent_tools_unrestricted">Sem restrição: todas as funções integradas disponíveis</string>
+</resources>

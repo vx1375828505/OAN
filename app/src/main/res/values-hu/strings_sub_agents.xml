@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agent_skills">Állandó eszközök</string>
+    <string name="sub_agent_skills_footer">Ez az ügynök mindig megkapja ezeket az eszközöket; a vezető hozzáadja azokat, amelyeket a feladat kiadásakor megnevez. Az itt nem szereplő és a vezető által meg nem nevezett eszközök ki vannak kapcsolva. Csak azokban a csevegésekben érvényes, ahol ez az ügynök dolgozik.</string>
+    <string name="sub_agent_skills_count">%1$d / %2$d kiválasztva</string>
+    <string name="sub_agent_tools">Engedélyezett beépített funkciók</string>
+    <string name="sub_agent_tools_footer">A beépített funkciók, például a fájlok olvasása és írása, nem eszközök. Ne jelölj be semmit, ha mindet engedélyeznéd (alapértelmezett). Ha egyet bejelölsz, az ügynök csak a bejelölteket kapja meg.</string>
+    <string name="sub_agent_tools_count">%1$d / %2$d engedélyezve</string>
+    <string name="sub_agent_tools_unrestricted">Korlátozás nélkül: minden beépített funkció elérhető</string>
+</resources>

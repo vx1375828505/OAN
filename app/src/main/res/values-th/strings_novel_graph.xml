@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">แผนผังความสัมพันธ์</string>
+    <string name="novel_graph_settings_row">แผนผังความสัมพันธ์</string>
+    <string name="novel_graph_settings_row_subtitle">ความสัมพันธ์ระหว่างตัวละครในผลงาน ดุลอำนาจ</string>
+    <string name="novel_graph_pick_work">เลือกผลงาน</string>
+    <string name="novel_graph_pick_work_footer">แผนผังแสดงความสัมพันธ์ที่บันทึกไว้สำหรับผลงานนี้</string>
+    <string name="novel_graph_no_works_title">ยังไม่มีผลงาน</string>
+    <string name="novel_graph_no_works_body">สร้างผลงานในเครื่องมือเขียนก่อน ความสัมพันธ์จะแสดงที่นี่เมื่อคุณเพิ่ม</string>
+    <string name="novel_graph_work_subtitle">%1$d ตอน · %2$d ความสัมพันธ์</string>
+    <string name="novel_graph_stats">%1$d ตัวละคร · %2$d ความสัมพันธ์</string>
+    <string name="novel_graph_node_no_relations">ตัวละครนี้ยังไม่มีความสัมพันธ์ที่บันทึกไว้</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · ความแน่นแฟ้น %3$d</string>
+    <string name="novel_graph_relation_more">อีก %1$d รายการ</string>
+    <string name="novel_graph_canvas_empty">ยังไม่มีความสัมพันธ์</string>
+    <string name="novel_graph_canvas_single">มีตัวละครเดียว ไม่มีอะไรให้เชื่อม</string>
+    <string name="novel_graph_settings_back">กลับ</string>
+
+    <string name="novel_graph_search_hint">ค้นหาตัวละคร</string>
+    <string name="novel_graph_reset_view">รีเซ็ต</string>
+    <string name="novel_graph_no_match">ไม่มีตัวละครที่ตรงกัน ล้างการค้นหาหรือตัวกรอง</string>
+    <string name="novel_graph_focus_one">เฉพาะตัวละครนี้</string>
+    <string name="novel_graph_focus_exit">แสดงความสัมพันธ์ทั้งหมด</string>
+    <string name="novel_graph_hidden_more">ซ่อนตัวละครรอง %1$d ตัว · แสดงทั้งหมด</string>
+</resources>

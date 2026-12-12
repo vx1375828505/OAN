@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Subagen</string>
+    <string name="sub_agents_add">Tambah subagen</string>
+    <string name="sub_agents_list_header">Subagen</string>
+    <string name="sub_agent_name">Nama</string>
+    <string name="sub_agent_description">Kapan digunakan</string>
+    <string name="sub_agent_description_footer">Model utama membaca ini untuk memutuskan apa yang didelegasikan ke sini. Buat singkat dan spesifik: ini memakai token di setiap permintaan.</string>
+    <string name="sub_agent_instructions">Instruksi</string>
+    <string name="sub_agent_instructions_footer">Ditambahkan ke prompt subagen ini sendiri. Percakapan utama tidak pernah melihatnya.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Otomatis</string>
+    <string name="sub_agent_model_footer">Otomatis membiarkan model yang mendelegasikan memilih; bawaannya model percakapan ini. Sematkan grup untuk selalu memakainya.</string>
+    <string name="sub_agent_reasoning">Penalaran</string>
+    <string name="sub_agent_reasoning_override">Atur tingkat penalaran</string>
+    <string name="sub_agent_reasoning_footer_off">Mati: proses memakai tingkat penalaran grup model di atas, atau milik percakapan yang mendelegasikan bila modelnya otomatis.</string>
+    <string name="sub_agent_reasoning_footer_on">Setiap proses subagen ini memakai tingkat ini, bukan bawaan grup model. Model yang tidak bisa bernalar sedalam itu berhenti di batas maksimumnya.</string>
+    <string name="sub_agent_delete">Hapus subagen</string>
+    <string name="sub_agents_limit_reached">Anda bisa punya paling banyak %1$d subagen.</string>
+    <string name="sub_agent_name_required">Nama wajib diisi.</string>
+    <string name="sub_agent_name_taken">Subagen lain sudah memakai nama ini.</string>
+    <string name="sub_agent_builtin_name">Subagen umum</string>
+    <string name="sub_agent_builtin_description">Pekerjaan terbuka yang butuh putaran alatnya sendiri: riset beberapa langkah di kode atau web, merangkum keluaran besar menjadi kesimpulan, atau menjalankan beberapa alur terpisah secara paralel.</string>
+    <string name="sub_agent_skills">Alat tetap</string>
+    <string name="sub_agent_skills_footer">Agen ini selalu mendapat alat-alat ini; koordinator menambahkan yang disebutnya saat memberi tugas. Alat yang tidak ada di sini dan tidak disebut koordinator dimatikan. Hanya berlaku di obrolan tempat agen ini bekerja.</string>
+    <string name="sub_agent_skills_count">%1$d dari %2$d dipilih</string>
+    <string name="sub_agent_tools">Fungsi bawaan yang diizinkan</string>
+    <string name="sub_agent_tools_footer">Fungsi bawaan, seperti membaca dan menulis file, bukan alat. Jangan centang apa pun untuk mengizinkan semuanya (bawaan). Setelah Anda mencentang satu, agen hanya mendapat yang dicentang.</string>
+    <string name="sub_agent_tools_count">%1$d dari %2$d diizinkan</string>
+    <string name="sub_agent_tools_unrestricted">Tanpa batas: semua fungsi bawaan tersedia</string>
+</resources>

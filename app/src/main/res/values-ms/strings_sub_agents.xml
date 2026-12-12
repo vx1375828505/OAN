@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Subejen</string>
+    <string name="sub_agents_add">Tambah subejen</string>
+    <string name="sub_agents_list_header">Subejen</string>
+    <string name="sub_agent_name">Nama</string>
+    <string name="sub_agent_description">Bila digunakan</string>
+    <string name="sub_agent_description_footer">Model utama membaca ini untuk memutuskan apa yang diwakilkan ke sini. Tulis dengan ringkas dan khusus: ini menggunakan token pada setiap permintaan.</string>
+    <string name="sub_agent_instructions">Arahan</string>
+    <string name="sub_agent_instructions_footer">Ditambahkan ke prompt subejen ini sendiri. Perbualan utama tidak pernah melihatnya.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Automatik</string>
+    <string name="sub_agent_model_footer">Automatik membiarkan model yang mewakilkan memilih; lalainya model perbualan ini. Sematkan kumpulan untuk selalu menggunakannya.</string>
+    <string name="sub_agent_reasoning">Penaakulan</string>
+    <string name="sub_agent_reasoning_override">Tetapkan tahap penaakulan</string>
+    <string name="sub_agent_reasoning_footer_off">Mati: proses menggunakan tahap penaakulan kumpulan model di atas, atau milik perbualan yang mewakilkan bila modelnya automatik.</string>
+    <string name="sub_agent_reasoning_footer_on">Setiap proses subejen ini menggunakan tahap ini, bukan lalai kumpulan model. Model yang tidak dapat menaakul sedalam itu berhenti di had maksimumnya.</string>
+    <string name="sub_agent_delete">Padam subejen</string>
+    <string name="sub_agents_limit_reached">Anda boleh mempunyai paling banyak %1$d subejen.</string>
+    <string name="sub_agent_name_required">Nama wajib diisi.</string>
+    <string name="sub_agent_name_taken">Subejen lain sudah menggunakan nama ini.</string>
+    <string name="sub_agent_builtin_name">Subejen umum</string>
+    <string name="sub_agent_builtin_description">Kerja terbuka yang memerlukan gelung alatnya sendiri: penyelidikan beberapa langkah di kod atau web, merangkum output besar menjadi kesimpulan, atau menjalankan beberapa urutan berasingan secara selari.</string>
+    <string name="sub_agent_skills">Alat tetap</string>
+    <string name="sub_agent_skills_footer">Ejen ini selalu mendapat alat-alat ini; penyelaras menambahkan yang disebutnya semasa memberi tugas. Alat yang tiada di sini dan tidak disebut penyelaras dimatikan. Hanya berlaku di sembang tempat ejen ini bekerja.</string>
+    <string name="sub_agent_skills_count">%1$d dari %2$d dipilih</string>
+    <string name="sub_agent_tools">Fungsi terbina dalam yang dibenarkan</string>
+    <string name="sub_agent_tools_footer">Fungsi terbina dalam, seperti membaca dan menulis fail, bukan alat. Jangan tanda apa-apa untuk membenarkan semuanya (lalai). Selepas anda menanda satu, ejen hanya mendapat yang ditanda.</string>
+    <string name="sub_agent_tools_count">%1$d dari %2$d dibenarkan</string>
+    <string name="sub_agent_tools_unrestricted">Tanpa had: semua fungsi terbina dalam tersedia</string>
+</resources>

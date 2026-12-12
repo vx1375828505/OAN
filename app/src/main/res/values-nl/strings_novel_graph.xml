@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Relatiegrafiek</string>
+    <string name="novel_graph_settings_row">Relatiegrafiek</string>
+    <string name="novel_graph_settings_row_subtitle">Relaties tussen de personages van een werk, krachtgestuurde opmaak</string>
+    <string name="novel_graph_pick_work">Kies een werk</string>
+    <string name="novel_graph_pick_work_footer">De grafiek toont de relaties die voor dat werk zijn vastgelegd.</string>
+    <string name="novel_graph_no_works_title">Nog geen werken</string>
+    <string name="novel_graph_no_works_body">Maak eerst een werk aan in de schrijfhulpmiddelen; relaties verschijnen hier zodra je ze toevoegt.</string>
+    <string name="novel_graph_work_subtitle">%1$d hoofdstukken · %2$d relaties</string>
+    <string name="novel_graph_stats">%1$d personages · %2$d relaties</string>
+    <string name="novel_graph_node_no_relations">Dit personage heeft geen vastgelegde relaties.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · sterkte %3$d</string>
+    <string name="novel_graph_relation_more">nog %1$d</string>
+    <string name="novel_graph_canvas_empty">Nog geen relaties</string>
+    <string name="novel_graph_canvas_single">Maar één personage, niets om te verbinden</string>
+    <string name="novel_graph_settings_back">Terug</string>
+
+    <string name="novel_graph_search_hint">Zoek een personage</string>
+    <string name="novel_graph_reset_view">Herstellen</string>
+    <string name="novel_graph_no_match">Geen personage gevonden. Wis de zoekopdracht of de filters.</string>
+    <string name="novel_graph_focus_one">Alleen dit personage</string>
+    <string name="novel_graph_focus_exit">Alle relaties tonen</string>
+    <string name="novel_graph_hidden_more">%1$d bijfiguren verborgen · alles tonen</string>
+</resources>

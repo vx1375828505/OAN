@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Kapcsolati gráf</string>
+    <string name="novel_graph_settings_row">Kapcsolati gráf</string>
+    <string name="novel_graph_settings_row_subtitle">A mű szereplői közötti kapcsolatok, erőviszonyok</string>
+    <string name="novel_graph_pick_work">Válassz egy művet</string>
+    <string name="novel_graph_pick_work_footer">A gráf az ehhez a műhöz rögzített kapcsolatokat mutatja.</string>
+    <string name="novel_graph_no_works_title">Még nincs mű</string>
+    <string name="novel_graph_no_works_body">Előbb hozz létre egy művet az íróeszközökben; a kapcsolatok itt jelennek meg, ahogy hozzáadod őket.</string>
+    <string name="novel_graph_work_subtitle">%1$d fejezet · %2$d kapcsolat</string>
+    <string name="novel_graph_stats">%1$d szereplő · %2$d kapcsolat</string>
+    <string name="novel_graph_node_no_relations">Ennek a szereplőnek nincs rögzített kapcsolata.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · erősség %3$d</string>
+    <string name="novel_graph_relation_more">még %1$d</string>
+    <string name="novel_graph_canvas_empty">Még nincs kapcsolat</string>
+    <string name="novel_graph_canvas_single">Csak egy szereplő van, nincs mit összekötni</string>
+    <string name="novel_graph_settings_back">Vissza</string>
+
+    <string name="novel_graph_search_hint">Szereplő keresése</string>
+    <string name="novel_graph_reset_view">Visszaállítás</string>
+    <string name="novel_graph_no_match">Egy szereplő sem egyezik. Töröld a keresést vagy a szűrőket.</string>
+    <string name="novel_graph_focus_one">Csak ez a szereplő</string>
+    <string name="novel_graph_focus_exit">Minden kapcsolat mutatása</string>
+    <string name="novel_graph_hidden_more">%1$d mellékszereplő elrejtve · összes mutatása</string>
+</resources>

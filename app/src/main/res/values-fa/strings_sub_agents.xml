@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agent_skills">ابزارهای ثابت</string>
+    <string name="sub_agent_skills_footer">این عامل همیشه این ابزارها را دارد؛ سرپرست ابزارهایی را که هنگام سپردن کار نام می‌برد اضافه می‌کند. ابزارهایی که اینجا نیستند و سرپرست نام نبرده خاموش‌اند. فقط در گفتگوهایی اعمال می‌شود که این عامل در آن‌ها کار می‌کند.</string>
+    <string name="sub_agent_skills_count">%1$d از %2$d انتخاب شده</string>
+    <string name="sub_agent_tools">قابلیت‌های داخلی مجاز</string>
+    <string name="sub_agent_tools_footer">قابلیت‌های داخلی، مانند خواندن و نوشتن فایل، ابزار نیستند. برای مجاز کردن همه، هیچ‌کدام را تیک نزنید (پیش‌فرض). وقتی یکی را تیک بزنید، عامل فقط موارد تیک‌خورده را می‌گیرد.</string>
+    <string name="sub_agent_tools_count">%1$d از %2$d مجاز</string>
+    <string name="sub_agent_tools_unrestricted">بدون محدودیت: همه قابلیت‌های داخلی در دسترس‌اند</string>
+</resources>

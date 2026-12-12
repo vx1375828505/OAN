@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agent_skills">Strumenti fissi</string>
+    <string name="sub_agent_skills_footer">Questo agente riceve sempre questi strumenti; il coordinatore aggiunge quelli che nomina quando affida un lavoro. Gli strumenti né elencati qui né nominati dal coordinatore sono disattivati. Vale solo nelle chat in cui lavora questo agente.</string>
+    <string name="sub_agent_skills_count">%1$d di %2$d selezionati</string>
+    <string name="sub_agent_tools">Funzioni integrate consentite</string>
+    <string name="sub_agent_tools_footer">Le funzioni integrate, come leggere e scrivere file, non sono strumenti. Lascia tutto deselezionato per consentirle tutte (predefinito). Appena ne selezioni una, questo agente riceve solo quelle selezionate.</string>
+    <string name="sub_agent_tools_count">%1$d di %2$d consentite</string>
+    <string name="sub_agent_tools_unrestricted">Nessuna restrizione: tutte le funzioni integrate sono disponibili</string>
+</resources>

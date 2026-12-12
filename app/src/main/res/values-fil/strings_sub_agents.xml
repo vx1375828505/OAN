@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Mga subagent</string>
+    <string name="sub_agents_add">Magdagdag ng subagent</string>
+    <string name="sub_agents_list_header">Mga subagent</string>
+    <string name="sub_agent_name">Pangalan</string>
+    <string name="sub_agent_description">Kailan gagamitin</string>
+    <string name="sub_agent_description_footer">Binabasa ito ng pangunahing model para magpasya kung ano ang ipapasa rito. Gawing maikli at tiyak: gumagastos ito ng token sa bawat request.</string>
+    <string name="sub_agent_instructions">Mga tagubilin</string>
+    <string name="sub_agent_instructions_footer">Idinadagdag sa sariling prompt ng subagent na ito. Hindi ito kailanman nakikita ng pangunahing usapan.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Awtomatiko</string>
+    <string name="sub_agent_model_footer">Hinahayaan ng Awtomatiko na pumili ang model na nagpapasa; default ang model ng usapang ito. Mag-pin ng grupo para laging iyon ang gamitin.</string>
+    <string name="sub_agent_reasoning">Pangangatwiran</string>
+    <string name="sub_agent_reasoning_override">Itakda ang antas ng pangangatwiran</string>
+    <string name="sub_agent_reasoning_footer_off">Naka-off: ginagamit ng mga run ang antas ng pangangatwiran ng model group sa itaas, o ng usapang nagpasa kapag awtomatiko ang model.</string>
+    <string name="sub_agent_reasoning_footer_on">Ginagamit ng bawat run ng subagent na ito ang antas na ito sa halip na default ng model group. Humihinto sa sarili nilang maximum ang mga model na hindi kayang mangatwiran nang ganoon kalalim.</string>
+    <string name="sub_agent_delete">Burahin ang subagent</string>
+    <string name="sub_agents_limit_reached">Hanggang %1$d subagent lang ang puwede.</string>
+    <string name="sub_agent_name_required">Kailangan ang pangalan.</string>
+    <string name="sub_agent_name_taken">Ginagamit na ng ibang subagent ang pangalang ito.</string>
+    <string name="sub_agent_builtin_name">Pangkalahatang subagent</string>
+    <string name="sub_agent_builtin_description">Bukas na gawaing nangangailangan ng sarili nitong loop ng tool: maraming hakbang na pananaliksik sa code o sa web, pagbubuod ng malalaking output sa isang konklusyon, o sabay-sabay na pagpapatakbo ng magkakahiwalay na gawain.</string>
+    <string name="sub_agent_skills">Mga permanenteng tool</string>
+    <string name="sub_agent_skills_footer">Laging nakukuha ng agent na ito ang mga tool na ito; idinadagdag ng lead ang mga binanggit nito kapag nagbibigay ng gawain. Naka-off ang mga tool na wala rito at hindi binanggit ng lead. Sa mga chat lang kung saan gumagana ang agent na ito.</string>
+    <string name="sub_agent_skills_count">%1$d sa %2$d ang napili</string>
+    <string name="sub_agent_tools">Mga pinapayagang built-in na function</string>
+    <string name="sub_agent_tools_footer">Hindi mga tool ang built-in na function, gaya ng pagbasa at pagsulat ng file. Huwag mag-check ng kahit ano para payagan lahat (default). Kapag nag-check ka ng isa, ang mga naka-check lang ang makukuha ng agent.</string>
+    <string name="sub_agent_tools_count">%1$d sa %2$d ang pinapayagan</string>
+    <string name="sub_agent_tools_unrestricted">Walang limitasyon: available ang lahat ng built-in na function</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Grafik hubungan</string>
+    <string name="novel_graph_settings_row">Grafik hubungan</string>
+    <string name="novel_graph_settings_row_subtitle">Hubungan antartokoh dalam karya, peta kekuatan</string>
+    <string name="novel_graph_pick_work">Pilih karya</string>
+    <string name="novel_graph_pick_work_footer">Grafik menampilkan hubungan yang dicatat untuk karya ini.</string>
+    <string name="novel_graph_no_works_title">Belum ada karya</string>
+    <string name="novel_graph_no_works_body">Buat karya dulu di alat menulis; hubungan akan muncul di sini saat Anda menambahkannya.</string>
+    <string name="novel_graph_work_subtitle">%1$d bab · %2$d hubungan</string>
+    <string name="novel_graph_stats">%1$d tokoh · %2$d hubungan</string>
+    <string name="novel_graph_node_no_relations">Tokoh ini belum punya hubungan yang dicatat.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · kekuatan %3$d</string>
+    <string name="novel_graph_relation_more">%1$d lagi</string>
+    <string name="novel_graph_canvas_empty">Belum ada hubungan</string>
+    <string name="novel_graph_canvas_single">Hanya satu tokoh, tidak ada yang dihubungkan</string>
+    <string name="novel_graph_settings_back">Kembali</string>
+
+    <string name="novel_graph_search_hint">Cari tokoh</string>
+    <string name="novel_graph_reset_view">Atur ulang</string>
+    <string name="novel_graph_no_match">Tidak ada tokoh yang cocok. Hapus pencarian atau filter.</string>
+    <string name="novel_graph_focus_one">Hanya tokoh ini</string>
+    <string name="novel_graph_focus_exit">Tampilkan semua hubungan</string>
+    <string name="novel_graph_hidden_more">%1$d tokoh pendukung disembunyikan · tampilkan semua</string>
+</resources>

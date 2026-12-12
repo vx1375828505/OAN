@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">نمودار روابط</string>
+    <string name="novel_graph_settings_row">نمودار روابط</string>
+    <string name="novel_graph_settings_row_subtitle">روابط میان شخصیت‌های اثر، توازن قدرت</string>
+    <string name="novel_graph_pick_work">یک اثر انتخاب کنید</string>
+    <string name="novel_graph_pick_work_footer">نمودار روابطی را نشان می‌دهد که برای این اثر ثبت شده است.</string>
+    <string name="novel_graph_no_works_title">هنوز اثری نیست</string>
+    <string name="novel_graph_no_works_body">ابتدا در ابزارهای نوشتن یک اثر بسازید؛ روابط با افزودنشان اینجا نمایش داده می‌شوند.</string>
+    <string name="novel_graph_work_subtitle">%1$d فصل · %2$d رابطه</string>
+    <string name="novel_graph_stats">%1$d شخصیت · %2$d رابطه</string>
+    <string name="novel_graph_node_no_relations">برای این شخصیت رابطه‌ای ثبت نشده است.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · شدت %3$d</string>
+    <string name="novel_graph_relation_more">%1$d مورد دیگر</string>
+    <string name="novel_graph_canvas_empty">هنوز رابطه‌ای نیست</string>
+    <string name="novel_graph_canvas_single">فقط یک شخصیت هست، چیزی برای اتصال نیست</string>
+    <string name="novel_graph_settings_back">بازگشت</string>
+
+    <string name="novel_graph_search_hint">جستجوی شخصیت</string>
+    <string name="novel_graph_reset_view">بازنشانی</string>
+    <string name="novel_graph_no_match">هیچ شخصیتی مطابقت ندارد. جستجو یا فیلترها را پاک کنید.</string>
+    <string name="novel_graph_focus_one">فقط این شخصیت</string>
+    <string name="novel_graph_focus_exit">نمایش همه روابط</string>
+    <string name="novel_graph_hidden_more">%1$d شخصیت فرعی پنهان است · نمایش همه</string>
+</resources>

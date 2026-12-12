@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Graful relațiilor</string>
+    <string name="novel_graph_settings_row">Graful relațiilor</string>
+    <string name="novel_graph_settings_row_subtitle">Relațiile dintre personajele operei, raportul de forțe</string>
+    <string name="novel_graph_pick_work">Alege o operă</string>
+    <string name="novel_graph_pick_work_footer">Graful arată relațiile înregistrate pentru această operă.</string>
+    <string name="novel_graph_no_works_title">Nicio operă încă</string>
+    <string name="novel_graph_no_works_body">Creează mai întâi o operă în instrumentele de scris; relațiile apar aici pe măsură ce le adaugi.</string>
+    <string name="novel_graph_work_subtitle">%1$d capitole · %2$d relații</string>
+    <string name="novel_graph_stats">%1$d personaje · %2$d relații</string>
+    <string name="novel_graph_node_no_relations">Acest personaj nu are relații înregistrate.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · intensitate %3$d</string>
+    <string name="novel_graph_relation_more">încă %1$d</string>
+    <string name="novel_graph_canvas_empty">Nicio relație încă</string>
+    <string name="novel_graph_canvas_single">Un singur personaj, nimic de legat</string>
+    <string name="novel_graph_settings_back">Înapoi</string>
+
+    <string name="novel_graph_search_hint">Caută un personaj</string>
+    <string name="novel_graph_reset_view">Resetează</string>
+    <string name="novel_graph_no_match">Niciun personaj nu se potrivește. Golește căutarea sau filtrele.</string>
+    <string name="novel_graph_focus_one">Doar acest personaj</string>
+    <string name="novel_graph_focus_exit">Arată toate relațiile</string>
+    <string name="novel_graph_hidden_more">%1$d personaje secundare ascunse · arată tot</string>
+</resources>

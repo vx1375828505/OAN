@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agent_skills">Vaste hulpmiddelen</string>
+    <string name="sub_agent_skills_footer">Deze agent krijgt altijd deze hulpmiddelen; wat de leider noemt bij het uitdelen van een taak komt erbij. Hulpmiddelen die hier niet staan en die de leider niet noemt, staan uit. Geldt alleen in de chats waarin deze agent werkt.</string>
+    <string name="sub_agent_skills_count">%1$d van %2$d geselecteerd</string>
+    <string name="sub_agent_tools">Toegestane ingebouwde functies</string>
+    <string name="sub_agent_tools_footer">Ingebouwde functies zoals bestanden lezen en schrijven zijn geen hulpmiddelen. Laat alles uit om alles toe te staan (standaard). Zodra je er één aanvinkt, krijgt deze agent alleen de aangevinkte.</string>
+    <string name="sub_agent_tools_count">%1$d van %2$d toegestaan</string>
+    <string name="sub_agent_tools_unrestricted">Geen beperking: alle ingebouwde functies zijn beschikbaar</string>
+</resources>

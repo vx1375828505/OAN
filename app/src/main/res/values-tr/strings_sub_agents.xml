@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Alt ajanlar</string>
+    <string name="sub_agents_add">Alt ajan ekle</string>
+    <string name="sub_agents_list_header">Alt ajanlar</string>
+    <string name="sub_agent_name">Ad</string>
+    <string name="sub_agent_description">Ne zaman kullanılır</string>
+    <string name="sub_agent_description_footer">Ana model buraya ne devredeceğine karar vermek için bunu okur. Kısa ve net yazın: her istekte jeton harcar.</string>
+    <string name="sub_agent_instructions">Talimatlar</string>
+    <string name="sub_agent_instructions_footer">Bu alt ajanın kendi istemine eklenir. Ana sohbet bunu hiç görmez.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Otomatik</string>
+    <string name="sub_agent_model_footer">Otomatik, işi devreden modelin seçmesine izin verir; varsayılan olarak bu sohbetin modelidir. Hep onu kullanmak için bir grubu sabitleyin.</string>
+    <string name="sub_agent_reasoning">Akıl yürütme</string>
+    <string name="sub_agent_reasoning_override">Akıl yürütme düzeyini ayarla</string>
+    <string name="sub_agent_reasoning_footer_off">Kapalı: çalıştırmalar yukarıdaki model grubunun akıl yürütme düzeyini, model otomatikse işi devreden sohbetinkini kullanır.</string>
+    <string name="sub_agent_reasoning_footer_on">Bu alt ajanın her çalıştırması, model grubunun varsayılanı yerine bu düzeyi kullanır. Bu kadar derin akıl yürütemeyen modeller kendi üst sınırlarında kalır.</string>
+    <string name="sub_agent_delete">Alt ajanı sil</string>
+    <string name="sub_agents_limit_reached">En fazla %1$d alt ajanınız olabilir.</string>
+    <string name="sub_agent_name_required">Ad gerekli.</string>
+    <string name="sub_agent_name_taken">Bu adı başka bir alt ajan kullanıyor.</string>
+    <string name="sub_agent_builtin_name">Genel alt ajan</string>
+    <string name="sub_agent_builtin_description">Kendi araç döngüsünü gerektiren açık uçlu işler: kod veya web üzerinde çok adımlı araştırma, büyük çıktıları bir sonuca özetleme ya da bağımsız işleri paralel yürütme.</string>
+    <string name="sub_agent_skills">Kalıcı araçlar</string>
+    <string name="sub_agent_skills_footer">Bu ajan bu araçları her zaman alır; yönetici, iş verirken adını andıklarını ekler. Burada olmayan ve yöneticinin anmadığı araçlar kapalıdır. Yalnızca bu ajanın çalıştığı sohbetlerde geçerlidir.</string>
+    <string name="sub_agent_skills_count">%2$d içinden %1$d seçili</string>
+    <string name="sub_agent_tools">İzin verilen yerleşik işlevler</string>
+    <string name="sub_agent_tools_footer">Dosya okuma ve yazma gibi yerleşik işlevler araç değildir. Hepsine izin vermek için hiçbirini işaretlemeyin (varsayılan). Birini işaretlediğinizde ajan yalnızca işaretlileri alır.</string>
+    <string name="sub_agent_tools_count">%2$d içinden %1$d izinli</string>
+    <string name="sub_agent_tools_unrestricted">Sınırsız: tüm yerleşik işlevler kullanılabilir</string>
+</resources>

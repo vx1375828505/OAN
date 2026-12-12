@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Mapa ng ugnayan</string>
+    <string name="novel_graph_settings_row">Mapa ng ugnayan</string>
+    <string name="novel_graph_settings_row_subtitle">Mga ugnayan ng mga tauhan sa akda, balanse ng kapangyarihan</string>
+    <string name="novel_graph_pick_work">Pumili ng akda</string>
+    <string name="novel_graph_pick_work_footer">Ipinapakita ng mapa ang mga ugnayang naitala para sa akdang ito.</string>
+    <string name="novel_graph_no_works_title">Wala pang akda</string>
+    <string name="novel_graph_no_works_body">Gumawa muna ng akda sa mga tool sa pagsusulat; lalabas dito ang mga ugnayan habang idinadagdag mo ang mga ito.</string>
+    <string name="novel_graph_work_subtitle">%1$d kabanata · %2$d ugnayan</string>
+    <string name="novel_graph_stats">%1$d tauhan · %2$d ugnayan</string>
+    <string name="novel_graph_node_no_relations">Walang naitalang ugnayan ang tauhang ito.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · lakas %3$d</string>
+    <string name="novel_graph_relation_more">%1$d pa</string>
+    <string name="novel_graph_canvas_empty">Wala pang ugnayan</string>
+    <string name="novel_graph_canvas_single">Iisa lang ang tauhan, walang maiuugnay</string>
+    <string name="novel_graph_settings_back">Bumalik</string>
+
+    <string name="novel_graph_search_hint">Maghanap ng tauhan</string>
+    <string name="novel_graph_reset_view">I-reset</string>
+    <string name="novel_graph_no_match">Walang tumugmang tauhan. I-clear ang paghahanap o mga filter.</string>
+    <string name="novel_graph_focus_one">Ang tauhang ito lang</string>
+    <string name="novel_graph_focus_exit">Ipakita ang lahat ng ugnayan</string>
+    <string name="novel_graph_hidden_more">%1$d pangalawang tauhan ang nakatago · ipakita lahat</string>
+</resources>

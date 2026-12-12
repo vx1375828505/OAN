@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Субагенты</string>
+    <string name="sub_agents_add">Добавить субагента</string>
+    <string name="sub_agents_list_header">Субагенты</string>
+    <string name="sub_agent_name">Имя</string>
+    <string name="sub_agent_description">Когда использовать</string>
+    <string name="sub_agent_description_footer">Основная модель читает это, чтобы решить, что поручить сюда. Пишите коротко и конкретно: это тратит токены в каждом запросе.</string>
+    <string name="sub_agent_instructions">Инструкции</string>
+    <string name="sub_agent_instructions_footer">Добавляется в собственный промпт этого субагента. Основной разговор этого не видит.</string>
+    <string name="sub_agent_model">Модель</string>
+    <string name="sub_agent_model_auto">Авто</string>
+    <string name="sub_agent_model_footer">«Авто» оставляет выбор поручающей модели, по умолчанию — модель этого разговора. Закрепите группу, чтобы всегда использовать её.</string>
+    <string name="sub_agent_reasoning">Рассуждение</string>
+    <string name="sub_agent_reasoning_override">Задать уровень рассуждения</string>
+    <string name="sub_agent_reasoning_footer_off">Выключено: запуски используют уровень рассуждения группы моделей выше или разговора, который поручил задачу, если модель «Авто».</string>
+    <string name="sub_agent_reasoning_footer_on">Каждый запуск этого субагента использует этот уровень вместо уровня группы моделей по умолчанию. Модели, которые так глубоко рассуждать не умеют, ограничиваются своим максимумом.</string>
+    <string name="sub_agent_delete">Удалить субагента</string>
+    <string name="sub_agents_limit_reached">Можно создать не больше %1$d субагентов.</string>
+    <string name="sub_agent_name_required">Нужно указать имя.</string>
+    <string name="sub_agent_name_taken">Это имя уже занято другим субагентом.</string>
+    <string name="sub_agent_builtin_name">Общий субагент</string>
+    <string name="sub_agent_builtin_description">Открытая работа, которой нужен свой цикл инструментов: многократно исследовать код или веб, свести большой вывод к выводу, или вести независимые ветки параллельно.</string>
+    <string name="sub_agent_skills">Постоянные инструменты</string>
+    <string name="sub_agent_skills_footer">Этот агент всегда получает эти инструменты; ведущий добавляет те, что назовёт, выдавая задание. Инструменты, которых нет здесь и которые ведущий не назвал, выключены. Действует только в чатах, где работает этот агент.</string>
+    <string name="sub_agent_skills_count">Выбрано %1$d из %2$d</string>
+    <string name="sub_agent_tools">Разрешённые встроенные функции</string>
+    <string name="sub_agent_tools_footer">Встроенные функции, например чтение и запись файлов, — это не инструменты. Ничего не отмечайте, чтобы разрешить все (по умолчанию). Как только отметите одну, агент получит только отмеченные.</string>
+    <string name="sub_agent_tools_count">Разрешено %1$d из %2$d</string>
+    <string name="sub_agent_tools_unrestricted">Без ограничений: доступны все встроенные функции</string>
+</resources>

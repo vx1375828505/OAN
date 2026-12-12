@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Pisanie powieści</string>
+    <string name="novel_workspace_settings_row">Pisanie powieści</string>
+    <string name="novel_workspace_settings_row_subtitle">Przeglądaj utwory, tomy i rozdziały; otwórz rozdział, aby pisać</string>
+    <string name="novel_workspace_entry">Pisanie powieści</string>
+    <string name="novel_workspace_loading">Wczytywanie…</string>
+    <string name="novel_workspace_section_works">Utwory</string>
+    <string name="novel_workspace_section_works_footer">Dotknij utworu, aby zobaczyć jego tomy i rozdziały.</string>
+    <string name="novel_workspace_empty_title">Brak utworów</string>
+    <string name="novel_workspace_empty_body">Utwórz utwór tutaj albo poproś agenta, aby przygotował go w narzędziach do pisania.</string>
+    <string name="novel_workspace_pick_target">Gdzie ma być ta książka?</string>
+    <string name="novel_workspace_need_folder_title">Najpierw wybierz folder</string>
+    <string name="novel_workspace_need_folder_body">Nowe utwory są zapisywane w wybranym przez ciebie folderze, aby można je było samodzielnie otwierać, edytować i archiwizować. Najpierw podłącz folder w sekcji Zamontowane foldery, a potem wróć, aby utworzyć utwór.</string>
+    <string name="novel_workspace_need_folder_go">Podłącz folder</string>
+    <string name="novel_workspace_create_work">Nowy utwór</string>
+    <string name="novel_workspace_work_title_hint">Tytuł utworu</string>
+    <string name="novel_workspace_create">Utwórz</string>
+    <string name="novel_workspace_cancel">Anuluj</string>
+    <string name="novel_workspace_default_volume">Tom 1</string>
+    <string name="novel_workspace_work_subtitle">Tomy: %1$d · rozdziały: %2$d · słowa: %3$d</string>
+
+    <string name="novel_chapters_title">Rozdziały</string>
+    <string name="novel_chapters_add_volume">Nowy tom</string>
+    <string name="novel_chapters_add_chapter">Nowy rozdział</string>
+    <string name="novel_chapters_volume_hint">Tytuł tomu</string>
+    <string name="novel_chapters_chapter_hint">Tytuł rozdziału</string>
+    <string name="novel_chapters_empty_title">Brak tomów</string>
+    <string name="novel_chapters_empty_body">Dodaj tom, a potem utwórz w nim rozdziały.</string>
+    <string name="novel_chapters_not_found_title">Nie znaleziono utworu</string>
+    <string name="novel_chapters_not_found_body">Mógł zostać usunięty. Wróć i wybierz inny utwór.</string>
+    <string name="novel_chapters_no_chapters">Brak rozdziałów</string>
+    <string name="novel_chapters_no_chapters_hint">Dotknij, aby utworzyć pierwszy rozdział w tym tomie.</string>
+    <string name="novel_chapters_volume_footer">Rozdziały: %1$d · słowa: %2$d</string>
+    <string name="novel_chapters_workspace_hint">Rozdziały: %1$d, znaki: %2$d. Rozdziały są w twoim folderze roboczym: zmiana nazwy, usuwanie i nowe rozdziały zapisują się prosto w tych plikach. Tom i status to wewnętrzna ewidencja aplikacji, dlatego tu są ukryte.</string>
+    <string name="novel_chapters_word_count">Słowa: %1$d</string>
+
+    <string name="novel_status_unwritten">Nienapisany</string>
+    <string name="novel_status_draft">Szkic</string>
+    <string name="novel_status_polishing">W poprawkach</string>
+    <string name="novel_status_completed">Ukończony</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Opcje</string>
+    <string name="novel_action_more_volume">Opcje: %1$s</string>
+    <string name="novel_action_rename">Zmień nazwę</string>
+    <string name="novel_action_rename_work">Zmień nazwę utworu</string>
+    <string name="novel_action_rename_volume">Zmień nazwę tomu</string>
+    <string name="novel_action_rename_chapter">Zmień nazwę rozdziału</string>
+    <string name="novel_action_save">Zapisz</string>
+    <string name="novel_action_delete">Usuń</string>
+    <string name="novel_action_delete_work">Usuń utwór</string>
+    <string name="novel_action_delete_volume">Usuń tom</string>
+    <string name="novel_action_delete_chapter">Usuń rozdział</string>
+    <string name="novel_action_move_up">W górę</string>
+    <string name="novel_action_move_down">W dół</string>
+    <string name="novel_action_move_to">Przenieś do: %1$s</string>
+    <string name="novel_action_set_status">Zmień status: %1$s</string>
+    <string name="novel_status_set_to">Ustaw: %1$s</string>
+    <string name="novel_confirm_delete_work">Usunąć %1$s razem z tomami (%2$d), rozdziałami (%3$d) i całym ich tekstem? Tego nie można cofnąć.</string>
+    <string name="novel_confirm_delete_volume">Usunąć %1$s razem z rozdziałami (%2$d) i ich tekstem? Tego nie można cofnąć.</string>
+    <string name="novel_confirm_delete_chapter">Usunąć %1$s (słowa: %2$d) i jego tekst? Tego nie można cofnąć.</string>
+
+    <string name="novel_editor_loading">Wczytywanie rozdziału…</string>
+    <string name="novel_editor_not_found_title">Nie znaleziono rozdziału</string>
+    <string name="novel_editor_not_found_body">Mógł zostać usunięty. Wróć do spisu rozdziałów.</string>
+    <string name="novel_editor_placeholder">Zacznij pisać…</string>
+    <string name="novel_editor_save">Zapisz</string>
+    <string name="novel_editor_saved">Zapisano</string>
+    <string name="novel_editor_unsaved">Niezapisane zmiany</string>
+    <string name="novel_editor_saving">Zapisywanie…</string>
+    <string name="novel_editor_save_failed">Nie udało się zapisać</string>
+    <string name="novel_editor_word_count">Słowa: %1$d</string>
+    <string name="novel_editor_display">Wyświetlanie tekstu</string>
+    <string name="novel_editor_font_size_value">Rozmiar czcionki · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Interlinia · %1$.1f×</string>
+    <string name="novel_editor_done">Gotowe</string>
+
+    <string name="novel_session_bind">Połącz czat</string>
+    <string name="novel_session_open">Otwórz czat</string>
+    <string name="novel_session_unbind">Odłącz czat</string>
+    <string name="novel_session_picker_title">Wybierz czat dla: %1$s</string>
+    <string name="novel_session_picker_empty">Brak czatów</string>
+    <string name="novel_session_open_chapter">Czat</string>
+    <string name="novel_session_bound">Czat połączony</string>
+    <string name="novel_workspace_source">Z folderu roboczego</string>
+    <string name="novel_editor_prev_chapter">Poprzedni rozdział</string>
+    <string name="novel_editor_next_chapter">Następny rozdział</string>
+    <string name="novel_action_graph">Graf relacji</string>
+    <string name="novel_action_sections">Pliki projektu</string>
+    <string name="novel_sections_title">Pliki projektu</string>
+    <string name="novel_sections_header">Sekcje</string>
+    <string name="novel_sections_footer">Podgląd folderu tego utworu tylko do odczytu. Poproś agenta o zmianę tych plików albo edytuj je w menedżerze plików.</string>
+    <string name="novel_sections_not_found_body">Nie znaleziono folderu tego utworu. Zamontowany folder mógł zostać odłączony lub przeniesiony.</string>
+    <string name="novel_sections_empty_title">Folder jest pusty</string>
+    <string name="novel_sections_empty_body">W folderze tego utworu nic jeszcze nie ma.</string>
+    <string name="novel_sections_text_dir_hint">Rozdziały, otwiera listę rozdziałów</string>
+    <string name="novel_sections_truncated">Za dużo elementów, pokazano tylko część</string>
+    <string name="novel_sections_not_viewable">Tutaj nie można wyświetlić podglądu</string>
+    <string name="novel_sections_read_only">Tylko do odczytu</string>
+    <string name="novel_sections_file_too_big">Ten plik ma ponad 1 MB i nie może być tu pokazany.</string>
+    <string name="novel_sections_file_missing">Tego pliku nie ma już w folderze utworu.</string>
+    <string name="novel_sections_file_error_title">Nie można otworzyć pliku</string>
+    <string name="novel_sections_file_empty">(pusty plik)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Czcionka literacka</string>
+    <string name="novel_serif_dialog_title">Użyć czcionki literackiej w tej książce?</string>
+    <string name="novel_serif_dialog_body">Tytuły i nagłówki przełączą się na LXGW WenKai (SIL Open Font License 1.1). Czcionka nie jest dołączona do aplikacji: pobiera się ją raz, około 24,7 MB, i przechowuje w zewnętrznym folderze plików aplikacji. Zalecane Wi-Fi. Wyłączenie nigdy nie psuje czytania: gdy czcionki brak, tytuły używają czcionki systemowej.</string>
+    <string name="novel_serif_enable">Pobierz i włącz</string>
+    <string name="novel_serif_disable">Wyłącz</string>
+    <string name="novel_serif_downloading">Pobieranie czcionki… %1$d%%</string>
+    <string name="novel_serif_failed">Nie udało się pobrać czcionki: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Praca zespołu</string>
+    <string name="novel_tasks_refresh">Odśwież</string>
+    <string name="novel_tasks_section">Ostatnia praca</string>
+    <string name="novel_tasks_footer">Każde zadanie, które prowadzący przekazuje subagentowi, zapisywane automatycznie. Dotknij karty, aby przeczytać, co sobie powiedzieli.</string>
+    <string name="novel_tasks_empty_title">Brak aktywności</string>
+    <string name="novel_tasks_empty_body">Gdy prowadzący przekaże pracę subagentowi, pojawi się tutaj.</string>
+    <string name="novel_tasks_error_title">Nie można odczytać pracy zespołu</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Pomocnik prowadzącego</string>
+    <string name="novel_tasks_claim">Materiały</string>
+    <string name="novel_tasks_claim_none">nic nie zajęto</string>
+    <string name="novel_tasks_count">Pliki: %1$d</string>
+    <string name="novel_tasks_acceptance">Kryteria odbioru</string>
+    <string name="novel_tasks_acceptance_none">nie ustawiono</string>
+    <string name="novel_tasks_write">Zapisuje do</string>
+    <string name="novel_tasks_read_only">tylko do odczytu</string>
+    <string name="novel_tasks_no_record">nie zapisano (starsze zadanie)</string>
+    <string name="novel_tasks_open_transcript">Zobacz przebieg</string>
+    <string name="novel_tasks_status_pending">Oczekuje</string>
+    <string name="novel_tasks_status_running">W toku</string>
+    <string name="novel_tasks_status_done">Gotowe</string>
+    <string name="novel_tasks_status_failed">Niepowodzenie</string>
+    <string name="novel_tasks_status_cancelled">Anulowano</string>
+    <string name="novel_tasks_status_timeout">Przekroczono czas</string>
+    <string name="novel_tasks_status_unknown">Nieznany</string>
+    <string name="novel_tasks_carry_over_section">Niedokończone</string>
+    <string name="novel_tasks_carry_over_footer">Praca zlecona przed dzisiaj, która nigdy się nie skończyła (niepowodzenie, przekroczenie czasu albo przerwanie przy zamknięciu aplikacji). Wróć do tamtego czatu i poproś prowadzącego, aby kontynuował.</string>
+    <string name="novel_tasks_continue">Wróć do tamtego czatu</string>
+    <string name="novel_tasks_carry_over_banner">Niedokończone zadania z ostatniego razu: %1$d</string>
+    <string name="novel_tasks_carry_over_banner_hint">Otwórz Pracę zespołu, aby je podjąć</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Historia</string>
+    <string name="novel_versions_empty">Brak wcześniejszych wersji. Za każdym razem, gdy ty lub AI nadpiszecie ten rozdział, stary tekst trafia tutaj.</string>
+    <string name="novel_versions_chars">Znaki: %1$d</string>
+    <string name="novel_versions_restore_title">Przywrócić tę wersję?</string>
+    <string name="novel_versions_restore_body">Zastąpić rozdział wersją zapisaną %2$s (%1$s). Obecny tekst też zostanie zachowany jako wersja, więc można wrócić.</string>
+    <string name="novel_versions_restore_confirm">Przywróć</string>
+    <string name="novel_external_change_title">Ten rozdział zmieniono gdzie indziej</string>
+    <string name="novel_external_change_body">Gdy ta strona była otwarta, rozdział zmieniono gdzie indziej (często robi to AI). Twój tekst jest zapisany; zastąpiona wersja jest w Historii, więc możesz do niej wrócić w każdej chwili.</string>
+    <string name="novel_external_change_view">Otwórz Historię</string>
+    <string name="novel_external_change_ok">Rozumiem</string>
+    <string name="novel_packs_title">Pakiety pisarskie</string>
+    <string name="novel_packs_intro">Każdy pakiet włącza umiejętności danego gatunku i dodaje kilka skrótów pisarskich (wpisz / w polu czatu). Twoje pliki nigdy nie są nadpisywane; usunięcie pakietu przenosi jego niezmienione pliki do 99_历史归档.</string>
+    <string name="novel_packs_install">Dodaj</string>
+    <string name="novel_packs_uninstall">Usuń</string>
+    <string name="novel_packs_done">Gotowe</string>
+    <string name="novel_packs_bind_hint">Ta książka nie jest jeszcze połączona z czatem. Umiejętności gatunku włączą się, gdy połączysz czat.</string>
+    <string name="novel_packs_no_dir">Nie znaleziono folderu tej książki.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Narzędzia</string>
+    <string name="novel_collab_tools_none">nie przydzielono narzędzi</string>
+    <string name="novel_collab_note_count">Twoje notatki: %1$d</string>
+    <string name="novel_collab_state_running">W toku</string>
+    <string name="novel_collab_state_waiting">Czeka na ciebie</string>
+    <string name="novel_collab_state_stuck">Utknęło</string>
+    <string name="novel_collab_state_done">Gotowe</string>
+    <string name="novel_collab_entry">Praca zespołu</string>
+    <string name="novel_collab_detail_title">To zadanie</string>
+    <string name="novel_collab_not_found">Nie znaleziono tego zadania. Mogło zostać wyczyszczone.</string>
+    <string name="novel_collab_summary">Prowadzący pisze</string>
+    <string name="novel_collab_result">Wynik</string>
+    <string name="novel_collab_exchange_section">Co sobie powiedzieli</string>
+    <string name="novel_collab_exchange_footer">Zapisywane automatycznie: polecenia prowadzącego, odpowiedzi subagenta i twoje notatki. Aby zobaczyć, jakich narzędzi użył, dotknij „Zobacz przebieg”.</string>
+    <string name="novel_collab_exchange_empty">Jeszcze nic (starsze zadanie albo subagent jeszcze nie odpowiedział).</string>
+    <string name="novel_collab_speaker_supervisor">Prowadzący</string>
+    <string name="novel_collab_speaker_user">Ty</string>
+    <string name="novel_collab_note_section">Zostaw notatkę</string>
+    <string name="novel_collab_note_footer">Dla prowadzącego. Zobaczy notatkę przy następnej odpowiedzi i się do niej zastosuje. O to, co wymaga twojej decyzji, prowadzący zapyta na czacie.</string>
+    <string name="novel_collab_note_hint">np. tempo jest wolne, niech przepisze początek</string>
+    <string name="novel_collab_note_send">Zostaw notatkę</string>
+    <string name="novel_collab_note_failed">Nie zapisano notatki: %1$s</string>
+    <string name="novel_collab_tool_request">Poprosił o: %1$s</string>
+    <string name="novel_collab_tool_grant">Przydzielono: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Odebrano: %1$s</string>
+    <string name="novel_collab_edit_tools">Zmień narzędzia</string>
+    <string name="novel_collab_edit_title">Narzędzia tego agenta</string>
+    <string name="novel_collab_edit_hint">Zaznaczone = włączone, niezaznaczone = wyłączone. Obowiązuje od następnego kroku agenta, a prowadzący zostanie powiadomiony. Prawa zapisu do folderów nie zmienia się tutaj.</string>
+    <string name="novel_collab_edit_none">Brak umiejętności, serwerów MCP ani przeglądarki do wyboru.</string>
+    <string name="novel_collab_edit_save">Zapisz</string>
+    <string name="novel_collab_edit_cancel">Anuluj</string>
+    <string name="novel_collab_edit_failed">Nie zmieniono: ten agent skończył albo już nie działa.</string>
+    <string name="novel_collab_kind_skill">Umiejętność</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Przeglądarka</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">„%1$s” jest gotowe</string>
+    <string name="novel_scaffold_reveal_body">Pliki: %1$d w folderach: %2$d, wewnątrz podłączonego folderu. Możesz je od razu otwierać i edytować.</string>
+    <string name="novel_scaffold_reveal_ok">Zacznij pisać</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Dotknij, aby zamknąć</string>
+    <string name="novel_versions_restore_save_first">Obecny tekst się nie zapisał, więc nic jeszcze nie przywrócono.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Nie udało się zapisać. Wyjść mimo to?</string>
+    <string name="novel_editor_leave_unsaved_body">Zmian nie dało się zapisać w pliku (folder może być niezapisywalny lub przeniesiony). Zostań, aby ponowić zapis lub skopiować tekst, albo wyjdź i odrzuć niezapisane zmiany.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Odrzuć i wyjdź</string>
+    <string name="novel_editor_leave_unsaved_stay">Zostań</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Eksportuj całą książkę (txt)</string>
+    <string name="novel_export_book_failed">Eksport nie powiódł się: %1$s</string>
+    <string name="novel_find_title">Znajdź i zamień</string>
+    <string name="novel_find_query">Znajdź</string>
+    <string name="novel_find_replacement">Zamień na</string>
+    <string name="novel_find_count">Znaleziono w tym rozdziale: %1$d</string>
+    <string name="novel_find_none">Nie znaleziono w tym rozdziale</string>
+    <string name="novel_find_mark">Wyróżnij</string>
+    <string name="novel_find_replace_all">Zamień wszystko</string>
+    <string name="novel_find_replaced">Zamieniono: %1$d. Stary tekst jest w Historii.</string>
+    <string name="novel_find_clear">Usuń wyróżnienia</string>
+</resources>

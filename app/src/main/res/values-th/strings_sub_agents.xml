@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">เอเจนต์ย่อย</string>
+    <string name="sub_agents_add">เพิ่มเอเจนต์ย่อย</string>
+    <string name="sub_agents_list_header">เอเจนต์ย่อย</string>
+    <string name="sub_agent_name">ชื่อ</string>
+    <string name="sub_agent_description">ใช้เมื่อไร</string>
+    <string name="sub_agent_description_footer">โมเดลหลักอ่านข้อความนี้เพื่อตัดสินใจว่าจะมอบงานอะไรให้ เขียนให้สั้นและชัด เพราะใช้โทเค็นในทุกคำขอ</string>
+    <string name="sub_agent_instructions">คำสั่ง</string>
+    <string name="sub_agent_instructions_footer">เพิ่มต่อท้ายพรอมต์ของเอเจนต์ย่อยนี้เอง บทสนทนาหลักจะไม่เห็นข้อความนี้</string>
+    <string name="sub_agent_model">โมเดล</string>
+    <string name="sub_agent_model_auto">อัตโนมัติ</string>
+    <string name="sub_agent_model_footer">อัตโนมัติให้โมเดลที่มอบงานเป็นผู้เลือก ค่าเริ่มต้นคือโมเดลของบทสนทนานี้ ปักหมุดกลุ่มเพื่อใช้กลุ่มนั้นเสมอ</string>
+    <string name="sub_agent_reasoning">การให้เหตุผล</string>
+    <string name="sub_agent_reasoning_override">ตั้งระดับการให้เหตุผล</string>
+    <string name="sub_agent_reasoning_footer_off">ปิด: การรันใช้ระดับการให้เหตุผลของกลุ่มโมเดลด้านบน หรือของบทสนทนาที่มอบงานเมื่อโมเดลเป็นอัตโนมัติ</string>
+    <string name="sub_agent_reasoning_footer_on">ทุกการรันของเอเจนต์ย่อยนี้ใช้ระดับนี้แทนค่าเริ่มต้นของกลุ่มโมเดล โมเดลที่ให้เหตุผลลึกขนาดนั้นไม่ได้จะหยุดที่ระดับสูงสุดของตัวเอง</string>
+    <string name="sub_agent_delete">ลบเอเจนต์ย่อย</string>
+    <string name="sub_agents_limit_reached">มีเอเจนต์ย่อยได้สูงสุด %1$d ตัว</string>
+    <string name="sub_agent_name_required">ต้องระบุชื่อ</string>
+    <string name="sub_agent_name_taken">เอเจนต์ย่อยอื่นใช้ชื่อนี้แล้ว</string>
+    <string name="sub_agent_builtin_name">เอเจนต์ย่อยทั่วไป</string>
+    <string name="sub_agent_builtin_description">งานปลายเปิดที่ต้องมีลูปเครื่องมือของตัวเอง: ค้นคว้าหลายขั้นในโค้ดหรือบนเว็บ สรุปผลลัพธ์ขนาดใหญ่ให้เป็นข้อสรุป หรือทำงานที่แยกกันหลายสายพร้อมกัน</string>
+    <string name="sub_agent_skills">เครื่องมือประจำ</string>
+    <string name="sub_agent_skills_footer">เอเจนต์นี้ได้เครื่องมือเหล่านี้เสมอ ผู้นำจะเพิ่มเครื่องมือที่ระบุตอนมอบงาน เครื่องมือที่ไม่อยู่ที่นี่และผู้นำไม่ได้ระบุจะถูกปิด มีผลเฉพาะในแชทที่เอเจนต์นี้ทำงาน</string>
+    <string name="sub_agent_skills_count">เลือก %1$d จาก %2$d</string>
+    <string name="sub_agent_tools">ฟังก์ชันในตัวที่อนุญาต</string>
+    <string name="sub_agent_tools_footer">ฟังก์ชันในตัว เช่น การอ่านและเขียนไฟล์ ไม่ใช่เครื่องมือ ไม่ต้องติ๊กอะไรเพื่ออนุญาตทั้งหมด (ค่าเริ่มต้น) เมื่อติ๊กอย่างใดอย่างหนึ่ง เอเจนต์จะได้เฉพาะที่ติ๊กไว้</string>
+    <string name="sub_agent_tools_count">อนุญาต %1$d จาก %2$d</string>
+    <string name="sub_agent_tools_unrestricted">ไม่จำกัด: ใช้ฟังก์ชันในตัวได้ทั้งหมด</string>
+</resources>

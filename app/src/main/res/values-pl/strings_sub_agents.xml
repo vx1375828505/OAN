@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-l10n-14] Sub-agent settings page. -->
+<resources>
+    <string name="sub_agents_title">Subagenci</string>
+    <string name="sub_agents_add">Dodaj subagenta</string>
+    <string name="sub_agents_list_header">Subagenci</string>
+    <string name="sub_agent_name">Nazwa</string>
+    <string name="sub_agent_description">Kiedy używać</string>
+    <string name="sub_agent_description_footer">Główny model czyta to, aby zdecydować, co tu przekazać. Pisz krótko i konkretnie: to kosztuje tokeny przy każdym żądaniu.</string>
+    <string name="sub_agent_instructions">Instrukcje</string>
+    <string name="sub_agent_instructions_footer">Dodawane do własnego promptu tego subagenta. Główna rozmowa nigdy tego nie widzi.</string>
+    <string name="sub_agent_model">Model</string>
+    <string name="sub_agent_model_auto">Automatycznie</string>
+    <string name="sub_agent_model_footer">Automatycznie pozwala wybrać modelowi, który przekazuje zadanie; domyślnie jest to model tej rozmowy. Przypnij grupę, aby zawsze jej używać.</string>
+    <string name="sub_agent_reasoning">Rozumowanie</string>
+    <string name="sub_agent_reasoning_override">Ustaw poziom rozumowania</string>
+    <string name="sub_agent_reasoning_footer_off">Wyłączone: uruchomienia używają poziomu rozumowania grupy modeli powyżej lub rozmowy, która przekazała zadanie, gdy model jest automatyczny.</string>
+    <string name="sub_agent_reasoning_footer_on">Każde uruchomienie tego subagenta używa tego poziomu zamiast domyślnego dla grupy modeli. Modele, które nie potrafią rozumować tak głęboko, zatrzymują się na swoim maksimum.</string>
+    <string name="sub_agent_delete">Usuń subagenta</string>
+    <string name="sub_agents_limit_reached">Możesz mieć najwyżej %1$d subagentów.</string>
+    <string name="sub_agent_name_required">Nazwa jest wymagana.</string>
+    <string name="sub_agent_name_taken">Inny subagent już używa tej nazwy.</string>
+    <string name="sub_agent_builtin_name">Subagent ogólny</string>
+    <string name="sub_agent_builtin_description">Otwarta praca, która potrzebuje własnej pętli narzędzi: wielokrotne badanie kodu lub sieci, streszczanie dużych wyników do wniosku albo prowadzenie niezależnych wątków równolegle.</string>
+    <string name="sub_agent_skills">Stałe narzędzia</string>
+    <string name="sub_agent_skills_footer">Ten agent zawsze dostaje te narzędzia; prowadzący dodaje te, które wymieni przy zlecaniu zadania. Narzędzia, których nie ma tu ani nie wymienił prowadzący, są wyłączone. Obowiązuje tylko w czatach, w których pracuje ten agent.</string>
+    <string name="sub_agent_skills_count">Wybrano %1$d z %2$d</string>
+    <string name="sub_agent_tools">Dozwolone funkcje wbudowane</string>
+    <string name="sub_agent_tools_footer">Funkcje wbudowane, takie jak odczyt i zapis plików, nie są narzędziami. Nie zaznaczaj nic, aby zezwolić na wszystkie (domyślnie). Gdy zaznaczysz jedną, agent dostanie tylko zaznaczone.</string>
+    <string name="sub_agent_tools_count">Dozwolono %1$d z %2$d</string>
+    <string name="sub_agent_tools_unrestricted">Bez ograniczeń: dostępne są wszystkie funkcje wbudowane</string>
+</resources>
