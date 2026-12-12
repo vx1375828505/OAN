@@ -807,7 +807,30 @@ object PRootKernel {
         if (subdir !in perSessionSubdirs) return resolveHostPath(linuxPath)
         val sessionBase = File(context.filesDir, "minis-sessions/$sessionId/$subdir")
         val tail = if (slash < 0) "" else rest.substring(slash + 1)
-        return if (tail.isEmpty()) sessionBase else File(sessionBase, tail)
+        return if (tail.isEmpty()) sessionBase else confineTo(sessionBase, File(sessionBase, tail), linuxPath)
+    }
+
+    /**
+     * [T-sandbox-symlink] 归一化只管住了路径字符串里的 `..`；目录里若有一个指到外面的符号链接
+     * （比如 AI 在沙盒 shell 里 `ln -s` 出来的），宿主上按它读写仍会跳出挂载点，读到软件私有目录。
+     * 所以映射出宿主文件后再按真实路径（跟随符号链接）核一次：必须还在这个挂载点 / 会话目录 / rootfs
+     * 之内，否则当作解析不了（调用方统一报「Cannot resolve path」）。不存在的文件也能核（只解析已存在的前缀）。
+     * 挂载点之间互相指的符号链接也会被拒：只读挂载的判断看的是 Linux 路径，放行会被绕过。
+     */
+    internal fun confineTo(base: File, candidate: File, linuxPath: String): File? {
+        return try {
+            val b = base.canonicalFile
+            val c = candidate.canonicalFile
+            if (c == b || c.path.startsWith(b.path + File.separator)) {
+                candidate
+            } else {
+                Log.w(TAG, "refused $linuxPath: resolves outside its mount")
+                null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "refused $linuxPath: ${e.message}")
+            null
+        }
     }
 
     /**
@@ -845,7 +868,7 @@ object PRootKernel {
                 return if (relativePath.isEmpty()) {
                     File(hostBase)
                 } else {
-                    File(hostBase, relativePath)
+                    confineTo(File(hostBase), File(hostBase, relativePath), linuxPath)
                 }
             }
         }
@@ -860,14 +883,16 @@ object PRootKernel {
                 legacyResolveCount++
                 val rest = linuxPath.removePrefix("/var/minis/")
                 Log.d(TAG, "legacy session resolve $linuxPath -> session $sid")
-                return File(filesDir, "minis-sessions/$sid/$rest")
+                val sub = rest.substringBefore('/')
+                return confineTo(File(filesDir, "minis-sessions/$sid/$sub"), File(filesDir, "minis-sessions/$sid/$rest"), linuxPath)
             }
         }
 
         // Fallback: resolve relative to rootfs
         if (!::rootfsManager.isInitialized) return null
         val stripped = linuxPath.removePrefix("/")
-        return if (stripped.isEmpty()) rootfsManager.rootfsDir else File(rootfsManager.rootfsDir, stripped)
+        val rootfs = rootfsManager.rootfsDir
+        return if (stripped.isEmpty()) rootfs else confineTo(rootfs, File(rootfs, stripped), linuxPath)
     }
 
     /**
