@@ -74,8 +74,9 @@ object ChapterVersions {
         scan(projectDir, chapter).map { (f, reason) -> Version(f, reason, f.lastModified(), charsOf(f)) }
 
     /** 只看文件名和时间，不读内容：(文件, 原因)，最新的在前。 */
-    private fun scan(projectDir: File, chapter: File): List<Pair<File, String>> {
-        val stem = chapter.nameWithoutExtension
+    private fun scan(projectDir: File, chapter: File): List<Pair<File, String>> = scanStem(projectDir, chapter.nameWithoutExtension)
+
+    private fun scanStem(projectDir: File, stem: String): List<Pair<File, String>> {
         val out = mutableListOf<Pair<File, String>>()
         versionsDir(projectDir).listFiles()?.forEach { f ->
             if (!f.isFile || !f.name.startsWith(stem + SEP)) return@forEach
@@ -90,6 +91,36 @@ object ChapterVersions {
         return out.sortedWith(
             compareByDescending<Pair<File, String>> { it.first.lastModified() }.thenByDescending { it.first.name },
         )
+    }
+
+    /**
+     * [T-novel-chapter-reorder] 文件名是 [stem] 的那一章现有的全部旧版文件（只看名字，不读内容）。
+     * 章节改名 / 换序号前先拿到这份清单，改完再交给 [moveHistory]。
+     */
+    fun historyFiles(projectDir: File, stem: String): List<File> = scanStem(projectDir, stem).map { it.first }
+
+    /**
+     * [T-novel-chapter-reorder] 章节文件从 [oldStem] 改名成 [newStem] 之后，把它的旧版文件名前缀跟着改，
+     * 历史版本继续挂在这一章下面（以前改章名后，旧版还在草稿目录里，但界面上就找不到了）。
+     *
+     * 不覆盖任何已有文件：目标名被占就加 `_2`、`_3`。单个文件改不动就跳过（它还在草稿目录里，不丢），
+     * 返回改成功的个数。
+     */
+    fun moveHistory(files: List<File>, oldStem: String, newStem: String): Int {
+        if (oldStem == newStem) return 0
+        var moved = 0
+        for (f in files) {
+            if (!f.isFile || !f.name.startsWith(oldStem)) continue
+            val rest = f.name.removePrefix(oldStem)
+            var target = File(f.parentFile, newStem + rest)
+            if (target.exists()) {
+                val ext = f.extension
+                if (ext.isEmpty()) continue
+                target = NovelFileSafety.uniqueFile(f.parentFile, newStem + rest.removeSuffix(".$ext"), ext)
+            }
+            if (f.renameTo(target)) moved++
+        }
+        return moved
     }
 
     /**

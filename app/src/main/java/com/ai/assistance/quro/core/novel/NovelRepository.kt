@@ -135,6 +135,21 @@ class NovelRepository(
             ?: throw IllegalStateException("改名后的章节没能重新读出来：${r.file?.name}")
     }
 
+    /**
+     * [T-novel-chapter-reorder] 工作区的书「上移 / 下移」：两章互换文件名里的序号（见
+     * [WorkspaceNovelWriter.swapChapterNumbers]）。失败抛异常，消息是给人看的一句话。
+     */
+    fun swapWorkspaceChapters(workId: String, chapterId: String, otherChapterId: String) {
+        val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots())
+            ?: throw IllegalArgumentException("工作区里找不到这本书：$workId")
+        val first = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId)
+            ?: throw IllegalArgumentException("工作区里找不到这一章：$chapterId")
+        val second = WorkspaceNovelLibrary.chapterFileFor(dir, otherChapterId)
+            ?: throw IllegalArgumentException("工作区里找不到这一章：$otherChapterId")
+        val r = WorkspaceNovelWriter.swapChapterNumbers(dir, first, second)
+        if (!r.ok) throw IllegalStateException(r.message)
+    }
+
     fun deleteWorkspaceChapter(workId: String, chapterId: String): Boolean {
         val (_, dir) = WorkspaceNovelLibrary.locate(workId, workspaceRoots()) ?: return false
         val file = WorkspaceNovelLibrary.chapterFileFor(dir, chapterId) ?: return false
