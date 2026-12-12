@@ -47,7 +47,7 @@
 
 ## 下载安装
 
-1. 打开 [发布页](https://github.com/vx1375828505/OAN/releases/latest)，下载 `OAN-版本号.apk`（例如 `OAN-v1.17.apk`，正式版，约 40 MB；v1.16 及以前叫 `app-signed.apk`）。
+1. 打开 [发布页](https://github.com/vx1375828505/OAN/releases/latest)，下载 `OAN-版本号.apk`（例如 `OAN-v1.18.apk`，正式版，约 40 MB；v1.16 及以前叫 `app-signed.apk`）。
 2. 在手机上点开这个文件安装。第一次会问「是否允许安装未知来源的应用」，选允许。
 3. 需要 **安卓 8.0 或更新** 的手机。
 
