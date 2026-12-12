@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">소설 집필</string>
+    <string name="novel_workspace_settings_row">소설 집필</string>
+    <string name="novel_workspace_settings_row_subtitle">작품, 권, 장 목록을 보고 장을 열어 집필</string>
+    <string name="novel_workspace_entry">소설 집필</string>
+    <string name="novel_workspace_loading">불러오는 중…</string>
+    <string name="novel_workspace_section_works">작품</string>
+    <string name="novel_workspace_section_works_footer">작품을 탭하면 권과 장을 볼 수 있습니다.</string>
+    <string name="novel_workspace_empty_title">아직 작품이 없습니다</string>
+    <string name="novel_workspace_empty_body">여기에서 작품을 만들거나, 집필 도구에서 에이전트에게 만들어 달라고 하세요.</string>
+    <string name="novel_workspace_pick_target">이 책을 어디에 만들까요?</string>
+    <string name="novel_workspace_need_folder_title">먼저 폴더를 선택하세요</string>
+    <string name="novel_workspace_need_folder_body">새 작품은 직접 고른 폴더에 저장되므로 직접 열고, 편집하고, 백업할 수 있습니다. 먼저 「마운트한 폴더」에서 폴더를 연결한 뒤 돌아와서 작품을 만드세요.</string>
+    <string name="novel_workspace_need_folder_go">폴더 연결</string>
+    <string name="novel_workspace_create_work">새 작품</string>
+    <string name="novel_workspace_work_title_hint">작품 제목</string>
+    <string name="novel_workspace_create">만들기</string>
+    <string name="novel_workspace_cancel">취소</string>
+    <string name="novel_workspace_default_volume">제1권</string>
+    <string name="novel_workspace_work_subtitle">%1$d권 · %2$d장 · %3$d자</string>
+
+    <string name="novel_chapters_title">장 목록</string>
+    <string name="novel_chapters_add_volume">새 권</string>
+    <string name="novel_chapters_add_chapter">새 장</string>
+    <string name="novel_chapters_volume_hint">권 제목</string>
+    <string name="novel_chapters_chapter_hint">장 제목</string>
+    <string name="novel_chapters_empty_title">아직 권이 없습니다</string>
+    <string name="novel_chapters_empty_body">권을 추가한 다음 그 아래에 장을 만드세요.</string>
+    <string name="novel_chapters_not_found_title">작품을 찾을 수 없습니다</string>
+    <string name="novel_chapters_not_found_body">삭제되었을 수 있습니다. 돌아가서 다른 작품을 선택하세요.</string>
+    <string name="novel_chapters_no_chapters">아직 장이 없습니다</string>
+    <string name="novel_chapters_no_chapters_hint">탭하여 이 권의 첫 장을 만드세요.</string>
+    <string name="novel_chapters_volume_footer">%1$d장 · %2$d자</string>
+    <string name="novel_chapters_workspace_hint">%1$d장, %2$d자. 본문은 작업 공간 폴더에 있으며, 장 이름 변경·삭제·새로 만들기는 그 파일에 바로 반영됩니다. 권과 상태는 앱 쪽 관리 정보라 여기에는 표시하지 않습니다.</string>
+    <string name="novel_chapters_word_count">%1$d자</string>
+
+    <string name="novel_status_unwritten">미작성</string>
+    <string name="novel_status_draft">초안</string>
+    <string name="novel_status_polishing">다듬는 중</string>
+    <string name="novel_status_completed">완료</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">더보기</string>
+    <string name="novel_action_more_volume">%1$s 옵션</string>
+    <string name="novel_action_rename">이름 바꾸기</string>
+    <string name="novel_action_rename_work">작품 이름 바꾸기</string>
+    <string name="novel_action_rename_volume">권 이름 바꾸기</string>
+    <string name="novel_action_rename_chapter">장 이름 바꾸기</string>
+    <string name="novel_action_save">저장</string>
+    <string name="novel_action_delete">삭제</string>
+    <string name="novel_action_delete_work">작품 삭제</string>
+    <string name="novel_action_delete_volume">권 삭제</string>
+    <string name="novel_action_delete_chapter">장 삭제</string>
+    <string name="novel_action_move_up">위로 이동</string>
+    <string name="novel_action_move_down">아래로 이동</string>
+    <string name="novel_action_move_to">%1$s(으)로 이동</string>
+    <string name="novel_action_set_status">%1$s 상태 변경</string>
+    <string name="novel_status_set_to">%1$s(으)로 설정</string>
+    <string name="novel_confirm_delete_work">%1$s을(를) %2$d권, %3$d장 및 모든 본문과 함께 삭제할까요? 되돌릴 수 없습니다.</string>
+    <string name="novel_confirm_delete_volume">%1$s을(를) %2$d장과 본문까지 함께 삭제할까요? 되돌릴 수 없습니다.</string>
+    <string name="novel_confirm_delete_chapter">%1$s(%2$d자)과 본문을 삭제할까요? 되돌릴 수 없습니다.</string>
+
+    <string name="novel_editor_loading">장을 불러오는 중…</string>
+    <string name="novel_editor_not_found_title">장을 찾을 수 없습니다</string>
+    <string name="novel_editor_not_found_body">삭제되었을 수 있습니다. 장 목록으로 돌아가세요.</string>
+    <string name="novel_editor_placeholder">쓰기 시작하세요…</string>
+    <string name="novel_editor_save">저장</string>
+    <string name="novel_editor_saved">저장됨</string>
+    <string name="novel_editor_unsaved">저장하지 않은 변경 사항</string>
+    <string name="novel_editor_saving">저장 중…</string>
+    <string name="novel_editor_save_failed">저장 실패</string>
+    <string name="novel_editor_word_count">%1$d자</string>
+    <string name="novel_editor_display">본문 표시</string>
+    <string name="novel_editor_font_size_value">글자 크기 · %1$d</string>
+    <string name="novel_editor_line_spacing_value">줄 간격 · %1$.1f배</string>
+    <string name="novel_editor_done">완료</string>
+
+    <string name="novel_session_bind">채팅 연결</string>
+    <string name="novel_session_open">채팅 열기</string>
+    <string name="novel_session_unbind">연결 해제</string>
+    <string name="novel_session_picker_title">%1$s에 연결할 채팅 선택</string>
+    <string name="novel_session_picker_empty">아직 채팅이 없습니다</string>
+    <string name="novel_session_open_chapter">채팅</string>
+    <string name="novel_session_bound">채팅 연결됨</string>
+    <string name="novel_workspace_source">작업 공간에서</string>
+    <string name="novel_editor_prev_chapter">이전 장</string>
+    <string name="novel_editor_next_chapter">다음 장</string>
+    <string name="novel_action_graph">인물 관계도</string>
+    <string name="novel_action_sections">자료 폴더</string>
+    <string name="novel_sections_title">자료 폴더</string>
+    <string name="novel_sections_header">구역</string>
+    <string name="novel_sections_footer">이 작품 폴더를 읽기 전용으로 보여 줍니다. 파일을 바꾸려면 에이전트에게 부탁하거나 파일 관리자에서 편집하세요.</string>
+    <string name="novel_sections_not_found_body">이 작품의 폴더를 찾을 수 없습니다. 마운트한 폴더가 연결 해제되었거나 옮겨졌을 수 있습니다.</string>
+    <string name="novel_sections_empty_title">폴더가 비어 있습니다</string>
+    <string name="novel_sections_empty_body">이 작품 폴더에는 아직 아무것도 없습니다.</string>
+    <string name="novel_sections_text_dir_hint">본문, 열면 장 목록으로 이동</string>
+    <string name="novel_sections_truncated">항목이 너무 많아 일부만 표시합니다</string>
+    <string name="novel_sections_not_viewable">여기서는 미리 볼 수 없습니다</string>
+    <string name="novel_sections_read_only">읽기 전용</string>
+    <string name="novel_sections_file_too_big">이 파일은 1MB가 넘어 여기에 표시할 수 없습니다.</string>
+    <string name="novel_sections_file_missing">이 파일은 더 이상 작품 폴더에 없습니다.</string>
+    <string name="novel_sections_file_error_title">파일을 열 수 없습니다</string>
+    <string name="novel_sections_file_empty">(빈 파일)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">문예 글꼴</string>
+    <string name="novel_serif_dialog_title">이 책에 문예 글꼴을 쓸까요?</string>
+    <string name="novel_serif_dialog_body">제목과 소제목이 LXGW WenKai(SIL Open Font License 1.1)로 바뀝니다. 글꼴은 앱에 포함되어 있지 않아 처음 한 번 약 24.7MB를 내려받아 이 앱의 외부 파일 폴더에 저장합니다. Wi-Fi를 권장합니다. 꺼도 읽기에는 지장이 없으며, 글꼴이 없으면 제목은 시스템 글꼴로 표시됩니다.</string>
+    <string name="novel_serif_enable">내려받고 켜기</string>
+    <string name="novel_serif_disable">끄기</string>
+    <string name="novel_serif_downloading">글꼴 내려받는 중… %1$d%%</string>
+    <string name="novel_serif_failed">글꼴 내려받기 실패: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">팀 활동</string>
+    <string name="novel_tasks_refresh">새로고침</string>
+    <string name="novel_tasks_section">최근 작업</string>
+    <string name="novel_tasks_footer">리더가 하위 에이전트에게 맡긴 작업을 자동으로 기록합니다. 카드를 탭하면 서로 주고받은 말을 볼 수 있습니다.</string>
+    <string name="novel_tasks_empty_title">아직 활동이 없습니다</string>
+    <string name="novel_tasks_empty_body">리더가 하위 에이전트에게 일을 맡기면 여기에 나타납니다.</string>
+    <string name="novel_tasks_error_title">팀 활동을 읽을 수 없습니다</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">리더의 도우미</string>
+    <string name="novel_tasks_claim">자료</string>
+    <string name="novel_tasks_claim_none">받은 자료 없음</string>
+    <string name="novel_tasks_count">파일 %1$d개</string>
+    <string name="novel_tasks_acceptance">완료 기준</string>
+    <string name="novel_tasks_acceptance_none">설정 안 됨</string>
+    <string name="novel_tasks_write">쓰는 곳</string>
+    <string name="novel_tasks_read_only">읽기 전용</string>
+    <string name="novel_tasks_no_record">기록 없음(이전 작업)</string>
+    <string name="novel_tasks_open_transcript">진행 과정 보기</string>
+    <string name="novel_tasks_status_pending">대기 중</string>
+    <string name="novel_tasks_status_running">진행 중</string>
+    <string name="novel_tasks_status_done">완료</string>
+    <string name="novel_tasks_status_failed">실패</string>
+    <string name="novel_tasks_status_cancelled">취소됨</string>
+    <string name="novel_tasks_status_timeout">시간 초과</string>
+    <string name="novel_tasks_status_unknown">알 수 없음</string>
+    <string name="novel_tasks_carry_over_section">끝나지 않은 작업</string>
+    <string name="novel_tasks_carry_over_footer">오늘 이전에 맡겼지만 끝나지 않은 작업입니다(실패, 시간 초과, 또는 앱 종료로 중단). 그 채팅으로 돌아가 리더에게 이어서 해 달라고 하세요.</string>
+    <string name="novel_tasks_continue">그 채팅으로 돌아가기</string>
+    <string name="novel_tasks_carry_over_banner">지난번에 끝나지 않은 작업 %1$d개</string>
+    <string name="novel_tasks_carry_over_banner_hint">팀 활동을 열어 이어서 하세요</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">기록</string>
+    <string name="novel_versions_empty">아직 이전 버전이 없습니다. AI나 사용자가 이 장을 덮어쓸 때마다 이전 본문이 여기에 남습니다.</string>
+    <string name="novel_versions_chars">%1$d자</string>
+    <string name="novel_versions_restore_title">이 버전으로 되돌릴까요?</string>
+    <string name="novel_versions_restore_body">%2$s에 저장된 버전(%1$s)으로 본문을 바꿉니다. 지금 본문도 버전으로 남으므로 다시 되돌릴 수 있습니다.</string>
+    <string name="novel_versions_restore_confirm">되돌리기</string>
+    <string name="novel_external_change_title">이 장이 다른 곳에서 바뀌었습니다</string>
+    <string name="novel_external_change_body">이 페이지가 열려 있는 동안 이 장이 다른 곳에서(대개 AI가) 바뀌었습니다. 지금 본문은 저장되었고, 덮어쓴 버전은 「기록」에 남아 있어 언제든 되돌릴 수 있습니다.</string>
+    <string name="novel_external_change_view">기록 열기</string>
+    <string name="novel_external_change_ok">확인</string>
+    <string name="novel_packs_title">집필 팩</string>
+    <string name="novel_packs_intro">각 팩은 장르 스킬을 켜고 집필용 단축 명령(입력창에서 / 입력)을 몇 개 추가합니다. 사용자 파일은 덮어쓰지 않으며, 팩을 제거하면 바꾸지 않은 파일은 99_历史归档으로 옮겨집니다.</string>
+    <string name="novel_packs_install">추가</string>
+    <string name="novel_packs_uninstall">제거</string>
+    <string name="novel_packs_done">완료</string>
+    <string name="novel_packs_bind_hint">이 책은 아직 채팅에 연결되지 않았습니다. 채팅을 연결하면 장르 스킬이 켜집니다.</string>
+    <string name="novel_packs_no_dir">이 책의 폴더를 찾을 수 없습니다.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">도구</string>
+    <string name="novel_collab_tools_none">받은 도구 없음</string>
+    <string name="novel_collab_note_count">메모 %1$d개를 남겼습니다</string>
+    <string name="novel_collab_state_running">진행 중</string>
+    <string name="novel_collab_state_waiting">확인 필요</string>
+    <string name="novel_collab_state_stuck">막힘</string>
+    <string name="novel_collab_state_done">완료</string>
+    <string name="novel_collab_entry">팀 활동</string>
+    <string name="novel_collab_detail_title">이 작업</string>
+    <string name="novel_collab_not_found">이 작업을 찾을 수 없습니다. 지워졌을 수 있습니다.</string>
+    <string name="novel_collab_summary">리더의 말</string>
+    <string name="novel_collab_result">결과</string>
+    <string name="novel_collab_exchange_section">주고받은 말</string>
+    <string name="novel_collab_exchange_footer">자동으로 기록됩니다: 리더의 지시, 하위 에이전트의 답, 사용자의 메모. 어떤 도구를 썼는지 보려면 「진행 과정 보기」를 탭하세요.</string>
+    <string name="novel_collab_exchange_empty">아직 주고받은 말이 없습니다(이전 작업이거나 하위 에이전트가 아직 답하지 않았습니다).</string>
+    <string name="novel_collab_speaker_supervisor">리더</string>
+    <string name="novel_collab_speaker_user">나</string>
+    <string name="novel_collab_note_section">메모 남기기</string>
+    <string name="novel_collab_note_footer">리더에게 남기는 메모입니다. 리더가 다음에 답할 때 보고 반영합니다. 사용자의 결정이 필요한 일은 리더가 채팅에서 물어봅니다.</string>
+    <string name="novel_collab_note_hint">예: 전개가 느리니 도입부를 다시 쓰게 하기</string>
+    <string name="novel_collab_note_send">메모 남기기</string>
+    <string name="novel_collab_note_failed">메모를 저장하지 못했습니다: %1$s</string>
+    <string name="novel_collab_tool_request">요청: %1$s</string>
+    <string name="novel_collab_tool_grant">허용: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">제거: %1$s</string>
+    <string name="novel_collab_edit_tools">도구 변경</string>
+    <string name="novel_collab_edit_title">이 에이전트의 도구</string>
+    <string name="novel_collab_edit_hint">체크 = 켜짐, 해제 = 꺼짐. 에이전트의 다음 단계부터 적용되며 리더에게도 알려집니다. 폴더 쓰기 권한은 여기서 바뀌지 않습니다.</string>
+    <string name="novel_collab_edit_none">선택할 수 있는 스킬, MCP 서버, 브라우저가 없습니다.</string>
+    <string name="novel_collab_edit_save">저장</string>
+    <string name="novel_collab_edit_cancel">취소</string>
+    <string name="novel_collab_edit_failed">변경하지 못했습니다: 이 에이전트는 작업을 마쳤거나 더 이상 실행 중이 아닙니다.</string>
+    <string name="novel_collab_kind_skill">스킬</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">브라우저</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">「%1$s」 준비 완료</string>
+    <string name="novel_scaffold_reveal_body">연결한 폴더 안에 폴더 %2$d개, 파일 %1$d개가 있습니다. 바로 열어 편집할 수 있습니다.</string>
+    <string name="novel_scaffold_reveal_ok">쓰기 시작</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">탭하여 닫기</string>
+    <string name="novel_versions_restore_save_first">지금 본문을 저장하지 못해 아직 되돌리지 않았습니다.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">저장하지 못했습니다. 그래도 나갈까요?</string>
+    <string name="novel_editor_leave_unsaved_body">변경 사항을 파일에 쓰지 못했습니다(폴더에 쓸 수 없거나 옮겨졌을 수 있습니다). 남아서 다시 저장하거나 본문을 복사하거나, 저장하지 않은 변경 사항을 버리고 나가세요.</string>
+    <string name="novel_editor_leave_unsaved_confirm">버리고 나가기</string>
+    <string name="novel_editor_leave_unsaved_stay">남기</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">책 전체 내보내기(txt)</string>
+    <string name="novel_export_book_failed">내보내기 실패: %1$s</string>
+    <string name="novel_find_title">찾기 및 바꾸기</string>
+    <string name="novel_find_query">찾기</string>
+    <string name="novel_find_replacement">바꿀 내용</string>
+    <string name="novel_find_count">이 장에서 %1$d개 찾음</string>
+    <string name="novel_find_none">이 장에서 찾지 못했습니다</string>
+    <string name="novel_find_mark">강조 표시</string>
+    <string name="novel_find_replace_all">모두 바꾸기</string>
+    <string name="novel_find_replaced">%1$d개를 바꿨습니다. 이전 본문은 「기록」에 있습니다.</string>
+    <string name="novel_find_clear">강조 지우기</string>
+</resources>

@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说写作工作台：作品 / 卷 / 章节目录 / 正文编辑器 -->
+    <string name="novel_workspace_title">Romane schreiben</string>
+    <string name="novel_workspace_settings_row">Romane schreiben</string>
+    <string name="novel_workspace_settings_row_subtitle">Werke, Bände und Kapitel durchsuchen; Kapitel öffnen und schreiben</string>
+    <string name="novel_workspace_entry">Romane schreiben</string>
+    <string name="novel_workspace_loading">Wird geladen…</string>
+    <string name="novel_workspace_section_works">Werke</string>
+    <string name="novel_workspace_section_works_footer">Tippe auf ein Werk, um Bände und Kapitel zu sehen.</string>
+    <string name="novel_workspace_empty_title">Noch keine Werke</string>
+    <string name="novel_workspace_empty_body">Lege hier ein Werk an oder bitte den Agenten, eines in den Schreibwerkzeugen einzurichten.</string>
+    <string name="novel_workspace_pick_target">Wo soll dieses Buch liegen?</string>
+    <string name="novel_workspace_need_folder_title">Zuerst einen Ordner wählen</string>
+    <string name="novel_workspace_need_folder_body">Neue Werke werden in einem Ordner deiner Wahl gespeichert, damit du sie selbst öffnen, bearbeiten und sichern kannst. Verknüpfe zuerst unter „Eingebundene Ordner“ einen Ordner und komm dann zurück, um das Werk anzulegen.</string>
+    <string name="novel_workspace_need_folder_go">Ordner verknüpfen</string>
+    <string name="novel_workspace_create_work">Neues Werk</string>
+    <string name="novel_workspace_work_title_hint">Titel des Werks</string>
+    <string name="novel_workspace_create">Anlegen</string>
+    <string name="novel_workspace_cancel">Abbrechen</string>
+    <string name="novel_workspace_default_volume">Band 1</string>
+    <string name="novel_workspace_work_subtitle">%1$d Bände · %2$d Kapitel · %3$d Wörter</string>
+
+    <string name="novel_chapters_title">Kapitel</string>
+    <string name="novel_chapters_add_volume">Neuer Band</string>
+    <string name="novel_chapters_add_chapter">Neues Kapitel</string>
+    <string name="novel_chapters_volume_hint">Titel des Bands</string>
+    <string name="novel_chapters_chapter_hint">Kapiteltitel</string>
+    <string name="novel_chapters_empty_title">Noch keine Bände</string>
+    <string name="novel_chapters_empty_body">Füge einen Band hinzu und lege darin Kapitel an.</string>
+    <string name="novel_chapters_not_found_title">Werk nicht gefunden</string>
+    <string name="novel_chapters_not_found_body">Es wurde vielleicht gelöscht. Geh zurück und wähle ein anderes Werk.</string>
+    <string name="novel_chapters_no_chapters">Noch keine Kapitel</string>
+    <string name="novel_chapters_no_chapters_hint">Tippen, um das erste Kapitel dieses Bands anzulegen.</string>
+    <string name="novel_chapters_volume_footer">%1$d Kapitel · %2$d Wörter</string>
+    <string name="novel_chapters_workspace_hint">%1$d Kapitel, %2$d Zeichen. Die Kapitel liegen in deinem Arbeitsordner: Umbenennen, Löschen und neue Kapitel schreiben direkt in diese Dateien. Band und Status sind interne Verwaltung der App und werden hier ausgeblendet.</string>
+    <string name="novel_chapters_word_count">%1$d Wörter</string>
+
+    <string name="novel_status_unwritten">Ungeschrieben</string>
+    <string name="novel_status_draft">Entwurf</string>
+    <string name="novel_status_polishing">Überarbeitung</string>
+    <string name="novel_status_completed">Fertig</string>
+    <!-- 行操作：重命名 / 排序 / 移到其他卷 / 改状态 / 删除（作品·卷·章节共用） -->
+    <string name="novel_action_more">Optionen</string>
+    <string name="novel_action_more_volume">Optionen für %1$s</string>
+    <string name="novel_action_rename">Umbenennen</string>
+    <string name="novel_action_rename_work">Werk umbenennen</string>
+    <string name="novel_action_rename_volume">Band umbenennen</string>
+    <string name="novel_action_rename_chapter">Kapitel umbenennen</string>
+    <string name="novel_action_save">Speichern</string>
+    <string name="novel_action_delete">Löschen</string>
+    <string name="novel_action_delete_work">Werk löschen</string>
+    <string name="novel_action_delete_volume">Band löschen</string>
+    <string name="novel_action_delete_chapter">Kapitel löschen</string>
+    <string name="novel_action_move_up">Nach oben</string>
+    <string name="novel_action_move_down">Nach unten</string>
+    <string name="novel_action_move_to">Nach %1$s verschieben</string>
+    <string name="novel_action_set_status">Status von %1$s ändern</string>
+    <string name="novel_status_set_to">Auf %1$s setzen</string>
+    <string name="novel_confirm_delete_work">%1$s mitsamt %2$d Bänden, %3$d Kapiteln und allem Kapiteltext löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="novel_confirm_delete_volume">%1$s mitsamt seinen %2$d Kapiteln und deren Text löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="novel_confirm_delete_chapter">%1$s (%2$d Wörter) samt Text löschen? Das lässt sich nicht rückgängig machen.</string>
+
+    <string name="novel_editor_loading">Kapitel wird geladen…</string>
+    <string name="novel_editor_not_found_title">Kapitel nicht gefunden</string>
+    <string name="novel_editor_not_found_body">Es wurde vielleicht gelöscht. Geh zurück zur Kapitelübersicht.</string>
+    <string name="novel_editor_placeholder">Schreib los…</string>
+    <string name="novel_editor_save">Speichern</string>
+    <string name="novel_editor_saved">Gespeichert</string>
+    <string name="novel_editor_unsaved">Ungespeicherte Änderungen</string>
+    <string name="novel_editor_saving">Wird gespeichert…</string>
+    <string name="novel_editor_save_failed">Speichern fehlgeschlagen</string>
+    <string name="novel_editor_word_count">%1$d Wörter</string>
+    <string name="novel_editor_display">Textanzeige</string>
+    <string name="novel_editor_font_size_value">Schriftgröße · %1$d</string>
+    <string name="novel_editor_line_spacing_value">Zeilenabstand · %1$.1f×</string>
+    <string name="novel_editor_done">Fertig</string>
+
+    <string name="novel_session_bind">Chat verknüpfen</string>
+    <string name="novel_session_open">Chat öffnen</string>
+    <string name="novel_session_unbind">Verknüpfung lösen</string>
+    <string name="novel_session_picker_title">Chat für %1$s wählen</string>
+    <string name="novel_session_picker_empty">Noch keine Chats</string>
+    <string name="novel_session_open_chapter">Chat</string>
+    <string name="novel_session_bound">Chat verknüpft</string>
+    <string name="novel_workspace_source">Aus dem Arbeitsordner</string>
+    <string name="novel_editor_prev_chapter">Vorheriges Kapitel</string>
+    <string name="novel_editor_next_chapter">Nächstes Kapitel</string>
+    <string name="novel_action_graph">Beziehungsgraph</string>
+    <string name="novel_action_sections">Projektdateien</string>
+    <string name="novel_sections_title">Projektdateien</string>
+    <string name="novel_sections_header">Bereiche</string>
+    <string name="novel_sections_footer">Schreibgeschützte Ansicht des Ordners dieses Werks. Bitte den Agenten, diese Dateien zu ändern, oder bearbeite sie in deinem Dateimanager.</string>
+    <string name="novel_sections_not_found_body">Der Ordner dieses Werks wurde nicht gefunden. Der eingebundene Ordner wurde vielleicht gelöst oder verschoben.</string>
+    <string name="novel_sections_empty_title">Der Ordner ist leer</string>
+    <string name="novel_sections_empty_body">Im Ordner dieses Werks ist noch nichts.</string>
+    <string name="novel_sections_text_dir_hint">Kapitel, öffnet die Kapitelliste</string>
+    <string name="novel_sections_truncated">Zu viele Einträge, nur ein Teil wird gezeigt</string>
+    <string name="novel_sections_not_viewable">Hier keine Vorschau möglich</string>
+    <string name="novel_sections_read_only">Schreibgeschützt</string>
+    <string name="novel_sections_file_too_big">Diese Datei ist größer als 1 MB und kann hier nicht angezeigt werden.</string>
+    <string name="novel_sections_file_missing">Diese Datei ist nicht mehr im Ordner des Werks.</string>
+    <string name="novel_sections_file_error_title">Datei lässt sich nicht öffnen</string>
+    <string name="novel_sections_file_empty">(leere Datei)</string>
+    <!-- [T-novel-literary-font] 作品级文艺字体：默认关，开启需下载 24.7MB -->
+    <string name="novel_action_serif_font">Literarische Schrift</string>
+    <string name="novel_serif_dialog_title">Literarische Schrift für dieses Buch verwenden?</string>
+    <string name="novel_serif_dialog_body">Titel und Abschnittsüberschriften wechseln zu LXGW WenKai (SIL Open Font License 1.1). Die Schrift ist nicht in der App enthalten – sie wird einmal heruntergeladen, etwa 24,7 MB, und im externen Dateiordner dieser App zwischengespeichert. WLAN empfohlen. Ausschalten stört das Lesen nie: Fehlt die Schrift, nutzen Titel die Systemschrift.</string>
+    <string name="novel_serif_enable">Herunterladen und aktivieren</string>
+    <string name="novel_serif_disable">Ausschalten</string>
+    <string name="novel_serif_downloading">Schrift wird geladen… %1$d%%</string>
+    <string name="novel_serif_failed">Download der Schrift fehlgeschlagen: %1$s</string>
+
+    <!-- [T-task-board] 任务栏 -->
+    <string name="novel_tasks_title">Teamaktivität</string>
+    <string name="novel_tasks_refresh">Aktualisieren</string>
+    <string name="novel_tasks_section">Letzte Aufgaben</string>
+    <string name="novel_tasks_footer">Jede Aufgabe, die die Leitung an einen Unteragenten gibt, wird automatisch erfasst. Tippe auf eine Karte, um zu lesen, was sie einander gesagt haben.</string>
+    <string name="novel_tasks_empty_title">Noch keine Aktivität</string>
+    <string name="novel_tasks_empty_body">Wenn die Leitung einem Unteragenten Arbeit gibt, erscheint sie hier.</string>
+    <string name="novel_tasks_error_title">Teamaktivität kann nicht gelesen werden</string>
+    <string name="novel_tasks_who_when">%1$s · %2$s</string>
+    <string name="novel_tasks_default_agent">Helfer der Leitung</string>
+    <string name="novel_tasks_claim">Material</string>
+    <string name="novel_tasks_claim_none">nichts übernommen</string>
+    <string name="novel_tasks_count">%1$d Dateien</string>
+    <string name="novel_tasks_acceptance">Abnahme</string>
+    <string name="novel_tasks_acceptance_none">nicht festgelegt</string>
+    <string name="novel_tasks_write">Schreibt nach</string>
+    <string name="novel_tasks_read_only">schreibgeschützt</string>
+    <string name="novel_tasks_no_record">nicht erfasst (ältere Aufgabe)</string>
+    <string name="novel_tasks_open_transcript">Ablauf ansehen</string>
+    <string name="novel_tasks_status_pending">Wartet</string>
+    <string name="novel_tasks_status_running">Läuft</string>
+    <string name="novel_tasks_status_done">Erledigt</string>
+    <string name="novel_tasks_status_failed">Fehlgeschlagen</string>
+    <string name="novel_tasks_status_cancelled">Abgebrochen</string>
+    <string name="novel_tasks_status_timeout">Zeitüberschreitung</string>
+    <string name="novel_tasks_status_unknown">Unbekannt</string>
+    <string name="novel_tasks_carry_over_section">Unerledigt geblieben</string>
+    <string name="novel_tasks_carry_over_footer">Vor heute vergebene Arbeit, die nie fertig wurde (fehlgeschlagen, Zeitüberschreitung oder beim Schließen der App abgebrochen). Geh zurück in diesen Chat und bitte die Leitung weiterzumachen.</string>
+    <string name="novel_tasks_continue">Zurück zu diesem Chat</string>
+    <string name="novel_tasks_carry_over_banner">%1$d Aufgabe(n) blieben letztes Mal unerledigt</string>
+    <string name="novel_tasks_carry_over_banner_hint">Öffne die Teamaktivität, um sie fortzusetzen</string>
+    <!-- [T-novel-undo] chapter history -->
+    <string name="novel_versions_title">Verlauf</string>
+    <string name="novel_versions_empty">Noch keine früheren Versionen. Jedes Mal, wenn die KI oder du dieses Kapitel überschreibt, bleibt der alte Text hier erhalten.</string>
+    <string name="novel_versions_chars">%1$d Zeichen</string>
+    <string name="novel_versions_restore_title">Diese Version wiederherstellen?</string>
+    <string name="novel_versions_restore_body">Das Kapitel durch die am %2$s gespeicherte Version (%1$s) ersetzen. Der aktuelle Text bleibt ebenfalls als Version erhalten, du kannst also zurückwechseln.</string>
+    <string name="novel_versions_restore_confirm">Wiederherstellen</string>
+    <string name="novel_external_change_title">Dieses Kapitel wurde woanders geändert</string>
+    <string name="novel_external_change_body">Während diese Seite offen war, wurde das Kapitel woanders geändert (meist von der KI). Dein Text ist gespeichert; die ersetzte Version liegt im Verlauf, du kannst jederzeit zurückwechseln.</string>
+    <string name="novel_external_change_view">Verlauf öffnen</string>
+    <string name="novel_external_change_ok">Verstanden</string>
+    <string name="novel_packs_title">Schreibpakete</string>
+    <string name="novel_packs_intro">Jedes Paket schaltet Genre-Skills ein und fügt ein paar Schreib-Kurzbefehle hinzu (im Chatfeld / eingeben). Deine eigenen Dateien werden nie überschrieben; beim Entfernen eines Pakets wandern seine unveränderten Dateien nach 99_历史归档.</string>
+    <string name="novel_packs_install">Hinzufügen</string>
+    <string name="novel_packs_uninstall">Entfernen</string>
+    <string name="novel_packs_done">Fertig</string>
+    <string name="novel_packs_bind_hint">Dieses Buch ist noch mit keinem Chat verknüpft. Die Genre-Skills werden eingeschaltet, sobald du einen verknüpfst.</string>
+    <string name="novel_packs_no_dir">Der Ordner dieses Buchs wurde nicht gefunden.</string>
+    <!-- [T-collab-feed] team activity -->
+    <string name="novel_collab_tools">Tools</string>
+    <string name="novel_collab_tools_none">keine Tools vergeben</string>
+    <string name="novel_collab_note_count">Du hast %1$d Notiz(en) hinterlassen</string>
+    <string name="novel_collab_state_running">Läuft</string>
+    <string name="novel_collab_state_waiting">Wartet auf dich</string>
+    <string name="novel_collab_state_stuck">Hängt</string>
+    <string name="novel_collab_state_done">Erledigt</string>
+    <string name="novel_collab_entry">Teamaktivität</string>
+    <string name="novel_collab_detail_title">Diese Aufgabe</string>
+    <string name="novel_collab_not_found">Diese Aufgabe wurde nicht gefunden. Sie wurde vielleicht entfernt.</string>
+    <string name="novel_collab_summary">Die Leitung sagt</string>
+    <string name="novel_collab_result">Ergebnis</string>
+    <string name="novel_collab_exchange_section">Was gesagt wurde</string>
+    <string name="novel_collab_exchange_footer">Automatisch erfasst: die Anweisungen der Leitung, die Antworten des Unteragenten und deine Notizen. Welche Tools benutzt wurden, siehst du unter „Ablauf ansehen“.</string>
+    <string name="novel_collab_exchange_empty">Noch nichts gesagt (eine ältere Aufgabe, oder der Unteragent hat noch nicht geantwortet).</string>
+    <string name="novel_collab_speaker_supervisor">Leitung</string>
+    <string name="novel_collab_speaker_user">Du</string>
+    <string name="novel_collab_note_section">Notiz hinterlassen</string>
+    <string name="novel_collab_note_footer">Für die Leitung. Sie sieht die Notiz bei ihrer nächsten Antwort und handelt danach. Was deine Entscheidung braucht, fragt die Leitung dich im Chat.</string>
+    <string name="novel_collab_note_hint">z. B. das Tempo ist zu langsam, lass den Anfang neu schreiben</string>
+    <string name="novel_collab_note_send">Notiz hinterlassen</string>
+    <string name="novel_collab_note_failed">Notiz nicht gespeichert: %1$s</string>
+    <string name="novel_collab_tool_request">Angefragt: %1$s</string>
+    <string name="novel_collab_tool_grant">Freigegeben: %1$s</string>
+    <!-- [T-collab-tool-edit] 卡片上手动加减工具 -->
+    <string name="novel_collab_tool_revoke">Entzogen: %1$s</string>
+    <string name="novel_collab_edit_tools">Tools ändern</string>
+    <string name="novel_collab_edit_title">Tools für diesen Agenten</string>
+    <string name="novel_collab_edit_hint">Angehakt = an, nicht angehakt = aus. Gilt ab dem nächsten Schritt des Agenten, und die Leitung wird informiert. Schreibzugriff auf Ordner wird hier nicht geändert.</string>
+    <string name="novel_collab_edit_none">Keine Skills, MCP-Server oder Browser zur Auswahl.</string>
+    <string name="novel_collab_edit_save">Speichern</string>
+    <string name="novel_collab_edit_cancel">Abbrechen</string>
+    <string name="novel_collab_edit_failed">Nicht geändert: Dieser Agent ist fertig oder läuft nicht mehr.</string>
+    <string name="novel_collab_kind_skill">Skill</string>
+    <string name="novel_collab_kind_mcp">MCP</string>
+    <string name="novel_collab_kind_browser">Browser</string>
+    <!-- [T-novel-xuanzhi-2] 新建书后展开骨架目录 -->
+    <string name="novel_scaffold_reveal_title">„%1$s“ ist bereit</string>
+    <string name="novel_scaffold_reveal_body">%1$d Dateien in %2$d Ordnern, im verknüpften Ordner. Du kannst sie direkt öffnen und bearbeiten.</string>
+    <string name="novel_scaffold_reveal_ok">Loslegen</string>
+    <!-- [T-novel-ui-polish] 界面打磨 -->
+    <string name="novel_error_tap_to_dismiss">Zum Schließen tippen</string>
+    <string name="novel_versions_restore_save_first">Der aktuelle Text wurde nicht gespeichert, daher wurde noch nichts wiederhergestellt.</string>
+    <string name="novel_list_separator">", "</string>
+    <!-- [T-novel-ui-polish-2] 保存失败允许直接退 -->
+    <string name="novel_editor_leave_unsaved_title">Speichern fehlgeschlagen. Trotzdem verlassen?</string>
+    <string name="novel_editor_leave_unsaved_body">Deine Änderungen konnten nicht in die Datei geschrieben werden (der Ordner ist vielleicht schreibgeschützt oder verschoben). Bleib, um erneut zu speichern oder deinen Text zu kopieren, oder verlasse die Seite und verwirf die ungespeicherten Änderungen.</string>
+    <string name="novel_editor_leave_unsaved_confirm">Verwerfen und verlassen</string>
+    <string name="novel_editor_leave_unsaved_stay">Bleiben</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Ganzes Buch exportieren (txt)</string>
+    <string name="novel_export_book_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="novel_find_title">Suchen und ersetzen</string>
+    <string name="novel_find_query">Suchen</string>
+    <string name="novel_find_replacement">Ersetzen durch</string>
+    <string name="novel_find_count">%1$d Treffer in diesem Kapitel</string>
+    <string name="novel_find_none">In diesem Kapitel nicht gefunden</string>
+    <string name="novel_find_mark">Markieren</string>
+    <string name="novel_find_replace_all">Alle ersetzen</string>
+    <string name="novel_find_replaced">%1$d ersetzt. Der alte Text liegt im Verlauf.</string>
+    <string name="novel_find_clear">Markierungen entfernen</string>
+</resources>

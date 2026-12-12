@@ -2216,11 +2216,11 @@
     <string name="mcp_signin_sign_in">Prijava</string>
     <string name="mcp_signin_reset_confirm">Poništi</string>
     <!-- [T-subagent-claim] 认领的技能 -->
-    <string name="sub_agent_skills">Vještine koje ovaj agent koristi</string>
-    <string name="sub_agent_skills_footer">Ove vještine aktivne su samo unutar podređenih sesija koje ovaj agent pokreće. Tekst pravila ostaje u biblioteci vještina i nikada se ne kopira u gornje upute.</string>
+    <string name="sub_agent_skills">Stalni alati</string>
+    <string name="sub_agent_skills_footer">Ovaj agent uvijek dobiva ove alate; dodaju se i oni koje voditelj navede pri dodjeli posla. Alati koji nisu ovdje niti ih je voditelj naveo isključeni su. Vrijedi samo u razgovorima u kojima ovaj agent radi.</string>
     <string name="sub_agent_skills_count">odabrano %1$d od %2$d</string>
-    <string name="sub_agent_tools">Dopušteni alati</string>
-    <string name="sub_agent_tools_footer">Ako ništa nije označeno, nema ograničenja (kao dosad). Kad označite barem jedan, ovaj agent dobiva samo označene alate — filtriranje je na razini sheme alata pa model ne vidi ostale.</string>
+    <string name="sub_agent_tools">Dopuštene ugrađene mogućnosti</string>
+    <string name="sub_agent_tools_footer">Ugrađene mogućnosti poput čitanja i pisanja datoteka nisu alati. Ako ništa ne označite, sve je dopušteno (zadano). Čim označite jednu, ovaj agent dobiva samo označene.</string>
     <string name="sub_agent_tools_count">dopušteno %1$d od %2$d</string>
-    <string name="sub_agent_tools_unrestricted">Bez ograničenja — svi alati su dostupni</string>
+    <string name="sub_agent_tools_unrestricted">Bez ograničenja — dostupne su sve ugrađene mogućnosti</string>
 </resources>

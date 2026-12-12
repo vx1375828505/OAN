@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
+    <string name="novel_graph_title">Beziehungsgraph</string>
+    <string name="novel_graph_settings_row">Beziehungsgraph</string>
+    <string name="novel_graph_settings_row_subtitle">Figurenbeziehungen eines Werks, kräftebasiertes Layout</string>
+    <string name="novel_graph_pick_work">Werk wählen</string>
+    <string name="novel_graph_pick_work_footer">Der Graph zeigt die für dieses Werk erfassten Beziehungen.</string>
+    <string name="novel_graph_no_works_title">Noch keine Werke</string>
+    <string name="novel_graph_no_works_body">Lege zuerst in den Schreibwerkzeugen ein Werk an; sobald du Beziehungen erfasst, erscheinen sie hier.</string>
+    <string name="novel_graph_work_subtitle">%1$d Kapitel · %2$d Beziehungen</string>
+    <string name="novel_graph_stats">%1$d Figuren · %2$d Beziehungen</string>
+    <string name="novel_graph_node_no_relations">Für diese Figur sind keine Beziehungen erfasst.</string>
+    <string name="novel_graph_relation_item">%1$s · %2$s · Stärke %3$d</string>
+    <string name="novel_graph_relation_more">+%1$d weitere</string>
+    <string name="novel_graph_canvas_empty">Noch keine Beziehungen</string>
+    <string name="novel_graph_canvas_single">Nur eine Figur, nichts zu verbinden</string>
+    <string name="novel_graph_settings_back">Zurück</string>
+
+    <string name="novel_graph_search_hint">Figur suchen</string>
+    <string name="novel_graph_reset_view">Zurücksetzen</string>
+    <string name="novel_graph_no_match">Keine Figur passt. Leere die Suche oder die Filter.</string>
+    <string name="novel_graph_focus_one">Nur diese Figur</string>
+    <string name="novel_graph_focus_exit">Alle Beziehungen zeigen</string>
+    <string name="novel_graph_hidden_more">+%1$d Nebenfiguren ausgeblendet · alle zeigen</string>
+</resources>

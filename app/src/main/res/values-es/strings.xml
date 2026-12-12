@@ -1991,11 +1991,11 @@
     <string name="mcp_signin_sign_in">Iniciar sesión</string>
     <string name="mcp_signin_reset_confirm">Restablecer</string>
     <!-- [T-subagent-claim] 认领的技能 -->
-    <string name="sub_agent_skills">Skills que usa este agente</string>
-    <string name="sub_agent_skills_footer">Estas skills solo están activas dentro de las sesiones hijas que ejecuta este agente. El texto de las reglas permanece en la biblioteca de skills y nunca se copia en las instrucciones de arriba.</string>
+    <string name="sub_agent_skills">Herramientas fijas</string>
+    <string name="sub_agent_skills_footer">Este agente siempre recibe estas herramientas; las que nombre el coordinador al asignar un trabajo se suman. Las herramientas que no están aquí ni las nombra el coordinador quedan desactivadas. Solo aplica en los chats donde trabaja este agente.</string>
     <string name="sub_agent_skills_count">%1$d de %2$d seleccionados</string>
-    <string name="sub_agent_tools">Herramientas permitidas</string>
-    <string name="sub_agent_tools_footer">Sin nada marcado no hay restricción (como antes). En cuanto marcas una, este agente solo recibe las marcadas: el recorte ocurre en el esquema de herramientas, así que el modelo ni siquiera ve las demás.</string>
+    <string name="sub_agent_tools">Funciones integradas permitidas</string>
+    <string name="sub_agent_tools_footer">Las funciones integradas, como leer y escribir archivos, no son herramientas. Si no marcas ninguna, se permiten todas (predeterminado). En cuanto marques una, este agente solo recibe las marcadas.</string>
     <string name="sub_agent_tools_count">%1$d de %2$d permitidas</string>
-    <string name="sub_agent_tools_unrestricted">Sin restricción — todas las herramientas disponibles</string>
+    <string name="sub_agent_tools_unrestricted">Sin restricción — todas las funciones integradas disponibles</string>
 </resources>
