@@ -214,4 +214,13 @@
     <!-- [T-novel-export-book] 导出全书 -->
     <string name="novel_action_export_book">导出全书（txt）</string>
     <string name="novel_export_book_failed">导出没成功：%1$s</string>
+    <string name="novel_find_title">查找替换</string>
+    <string name="novel_find_query">查找</string>
+    <string name="novel_find_replacement">替换成</string>
+    <string name="novel_find_count">本章找到 %1$d 处</string>
+    <string name="novel_find_none">本章没找到</string>
+    <string name="novel_find_mark">标出位置</string>
+    <string name="novel_find_replace_all">全部替换</string>
+    <string name="novel_find_replaced">已替换 %1$d 处，原文可在「历史版本」找回</string>
+    <string name="novel_find_clear">清除标记</string>
 </resources>
