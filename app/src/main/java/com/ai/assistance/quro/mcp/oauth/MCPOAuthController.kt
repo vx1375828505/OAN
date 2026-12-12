@@ -60,6 +60,12 @@ class MCPOAuthController(
     },
     private val callbackTimeoutMs: Long = CALLBACK_TIMEOUT_MS,
     /**
+     * [T-test-free-port] The loopback redirect that [signIn] registers and
+     * listens on. Only tests change it, to a free port, so a busy 54546 on
+     * the CI machine can't time a sign-in out.
+     */
+    private val signInRedirectUri: String = DEFAULT_REDIRECT_URI,
+    /**
      * Calls back when the user has closed the authorization page, and returns
      * how to stop watching. Custom Tabs report no "dismissed", so the default
      * ([watchForReturnWithoutCallback]) treats Minis coming back to the
@@ -356,7 +362,7 @@ class MCPOAuthController(
         while (true) {
             progress(if (forceRegister) SignInPhase.REGISTERING_AGAIN else SignInPhase.DISCOVERING)
             val outcome = try {
-                discovery.discover(serverUrl, DEFAULT_REDIRECT_URI, forceRegister)
+                discovery.discover(serverUrl, signInRedirectUri, forceRegister)
             } catch (e: McpDiscoveryException) {
                 AppLogger.info(TAG, "[SignIn] '$server' discovery ended: ${e.message}")
                 return SignInOutcome.DiscoveryFailed(e)
