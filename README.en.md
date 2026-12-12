@@ -49,7 +49,7 @@ For a long web novel, one AI chat window is often not enough. After a while it f
 
 ## Download and install
 
-1. Open the [releases page](https://github.com/vx1375828505/OAN/releases/latest) and download `OAN-<version>.apk` (for example `OAN-v1.17.apk`, the official build, about 40 MB; v1.16 and earlier were named `app-signed.apk`).
+1. Open the [releases page](https://github.com/vx1375828505/OAN/releases/latest) and download `OAN-<version>.apk` (for example `OAN-v1.18.apk`, the official build, about 40 MB; v1.16 and earlier were named `app-signed.apk`).
 2. Open the file on your phone to install it. The first time, Android asks whether to allow apps from unknown sources: allow it.
 3. Your phone needs **Android 8.0 or newer**.
 
