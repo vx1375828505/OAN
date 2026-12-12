@@ -44,6 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +61,7 @@ import com.ai.assistance.quro.core.novel.ChapterVersions
 import com.ai.assistance.quro.core.novel.NovelChapter
 import com.ai.assistance.quro.core.novel.NovelChapterStatus
 import com.ai.assistance.quro.core.novel.NovelRepository
+import com.ai.assistance.quro.core.novel.NovelTextFind
 import com.ai.assistance.quro.core.novel.countWords
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
 import kotlinx.coroutines.Dispatchers
@@ -130,6 +137,13 @@ fun NovelChapterEditorScreen(
     var showDiscardOnSaveFailure by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
     var sealTick by remember { mutableStateOf(0) }
+    // [T-novel-find-replace] 本章查找替换：highlightQuery 非空时在正文里把匹配处涂上底色。
+    var showFind by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
+    var replacement by remember { mutableStateOf("") }
+    var highlightQuery by remember { mutableStateOf("") }
+    var findMessage by remember { mutableStateOf<String?>(null) }
+    var isReplacing by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi-fix] 这本书开没开文艺字体（章名标题跟着换衬线族）
     var serifBook by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
@@ -322,6 +336,24 @@ fun NovelChapterEditorScreen(
                             },
                         ),
                     )
+                    add(
+                        NovelActionEntry(
+                            label = stringResource(R.string.novel_find_title),
+                            onClick = {
+                                findMessage = null
+                                if (findQuery.isEmpty()) findQuery = highlightQuery
+                                showFind = true
+                            },
+                        ),
+                    )
+                    if (highlightQuery.isNotEmpty()) {
+                        add(
+                            NovelActionEntry(
+                                label = stringResource(R.string.novel_find_clear),
+                                onClick = { highlightQuery = "" },
+                            ),
+                        )
+                    }
                     val prev = prevChapterId
                     add(
                         NovelActionEntry(
@@ -413,6 +445,10 @@ fun NovelChapterEditorScreen(
                     color = NovelTextPrimary,
                 ),
                 cursorBrush = SolidColor(NovelAccent),
+                visualTransformation = run {
+                    val mark = NovelAccent.copy(alpha = 0.28f)
+                    remember(highlightQuery, mark) { findHighlight(highlightQuery, mark) }
+                },
                 decorationBox = { inner ->
                     // [T-novel-xuanzhi-fix] 第一批「墨迹浮现标题」本该用在章名上，之前只用在空白页：
                     // 稿纸顶上加章名，逐字墨迹晕开（改名后重播一次）。放在装饰层里，跟正文一起滚，
@@ -503,6 +539,88 @@ fun NovelChapterEditorScreen(
                 }
             }
         }
+    }
+
+    if (showFind) {
+        val hits = remember(content, findQuery) { NovelTextFind.count(content, findQuery) }
+        AlertDialog(
+            onDismissRequest = { if (!isReplacing) showFind = false },
+            title = { Text(stringResource(R.string.novel_find_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = findQuery,
+                        onValueChange = {
+                            findQuery = it
+                            findMessage = null
+                        },
+                        label = { Text(stringResource(R.string.novel_find_query)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = replacement,
+                        onValueChange = { replacement = it },
+                        label = { Text(stringResource(R.string.novel_find_replacement)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val status = findMessage ?: when {
+                        findQuery.isEmpty() -> null
+                        hits == 0 -> stringResource(R.string.novel_find_none)
+                        else -> stringResource(R.string.novel_find_count, hits)
+                    }
+                    if (status != null) {
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = NovelTextSecondary)
+                    }
+                }
+            },
+            confirmButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            highlightQuery = findQuery
+                            showFind = false
+                        },
+                        enabled = hits > 0 && !isReplacing,
+                    ) { Text(stringResource(R.string.novel_find_mark)) }
+                    TextButton(
+                        onClick = {
+                            val query = findQuery
+                            val newText = replacement
+                            isReplacing = true
+                            scope.launch {
+                                try {
+                                    // 先把正在打的字存下；再让下一次保存先存一份旧版，替换后能从「历史版本」退回。
+                                    if (!persist(force = false)) {
+                                        findMessage = context.getString(R.string.novel_versions_restore_save_first)
+                                        return@launch
+                                    }
+                                    val (replaced, n) = NovelTextFind.replaceAll(content, query, newText)
+                                    if (n == 0) return@launch
+                                    content = replaced
+                                    isDirty = true
+                                    firstSaveDone = false
+                                    persist(force = true)
+                                    highlightQuery = newText
+                                    findMessage = context.getString(R.string.novel_find_replaced, n)
+                                } finally {
+                                    isReplacing = false
+                                }
+                            }
+                        },
+                        enabled = hits > 0 && !isReplacing && findQuery != replacement,
+                    ) { Text(stringResource(R.string.novel_find_replace_all)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFind = false }, enabled = !isReplacing) {
+                    Text(stringResource(R.string.novel_editor_done))
+                }
+            },
+        )
     }
 
     if (showVersions) {
@@ -706,6 +824,22 @@ private data class Data(
     val serif: Boolean = false,
 )
 
+
+/** [T-novel-find-replace] 把正文里所有匹配处涂上淡底色；字符位置不变，所以光标映射用 Identity。 */
+private fun findHighlight(query: String, mark: androidx.compose.ui.graphics.Color): VisualTransformation {
+    if (query.isEmpty()) return VisualTransformation.None
+    return VisualTransformation { text ->
+        val hits = NovelTextFind.matches(text.text, query)
+        if (hits.isEmpty()) {
+            TransformedText(text, OffsetMapping.Identity)
+        } else {
+            val style = SpanStyle(background = mark)
+            val builder = AnnotatedString.Builder(text)
+            hits.forEach { builder.addStyle(style, it.first, it.last + 1) }
+            TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
+        }
+    }
+}
 
 private fun versionTime(millis: Long): String =
     java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))

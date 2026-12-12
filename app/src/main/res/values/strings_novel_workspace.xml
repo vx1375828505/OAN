@@ -211,4 +211,16 @@
     <string name="novel_editor_leave_unsaved_body">Your changes could not be written to the file (the folder may be unwritable or moved). Stay to retry saving or copy your text, or leave and discard the unsaved changes.</string>
     <string name="novel_editor_leave_unsaved_confirm">Discard and leave</string>
     <string name="novel_editor_leave_unsaved_stay">Stay</string>
+    <!-- [T-novel-export-book] Export the whole book -->
+    <string name="novel_action_export_book">Export whole book (txt)</string>
+    <string name="novel_export_book_failed">Export failed: %1$s</string>
+    <string name="novel_find_title">Find and replace</string>
+    <string name="novel_find_query">Find</string>
+    <string name="novel_find_replacement">Replace with</string>
+    <string name="novel_find_count">%1$d found in this chapter</string>
+    <string name="novel_find_none">Not found in this chapter</string>
+    <string name="novel_find_mark">Highlight</string>
+    <string name="novel_find_replace_all">Replace all</string>
+    <string name="novel_find_replaced">Replaced %1$d. The old text is in Version history.</string>
+    <string name="novel_find_clear">Clear highlights</string>
 </resources>
