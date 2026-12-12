@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ai.assistance.quro.MinisApp
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.NovelBookExport
 import com.ai.assistance.quro.core.novel.NovelFontStore
 import java.io.File
 import com.ai.assistance.quro.core.novel.NovelRepository
@@ -312,6 +313,27 @@ fun NovelWorksScreen(
                                         NovelActionEntry(
                                             label = stringResource(R.string.novel_action_graph),
                                             onClick = { onOpenGraph(work.id) },
+                                        ),
+                                    )
+                                    // [T-novel-export-book] 整本书拼成一个 txt 交给系统分享（投稿、发人看、备份）。
+                                    // 只读书，不改书里任何文件。
+                                    add(
+                                        NovelActionEntry(
+                                            label = stringResource(R.string.novel_action_export_book),
+                                            onClick = {
+                                                actionError = null
+                                                scope.launch {
+                                                    runCatching {
+                                                        withContext(Dispatchers.IO) {
+                                                            NovelBookExport.export(context, repository, work.id)
+                                                        }
+                                                    }.onSuccess { file ->
+                                                        shareBookExport(context, file)?.let { actionError = it }
+                                                    }.onFailure {
+                                                        actionError = it.message ?: it.toString()
+                                                    }
+                                                }
+                                            },
                                         ),
                                     )
                                     // [T-novel-literary-font] 作品级开关。默认关——几十 MB 的下载
@@ -624,3 +646,25 @@ fun NovelWorksScreen(
 
 /** 会话选择器的轻量行：只带界面要用的两列。 */
 private data class SessionChoice(val id: String, val title: String)
+
+/**
+ * [T-novel-export-book] 把导出的整本书交给系统分享面板（存到文件、发微信、发邮箱都在那里选）。
+ * 成功返回 null；失败返回给人看的一句话。
+ */
+private fun shareBookExport(context: android.content.Context, file: File): String? = try {
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        putExtra(android.content.Intent.EXTRA_SUBJECT, file.name)
+        clipData = android.content.ClipData.newRawUri(file.name, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = android.content.Intent.createChooser(intent, context.getString(R.string.novel_action_export_book))
+    chooser.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (context !is android.app.Activity) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(chooser)
+    null
+} catch (e: Exception) {
+    context.getString(R.string.novel_export_book_failed, e.message ?: e.toString())
+}
