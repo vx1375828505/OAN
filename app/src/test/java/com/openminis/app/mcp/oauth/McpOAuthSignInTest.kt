@@ -62,6 +62,10 @@ class McpOAuthSignInTest {
 
     private fun base() = server.url("/").toString().trimEnd('/')
 
+    /** One free port per test, the same for every sign-in in it (a cached
+     *  registration is tied to its redirect). */
+    private val loopback by lazy { "http://localhost:${java.net.ServerSocket(0).use { it.localPort }}/callback" }
+
     @Before
     fun setUp() {
         server = MockWebServer()
@@ -126,6 +130,9 @@ class McpOAuthSignInTest {
         },
         awaitForeground = {},
         callbackTimeoutMs = timeoutMs,
+        // [T-test-free-port] A free port each time: a fixed 54546 that
+        // happens to be taken on the CI machine timed these sign-ins out.
+        signInRedirectUri = loopback,
         // The user closing the page = Minis back in front with no redirect.
         watchDismissal = { onDismissed ->
             val t = dismissAfterMs?.let { ms -> thread { runCatching { Thread.sleep(ms); onDismissed() } } }

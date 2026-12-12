@@ -93,6 +93,8 @@ class McpOAuthGuardsTest {
         clientId = "client",
         authorizationEndpoint = "http://127.0.0.1:1/authorize",
         tokenEndpoint = "http://127.0.0.1:1/token",
+        // [T-test-free-port] Not the fixed 54546, which may be taken on CI.
+        redirectUri = "http://127.0.0.1:${java.net.ServerSocket(0).use { it.localPort }}/callback",
     )
 
     @Test
