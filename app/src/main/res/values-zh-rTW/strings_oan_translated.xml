@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-i18n-main-ui] Machine-translated by Claude (OAN), not reviewed by a person. -->
+<resources>
+    <string name="backup_dest_details">伺服器詳情</string>
+    <string name="mount_add_novel_workspace">用作小說寫作工作區</string>
+    <string name="mount_add_novel_workspace_desc">立即建立內建資料夾骨架：9 個頂層資料夾、89 個起始檔案。不會覆蓋任何內容：資料夾裡已有檔案時，就跳過骨架。</string>
+    <string name="mount_add_project_dir_label">專案資料夾名稱（在這個掛載點內）</string>
+    <string name="mount_add_project_dir_hint">預設骨架建立在這個子資料夾裡，例如「小說專案」。檔案不會散落在掛載點根目錄。</string>
+    <string name="mount_scaffold_no_path">無法取得這個資料夾的實際路徑，所以沒有建立資料夾骨架。</string>
+    <string name="mount_scaffold_refused">未建立資料夾骨架：%1$s</string>
+    <string name="mount_scaffold_partial">資料夾骨架只建立了一部分（寫入 %1$d 個檔案，%2$d 個失敗）。重新加入資料夾即可補齊。</string>
+    <string name="mount_picker_unavailable">這部裝置沒有系統檔案選擇器，無法掛載外部資料夾。</string>
+    <string name="voice_asr_failed_title">轉寫失敗</string>
+    <string name="voice_asr_failed_message">%1$d 秒的語音無法轉寫（%2$s）。要重試嗎？</string>
+    <string name="voice_asr_retry">重試</string>
+    <string name="voice_asr_discard">捨棄</string>
+    <string name="voice_send_still_transcribing">仍在轉寫。文字出現後再點一次傳送。</string>
+    <string name="voice_asr_timed_out">語音辨識逾時</string>
+    <string name="agent_model_group_unavailable">指定的模型群組無法使用，已改用這個對話的模型執行</string>
+    <string name="network_tailscale">Tailscale</string>
+    <string name="network_scope_mcp">MCP</string>
+    <string name="network_route_tailscale">Tailscale</string>
+    <string name="network_auth_key">驗證金鑰</string>
+</resources>
