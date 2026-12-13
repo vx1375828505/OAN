@@ -131,9 +131,10 @@ fun NovelStaggerReveal(
             ),
         )
     }
-    val p = progress.value
+    // [T-novel-polish] 进度只在绘制层读：动画期间每帧只重画、不重组，书架一长也不掉帧
     Column(
         modifier = modifier.graphicsLayer {
+            val p = progress.value
             alpha = p
             translationY = (1f - p) * 12.dp.toPx()
         },

@@ -51,6 +51,8 @@ fun NovelWorksScreen(
     onOpenSections: (String) -> Unit,
     /** [T-task-board] 顶栏 → 任务栏（助理派给子代理的活）。 */
     onOpenTasks: () -> Unit,
+    /** [T-novel-bookshelf] 「接着写」卡 → 直接打开那一章（workId, chapterId）。 */
+    onOpenChapter: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
@@ -92,7 +94,10 @@ fun NovelWorksScreen(
         // [T-novel-workspace-truth] 两份事实并列显示：软件私有索引里的旧书 + 工作区目录里的书。
         // 合并只在这里做，绝不下沉进 loadWorks()——那条链会写回 works.json，
         // 把工作区的书抄进私有索引就变成两边各写各的，正是要消灭的状态。
-        works = withContext(Dispatchers.IO) { repository.loadWorks() + repository.workspaceWorks() }
+        // [T-novel-bookshelf] 书架按最近动过的排：刚写过的那本总在最上面
+        works = withContext(Dispatchers.IO) {
+            (repository.loadWorks() + repository.workspaceWorks()).sortedByDescending { it.updatedAt }
+        }
         // [T-assistant-carry-over] 跨天接续：顺手数一下昨天及更早没做完的活。读不到就当 0，不挡作品列表。
         carryOverCount = withContext(Dispatchers.IO) {
             runCatching {
@@ -189,8 +194,28 @@ fun NovelWorksScreen(
                 )
             }
         }
+        // [T-novel-bookshelf] 「接着写」：全部书里最近改过的那一章，一下回到编辑页。
+        val recent = remember(works) {
+            works.flatMap { w -> w.chapters.map { w to it } }.maxByOrNull { it.second.updatedAt }
+        }
+        if (!isLoading && recent != null) {
+            val (recentWork, recentChapter) = recent
+            NovelContinueCard(
+                bookTitle = recentWork.title.ifBlank { recentWork.id },
+                chapterTitle = recentChapter.title.ifBlank { recentChapter.id },
+                meta = stringResource(
+                    R.string.novel_continue_meta,
+                    recentWork.title.ifBlank { recentWork.id },
+                    recentChapter.wordCount,
+                    novelRelativeTime(recentChapter.updatedAt),
+                ),
+                literary = recentWork.serifFont,
+                onClick = { onOpenChapter(recentWork.id, recentChapter.id) },
+            )
+        }
         when {
-            isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            // [T-novel-bookshelf] 骨架屏和书架行同高，数据到了不跳版
+            isLoading -> NovelSkeletonList()
             works.isEmpty() -> NovelEmptyState(
                 title = stringResource(R.string.novel_workspace_empty_title),
                 body = stringResource(R.string.novel_workspace_empty_body),
@@ -208,32 +233,26 @@ fun NovelWorksScreen(
                 works.forEachIndexed { index, work ->
                   // [T-novel-xuanzhi] 书架错开浮现：首屏每本书错开 90ms 从下往上浮出（第 9 本起不再加延迟）。
                   NovelStaggerReveal(index = index.coerceAtMost(8), play = playUnroll) {
-                    SettingsRow(
+                    // [T-novel-bookshelf] 书架行：书封 + 衬线书名 + 统计 + 上次动笔时间 + 小标签
+                    NovelBookRow(
                         title = work.title.ifBlank { work.id },
-                        subtitle = buildString {
-                            append(
-                                stringResource(
-                                    R.string.novel_workspace_work_subtitle,
-                                    work.volumes.size,
-                                    work.chapters.size,
-                                    work.totalWordCount(),
-                                ),
-                            )
+                        meta = stringResource(
+                            R.string.novel_workspace_work_subtitle,
+                            work.volumes.size,
+                            work.chapters.size,
+                            work.totalWordCount(),
+                        ),
+                        edited = stringResource(R.string.novel_book_edited, novelRelativeTime(work.updatedAt)),
+                        tags = buildList {
                             // [T-novel-session-binding] 绑定状态在列表上要看得见，否则用户
                             // 只能点开 ⋯ 才知道这本书有没有会话。
-                            if (work.sessionId != null) {
-                                append(" · ")
-                                append(stringResource(R.string.novel_session_bound))
-                            }
-                            // 工作区来的书要一眼认得出：它的写操作还没接，
-                            // 不标出来用户会以为点 ⋯ 就能改名删除。
-                            if (repository.isWorkspaceWork(work.id)) {
-                                append(" · ")
-                                append(stringResource(R.string.novel_workspace_source))
-                            }
+                            if (work.sessionId != null) add(stringResource(R.string.novel_session_bound))
+                            // 私有索引里的老书要一眼认得出：它们不在工作区文件夹里，能做的事不一样。
+                            if (!repository.isWorkspaceWork(work.id)) add(stringResource(R.string.novel_book_private_tag))
                         },
                         onClick = { onOpenWork(work.id) },
                         showDivider = index != works.lastIndex,
+                        literary = work.serifFont,
                         trailing = {
                             NovelActionsMenu(
                                 entries = buildList {

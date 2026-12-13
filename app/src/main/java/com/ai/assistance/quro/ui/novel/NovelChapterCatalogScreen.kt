@@ -154,9 +154,24 @@ fun NovelChapterCatalogScreen(
                 literary = heroWork.serifFont,
                 modifier = Modifier.padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 4.dp),
             )
+            // [T-novel-bookshelf] 书名下面：全书统计 +「接着写」最近改过的那一章
+            val lastEdited = remember(heroWork) { heroWork.chapters.maxByOrNull { it.updatedAt } }
+            NovelCatalogHeader(
+                summary = stringResource(
+                    R.string.novel_workspace_work_subtitle,
+                    heroWork.volumes.size,
+                    heroWork.chapters.size,
+                    heroWork.totalWordCount(),
+                ),
+                continueLabel = lastEdited?.let {
+                    stringResource(R.string.novel_catalog_continue, it.title.ifBlank { it.id })
+                },
+                onContinue = { lastEdited?.let { onOpenChapter(it.id) } },
+            )
         }
         when {
-            isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            // [T-novel-bookshelf] 目录骨架屏（没有书封，只有字条），数据到了不跳版
+            isLoading -> NovelSkeletonList(rows = 4, cover = false)
             work == null -> NovelEmptyState(
                 title = stringResource(R.string.novel_chapters_not_found_title),
                 body = stringResource(R.string.novel_chapters_not_found_body),

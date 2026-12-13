@@ -3,6 +3,7 @@ package com.ai.assistance.quro.ui.novel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,10 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -94,6 +97,9 @@ fun NovelEmptyState(
             .padding(horizontal = NovelRhythm.screenHorizontalPadding, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // [T-novel-bookshelf] 空页先画一笔墨圈，再出标题：空白页也该像这本软件的一页纸，而不是一行提示。
+        NovelEnsoMark()
+        Spacer(Modifier.height(16.dp))
         // [T-novel-serif] 空状态标题走衬线 + 虚化聚焦：这是用户进来第一眼看到的那句话，
         // 值得给一次入场动效（只播一次，见 NovelMotion 的说明）。
         NovelSerifTitle(
@@ -109,9 +115,14 @@ fun NovelEmptyState(
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onAction) {
-                Text(actionLabel, color = NovelAccent)
+            // [T-novel-bookshelf] 空页唯一能做的事给一颗实心朱砂按钮，比一行文字链接好找
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = onAction,
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+            ) {
+                Text(actionLabel)
             }
         }
     }

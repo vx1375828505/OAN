@@ -1468,42 +1468,57 @@ fun AppNavigation(
         // [T-novel-workspace] 小说写作域三级页面。数据全部走 NovelRepository，
         // 页面自带加载/空态，不依赖本 NavHost 注入额外仓库。
         composable(Routes.NOVEL_WORKS) {
-            com.ai.assistance.quro.ui.novel.NovelWorksScreen(
-                onBack = { navController.safePopBackStack() },
-                onOpenWork = { workId ->
-                    navController.safeNavigate(Routes.novelChapters(workId))
-                },
-                // [T-novel-session-binding] 作品 ↔ 会话：从作品跳到它绑定的聊天
-                onOpenSession = { sessionId ->
-                    navController.safeNavigate(Routes.chat(sessionId))
-                },
-                // [T-novel-graph-entry] 作品 → 该书的关系图
-                onOpenGraph = { graphWorkId ->
-                    navController.safeNavigate(Routes.novelGraph(graphWorkId))
-                },
-                // [T-novel-no-private-fallback] 没绑文件夹时新建作品引导到这里
-                onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
-                // [T-novel-workspace-sections] 工作区的书 → 资料板块页
-                onOpenSections = { sectionsWorkId ->
-                    navController.safeNavigate(Routes.novelSections(sectionsWorkId))
-                },
-                // [T-collab-feed] 「上次没做完」横幅 → 协作动态
-                onOpenTasks = { navController.safeNavigate(Routes.NOVEL_TASKS) },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelWorksScreen(
+                    onBack = { navController.safePopBackStack() },
+                    onOpenWork = { workId ->
+                        navController.safeNavigate(Routes.novelChapters(workId))
+                    },
+                    // [T-novel-session-binding] 作品 ↔ 会话：从作品跳到它绑定的聊天
+                    onOpenSession = { sessionId ->
+                        navController.safeNavigate(Routes.chat(sessionId))
+                    },
+                    // [T-novel-graph-entry] 作品 → 该书的关系图
+                    onOpenGraph = { graphWorkId ->
+                        navController.safeNavigate(Routes.novelGraph(graphWorkId))
+                    },
+                    // [T-novel-no-private-fallback] 没绑文件夹时新建作品引导到这里
+                    onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
+                    // [T-novel-workspace-sections] 工作区的书 → 资料板块页
+                    onOpenSections = { sectionsWorkId ->
+                        navController.safeNavigate(Routes.novelSections(sectionsWorkId))
+                    },
+                    // [T-collab-feed] 「上次没做完」横幅 → 协作动态
+                    onOpenTasks = { navController.safeNavigate(Routes.NOVEL_TASKS) },
+                    // [T-novel-bookshelf] 「接着写」：先压目录页再开编辑页，返回时落在这本书的目录上
+                    onOpenChapter = { continueWorkId, continueChapterId ->
+                        if (navController.currentBackStackEntry?.lifecycle?.currentState ==
+                            androidx.lifecycle.Lifecycle.State.RESUMED
+                        ) {
+                            navController.navigate(Routes.novelChapters(continueWorkId))
+                            navController.navigate(Routes.novelEditor(continueWorkId, continueChapterId))
+                        }
+                    },
+                )
+            }
         }
 
         composable(Routes.NOVEL_TASKS) {
-            com.ai.assistance.quro.ui.novel.NovelTaskBoardScreen(
-                onBack = { navController.safePopBackStack() },
-                // [T-collab-feed] 点卡片 → 这件活的原话往来
-                onOpenCard = { taskId ->
-                    navController.safeNavigate(Routes.novelCollab(taskId))
-                },
-                // [T-assistant-carry-over] 回到派活的那段对话，让总管接着做
-                onOpenSession = { sessionId ->
-                    navController.safeNavigate(Routes.chat(sessionId))
-                },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelTaskBoardScreen(
+                    onBack = { navController.safePopBackStack() },
+                    // [T-collab-feed] 点卡片 → 这件活的原话往来
+                    onOpenCard = { taskId ->
+                        navController.safeNavigate(Routes.novelCollab(taskId))
+                    },
+                    // [T-assistant-carry-over] 回到派活的那段对话，让总管接着做
+                    onOpenSession = { sessionId ->
+                        navController.safeNavigate(Routes.chat(sessionId))
+                    },
+                )
+            }
         }
 
         composable(
@@ -1512,16 +1527,19 @@ fun AppNavigation(
         ) { backStackEntry ->
             val taskId = backStackEntry.arguments?.getString("taskId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
-            com.ai.assistance.quro.ui.novel.NovelCollabDetailScreen(
-                taskId = taskId,
-                onBack = { navController.safePopBackStack() },
-                onOpenTranscript = { sessionId ->
-                    navController.safeNavigate(Routes.agentTranscript(sessionId))
-                },
-                onOpenSession = { sessionId ->
-                    navController.safeNavigate(Routes.chat(sessionId))
-                },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelCollabDetailScreen(
+                    taskId = taskId,
+                    onBack = { navController.safePopBackStack() },
+                    onOpenTranscript = { sessionId ->
+                        navController.safeNavigate(Routes.agentTranscript(sessionId))
+                    },
+                    onOpenSession = { sessionId ->
+                        navController.safeNavigate(Routes.chat(sessionId))
+                    },
+                )
+            }
         }
 
         composable(
@@ -1532,14 +1550,17 @@ fun AppNavigation(
         ) { backStackEntry ->
             val workId = backStackEntry.arguments?.getString("workId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
-            com.ai.assistance.quro.ui.novel.NovelWorkspaceSectionsScreen(
-                workId = workId,
-                onBack = { navController.safePopBackStack() },
-                onOpenChapters = { navController.safeNavigate(Routes.novelChapters(workId)) },
-                onOpenFile = { path ->
-                    navController.safeNavigate(Routes.novelSectionFile(workId, path))
-                },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelWorkspaceSectionsScreen(
+                    workId = workId,
+                    onBack = { navController.safePopBackStack() },
+                    onOpenChapters = { navController.safeNavigate(Routes.novelChapters(workId)) },
+                    onOpenFile = { path ->
+                        navController.safeNavigate(Routes.novelSectionFile(workId, path))
+                    },
+                )
+            }
         }
 
         composable(
@@ -1555,11 +1576,14 @@ fun AppNavigation(
             val workId = backStackEntry.arguments?.getString("workId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
             val path = backStackEntry.arguments?.getString("path").orEmpty()
-            com.ai.assistance.quro.ui.novel.NovelWorkspaceFileScreen(
-                workId = workId,
-                relativePath = path,
-                onBack = { navController.safePopBackStack() },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelWorkspaceFileScreen(
+                    workId = workId,
+                    relativePath = path,
+                    onBack = { navController.safePopBackStack() },
+                )
+            }
         }
 
         composable(
@@ -1584,13 +1608,16 @@ fun AppNavigation(
         ) { backStackEntry ->
             val workId = backStackEntry.arguments?.getString("workId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
-            com.ai.assistance.quro.ui.novel.NovelChapterCatalogScreen(
-                workId = workId,
-                onBack = { navController.safePopBackStack() },
-                onOpenChapter = { chapterId ->
-                    navController.safeNavigate(Routes.novelEditor(workId, chapterId))
-                },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelChapterCatalogScreen(
+                    workId = workId,
+                    onBack = { navController.safePopBackStack() },
+                    onOpenChapter = { chapterId ->
+                        navController.safeNavigate(Routes.novelEditor(workId, chapterId))
+                    },
+                )
+            }
         }
 
         composable(
@@ -1620,21 +1647,24 @@ fun AppNavigation(
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
             val chapterId = backStackEntry.arguments?.getString("chapterId")
                 ?.let { android.net.Uri.decode(it) } ?: return@composable
-            com.ai.assistance.quro.ui.novel.NovelChapterEditorScreen(
-                workId = workId,
-                chapterId = chapterId,
-                onBack = { navController.safePopBackStack() },
-                onOpenSession = { sessionId ->
-                    navController.safeNavigate(Routes.chat(sessionId))
-                },
-                // [T-novel-editor-adjacent] [T-novel-ui-polish-2] 上一篇/下一篇：替换当前编辑页，
-                // 避免连翻多章后按返回要一章一章往回退；同时保留 NovelPageTurnIn 翻页转场。
-                onOpenChapter = { targetChapterId ->
-                    navController.safeNavigate(Routes.novelEditor(workId, targetChapterId)) {
-                        popUpTo(Routes.NOVEL_EDITOR) { inclusive = true }
-                    }
-                },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelChapterEditorScreen(
+                    workId = workId,
+                    chapterId = chapterId,
+                    onBack = { navController.safePopBackStack() },
+                    onOpenSession = { sessionId ->
+                        navController.safeNavigate(Routes.chat(sessionId))
+                    },
+                    // [T-novel-editor-adjacent] [T-novel-ui-polish-2] 上一篇/下一篇：替换当前编辑页，
+                    // 避免连翻多章后按返回要一章一章往回退；同时保留 NovelPageTurnIn 翻页转场。
+                    onOpenChapter = { targetChapterId ->
+                        navController.safeNavigate(Routes.novelEditor(workId, targetChapterId)) {
+                            popUpTo(Routes.NOVEL_EDITOR) { inclusive = true }
+                        }
+                    },
+                )
+            }
         }
 
         // [T-novel-graph-v2] 小说关系图（Phase 6 v2）。无仓库依赖：
@@ -1646,12 +1676,15 @@ fun AppNavigation(
                 navArgument("workId") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) { entry ->
-            com.ai.assistance.quro.ui.novel.NovelRelationshipGraphScreen(
-                onBack = { navController.safePopBackStack() },
-                // [T-novel-graph-entry] 作品页带 id 进来就直接进那本书的画布
-                initialWorkId = entry.arguments?.getString("workId")
-                    ?.let { android.net.Uri.decode(it) },
-            )
+            // [T-novel-paper-theme] 小说页统一换宣纸底 + 朱砂主色（只这一层，基座页面不变）
+            com.ai.assistance.quro.ui.novel.NovelPaperTheme {
+                com.ai.assistance.quro.ui.novel.NovelRelationshipGraphScreen(
+                    onBack = { navController.safePopBackStack() },
+                    // [T-novel-graph-entry] 作品页带 id 进来就直接进那本书的画布
+                    initialWorkId = entry.arguments?.getString("workId")
+                        ?.let { android.net.Uri.decode(it) },
+                )
+            }
         }
 
         composable(
