@@ -47,8 +47,6 @@ import com.ai.assistance.quro.R
 import com.ai.assistance.quro.logging.AppLogger
 import com.ai.assistance.quro.ui.chat.ChatMessage
 import com.ai.assistance.quro.ui.chat.LocalMinisSelectionController
-import com.ai.assistance.quro.ui.theme.DarkChatPalette
-import com.ai.assistance.quro.ui.theme.LightChatPalette
 import com.ai.assistance.quro.ui.theme.MinisAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -351,7 +349,8 @@ internal class ChatExportRenderer(
     ): Result {
         val started = System.currentTimeMillis()
         val byId = LinkedHashMap<String, ChatMessage>().also { map -> messages.forEach { map.putIfAbsent(it.id, it) } }
-        val pageColor = if (options.dark) DarkChatPalette.background else LightChatPalette.background
+        // [T-paper-app-theme] Page matches the rows MinisAppearance now draws.
+        val pageColor = com.ai.assistance.quro.ui.theme.paperChatPalette(options.dark).background
         val base = rowWidthDp(options.wideLayout, stage.context)
         val kept = groups.map { g -> g.filter { byId[it.messageId] != null } }.filter { it.isNotEmpty() }
         if (kept.isEmpty()) throw ChatExportError.NothingToExport

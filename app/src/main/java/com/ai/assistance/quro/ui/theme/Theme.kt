@@ -158,9 +158,10 @@ fun MinisTheme(
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    // [T-paper-app-theme] 宣纸墨韵 everywhere, not only on the novel pages.
+    val colorScheme = paperColorScheme(darkTheme)
     val typography = scaledTypography(fontScale)
-    val chatPalette = if (darkTheme) DarkChatPalette else LightChatPalette
+    val chatPalette = paperChatPalette(darkTheme)
 
     MaterialTheme(
         colorScheme = colorScheme,
@@ -180,16 +181,31 @@ fun MinisTheme(
 @Composable
 fun MinisAppearance(darkTheme: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        colorScheme = paperColorScheme(darkTheme),
         shapes = MaterialTheme.shapes,
         typography = MaterialTheme.typography,
     ) {
         CompositionLocalProvider(
-            LocalChatPalette provides if (darkTheme) DarkChatPalette else LightChatPalette,
+            LocalChatPalette provides paperChatPalette(darkTheme),
             content = content,
         )
     }
 }
+
+/**
+ * [T-paper-app-theme] The app's Material colours: the iOS-style schemes above
+ * with the novel pages' 宣纸 / 朱砂 slots laid over them (paper page and
+ * surfaces, cinnabar primary, warm outlines). Same function the novel routes
+ * use, so a page looks the same inside and outside a book.
+ */
+internal fun paperColorScheme(dark: Boolean): androidx.compose.material3.ColorScheme =
+    if (dark) PaperDarkScheme else PaperLightScheme
+
+private val PaperLightScheme = com.ai.assistance.quro.ui.novel.novelColorScheme(LightColorScheme, dark = false)
+private val PaperDarkScheme = com.ai.assistance.quro.ui.novel.novelColorScheme(DarkColorScheme, dark = true)
+
+/** [T-paper-app-theme] Chat colours to match [paperColorScheme]. */
+fun paperChatPalette(dark: Boolean): ChatPalette = if (dark) PaperDarkChatPalette else PaperLightChatPalette
 
 private fun TextStyle.scale(factor: Float): TextStyle =
     if (factor == 1f) this else copy(fontSize = fontSize * factor)

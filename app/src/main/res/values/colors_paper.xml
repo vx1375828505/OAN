@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-paper-app-theme] 宣纸 page colours for the OS-painted first frame; same values as
+     PaperLightChatPalette / PaperDarkChatPalette backgrounds. -->
+<resources>
+    <color name="paper_light">#FFF7F5F2</color>
+    <color name="paper_dark">#FF12100F</color>
+</resources>
