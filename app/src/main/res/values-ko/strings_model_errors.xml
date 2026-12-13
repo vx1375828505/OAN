@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">%1$s의 키가 거부되었습니다(유효하지 않거나 만료됨). 설정 → LLM 제공자에서 확인하세요. 다른 모델로 바꾸지 않았습니다.</string>
+    <string name="chat_error_auth_forbidden">%1$s의 키에 이 모델 또는 요청에 대한 권한이 없습니다. 설정 → LLM 제공자에서 키 권한을 확인하세요. 다른 모델로 바꾸지 않았습니다.</string>
+</resources>

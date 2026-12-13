@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">%1$s 的密钥被拒绝：密钥无效或已过期。请到 设置 → LLM 提供商 里检查。这次没有自动换别的模型。</string>
+    <string name="chat_error_auth_forbidden">%1$s 的密钥没有这个模型或这个请求的权限。请到 设置 → LLM 提供商 里检查密钥的权限。这次没有自动换别的模型。</string>
+</resources>

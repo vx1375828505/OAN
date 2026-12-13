@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">La clave de %1$s fue rechazada: no es válida o ha caducado. Revísala en Ajustes → Proveedores de LLM. No se usó otro modelo en su lugar.</string>
+    <string name="chat_error_auth_forbidden">La clave de %1$s no tiene permiso para este modelo o esta solicitud. Revisa sus permisos en Ajustes → Proveedores de LLM. No se usó otro modelo en su lugar.</string>
+</resources>

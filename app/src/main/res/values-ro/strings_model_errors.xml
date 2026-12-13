@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">Cheia pentru %1$s a fost respinsă: este invalidă sau a expirat. Verific-o în Setări → Furnizori LLM. Nu s-a folosit alt model în loc.</string>
+    <string name="chat_error_auth_forbidden">Cheia pentru %1$s nu are permisiune pentru acest model sau această cerere. Verifică permisiunile în Setări → Furnizori LLM. Nu s-a folosit alt model în loc.</string>
+</resources>

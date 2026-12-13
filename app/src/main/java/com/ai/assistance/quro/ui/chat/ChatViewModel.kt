@@ -4643,15 +4643,14 @@ class ChatViewModel(
                             throw ce
                         } catch (e: Exception) {
                             val actual = unwrapFlowException(e)
-                            val err = actual as? com.ai.assistance.quro.data.model.LLMError
-                            val worthSwitching = err?.isFallbackable == true ||
-                                err?.isHttpServerError == true ||
-                                actual is com.ai.assistance.quro.data.model.LLMError.RateLimited ||
-                                strategy == com.ai.assistance.quro.data.model.FallbackStrategy.always
-                            val next = if (!worthSwitching) null else {
-                                buildFallbackProviders(
-                                    currentProvider ?: throw e,
-                                ).firstOrNull { it.entryId !in tried }
+                            // [T-model-error-policy] Same rule as a normal turn.
+                            val switchKind = com.ai.assistance.quro.provider.ModelErrorPolicy.switchFor(actual, strategy)
+                            val next = if (switchKind == com.ai.assistance.quro.provider.ModelErrorPolicy.Switch.NONE) null else {
+                                val failed = currentProvider ?: throw e
+                                buildFallbackProviders(failed).firstOrNull {
+                                    it.entryId !in tried &&
+                                        com.ai.assistance.quro.provider.ModelErrorPolicy.allows(switchKind, failed.model.id, it.provider.model.id)
+                                }
                             }
                             if (next == null) throw e
                             tried.add(next.entryId)
@@ -12775,14 +12774,19 @@ class ChatViewModel(
                     // same-model retries that its own body says are pointless.
                     val isTransient = actual is com.ai.assistance.quro.data.model.LLMError.NetworkError ||
                         actual is com.ai.assistance.quro.data.model.LLMError.TransientError
-                    if ((isTransient || isRateLimit) && retryAttempt < AUTO_RETRY_DELAYS_SEC.size) {
+                    // [T-model-error-policy] A 429 waits on its own ladder:
+                    // the service's Retry-After when it sent one, else
+                    // 2s/6s/15s; null means stop waiting and move on.
+                    val rateLimitDelaySec = (actual as? com.ai.assistance.quro.data.model.LLMError.RateLimited)
+                        ?.let { com.ai.assistance.quro.provider.ModelErrorPolicy.rateLimitDelaySec(retryAttempt, it.retryAfterSec) }
+                    if ((isTransient && retryAttempt < AUTO_RETRY_DELAYS_SEC.size) || rateLimitDelaySec != null) {
                         // [T-android-stop-retry-countdown] A stopped turn must
                         // not start a countdown: the failure it would show is
                         // most likely the Stop itself (OkHttp reports a
                         // cancelled call as an IOException, i.e. NetworkError).
                         // Mirrors iOS streamWithAutoRetry's checkCancellation.
                         if (!kotlin.coroutines.coroutineContext.isActive) throw CancellationException("stopped before retry countdown")
-                        val delaySec = AUTO_RETRY_DELAYS_SEC[retryAttempt]
+                        val delaySec = rateLimitDelaySec ?: AUTO_RETRY_DELAYS_SEC[retryAttempt]
                         retryAttempt += 1
                         val errDesc = actual.message ?: actual.javaClass.simpleName
                         Log.w(TAG, "🔁 Transient error on ${currentProvider.model.displayName}, retry $retryAttempt/${AUTO_RETRY_DELAYS_SEC.size} in ${delaySec}s: $errDesc")
@@ -12987,8 +12991,20 @@ class ChatViewModel(
                     // group, as on iOS; other errors are unaffected.
                     val isDirectEntryOverflow = _selectedGroupId.value == null &&
                         ContextOverflowGuard.isContextOverflow(overflowErr?.httpStatus, overflowErr?.detail)
-                    val shouldFallback = !isDirectEntryOverflow && (isRateLimit || is5xx || isFallbackableError ||
-                        loopFallbackStrategy == com.ai.assistance.quro.data.model.FallbackStrategy.always)
+                    // [T-model-error-policy] Where the turn may go next. Under
+                    // `default`: 429 / 5xx move on as before; 401/403 only to
+                    // the SAME model through another endpoint; a rejected
+                    // request (400/413/415/422) stops here. `always` is
+                    // unchanged. isRateLimit / is5xx / isFallbackableError
+                    // stay for the logging and reasons below.
+                    val switchKind = com.ai.assistance.quro.provider.ModelErrorPolicy
+                        .switchFor(actual, loopFallbackStrategy)
+                    val shouldFallback = !isDirectEntryOverflow &&
+                        switchKind != com.ai.assistance.quro.provider.ModelErrorPolicy.Switch.NONE
+                    val failedModelId = currentProvider.model.id
+                    val candidateAllowed: (String) -> Boolean = { modelId ->
+                        com.ai.assistance.quro.provider.ModelErrorPolicy.allows(switchKind, failedModelId, modelId)
+                    }
                     // [T-android-fallback-chain-refill] Rebuild from the live
                     // group, excluding everything already tried in this streak,
                     // instead of popping a queue that can only shrink. The
@@ -13001,10 +13017,10 @@ class ChatViewModel(
                         null
                     } else {
                         _activeEntryId.value?.let { triedEntryIds.add(it) }
-                        remainingFallbacks.removeFirstOrNull()
-                            ?.also { triedEntryIds.add(it.entryId) }
+                        remainingFallbacks.firstOrNull { candidateAllowed(it.provider.model.id) }
+                            ?.also { remainingFallbacks.remove(it); triedEntryIds.add(it.entryId) }
                             ?: buildFallbackProviders(currentProvider)
-                                .firstOrNull { it.entryId !in triedEntryIds }
+                                .firstOrNull { it.entryId !in triedEntryIds && candidateAllowed(it.provider.model.id) }
                                 ?.also {
                                     triedEntryIds.add(it.entryId)
                                     Log.i(
@@ -13109,6 +13125,24 @@ class ChatViewModel(
                         // is equally true when the link drops, and compacting
                         // on it threw away the user's history for a failure it
                         // could not fix. Exhaustion now surfaces the errors.
+                        // [T-model-error-policy] A rejected key stops with a
+                        // plain line: which model, invalid key or no access,
+                        // and that no other model was tried in its place.
+                        if (actual is com.ai.assistance.quro.data.model.LLMError.InvalidApiKey &&
+                            loopFallbackStrategy != com.ai.assistance.quro.data.model.FallbackStrategy.always
+                        ) {
+                            val plain = context.getString(
+                                if (actual.httpStatus == 403) R.string.chat_error_auth_forbidden
+                                else R.string.chat_error_auth_invalid,
+                                currentProvider.model.displayName,
+                            )
+                            val trail = fallbackReasons.joinToString("\n")
+                            throw com.ai.assistance.quro.data.model.LLMError.InvalidApiKey(
+                                detail = actual.detail,
+                                httpStatus = actual.httpStatus,
+                                userMessage = if (trail.isEmpty()) plain else "$trail\n$plain",
+                            )
+                        }
                         if (shouldFallback) {
                             val skipped = unavailableGroupMembers()
                             if (fallbackReasons.isNotEmpty() || skipped.isNotEmpty()) {

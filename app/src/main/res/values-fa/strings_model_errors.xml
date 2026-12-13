@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">کلید %1$s رد شد: نامعتبر است یا منقضی شده. آن را در تنظیمات ← ارائه‌دهندگان LLM بررسی کنید. مدل دیگری به جای آن استفاده نشد.</string>
+    <string name="chat_error_auth_forbidden">کلید %1$s برای این مدل یا این درخواست مجوز ندارد. مجوزهای کلید را در تنظیمات ← ارائه‌دهندگان LLM بررسی کنید. مدل دیگری به جای آن استفاده نشد.</string>
+</resources>

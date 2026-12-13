@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">คีย์ของ %1$s ถูกปฏิเสธ: ไม่ถูกต้องหรือหมดอายุ ตรวจสอบได้ที่ การตั้งค่า → ผู้ให้บริการ LLM ไม่ได้เปลี่ยนไปใช้โมเดลอื่นแทน</string>
+    <string name="chat_error_auth_forbidden">คีย์ของ %1$s ไม่มีสิทธิ์สำหรับโมเดลหรือคำขอนี้ ตรวจสอบสิทธิ์ได้ที่ การตั้งค่า → ผู้ให้บริการ LLM ไม่ได้เปลี่ยนไปใช้โมเดลอื่นแทน</string>
+</resources>

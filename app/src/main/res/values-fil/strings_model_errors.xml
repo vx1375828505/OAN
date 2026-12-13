@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">Tinanggihan ang key para sa %1$s: hindi wasto o nag-expire na. Tingnan ito sa Settings → LLM Providers. Walang ibang model na ginamit bilang kapalit.</string>
+    <string name="chat_error_auth_forbidden">Walang pahintulot ang key para sa %1$s sa model o request na ito. Tingnan ang pahintulot sa Settings → LLM Providers. Walang ibang model na ginamit bilang kapalit.</string>
+</resources>

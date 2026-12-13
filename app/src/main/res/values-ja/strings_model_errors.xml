@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">%1$s のキーが拒否されました（無効または期限切れ）。設定 → LLM プロバイダーで確認してください。別のモデルには切り替えていません。</string>
+    <string name="chat_error_auth_forbidden">%1$s のキーには、このモデルまたはリクエストの権限がありません。設定 → LLM プロバイダーでキーの権限を確認してください。別のモデルには切り替えていません。</string>
+</resources>
