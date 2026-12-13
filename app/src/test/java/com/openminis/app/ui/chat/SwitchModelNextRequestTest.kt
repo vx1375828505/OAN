@@ -69,7 +69,9 @@ class SwitchModelNextRequestTest {
         assertTrue(body.contains("remainingFallbacks.clear()"))
         assertTrue(body.contains("remainingFallbacks.addAll(switched.second)"))
         assertTrue(body.contains("loopFallbackStrategy = switched.third"))
-        assertTrue(loop.contains("loopFallbackStrategy == com.ai.assistance.quro.data.model.FallbackStrategy.always"))
+        // [T-model-error-policy] Whether to switch is decided by ModelErrorPolicy
+        // against the strategy the switch just rebound.
+        assertTrue(loop.contains(".switchFor(actual, loopFallbackStrategy)"))
         assertTrue(body.contains("loopSystemPrompt = systemPromptFor(chosen, loopSystemPrompt)"))
     }
 
