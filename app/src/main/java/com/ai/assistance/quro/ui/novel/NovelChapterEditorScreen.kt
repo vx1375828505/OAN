@@ -12,6 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.derivedStateOf
@@ -540,6 +544,28 @@ fun NovelChapterEditorScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = NovelTextPrimary,
                 )
+                Spacer(Modifier.height(NovelRhythm.headerToCardGap))
+                // [T-novel-polish] 第四批：拖滑块时直接看到正文效果（取本章开头一小段，空章用占位句）。
+                val previewText = content.trim().take(DISPLAY_PREVIEW_CHARS)
+                    .ifEmpty { stringResource(R.string.novel_editor_placeholder) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(
+                        text = previewText,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = (fontSizeSp * lineSpacing).sp,
+                        ),
+                        color = NovelTextPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Spacer(Modifier.height(NovelRhythm.sectionTopGap))
                 Text(
                     text = stringResource(
@@ -552,10 +578,15 @@ fun NovelChapterEditorScreen(
                 Slider(
                     value = fontSizeSp,
                     onValueChange = {
+                        // [T-novel-polish] 第四批：字号按整数一档一档走，每跳一档轻点一下。
+                        if (it.toInt() != fontSizeSp.toInt()) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
                         fontSizeSp = it
                         prefs.edit().putFloat(KEY_FONT_SIZE, it).apply()
                     },
                     valueRange = MIN_FONT_SIZE..MAX_FONT_SIZE,
+                    steps = (MAX_FONT_SIZE - MIN_FONT_SIZE).toInt() - 1,
                 )
                 Spacer(Modifier.height(NovelRhythm.headerToCardGap))
                 Text(
@@ -569,10 +600,15 @@ fun NovelChapterEditorScreen(
                 Slider(
                     value = lineSpacing,
                     onValueChange = {
+                        // [T-novel-polish] 第四批：行距按 0.1 一档，跳档轻点一下。
+                        if (kotlin.math.abs(it - lineSpacing) > 0.001f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
                         lineSpacing = it
                         prefs.edit().putFloat(KEY_LINE_SPACING, it).apply()
                     },
                     valueRange = MIN_LINE_SPACING..MAX_LINE_SPACING,
+                    steps = ((MAX_LINE_SPACING - MIN_LINE_SPACING) * 10f).roundToInt() - 1,
                 )
                 Spacer(Modifier.height(NovelRhythm.headerToCardGap))
                 TextButton(
@@ -874,6 +910,7 @@ private fun EditorStatusBar(
 }
 
 private const val PREFS_NAME = "novel_editor_prefs"
+private const val DISPLAY_PREVIEW_CHARS = 90
 private const val KEY_FONT_SIZE = "font_size_sp"
 private const val KEY_LINE_SPACING = "line_spacing"
 private const val DEFAULT_FONT_SIZE = 19f
