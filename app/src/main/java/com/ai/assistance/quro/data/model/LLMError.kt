@@ -1,7 +1,16 @@
 package com.ai.assistance.quro.data.model
 
 sealed class LLMError(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class InvalidApiKey(val detail: String = "") : LLMError(if (detail.isBlank()) "Invalid API key" else "Invalid API key: $detail")
+    /**
+     * [T-model-error-policy] [httpStatus] is 401 or 403 when the provider said
+     * so; [userMessage], when set, replaces the English text (the chat sets a
+     * localized "key invalid or no permission" line when it stops on one).
+     */
+    class InvalidApiKey(
+        val detail: String = "",
+        val httpStatus: Int? = null,
+        userMessage: String? = null,
+    ) : LLMError(userMessage ?: if (detail.isBlank()) "Invalid API key" else "Invalid API key: $detail")
     class NetworkError(cause: Throwable) : LLMError("Network error: ${cause.message}", cause)
     /**
      * [T-fallback-5xx-status] [httpStatus] carries the real response code when
@@ -16,7 +25,14 @@ sealed class LLMError(message: String, cause: Throwable? = null) : Exception(mes
     class ProviderError(val detail: String, val httpStatus: Int? = null) :
         LLMError("Provider error: $detail")
     class DecodingError(cause: Throwable) : LLMError("Decoding error: ${cause.message}", cause)
-    class RateLimited : LLMError("Rate limited — please try again later")
+    /**
+     * [T-model-error-policy] [retryAfterSec] is the service's `Retry-After`
+     * in seconds when it sent one; the chat waits that long on the same model.
+     */
+    class RateLimited(val retryAfterSec: Int? = null) : LLMError(
+        if (retryAfterSec == null) "Rate limited — please try again later"
+        else "Rate limited — the service asks to wait ${retryAfterSec}s",
+    )
     /**
      * [T-android-503-fallback] Retry-worthy failure. [httpStatus] carries the
      * response code ONLY when the failure was a real HTTP response from the

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">Kunci untuk %1$s ditolak: tidak sah atau telah tamat tempoh. Semak di Tetapan → Penyedia LLM. Tiada model lain digunakan sebagai ganti.</string>
+    <string name="chat_error_auth_forbidden">Kunci untuk %1$s tiada kebenaran untuk model atau permintaan ini. Semak kebenaran di Tetapan → Penyedia LLM. Tiada model lain digunakan sebagai ganti.</string>
+</resources>

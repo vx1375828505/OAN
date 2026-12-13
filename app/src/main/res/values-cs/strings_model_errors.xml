@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">Klíč pro %1$s byl odmítnut: je neplatný nebo vypršel. Zkontrolujte ho v Nastavení → Poskytovatelé LLM. Jiný model nebyl použit.</string>
+    <string name="chat_error_auth_forbidden">Klíč pro %1$s nemá oprávnění pro tento model nebo požadavek. Zkontrolujte oprávnění v Nastavení → Poskytovatelé LLM. Jiný model nebyl použit.</string>
+</resources>

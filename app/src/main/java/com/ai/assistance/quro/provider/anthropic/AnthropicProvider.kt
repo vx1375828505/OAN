@@ -119,7 +119,7 @@ class AnthropicProvider(
         val responseBody = response.body?.string() ?: ""
 
         if (!response.isSuccessful) {
-            throw mapHttpError(response.code, responseBody)
+            throw mapHttpError(response.code, responseBody, response.header("Retry-After"))
         }
 
         val json = JSONObject(responseBody)
@@ -189,7 +189,7 @@ class AnthropicProvider(
                 )
             }
             android.util.Log.e("AnthropicProvider", "Stream failed: ${response.code} isOAuth=$isOAuth body=${errorBody.take(300)}")
-            throw mapHttpError(response.code, errorBody)
+            throw mapHttpError(response.code, errorBody, response.header("Retry-After"))
         }
 
         // Log successful request (debug builds only — see above)
@@ -1255,9 +1255,10 @@ class AnthropicProvider(
     private fun parseUsage(json: JSONObject): LLMUsage =
         com.ai.assistance.quro.usage.ProviderUsageParser.anthropic(json).toLLMUsage()
 
-    private fun mapHttpError(statusCode: Int, body: String): LLMError {
-        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey()
-        if (statusCode == 429) return LLMError.RateLimited()
+    private fun mapHttpError(statusCode: Int, body: String, retryAfter: String? = null): LLMError {
+        // [T-model-error-policy] Keep the status and the service's Retry-After.
+        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey(httpStatus = statusCode)
+        if (statusCode == 429) return LLMError.RateLimited(com.ai.assistance.quro.provider.RetryAfter.parseSeconds(retryAfter))
 
         val message = try {
             val json = JSONObject(body)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">De sleutel voor %1$s is geweigerd: ongeldig of verlopen. Controleer hem in Instellingen → LLM-aanbieders. Er is geen ander model gebruikt.</string>
+    <string name="chat_error_auth_forbidden">De sleutel voor %1$s heeft geen toegang tot dit model of dit verzoek. Controleer de rechten in Instellingen → LLM-aanbieders. Er is geen ander model gebruikt.</string>
+</resources>

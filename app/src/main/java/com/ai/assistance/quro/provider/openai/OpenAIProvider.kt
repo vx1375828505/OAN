@@ -1147,7 +1147,7 @@ class OpenAIProvider private constructor(
                     )
                 )
             }
-            throw mapHttpError(response.code, errorBody)
+            throw mapHttpError(response.code, errorBody, response.header("Retry-After"))
         }
         if (com.ai.assistance.quro.BuildConfig.DEBUG) {
             com.ai.assistance.quro.debug.LLMRequestLog.add(
@@ -4110,9 +4110,10 @@ class OpenAIProvider private constructor(
         // kept as reasoningTokens. latestContextTokens stays the full input.
         com.ai.assistance.quro.usage.ProviderUsageParser.openAIResponses(usage).toLLMUsage()
 
-    private fun mapHttpError(statusCode: Int, body: String): LLMError {
-        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey()
-        if (statusCode == 429) return LLMError.RateLimited()
+    private fun mapHttpError(statusCode: Int, body: String, retryAfter: String? = null): LLMError {
+        // [T-model-error-policy] Keep the status and the service's Retry-After.
+        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey(httpStatus = statusCode)
+        if (statusCode == 429) return LLMError.RateLimited(com.ai.assistance.quro.provider.RetryAfter.parseSeconds(retryAfter))
 
         val message = try {
             val json = JSONObject(body)

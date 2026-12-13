@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">A(z) %1$s kulcsa el lett utasítva: érvénytelen vagy lejárt. Ellenőrizd: Beállítások → LLM-szolgáltatók. Más modell nem lett használva helyette.</string>
+    <string name="chat_error_auth_forbidden">A(z) %1$s kulcsának nincs jogosultsága ehhez a modellhez vagy kéréshez. Ellenőrizd: Beállítások → LLM-szolgáltatók. Más modell nem lett használva helyette.</string>
+</resources>

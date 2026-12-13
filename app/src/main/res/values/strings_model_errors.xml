@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">The key for %1$s was rejected: it is invalid or has expired. Check it in Settings → LLM Providers. No other model was used instead.</string>
+    <string name="chat_error_auth_forbidden">The key for %1$s has no permission for this model or request. Check the key\'s access in Settings → LLM Providers. No other model was used instead.</string>
+</resources>

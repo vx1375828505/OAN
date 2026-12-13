@@ -77,7 +77,7 @@ class GeminiProvider(
         val responseBody = response.body?.string() ?: ""
 
         if (!response.isSuccessful) {
-            throw mapHttpError(response.code, responseBody)
+            throw mapHttpError(response.code, responseBody, response.header("Retry-After"))
         }
 
         val json = JSONObject(responseBody)
@@ -182,7 +182,7 @@ class GeminiProvider(
         if (!response.isSuccessful) {
             val errorBody = response.body?.string() ?: ""
             response.close()
-            throw mapHttpError(response.code, errorBody)
+            throw mapHttpError(response.code, errorBody, response.header("Retry-After"))
         }
 
         val reader = BufferedReader(InputStreamReader(response.body!!.byteStream()))
@@ -689,9 +689,10 @@ class GeminiProvider(
             com.ai.assistance.quro.usage.ProviderUsageParser.gemini(usage).toLLMUsage()
     }
 
-    private fun mapHttpError(statusCode: Int, body: String): LLMError {
-        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey()
-        if (statusCode == 429) return LLMError.RateLimited()
+    private fun mapHttpError(statusCode: Int, body: String, retryAfter: String? = null): LLMError {
+        // [T-model-error-policy] Keep the status and the service's Retry-After.
+        if (statusCode == 401 || statusCode == 403) return LLMError.InvalidApiKey(httpStatus = statusCode)
+        if (statusCode == 429) return LLMError.RateLimited(com.ai.assistance.quro.provider.RetryAfter.parseSeconds(retryAfter))
         val message = "Gemini API error $statusCode: ${body.take(200)}"
         val transientCodes = setOf(500, 502, 503, 504, 529)
         // [T-android-503-fallback] Status carried through for group fallback.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-model-error-policy] Shown when a turn stops on a rejected key (no model switch). Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="chat_error_auth_invalid">%1$s anahtarı reddedildi: geçersiz veya süresi dolmuş. Ayarlar → LLM Sağlayıcıları bölümünden kontrol edin. Yerine başka bir model kullanılmadı.</string>
+    <string name="chat_error_auth_forbidden">%1$s anahtarının bu model veya istek için izni yok. Ayarlar → LLM Sağlayıcıları bölümünden izinleri kontrol edin. Yerine başka bir model kullanılmadı.</string>
+</resources>
