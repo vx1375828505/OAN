@@ -166,6 +166,19 @@ class OAuthCallbackServer(
     private var serverSocket: ServerSocket? = null
     @Volatile private var running = false
 
+    /**
+     * [T-oauth-cb-restart-race] Each start() is one generation. stop() can run
+     * before the accept thread has bound its socket (nothing to close yet), and
+     * a start() right after used to race the old thread for the port: the old
+     * thread bound it and listened on as an orphan, the new one hit a
+     * BindException and released the new flow's keep-alive. Now a thread only
+     * keeps a socket while its generation is current, and the next generation
+     * binds only after the previous one has finished binding (or given up).
+     */
+    private val lifecycle = Any()
+    @Volatile private var generation = 0
+    private var bindGate: java.util.concurrent.CountDownLatch? = null
+
     /** Set by the first of success / error / stop; everything later is a no-op. */
     private val finished = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -225,20 +238,41 @@ class OAuthCallbackServer(
         val token = com.ai.assistance.quro.service.OAuthWaitKeepAlive.begin("oauth-callback port=$port")
         keepAlive.getAndSet(token)
             ?.let { com.ai.assistance.quro.service.OAuthWaitKeepAlive.end(it, "restarted port=$port") }
+        val myGate = java.util.concurrent.CountDownLatch(1)
+        val (gen, previousGate) = synchronized(lifecycle) {
+            val prev = bindGate
+            bindGate = myGate
+            ++generation to prev
+        }
         Thread {
+            var mySocket: ServerSocket? = null
             try {
+                // The previous generation of this instance may still be about
+                // to bind the same port; let it finish (it closes an obsolete socket).
+                previousGate?.await(3, java.util.concurrent.TimeUnit.SECONDS)
                 val portsToTry = listOf(port) + fallbackPorts
                 var bound = false
                 for (p in portsToTry) {
                     try {
-                        serverSocket = ServerSocket(p)
-                        boundPort = p
+                        val ss = ServerSocket(p)
+                        val current = synchronized(lifecycle) {
+                            (gen == generation && running).also { ok ->
+                                if (ok) { serverSocket = ss; boundPort = p }
+                            }
+                        }
+                        if (!current) {
+                            // stop() (and maybe a newer start()) came while we were binding.
+                            try { ss.close() } catch (_: Exception) {}
+                            return@Thread
+                        }
+                        mySocket = ss
                         bound = true
                         break
                     } catch (e: java.net.BindException) {
                         Log.w(TAG, "Port $p in use, trying next...")
                     }
                 }
+                myGate.countDown()
                 if (!bound) {
                     Log.e(TAG, "All ports unavailable: $portsToTry")
                     releaseKeepAlive("bind-failed", token)
@@ -248,8 +282,8 @@ class OAuthCallbackServer(
                 // A new flow on this port: the previous flow's answer is not this one's.
                 served.remove(boundPort)
                 listening[boundPort] = this
-                while (running) {
-                    val socket = serverSocket?.accept() ?: break
+                while (running && gen == generation) {
+                    val socket = mySocket?.accept() ?: break
                     try {
                         val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
                         val requestLine = reader.readLine() ?: continue
@@ -341,18 +375,25 @@ class OAuthCallbackServer(
             } catch (e: Exception) {
                 if (running) Log.e(TAG, "Server error", e)
             } finally {
-                listening.remove(boundPort, this)
+                mySocket?.let { ss -> try { ss.close() } catch (_: Exception) {} }
+                synchronized(lifecycle) {
+                    // A newer generation owns this instance's registration now.
+                    if (gen == generation) listening.remove(boundPort, this)
+                }
                 // Nothing is listening any more, whichever way the loop ended.
                 releaseKeepAlive("server-exit", token)
+                myGate.countDown()
             }
         }.apply { name = com.ai.assistance.quro.diagnostics.ThreadNames.of("oauth-cb") }.start() // GH #453: per-name thread counts
     }
 
     fun stop() {
         releaseKeepAlive("stopped")
-        running = false
-        try { serverSocket?.close() } catch (_: Exception) {}
-        serverSocket = null
+        synchronized(lifecycle) {
+            running = false
+            try { serverSocket?.close() } catch (_: Exception) {}
+            serverSocket = null
+        }
         // Notify external callers (e.g. XAIOAuthManager) so they can
         // cancel an in-flight suspendCancellableCoroutine instead of
         // hanging until the next inbound connection / the 5-min

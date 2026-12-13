@@ -164,6 +164,58 @@ class OAuthWaitKeepAliveTest {
         assertEquals(base, OAuthWaitKeepAlive.active.value)
     }
 
+    /**
+     * [T-oauth-cb-restart-race] stop() right after start() can land before the
+     * accept thread has bound its socket. The old thread used to bind anyway
+     * and listen on as an orphan, while the restarted flow lost the port and
+     * its keep-alive (main CI, 12-13: line "base + 1" failed). Repeated so the
+     * race window is hit.
+     */
+    @Test
+    fun `stop before the socket is bound, then start - one listener, the new flow held and answered`() {
+        val base = OAuthWaitKeepAlive.active.value
+        repeat(40) { round ->
+            val port = freePort()
+            val s = server(port)
+            s.start()
+            s.stop()
+            s.start()
+            assertEquals("round $round: the restarted flow is held", base + 1, OAuthWaitKeepAlive.active.value)
+            assertTrue("round $round", answer(port, "/callback?code=c$round").startsWith("HTTP/1.1 200"))
+            awaitActive(base)
+            s.stop()
+            assertTrue("round $round: nothing is left listening on the port", portFrees(port))
+            assertEquals(base, OAuthWaitKeepAlive.active.value)
+        }
+    }
+
+    /** Like [get], but a connection reset by a socket closing under us is retried too. */
+    private fun answer(port: Int, path: String): String {
+        val deadline = System.currentTimeMillis() + 3_000
+        while (true) {
+            try {
+                val r = get(port, path)
+                if (r.isNotEmpty() || System.currentTimeMillis() > deadline) return r
+            } catch (e: java.io.IOException) {
+                if (System.currentTimeMillis() > deadline) throw e
+            }
+            Thread.sleep(20)
+        }
+    }
+
+    private fun portFrees(port: Int): Boolean {
+        val deadline = System.currentTimeMillis() + 3_000
+        while (true) {
+            try {
+                ServerSocket(port).close()
+                return true
+            } catch (e: java.net.BindException) {
+                if (System.currentTimeMillis() > deadline) return false
+                Thread.sleep(20)
+            }
+        }
+    }
+
     // ── Compatibility guards ────────────────────────────────────────────────
 
     private val svc = ProductionSources.read("service/OAuthWaitService.kt")
