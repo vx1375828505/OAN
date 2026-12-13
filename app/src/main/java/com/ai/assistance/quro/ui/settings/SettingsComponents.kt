@@ -88,10 +88,18 @@ fun SettingsScaffold(
     // [T-android-storage-usage-cache] Optional bottom action bar (e.g. a
     // selection mode's actions). Null keeps every existing caller unchanged.
     bottomBar: @Composable (() -> Unit)? = null,
+    // [T-novel-focus] OAN: false folds the top bar away (focus writing mode)
+    // without leaving the composition, so the screen's content keeps its state.
+    topBarVisible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
         topBar = {
+          androidx.compose.animation.AnimatedVisibility(
+            visible = topBarVisible,
+            enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+          ) {
             val titleSlot: @Composable () -> Unit = {
                 Text(
                     title,
@@ -125,6 +133,7 @@ fun SettingsScaffold(
                     ),
                 )
             }
+          }
         },
         floatingActionButton = { floatingActionButton?.invoke() },
         bottomBar = { bottomBar?.invoke() },

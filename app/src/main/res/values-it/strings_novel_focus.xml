@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-novel-focus] Focus writing mode in the chapter editor. Non-English: machine translation, not reviewed. -->
+<resources>
+    <string name="novel_focus_enter">Scrittura concentrata</string>
+    <string name="novel_focus_exit">Esci dalla concentrazione</string>
+</resources>

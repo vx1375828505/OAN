@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -170,6 +171,9 @@ fun NovelChapterEditorScreen(
     var isReplacing by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi-fix] 这本书开没开文艺字体（章名标题跟着换衬线族）
     var serifBook by remember { mutableStateOf(false) }
+    // [T-novel-focus] 专注写作：顶栏、底栏、章末翻章、进度细线全收起，只剩正文；
+    // 状态栏也藏起来（从屏幕边缘下滑可临时看）。返回键或右上角淡色「退出专注」恢复。
+    var focusMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // [T-novel-xuanzhi-2] 第二批 ⑥：是不是从「上一篇 / 下一篇」翻过来的（+1 下一篇，-1 上一篇，0 不翻）。
     val pageTurn = remember { NovelPageTurn.consume() }
     // 工作区的书：改名走文件名，章节状态是私有索引的账（工作区文件里没有），不显示。
@@ -310,6 +314,9 @@ fun NovelChapterEditorScreen(
         }
     }
     BackHandler(enabled = !isLoading && chapter != null) { saveAndBack() }
+    // [T-novel-focus] 后注册的先生效：专注时返回键只退出专注，不离开编辑页。
+    BackHandler(enabled = focusMode) { focusMode = false }
+    FocusSystemBars(hidden = focusMode)
 
     // [T-novel-editor-perf] 字数是 O(n)：20 万字的章节如果每次按键都在主线程重算，
     // 打字就会卡。改成防抖 + 后台计算，代价只是底栏数字晚 300ms 更新。
@@ -339,7 +346,21 @@ fun NovelChapterEditorScreen(
     SettingsScaffold(
         title = chapter?.title.orEmpty(),
         onBack = saveAndBack,
+        topBarVisible = !focusMode,
         actions = {
+            // [T-novel-focus] 一键进入专注写作。
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    focusMode = true
+                },
+                enabled = !isLoading && chapter != null,
+            ) {
+                Icon(
+                    Icons.Default.Fullscreen,
+                    contentDescription = stringResource(R.string.novel_focus_enter),
+                )
+            }
             IconButton(
                 onClick = {
                     renameError = null
@@ -440,8 +461,12 @@ fun NovelChapterEditorScreen(
         scrollable = false,
         bottomBar = {
             val current = chapter
-            if (current != null) {
-                EditorStatusBar(
+            androidx.compose.animation.AnimatedVisibility(
+                visible = current != null && !focusMode,
+                enter = androidx.compose.animation.expandVertically() + fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
+            ) {
+                if (current != null) EditorStatusBar(
                     chapter = current,
                     saveState = saveState,
                     wordCount = wordCount,
@@ -513,19 +538,32 @@ fun NovelChapterEditorScreen(
                         }
                         inner()
                     }
-                    ChapterEndNav(
-                        hasPrev = prevChapterId != null,
-                        hasNext = nextChapterId != null,
-                        onPrev = { prevChapterId?.let { turnTo(it, -1) } },
-                        onNext = { nextChapterId?.let { turnTo(it, 1) } },
-                    )
+                    if (!focusMode) {
+                        ChapterEndNav(
+                            hasPrev = prevChapterId != null,
+                            hasNext = nextChapterId != null,
+                            onPrev = { prevChapterId?.let { turnTo(it, -1) } },
+                            onNext = { nextChapterId?.let { turnTo(it, 1) } },
+                        )
+                    }
                     }
                 },
             )
-            NovelScrollProgressLine(
-                scroll = textScroll,
-                modifier = Modifier.align(Alignment.TopStart),
-            )
+            if (!focusMode) {
+                NovelScrollProgressLine(
+                    scroll = textScroll,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
+            // [T-novel-focus] 专注时唯一留着的控件：右上角一枚很淡的「退出专注」。
+            androidx.compose.animation.AnimatedVisibility(
+                visible = focusMode,
+                enter = fadeIn(tween(400)),
+                exit = fadeOut(tween(200)),
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                FocusExitChip(onClick = { focusMode = false })
+            }
             }
         }
     }
@@ -1076,4 +1114,45 @@ private fun NovelScrollProgressLine(
                 if (f > 0f) drawRect(color = color, size = Size(size.width * f, size.height))
             },
     )
+}
+
+/** [T-novel-focus] 专注模式右上角的淡色出口，按下变实。 */
+@Composable
+private fun FocusExitChip(onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Text(
+        text = stringResource(R.string.novel_focus_exit),
+        style = MaterialTheme.typography.labelMedium,
+        color = NovelTextTertiary,
+        modifier = Modifier
+            .padding(top = 6.dp, end = 10.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f))
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+/**
+ * [T-novel-focus] 专注时藏起状态栏和导航栏（从边缘滑一下会临时出现），
+ * 退出专注或离开页面时一定放回来。
+ */
+@Composable
+private fun FocusSystemBars(hidden: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(hidden, view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controller = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        if (hidden && controller != null) {
+            controller.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (hidden) controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
 }
