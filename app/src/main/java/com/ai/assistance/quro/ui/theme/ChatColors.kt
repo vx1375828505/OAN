@@ -160,3 +160,69 @@ val ChatColors: ChatPalette
     @Composable
     @ReadOnlyComposable
     get() = LocalChatPalette.current
+
+// ─── [T-paper-app-theme] OAN 宣纸墨韵：聊天和设置页 ─────────────────────────────
+//
+// The novel pages already sit on 宣纸 paper with 朱砂 cinnabar accents
+// (ui/novel/NovelTheme.kt). These two palettes carry the same look into the
+// chat and every base page, so the app no longer switches from warm paper to
+// iOS grey/blue when the user leaves a book. Only colours change: every slot
+// keeps its role, contrast stays at or above the palette it replaces
+// (ink text on paper, warm white on warm black), and the iOS palettes above
+// are kept for anything that names them directly.
+//
+// Paper values match NovelPaperLight / NovelPaperDark; cinnabar matches
+// NovelInk.cinnabarLight / cinnabarDark.
+val PaperLightChatPalette = LightChatPalette.copy(
+    background = Color(0xFFF7F5F2),
+    secondaryBg = Color(0xFFEFEBE4),
+    inputBg = Color(0xFFFFFDFA),
+    inputIconBg = Color(0xFFEFEBE4),
+    inputBorder = Color(0x4D5A4A3C),
+    primaryText = Color(0xFF1C1917),
+    secondaryText = Color(0xBF453A33),
+    tertiaryText = Color(0x4D453A33),
+    disabledText = Color(0x2E453A33),
+    userBubble = Color(0xFFF0E5DC),
+    toolBg = Color(0xFFEFEBE4),
+    toolCapsuleBg = Color(0xFFEFEBE4),
+    separator = Color(0x4D5A4A3C),
+    sendButton = Color(0xFF1C1917),
+    sendButtonDisabled = Color(0x2E453A33),
+    inlineCodeBg = Color(0xFFEFEBE4),
+    link = Color(0xFFB5402E),
+    blockquoteBar = Color(0x80B5402E),
+    thinking = Color(0xFF8C6239), // 赭石: a red "thinking" would read as an error
+    toastBg = Color(0x2EB5402E),
+    tableBorder = Color(0x1F3C2A1E),
+    sheetHeaderBg = Color(0xFFFFFDFA),
+    sheetHeaderBorder = Color(0x1A3C2A1E),
+)
+
+val PaperDarkChatPalette = DarkChatPalette.copy(
+    background = Color(0xFF12100F),
+    secondaryBg = Color(0xFF2A2623),
+    inputBg = Color(0xFF2E2A26),
+    inputIconBg = Color(0xFF1E1B19),
+    inputIconBorder = Color(0xFF5C544D),
+    inputBorder = Color(0x40655A51),
+    primaryText = Color(0xFFF2EDE6),
+    secondaryText = Color(0x99EDE4DA),
+    tertiaryText = Color(0x4DEDE4DA),
+    disabledText = Color(0x2EEDE4DA),
+    userBubble = Color(0xFF4A2C24),
+    toolBg = Color(0xFF37322E),
+    toolBorder = Color(0x40655A51),
+    toolCapsuleBg = Color(0xFF2B2724),
+    separator = Color(0x99655A51),
+    sendButton = Color(0xFFF2EDE6),
+    sendButtonDisabled = Color(0x2EEDE4DA),
+    codeBlockBg = Color(0xFF24211E),
+    inlineCodeBg = Color(0xFF35302C),
+    link = Color(0xFFE5735F),
+    blockquoteBar = Color(0x80E5735F),
+    thinking = Color(0xFFC9A27A),
+    toastBg = Color(0x2EE5735F),
+    tableBorder = Color(0xFF3D3733),
+    sheetHeaderBg = Color(0xFF2B2724),
+)
