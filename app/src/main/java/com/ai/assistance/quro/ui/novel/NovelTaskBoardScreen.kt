@@ -94,7 +94,7 @@ fun NovelTaskBoardScreen(
         },
     ) {
         when {
-            isLoading && cards.isEmpty() -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            isLoading && cards.isEmpty() -> NovelSkeletonList(rows = 4, cover = false)
             loadError != null -> NovelEmptyState(
                 title = stringResource(R.string.novel_tasks_error_title),
                 body = loadError.orEmpty(),
@@ -169,10 +169,15 @@ private fun CollabCardRow(
     /** 非空时显示「回到那段对话」（跨天接续区用）。 */
     onOpenSession: ((String) -> Unit)?,
 ) {
+    // [T-novel-polish] 第四批：点卡片轻点一下，和书架、目录行同一手感。
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
+            .clickable {
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                onOpen()
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

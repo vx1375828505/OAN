@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Zadnja izmjena %1$s</string>
     <string name="novel_book_private_tag">U aplikaciji</string>
     <string name="novel_catalog_continue">Nastavi „%1$s”</string>
+    <string name="novel_editor_session_delta_cd">Riječi u ovoj sesiji: %1$+d</string>
 </resources>

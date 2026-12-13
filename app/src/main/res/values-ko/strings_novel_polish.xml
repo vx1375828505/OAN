@@ -8,4 +8,5 @@
     <string name="novel_book_edited">마지막 편집 %1$s</string>
     <string name="novel_book_private_tag">앱 내</string>
     <string name="novel_catalog_continue">이어 쓰기 「%1$s」</string>
+    <string name="novel_editor_session_delta_cd">이번 작성 %1$+d자</string>
 </resources>

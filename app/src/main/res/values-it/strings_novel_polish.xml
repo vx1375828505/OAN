@@ -8,4 +8,5 @@
     <string name="novel_book_edited">Ultima modifica %1$s</string>
     <string name="novel_book_private_tag">Nell\'app</string>
     <string name="novel_catalog_continue">Continua «%1$s»</string>
+    <string name="novel_editor_session_delta_cd">Parole in questa sessione: %1$+d</string>
 </resources>

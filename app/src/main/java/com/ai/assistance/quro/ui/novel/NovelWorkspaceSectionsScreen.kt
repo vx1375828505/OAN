@@ -85,7 +85,7 @@ fun NovelWorkspaceSectionsScreen(
     ) {
         val tree = nodes
         when {
-            isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            isLoading -> NovelSkeletonList(rows = 4, cover = false)
             tree == null -> NovelEmptyState(
                 title = stringResource(R.string.novel_chapters_not_found_title),
                 body = stringResource(R.string.novel_sections_not_found_body),
@@ -259,7 +259,7 @@ fun NovelWorkspaceFileScreen(
         onBack = onBack,
     ) {
         when {
-            isLoading -> NovelLoadingState(label = stringResource(R.string.novel_workspace_loading))
+            isLoading -> NovelPaperSkeleton()
             error != null -> NovelEmptyState(
                 title = stringResource(R.string.novel_sections_file_error_title),
                 body = error.orEmpty(),

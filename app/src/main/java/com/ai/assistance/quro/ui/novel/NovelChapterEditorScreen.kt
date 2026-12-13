@@ -2,7 +2,27 @@ package com.ai.assistance.quro.ui.novel
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToInt
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -137,6 +157,10 @@ fun NovelChapterEditorScreen(
     var showDiscardOnSaveFailure by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
     var sealTick by remember { mutableStateOf(0) }
+    // [T-novel-polish] 第二批：本次打开时的字数，底栏显示「本次 +N」，给写作者一点进度感。
+    var sessionStartWords by remember { mutableStateOf<Int?>(null) }
+    var wordCount by remember { mutableStateOf(0) }
+    val haptic = LocalHapticFeedback.current
     // [T-novel-find-replace] 本章查找替换：highlightQuery 非空时在正文里把匹配处涂上底色。
     var showFind by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
@@ -169,6 +193,9 @@ fun NovelChapterEditorScreen(
                 serif = work?.serifFont == true,
             )
         }
+        val startWords = withContext(Dispatchers.Default) { countWords(loaded.content) }
+        sessionStartWords = startWords
+        wordCount = startWords
         chapter = loaded.chapter
         content = loaded.content
         diskBaseline = loaded.content
@@ -286,11 +313,26 @@ fun NovelChapterEditorScreen(
 
     // [T-novel-editor-perf] 字数是 O(n)：20 万字的章节如果每次按键都在主线程重算，
     // 打字就会卡。改成防抖 + 后台计算，代价只是底栏数字晚 300ms 更新。
-    var wordCount by remember { mutableStateOf(0) }
     LaunchedEffect(content) {
         delay(WORD_COUNT_DEBOUNCE_MS)
         wordCount = withContext(Dispatchers.Default) { countWords(content) }
     }
+
+    // [T-novel-polish] 翻章：菜单和正文末尾的「上一章 / 下一章」共用。先落盘再走，存不上就留在本页。
+    fun turnTo(target: String, direction: Int) {
+        scope.launch {
+            if (persist(force = false)) {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                NovelPageTurn.mark(direction)
+                onOpenChapter(target)
+            } else {
+                haptic.performHapticFeedback(HapticFeedbackType.Reject)
+            }
+        }
+    }
+
+    // [T-novel-polish] 正文滚动状态提到外面：顶上那条细线显示读到/写到全章的哪儿。
+    val textScroll = rememberScrollState()
 
     // [T-novel-xuanzhi-2] 整页（连顶栏）绕书脊翻过来；不是换章进来时原样显示，没有额外开销。
     NovelPageTurnIn(direction = pageTurn, modifier = Modifier.fillMaxSize()) {
@@ -361,14 +403,7 @@ fun NovelChapterEditorScreen(
                             enabled = prev != null,
                             onClick = {
                                 // [T-novel-ui-polish] 翻章前先落盘：以前直接跳走，停笔不到 1.2 秒的字会丢。
-                                prev?.let { target ->
-                                    scope.launch {
-                                        if (persist(force = false)) {
-                                            NovelPageTurn.mark(-1)
-                                            onOpenChapter(target)
-                                        }
-                                    }
-                                }
+                                prev?.let { turnTo(it, -1) }
                             },
                         ),
                     )
@@ -379,14 +414,7 @@ fun NovelChapterEditorScreen(
                             enabled = next != null,
                             onClick = {
                                 // [T-novel-ui-polish] 翻章前先落盘：以前直接跳走，停笔不到 1.2 秒的字会丢。
-                                next?.let { target ->
-                                    scope.launch {
-                                        if (persist(force = false)) {
-                                            NovelPageTurn.mark(1)
-                                            onOpenChapter(target)
-                                        }
-                                    }
-                                }
+                                next?.let { turnTo(it, 1) }
                             },
                         ),
                     )
@@ -394,7 +422,16 @@ fun NovelChapterEditorScreen(
                 contentDescription = stringResource(R.string.novel_action_more),
             )
             TextButton(
-                onClick = { scope.launch { if (persist(force = true)) sealTick++ } },
+                onClick = {
+                    scope.launch {
+                        if (persist(force = true)) {
+                            sealTick++
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        } else {
+                            haptic.performHapticFeedback(HapticFeedbackType.Reject)
+                        }
+                    }
+                },
                 enabled = !isLoading && chapter != null && saveState != NovelSaveState.SAVING,
             ) {
                 Text(stringResource(R.string.novel_editor_save))
@@ -408,6 +445,7 @@ fun NovelChapterEditorScreen(
                     chapter = current,
                     saveState = saveState,
                     wordCount = wordCount,
+                    sessionDelta = sessionStartWords?.let { wordCount - it } ?: 0,
                     metaError = metaError,
                     sealTick = sealTick,
                     showStatus = !isWorkspaceBook,
@@ -418,15 +456,14 @@ fun NovelChapterEditorScreen(
         },
     ) {
         when {
-            isLoading -> NovelLoadingState(
-                modifier = Modifier.fillMaxSize(),
-                label = stringResource(R.string.novel_editor_loading),
-            )
+            // [T-novel-polish] 第三批：打开章节时显示稿纸骨架，不再是居中转圈。
+            isLoading -> NovelPaperSkeleton(Modifier.fillMaxSize())
             chapter == null -> NovelEmptyState(
                 title = stringResource(R.string.novel_editor_not_found_title),
                 body = stringResource(R.string.novel_editor_not_found_body),
             )
-            else -> BasicTextField(
+            else -> Box(Modifier.fillMaxSize()) {
+            BasicTextField(
                 value = content,
                 onValueChange = {
                     content = it
@@ -434,7 +471,7 @@ fun NovelChapterEditorScreen(
                 },
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(textScroll)
                     .padding(
                         horizontal = NovelRhythm.screenHorizontalPadding,
                         vertical = NovelRhythm.firstSectionTopGap,
@@ -476,9 +513,20 @@ fun NovelChapterEditorScreen(
                         }
                         inner()
                     }
+                    ChapterEndNav(
+                        hasPrev = prevChapterId != null,
+                        hasNext = nextChapterId != null,
+                        onPrev = { prevChapterId?.let { turnTo(it, -1) } },
+                        onNext = { nextChapterId?.let { turnTo(it, 1) } },
+                    )
                     }
                 },
             )
+            NovelScrollProgressLine(
+                scroll = textScroll,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
+            }
         }
     }
     }
@@ -496,6 +544,28 @@ fun NovelChapterEditorScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = NovelTextPrimary,
                 )
+                Spacer(Modifier.height(NovelRhythm.headerToCardGap))
+                // [T-novel-polish] 第四批：拖滑块时直接看到正文效果（取本章开头一小段，空章用占位句）。
+                val previewText = content.trim().take(DISPLAY_PREVIEW_CHARS)
+                    .ifEmpty { stringResource(R.string.novel_editor_placeholder) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Text(
+                        text = previewText,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = (fontSizeSp * lineSpacing).sp,
+                        ),
+                        color = NovelTextPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Spacer(Modifier.height(NovelRhythm.sectionTopGap))
                 Text(
                     text = stringResource(
@@ -508,10 +578,15 @@ fun NovelChapterEditorScreen(
                 Slider(
                     value = fontSizeSp,
                     onValueChange = {
+                        // [T-novel-polish] 第四批：字号按整数一档一档走，每跳一档轻点一下。
+                        if (it.toInt() != fontSizeSp.toInt()) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
                         fontSizeSp = it
                         prefs.edit().putFloat(KEY_FONT_SIZE, it).apply()
                     },
                     valueRange = MIN_FONT_SIZE..MAX_FONT_SIZE,
+                    steps = (MAX_FONT_SIZE - MIN_FONT_SIZE).toInt() - 1,
                 )
                 Spacer(Modifier.height(NovelRhythm.headerToCardGap))
                 Text(
@@ -525,10 +600,15 @@ fun NovelChapterEditorScreen(
                 Slider(
                     value = lineSpacing,
                     onValueChange = {
+                        // [T-novel-polish] 第四批：行距按 0.1 一档，跳档轻点一下。
+                        if (kotlin.math.abs(it - lineSpacing) > 0.001f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
                         lineSpacing = it
                         prefs.edit().putFloat(KEY_LINE_SPACING, it).apply()
                     },
                     valueRange = MIN_LINE_SPACING..MAX_LINE_SPACING,
+                    steps = ((MAX_LINE_SPACING - MIN_LINE_SPACING) * 10f).roundToInt() - 1,
                 )
                 Spacer(Modifier.height(NovelRhythm.headerToCardGap))
                 TextButton(
@@ -731,6 +811,7 @@ private fun EditorStatusBar(
     chapter: NovelChapter,
     saveState: NovelSaveState,
     wordCount: Int,
+    sessionDelta: Int,
     metaError: String?,
     sealTick: Int,
     showStatus: Boolean,
@@ -745,12 +826,16 @@ private fun EditorStatusBar(
             NovelSaveState.FAILED -> R.string.novel_editor_save_failed
         },
     )
-    val saveColor = when {
-        metaError != null -> NovelDanger
-        saveState == NovelSaveState.FAILED -> NovelDanger
-        saveState == NovelSaveState.UNSAVED -> NovelWarning
-        else -> NovelTextSecondary
-    }
+    val saveColor by animateColorAsState(
+        targetValue = when {
+            metaError != null -> NovelDanger
+            saveState == NovelSaveState.FAILED -> NovelDanger
+            saveState == NovelSaveState.UNSAVED -> NovelWarning
+            else -> NovelTextSecondary
+        },
+        animationSpec = tween(220),
+        label = "novelSaveColor",
+    )
     val statusMenuDescription = stringResource(
         R.string.novel_action_set_status,
         chapter.title.ifBlank { chapter.id },
@@ -773,11 +858,18 @@ private fun EditorStatusBar(
             )
             Spacer(Modifier.width(NovelRhythm.interRowGap))
         }
-        Text(
-            text = metaError ?: saveLabel,
-            style = MaterialTheme.typography.labelSmall,
-            color = saveColor,
-        )
+        // [T-novel-polish] 「已保存 / 未保存 / 保存中」换字时淡入淡出，不再一跳一跳。
+        AnimatedContent(
+            targetState = metaError ?: saveLabel,
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+            label = "novelSaveLabel",
+        ) { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = saveColor,
+            )
+        }
         if (sealTick > 0 && metaError == null) {
             Spacer(Modifier.width(6.dp))
             NovelSealStamp(trigger = sealTick)
@@ -788,6 +880,22 @@ private fun EditorStatusBar(
             style = MaterialTheme.typography.labelSmall,
             color = NovelTextSecondary,
         )
+        // [T-novel-polish] 本次打开以来多写（或删）了多少字。
+        val deltaDescription = stringResource(R.string.novel_editor_session_delta_cd, sessionDelta)
+        AnimatedVisibility(
+            visible = sessionDelta != 0,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            Text(
+                text = "%+d".format(sessionDelta),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (sessionDelta > 0) NovelAccent else NovelTextTertiary,
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .semantics { contentDescription = deltaDescription },
+            )
+        }
         TextButton(
             onClick = onOpenDisplay,
             modifier = Modifier.semantics { contentDescription = displayDescription },
@@ -802,6 +910,7 @@ private fun EditorStatusBar(
 }
 
 private const val PREFS_NAME = "novel_editor_prefs"
+private const val DISPLAY_PREVIEW_CHARS = 90
 private const val KEY_FONT_SIZE = "font_size_sp"
 private const val KEY_LINE_SPACING = "line_spacing"
 private const val DEFAULT_FONT_SIZE = 19f
@@ -895,5 +1004,76 @@ private fun ChapterVersionsDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.novel_editor_done)) }
         },
+    )
+}
+
+/** [T-novel-polish] 正文末尾的翻章入口：写完一章顺手翻，不用再进右上角菜单。 */
+@Composable
+private fun ChapterEndNav(
+    hasPrev: Boolean,
+    hasNext: Boolean,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    if (!hasPrev && !hasNext) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 40.dp, bottom = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasPrev) {
+            TextButton(onClick = onPrev) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = null,
+                    tint = NovelTextSecondary,
+                )
+                Text(
+                    text = stringResource(R.string.novel_editor_prev_chapter),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = NovelTextSecondary,
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        if (hasNext) {
+            TextButton(onClick = onNext) {
+                Text(
+                    text = stringResource(R.string.novel_editor_next_chapter),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = NovelAccent,
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = NovelAccent,
+                )
+            }
+        }
+    }
+}
+
+/** [T-novel-polish] 顶上一条 2dp 细线：长度 = 正文滚到哪儿。只在绘制阶段读滚动值，不触发重组。 */
+@Composable
+private fun NovelScrollProgressLine(
+    scroll: androidx.compose.foundation.ScrollState,
+    modifier: Modifier = Modifier,
+) {
+    val color = NovelAccent.copy(alpha = 0.55f)
+    val fraction = remember(scroll) {
+        derivedStateOf {
+            val max = scroll.maxValue
+            if (max <= 0 || max == Int.MAX_VALUE) 0f else (scroll.value.toFloat() / max).coerceIn(0f, 1f)
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .drawBehind {
+                val f = fraction.value
+                if (f > 0f) drawRect(color = color, size = Size(size.width * f, size.height))
+            },
     )
 }

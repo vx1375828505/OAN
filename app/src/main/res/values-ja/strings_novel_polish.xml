@@ -8,4 +8,5 @@
     <string name="novel_book_edited">最終編集 %1$s</string>
     <string name="novel_book_private_tag">アプリ内</string>
     <string name="novel_catalog_continue">続きを書く「%1$s」</string>
+    <string name="novel_editor_session_delta_cd">今回の執筆 %1$+d 字</string>
 </resources>
