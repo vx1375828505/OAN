@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-i18n-main-ui] Machine-translated by Claude (OAN), not reviewed by a person. -->
+<resources>
+    <string name="backup_dest_details">服务器详情</string>
+    <string name="network_tailscale">Tailscale</string>
+    <string name="network_scope_mcp">MCP</string>
+    <string name="network_route_tailscale">Tailscale</string>
+    <string name="network_auth_key">认证密钥</string>
+</resources>
