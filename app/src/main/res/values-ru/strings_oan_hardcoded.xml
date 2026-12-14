@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">Удалить «%1$s»?</string>
+    <string name="oan_delete_skill_title">Удалить этот навык?</string>
+    <string name="oan_delete_variable_title">Удалить эту переменную?</string>
+    <string name="oan_storage_clear_body">Будет удалено %1$s файлов. Отменить это нельзя.</string>
+    <string name="oan_browser_viewport_default">По умолчанию (по user agent)</string>
+    <string name="oan_browser_viewport_custom">Своё</string>
+    <string name="oan_browser_viewport_width">Ширина</string>
+    <string name="oan_browser_viewport_height">Высота</string>
+    <string name="oan_title_label">Название</string>
+    <string name="oan_image_mode_auto">Авто</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">Чат</string>
+    <string name="oan_reset">Сбросить</string>
+</resources>

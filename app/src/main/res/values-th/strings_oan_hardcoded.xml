@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">ลบ “%1$s” ไหม</string>
+    <string name="oan_delete_skill_title">ลบสกิลนี้ไหม</string>
+    <string name="oan_delete_variable_title">ลบตัวแปรนี้ไหม</string>
+    <string name="oan_storage_clear_body">จะลบไฟล์ขนาด %1$s และไม่สามารถย้อนกลับได้</string>
+    <string name="oan_browser_viewport_default">ค่าเริ่มต้น (ตาม user agent)</string>
+    <string name="oan_browser_viewport_custom">กำหนดเอง</string>
+    <string name="oan_browser_viewport_width">ความกว้าง</string>
+    <string name="oan_browser_viewport_height">ความสูง</string>
+    <string name="oan_title_label">ชื่อ</string>
+    <string name="oan_image_mode_auto">อัตโนมัติ</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">แชต</string>
+    <string name="oan_reset">รีเซ็ต</string>
+</resources>

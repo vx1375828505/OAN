@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">“%1$s”을(를) 삭제할까요?</string>
+    <string name="oan_delete_skill_title">이 스킬을 삭제할까요?</string>
+    <string name="oan_delete_variable_title">이 변수를 삭제할까요?</string>
+    <string name="oan_storage_clear_body">%1$s 분량의 파일이 삭제됩니다. 되돌릴 수 없습니다.</string>
+    <string name="oan_browser_viewport_default">기본값(UA에 따름)</string>
+    <string name="oan_browser_viewport_custom">사용자 지정</string>
+    <string name="oan_browser_viewport_width">너비</string>
+    <string name="oan_browser_viewport_height">높이</string>
+    <string name="oan_title_label">제목</string>
+    <string name="oan_image_mode_auto">자동</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">채팅</string>
+    <string name="oan_reset">초기화</string>
+</resources>

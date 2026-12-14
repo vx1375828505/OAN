@@ -252,7 +252,7 @@ fun EnvironmentVariablesScreen(
         val entry = entries.find { it.id == deleteEntryId }
         AlertDialog(
             onDismissRequest = { deleteEntryId = null },
-            title = { Text("Delete ${entry?.key ?: "variable"}?") },
+            title = { Text(entry?.key?.let { stringResource(R.string.oan_delete_named_title, it) } ?: stringResource(R.string.oan_delete_variable_title)) },
             text = { Text(stringResource(R.string.env_var_delete_confirm_text)) },
             confirmButton = {
                 MinisTextButton(onClick = {

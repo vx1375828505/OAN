@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">Hapus “%1$s”?</string>
+    <string name="oan_delete_skill_title">Hapus skill ini?</string>
+    <string name="oan_delete_variable_title">Hapus variabel ini?</string>
+    <string name="oan_storage_clear_body">Ini akan menghapus %1$s file. Tidak bisa dibatalkan.</string>
+    <string name="oan_browser_viewport_default">Default (mengikuti user agent)</string>
+    <string name="oan_browser_viewport_custom">Kustom</string>
+    <string name="oan_browser_viewport_width">Lebar</string>
+    <string name="oan_browser_viewport_height">Tinggi</string>
+    <string name="oan_title_label">Judul</string>
+    <string name="oan_image_mode_auto">Otomatis</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">Chat</string>
+    <string name="oan_reset">Reset</string>
+</resources>
