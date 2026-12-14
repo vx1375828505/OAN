@@ -43,6 +43,8 @@ object UpdateStateStore {
     private const val K_AV_PAGE = "releaseUrl"
     private const val K_SKIPPED = "skippedVersionCode"
     private const val K_DOWNLOADED = "downloadedVersionCode"
+    private const val K_PROMPT_CODE = "launchPromptVersionCode"
+    private const val K_PROMPT_AT = "launchPromptAt"
 
     /** An update the last successful check found. */
     data class Available(
@@ -212,6 +214,28 @@ object UpdateStateStore {
         if (versionCode == null) return
         p(context).edit().putInt(K_DOWNLOADED, versionCode).apply()
         refreshBadge()
+    }
+
+    // ── Launch prompt ([T-oan-self-update]) ────────────────────────────────
+
+    /** Whether the launch prompt may show now (see [UpdatePolicy.shouldPromptOnLaunch]). */
+    fun launchPromptDue(context: Context, now: Long): Boolean {
+        val p = p(context)
+        return UpdatePolicy.shouldPromptOnLaunch(
+            hasUpdateBadge = _hasUpdateBadge.value,
+            isReleaseBuild = !BuildConfig.DEBUG,
+            availableCode = p.getInt(K_AV_CODE, -1).takeIf { it >= 0 },
+            promptedCode = p.getInt(K_PROMPT_CODE, -1).takeIf { it >= 0 },
+            promptedAt = p.getLong(K_PROMPT_AT, -1L).takeIf { it >= 0 },
+            now = now,
+        )
+    }
+
+    /** The launch prompt was shown for [versionCode]. */
+    fun markPrompted(context: Context, versionCode: Int?, now: Long) {
+        if (versionCode == null) return
+        p(context).edit().putInt(K_PROMPT_CODE, versionCode).putLong(K_PROMPT_AT, now).apply()
+        AppLogger.info(TAG, "[UpdateCheck] launch prompt shown for build $versionCode")
     }
 
     private fun refreshBadge() {

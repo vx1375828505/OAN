@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
 object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
-    private const val DOWNLOAD_FILENAME = "minis-update.apk"
+    private const val DOWNLOAD_FILENAME = "oan-update.apk"
     /**
      * Sub-directory of `filesDir` where we stage downloaded update APKs. We
      * moved off `cacheDir/shared/` (the original location) so the OS can't
@@ -103,6 +103,12 @@ object UpdateChecker {
         tagName = tag, versionName = versionName, versionCode = versionCode, releaseName = releaseName,
         changelog = changelog, apkUrl = apkUrl, apkSizeBytes = apkSize, sha256 = sha256, releaseUrl = releaseUrl,
     )
+
+    /** [T-oan-self-update] The update the last successful check found, if any. */
+    fun cachedUpdate(context: Context): CheckResult.UpdateAvailable? {
+        UpdateStateStore.init(context)
+        return UpdateStateStore.available(context)?.toResult()
+    }
 
     private class HttpFailure(val result: CheckResult) : Exception()
 
@@ -257,7 +263,8 @@ object UpdateChecker {
             UpdateStateStore.markSuccess(context, now, etag, null, notModified = false)
             return CheckResult.NoReleaseAvailable
         }
-        val candidates = eligible.mapNotNull { UpdatePolicy.toCandidate(it, abis) }
+        // [T-oan-self-update] Only APKs downloaded from RELEASE_REPO's own releases.
+        val candidates = eligible.mapNotNull { UpdatePolicy.toCandidate(it, abis, BuildConfig.RELEASE_REPO) }
         val chosen = UpdatePolicy.pickUpdate(candidates, channel, localName, localCode)
         if (chosen != null) {
             val available = UpdateStateStore.Available(
@@ -288,7 +295,8 @@ object UpdateChecker {
     }
 
     /** Public so UI can deep-link users to manual download when GitHub is blocked. */
-    const val RELEASES_URL: String = "https://github.com/OpenMinis/OpenMinis/releases"
+    // [T-oan-self-update] OAN's own releases (was the upstream OpenMinis repo).
+    val RELEASES_URL: String = "https://github.com/${BuildConfig.RELEASE_REPO}/releases"
 
     /**
      * Stream the APK from [url] into `${cacheDir}/shared/minis-update.apk`,
@@ -307,6 +315,10 @@ object UpdateChecker {
         expectedSha256: String? = null,
         onProgress: (Float) -> Unit = {},
     ): DownloadResult = withContext(Dispatchers.IO) {
+        if (!UpdatePolicy.isReleaseAssetOf(url, BuildConfig.RELEASE_REPO)) {
+            AppLogger.error(TAG, "[UpdateCheck] refusing a download outside ${BuildConfig.RELEASE_REPO}'s releases")
+            return@withContext DownloadResult.Error(context.getString(com.ai.assistance.quro.R.string.check_update_package_invalid))
+        }
         try {
             // Stage under filesDir (NOT cacheDir) so the OS doesn't evict
             // the APK mid-flow while the user is in system Settings granting
@@ -318,7 +330,7 @@ object UpdateChecker {
             val safeName = versionName
                 ?.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { "minis-$it.apk" }
+                ?.let { "oan-$it.apk" }
                 ?: DOWNLOAD_FILENAME
             val outFile = File(outDir, safeName)
             // A previous, possibly-aborted download could leave a stale APK
@@ -467,10 +479,47 @@ object UpdateChecker {
             }
         }.getOrNull()
         val code = info?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() }
-        val refusal = UpdatePolicy.archiveRefusal(info?.packageName, code, context.packageName, BuildConfig.VERSION_CODE.toLong())
-        AppLogger.info(TAG, "[UpdateCheck] archive package=${info?.packageName} versionCode=$code refusal=$refusal")
+        val sameSigner = sameSigner(context, apk)
+        val refusal = UpdatePolicy.archiveRefusal(info?.packageName, code, context.packageName, BuildConfig.VERSION_CODE.toLong(), sameSigner)
+        AppLogger.info(TAG, "[UpdateCheck] archive package=${info?.packageName} versionCode=$code sameSigner=$sameSigner refusal=$refusal")
         return refusal
     }
+
+    /**
+     * [T-oan-self-update] Whether [apk] carries the installed app's signing
+     * certificate. A different key (a test build installed, or a foreign
+     * APK) would make the system installer fail with a bare "App not
+     * installed"; catching it here lets the dialog say why, and nothing of
+     * the user's is touched. Null when either side cannot be read.
+     */
+    fun sameSigner(context: Context, apk: File): Boolean? = runCatching {
+        fun certs(info: android.content.pm.PackageInfo?): Set<String>? {
+            if (info == null) return null
+            val sigs: Array<android.content.pm.Signature>? = if (Build.VERSION.SDK_INT >= 28) {
+                val si = info.signingInfo ?: return null
+                if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures
+            }
+            if (sigs == null) return null
+            return sigs.map { sig ->
+                java.security.MessageDigest.getInstance("SHA-256").digest(sig.toByteArray())
+                    .joinToString("") { b -> "%02x".format(b) }
+            }.toSet().ifEmpty { null }
+        }
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        else @Suppress("DEPRECATION") android.content.pm.PackageManager.GET_SIGNATURES
+        @Suppress("DEPRECATION")
+        val archive = pm.getPackageArchiveInfo(apk.absolutePath, flags)
+        @Suppress("DEPRECATION")
+        val installed = pm.getPackageInfo(context.packageName, flags)
+        val a = certs(archive) ?: return@runCatching null
+        val i = certs(installed) ?: return@runCatching null
+        // Rotation keeps the old certificate in the history: any overlap is the same signer.
+        a.intersect(i).isNotEmpty()
+    }.getOrNull()
 
     fun installApk(context: Context, apk: File): Boolean {
         if (archiveRefusal(context, apk) != null) {

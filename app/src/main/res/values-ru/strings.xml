@@ -53,7 +53,8 @@
     <string name="check_update_later">Позже</string>
     <string name="check_update_open_release">Открыть страницу релиза</string>
     <string name="check_update_verify_failed">Загруженный файл не прошёл проверку. Попробуйте ещё раз.</string>
-    <string name="check_update_package_invalid">Загруженный пакет не является более новой версией Minis, поэтому он не установлен.</string>
+    <string name="check_update_package_invalid">Загруженный пакет не является более новой версией OAN, поэтому он не установлен.</string>
+    <string name="check_update_signature_mismatch">Этот пакет подписан иначе, чем OAN на телефоне (например, установлена тестовая сборка), поэтому его нельзя поставить поверх. Ничего не установлено, данные не тронуты.</string>
     <string name="check_update_checking">Проверка…</string>
     <string name="check_update_up_to_date">У вас установлена последняя версия.</string>
     <string name="check_update_no_release">Релизы пока не опубликованы.</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">Не удалось скачать: %1$s</string>
     <string name="check_update_install_perm_required">Разрешите установку из этого приложения, чтобы продолжить.</string>
     <string name="check_update_install_launch_failed">Не удалось запустить установщик. Проверьте разрешение «установка неизвестных приложений» или откройте скачанный APK вручную.</string>
-    <string name="check_update_install_hint">Совет: если установка не даёт отклика, подпись может не совпадать — сначала удалите предыдущую версию, затем скачайте снова.</string>
+    <string name="check_update_install_hint">Обновление ставится поверх текущего приложения: книги, настройки и чаты сохраняются.</string>
     <string name="check_update_open_install_settings">Открыть настройки</string>
     <string name="permissions_title">Разрешения</string>
     <string name="permissions_reset_all">Сбросить все</string>

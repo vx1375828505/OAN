@@ -53,7 +53,8 @@
     <string name="check_update_later">Plus tard</string>
     <string name="check_update_open_release">Ouvrir la page de la version</string>
     <string name="check_update_verify_failed">Le fichier téléchargé n\'a pas passé la vérification. Réessayez.</string>
-    <string name="check_update_package_invalid">Le paquet téléchargé n\'est pas une version plus récente de Minis ; il n\'a pas été installé.</string>
+    <string name="check_update_package_invalid">Le paquet téléchargé n\'est pas une version plus récente de OAN ; il n\'a pas été installé.</string>
+    <string name="check_update_signature_mismatch">Ce paquet n’a pas la même signature que l’OAN de ce téléphone (par exemple une version de test est installée) : il ne peut pas s’installer par-dessus. Rien n’a été installé, vos données sont intactes.</string>
     <string name="check_update_checking">Vérification…</string>
     <string name="check_update_up_to_date">Vous utilisez la dernière version.</string>
     <string name="check_update_no_release">Aucune version publiée pour le moment.</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">Échec du téléchargement : %1$s</string>
     <string name="check_update_install_perm_required">Autorisez les installations depuis cette application pour continuer.</string>
     <string name="check_update_install_launch_failed">Échec du lancement de l\'installateur. Vérifiez l\'autorisation \"installer des applications inconnues\" ou ouvrez l\'APK téléchargé manuellement.</string>
-    <string name="check_update_install_hint">Astuce : si l\'installation ne donne aucun retour, la signature peut ne pas correspondre — désinstallez d\'abord la version précédente, puis téléchargez à nouveau.</string>
+    <string name="check_update_install_hint">Les mises à jour s’installent par-dessus l’app actuelle : vos livres, réglages et discussions sont conservés.</string>
     <string name="check_update_open_install_settings">Ouvrir les paramètres</string>
     <string name="permissions_title">Autorisations</string>
     <string name="permissions_reset_all">Tout réinitialiser</string>

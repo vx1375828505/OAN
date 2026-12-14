@@ -492,9 +492,8 @@ private fun FeedbackSheetItem(
  * triage instead of asking the user to fill in environment details.
  *
  * URL shape:
- *   https://github.com/OpenMinis/OpenMinis/issues/new
- *     ?template=bug_report.md
- *     &title=[Bug]
+ *   https://github.com/<RELEASE_REPO>/issues/new   ([T-oan-self-update]: OAN's own
+ *     ?title=[Bug]                                 repo; it has no bug_report template)
  *     &body=<percent-encoded markdown>
  *
  * The body is a Markdown template with sections for Problem Summary,
@@ -555,9 +554,8 @@ private fun buildBugReportUrl(): String {
     // since URLEncoder turns spaces into '+' which GitHub also accepts but
     // the spec calls for the literal "[Bug] " form.
     val title = java.net.URLEncoder.encode("[Bug] ", "UTF-8")
-    return "https://github.com/OpenMinis/OpenMinis/issues/new" +
-        "?template=bug_report.md" +
-        "&title=$title" +
+    return "https://github.com/${com.ai.assistance.quro.BuildConfig.RELEASE_REPO}/issues/new" +
+        "?title=$title" +
         "&body=$encodedBody"
 }
 

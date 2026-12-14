@@ -53,7 +53,8 @@
     <string name="check_update_later">Kemudian</string>
     <string name="check_update_open_release">Buka halaman keluaran</string>
     <string name="check_update_verify_failed">Fail yang dimuat turun gagal pengesahan. Sila cuba lagi.</string>
-    <string name="check_update_package_invalid">Pakej yang dimuat turun bukan versi Minis yang lebih baharu, jadi ia tidak dipasang.</string>
+    <string name="check_update_package_invalid">Pakej yang dimuat turun bukan versi OAN yang lebih baharu, jadi ia tidak dipasang.</string>
+    <string name="check_update_signature_mismatch">Pakej ini ditandatangani berbeza daripada OAN pada telefon ini (contohnya binaan ujian dipasang), jadi ia tidak boleh dipasang di atasnya. Tiada apa dipasang dan data anda tidak terusik.</string>
     <string name="check_update_checking">Menyemak…</string>
     <string name="check_update_up_to_date">Anda sudah menggunakan versi terkini.</string>
     <string name="check_update_no_release">Belum ada keluaran yang diterbitkan.</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">Muat turun gagal: %1$s</string>
     <string name="check_update_install_perm_required">Benarkan pemasangan daripada aplikasi ini untuk meneruskan.</string>
     <string name="check_update_install_launch_failed">Gagal membuka pemasang. Semak kebenaran \"pasang aplikasi tidak dikenali\" atau buka APK yang telah dimuat turun secara manual.</string>
-    <string name="check_update_install_hint">Petua: Jika pemasangan tiada sebarang maklum balas, tandatangan aplikasi mungkin tidak sepadan — nyahpasang versi terdahulu dahulu, kemudian muat turun semula.</string>
+    <string name="check_update_install_hint">Kemas kini dipasang di atas apl semasa: buku, tetapan dan sembang anda dikekalkan.</string>
     <string name="check_update_open_install_settings">Buka Tetapan</string>
     <string name="permissions_title">Kebenaran</string>
     <string name="permissions_reset_all">Tetap Semula Semua</string>

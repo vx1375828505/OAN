@@ -53,7 +53,8 @@
     <string name="check_update_later">稍后</string>
     <string name="check_update_open_release">打开发布页面</string>
     <string name="check_update_verify_failed">下载的文件未通过校验，请重试。</string>
-    <string name="check_update_package_invalid">下载的安装包不是更新版本的 Minis，未安装。</string>
+    <string name="check_update_package_invalid">下载的安装包不是更新版本的 OAN，未安装。</string>
+    <string name="check_update_signature_mismatch">这个安装包的签名和手机上的 OAN 不同（比如现在装的是测试包），不能直接覆盖安装。没有安装，你的数据没动。</string>
     <string name="check_update_checking">检查中…</string>
     <string name="check_update_up_to_date">已经是最新版本。</string>
     <string name="check_update_no_release">暂未发布任何版本。</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">下载失败：%1$s</string>
     <string name="check_update_install_perm_required">请允许此应用安装更新以继续。</string>
     <string name="check_update_install_launch_failed">启动安装程序失败。请检查\"安装未知应用\"权限或手动打开下载的 APK。</string>
-    <string name="check_update_install_hint">提示：如果安装时无任何反馈，可能是签名不匹配，请先卸载旧版本再重新点击下载。</string>
+    <string name="check_update_install_hint">更新会直接覆盖安装，你的书稿、设置和聊天记录都会保留。</string>
     <string name="check_update_open_install_settings">打开设置</string>
     <string name="permissions_title">权限</string>
     <string name="permissions_reset_all">全部重置</string>
