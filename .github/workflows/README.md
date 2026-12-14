@@ -32,7 +32,7 @@
 2. **Secrets**（release 才需要，build 一个都不要）：
    `ZORV_KEYSTORE_BASE64` / `ZORV_KEY_ALIAS` / `ZORV_STORE_PASS` / `ZORV_KEY_PASS`
    （变量名与旧 `scripts/lib/common.sh` 对齐，旧 workflows/README.md 有完整清单）。
-3. `scripts/prepare_android_sandbox.sh`（Alpine rootfs → assets）未搬，仅影响运行期沙箱，
+3. ~~`scripts/prepare_android_sandbox.sh`（Alpine rootfs → assets）未搬~~ 2026-12-14 已补（议题 #34，`[T-rootfs-assets]`）：连同 `deps/build_proot.sh`（libproot.so）一起在 build/release 里现编现下，编完核对 APK。原注：仅影响运行期沙箱，
    不影响编译。
 
 ## 采用方式（在 Minis 沙箱的迁移工作树里）

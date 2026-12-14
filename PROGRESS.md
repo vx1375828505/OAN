@@ -1398,5 +1398,20 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **改法**：每次 `start()` 算一代（generation）。线程只有在自己仍是当前代、且没被 stop 时才保留绑上的 socket，否则立刻关掉退出；新一代等上一代绑完（或放弃）再绑，最多等 3 秒。`stop()` 和绑定结果的登记放在同一把锁里。注册表只由当前代清理。
 - 单测：`OAuthWaitKeepAliveTest` 新加一条，连续 40 轮「start → 立刻 stop → start」，每轮核对：只剩一个保活、新一轮能收到回调并回 200、stop 后端口确实空出、计数回到原值。原有源码守卫测试都还满足。
 
-*最后更新：2026-12-13 · 修 OAuth 回调重启竞争*
+## 🐧 修议题 #34「rootfs 用不了」：APK 里缺沙箱件（2026-12-14，分支 `claude/project-thread-s16wov` → PR 到 main，`[T-rootfs-assets]`，不改版本号）
 
+外部用户 Crasyno 报：重装、开关 VPN、换网络、清数据都不行，AI 用不了命令行；点「安装 rootfs」显示 `Installation failed: alpine-minirootfs.tar`。
+
+- **原因（已核实）**：从 OpenMinis 迁过来时，基座的两个构建步骤没搬（`.github/workflows/README.md` 早就记着「`prepare_android_sandbox.sh` 未搬」）：
+  1. Alpine rootfs（`assets/alpine-minirootfs.tar.gz`）从来没进过 APK。`RootfsManager` 先找 `.tar.gz`、找不到再找 `.tar`，两个都没有，就抛出只带资源名的错误——就是议题里那句。
+  2. proot 本体 `jniLibs/arm64-v8a/libproot.so` 也从来没进过 APK，只搬了两个 loader。就算 rootfs 装上，命令也跑不起来。
+  和最近的改动（改名 OAN、镜像设置、符号链接沙盒修复、下载校验、模型出错处理）无关，从迁移那天起所有版本都是这样。
+- **改法**：
+  - `deps/build_proot.sh`：移植基座脚本（只改路径），CI 里用 NDK 编 talloc + OpenMinis/proot（固定提交 `67c0c4b`，基座 main 子模块指针），产出 `libproot.so`；同时核对两个 loader 仍是钉死 sha256 的 Termux 构建（基座说明：自己编的 loader 在部分 ROM 上会崩）。
+  - `scripts/prepare_android_sandbox.sh`：下载 Alpine 3.21.3 aarch64 minirootfs（与基座、镜像页的 v3.21 一致），按 Alpine 官方 `.sha256` 校验，确认里面有 `bin/busybox`。
+  - `build.yml` / `release.yml`：编 APK 前跑这两步；编完逐个 APK 核对 `libproot.so`、两个 loader、rootfs 都在，缺一样就红。两样产物都不入库（`.gitignore`）。
+  - `RootfsManager`：APK 缺 rootfs 时报清楚「这个安装包不带 Linux rootfs，请装新版」，不再只显示一个文件名。
+- **影响**：APK 大约多 4 MB（rootfs 约 3.5 MB + proot）。
+- 要真机看：装新 APK 后到 rootfs 设置页点安装，看能装完；让 AI 跑 `uname -a`、`apk --version`，确认命令行能用。
+
+*最后更新：2026-12-14 · 修议题 #34 沙箱缺 rootfs / proot*
