@@ -567,15 +567,18 @@ dependencies {
 // — main went red that way on 2026-12-14. Resolve the jar through Gradle
 // instead (configured repos incl. the Central mirror, Gradle's cache, cached
 // across CI runs) and run Robolectric offline against it.
-// Version = Robolectric 4.17's jar for SDK 35 (every test runs on sdk 35:
-// @Config(sdk = [35]) or the default, targetSdk 35). Bumping Robolectric or
-// the test SDK means updating this coordinate (a wrong one fails loudly with
-// Robolectric's "Unable to locate dependency").
+// Versions = Robolectric 4.17's jars for the two SDKs the tests run on:
+// 35 for @Config(sdk = [35]), and 23 for classes with no @Config (unit tests
+// get no merged manifest, so Robolectric falls back to its default
+// minSdk 23). Bumping Robolectric or a test's SDK means updating these
+// coordinates (a missing one fails loudly: IllegalArgumentException at
+// LocalDependencyResolver).
 val robolectricAndroidAll: Configuration by configurations.creating {
     isTransitive = false
 }
 dependencies {
     robolectricAndroidAll("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+    robolectricAndroidAll("org.robolectric:android-all-instrumented:6.0.1_r3-robolectric-r1-i7")
 }
 val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 val stageRobolectricJars = tasks.register<Sync>("stageRobolectricJars") {
