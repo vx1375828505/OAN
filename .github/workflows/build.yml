@@ -105,6 +105,24 @@ jobs:
       - name: 确保 gradlew 可执行
         run: chmod +x ./gradlew
 
+      # [T-oan-self-update] 测试包（debug）固定签名：有 OAN_DEBUG_KEYSTORE_BASE64 这个 Secret
+      # 就把它放到 Gradle 默认的 debug 钥匙位置（~/.android/debug.keystore，口令 android、
+      # 别名 androiddebugkey），每次构建的测试包签名相同，新测试包能覆盖旧测试包、数据保留。
+      # 没有这个 Secret（如外部 fork 的 PR）就照旧用 runner 随机生成的钥匙。
+      # 正式包（release.yml）用另一把钉死指纹的发布钥匙，与这里无关。
+      - name: 固定测试包签名（有 Secret 才生效）
+        env:
+          OAN_DEBUG_KEYSTORE_BASE64: ${{ secrets.OAN_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "$OAN_DEBUG_KEYSTORE_BASE64" ]]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$OAN_DEBUG_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+            echo "测试包将用固定 debug 钥匙签名"
+          else
+            echo "::warning::没有 OAN_DEBUG_KEYSTORE_BASE64，本次测试包用随机钥匙，不能覆盖之前装的测试包"
+          fi
+
       # 风味为 github/store（dimension=distribution）：assembleDebug 自动构建两风味的 debug 变体
       - name: 构建 Debug APK（github + store 风味）
         run: ./gradlew :app:assembleDebug --stacktrace

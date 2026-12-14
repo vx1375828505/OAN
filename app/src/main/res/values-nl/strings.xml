@@ -54,7 +54,8 @@
     <string name="check_update_later">Later</string>
     <string name="check_update_open_release">Releasepagina openen</string>
     <string name="check_update_verify_failed">De download is niet geverifieerd. Probeer het opnieuw.</string>
-    <string name="check_update_package_invalid">Het gedownloade pakket is geen nieuwere versie van Minis en is daarom niet geïnstalleerd.</string>
+    <string name="check_update_package_invalid">Het gedownloade pakket is geen nieuwere versie van OAN en is daarom niet geïnstalleerd.</string>
+    <string name="check_update_signature_mismatch">Dit pakket is anders ondertekend dan de OAN op deze telefoon (bijvoorbeeld een testversie), dus het kan er niet overheen worden geïnstalleerd. Er is niets geïnstalleerd en je gegevens zijn onaangeroerd.</string>
     <string name="check_update_checking">Controleren…</string>
     <string name="check_update_up_to_date">Je hebt de nieuwste versie.</string>
     <string name="check_update_no_release">Nog geen release gepubliceerd.</string>
@@ -68,7 +69,7 @@
     <string name="check_update_download_failed">Download mislukt: %1$s</string>
     <string name="check_update_install_perm_required">Sta installaties vanuit deze app toe om door te gaan.</string>
     <string name="check_update_install_launch_failed">Kan het installatieprogramma niet starten. Controleer de toestemming \"Onbekende apps installeren\" of open de gedownloade APK handmatig.</string>
-    <string name="check_update_install_hint">Tip: als de installatie geen reactie geeft, komt de handtekening mogelijk niet overeen — verwijder eerst de vorige versie en download dan opnieuw.</string>
+    <string name="check_update_install_hint">Updates worden over de huidige app geïnstalleerd: je boeken, instellingen en chats blijven bewaard.</string>
     <string name="check_update_open_install_settings">Instellingen openen</string>
     <string name="permissions_title">Toestemmingen</string>
     <string name="permissions_reset_all">Alles resetten</string>

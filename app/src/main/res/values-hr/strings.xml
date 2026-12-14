@@ -57,7 +57,8 @@
     <string name="check_update_later">Kasnije</string>
     <string name="check_update_open_release">Otvori stranicu izdanja</string>
     <string name="check_update_verify_failed">Preuzeta datoteka nije prošla provjeru. Pokušajte ponovno.</string>
-    <string name="check_update_package_invalid">Preuzeti paket nije novija verzija aplikacije Minis pa nije instaliran.</string>
+    <string name="check_update_package_invalid">Preuzeti paket nije novija verzija aplikacije OAN pa nije instaliran.</string>
+    <string name="check_update_signature_mismatch">Ovaj paket potpisan je drukčije od OAN-a na telefonu (npr. instalirana je testna verzija) pa se ne može instalirati preko njega. Ništa nije instalirano, podaci su netaknuti.</string>
     <string name="check_update_checking">Provjera…</string>
     <string name="check_update_up_to_date">Koristite najnoviju verziju.</string>
     <string name="check_update_no_release">Još nema objavljenog izdanja.</string>
@@ -71,7 +72,7 @@
     <string name="check_update_download_failed">Preuzimanje nije uspjelo: %1$s</string>
     <string name="check_update_install_perm_required">Dopustite instalacije iz ove aplikacije za nastavak.</string>
     <string name="check_update_install_launch_failed">Pokretanje instalacijskog programa nije uspjelo. Provjerite dopuštenje \"instaliranje nepoznatih aplikacija\" ili ručno otvorite preuzeti APK.</string>
-    <string name="check_update_install_hint">Savjet: ako instalacija ne daje povratnu informaciju, potpis se možda ne podudara — najprije deinstalirajte prethodnu verziju pa preuzmite ponovno.</string>
+    <string name="check_update_install_hint">Ažuriranja se instaliraju preko postojeće aplikacije: knjige, postavke i razgovori ostaju sačuvani.</string>
     <string name="check_update_open_install_settings">Otvori postavke</string>
 
     <!-- Permissions (Settings → Permissions) -->

@@ -6,7 +6,8 @@ package com.ai.assistance.quro.data
  * an automatic check may run, and whether a badge shows. No Android, no I/O -
  * [UpdateChecker] and [UpdateStateStore] feed it and act on the answers.
  *
- * Distribution rules (spec, final revision - one repo, OpenMinis/OpenMinis):
+ * Distribution rules (spec, final revision - one repo, BuildConfig.RELEASE_REPO;
+ * OAN: vx1375828505/OAN, assets `OAN-v<ver>-build<N>.apk`, see [parseApkName]):
  *  - stable: tag `X.Y` (patch `X.Y.Z`, never `X.Y.0`), not a prerelease;
  *  - beta: a prerelease tagged `0-beta-build<N>`, titled
  *    `Android 1.16-beta.3 (build 31)`. Clients 1.12-1.15 ignore the
@@ -90,11 +91,19 @@ object UpdatePolicy {
     /** The `0.xx-preview` releases kept on RELEASE_REPO: never offered, never compared. */
     fun isLegacyPreview(tag: String): Boolean = tag.trim().endsWith("-preview", ignoreCase = true)
 
-    /** What an APK's file name says about it. */
-    data class ApkName(val version: String, val build: Int, val abi: String)
+    /** What an APK's file name says about it. [abi] is null for an OAN APK that names none (universal). */
+    data class ApkName(val version: String, val build: Int, val abi: String?)
 
     /** The release protocol: `^MinisApp-(?<ver>.+)-build(?<build>\d+)-(?<abi>[\w-]+)\.apk$`. */
     private val APK_NAME = Regex("^MinisApp-(.+)-build(\\d+)-([\\w-]+)\\.apk$")
+
+    /**
+     * [T-oan-self-update] OAN's release asset, written by release.yml:
+     * `OAN-v<versionName>-build<versionCode>.apk`, optionally with a known ABI
+     * before `.apk`. The older `OAN-v1.18.apk` (no build) is outside the
+     * protocol and counts by its tag, like the pre-build MinisApp history.
+     */
+    private val OAN_APK_NAME = Regex("^OAN-v?(.+)-build(\\d+)(?:-(arm64-v8a|armeabi-v7a|x86_64|x86))?\\.apk$")
 
     /**
      * `MinisApp-1.16-beta.3-build31-arm64-v8a.apk` -> (1.16-beta.3, 31,
@@ -103,6 +112,11 @@ object UpdatePolicy {
      * unknown and which counts by version name on the stable channel only.
      */
     fun parseApkName(name: String): ApkName? {
+        OAN_APK_NAME.matchEntire(name.trim())?.let { m ->
+            val build = m.groupValues[2].toIntOrNull() ?: return null
+            val ver = m.groupValues[1].takeIf { it.isNotBlank() && it.first().isDigit() } ?: return null
+            return ApkName(ver, build, m.groupValues[3].ifEmpty { null })
+        }
         val m = APK_NAME.matchEntire(name.trim()) ?: return null
         val build = m.groupValues[2].toIntOrNull() ?: return null
         val ver = m.groupValues[1].takeIf { it.isNotBlank() } ?: return null
@@ -131,11 +145,34 @@ object UpdatePolicy {
      * archive itself (PackageManager.getPackageArchiveInfo), whatever its name
      * or the release said. Returns the reason for a refusal, null when fine.
      */
-    fun archiveRefusal(archivePackage: String?, archiveCode: Long?, ourPackage: String, installedCode: Long): String? = when {
+    fun archiveRefusal(
+        archivePackage: String?,
+        archiveCode: Long?,
+        ourPackage: String,
+        installedCode: Long,
+        // [T-oan-self-update] Whether the archive is signed by the same
+        // certificate as the installed app; null when it could not be read
+        // (the system installer still refuses a mismatch then).
+        sameSigner: Boolean? = null,
+    ): String? = when {
         archivePackage == null || archiveCode == null -> "unreadable"
         archivePackage != ourPackage -> "package"
+        sameSigner == false -> "signature"
         archiveCode <= installedCode -> "not-newer"
         else -> null
+    }
+
+    /**
+     * [T-oan-self-update] Whether [url] is an asset download of [repo]'s own
+     * GitHub releases (`https://github.com/<repo>/releases/download/...`).
+     * An APK hosted anywhere else is never offered.
+     */
+    fun isReleaseAssetOf(url: String, repo: String): Boolean {
+        val prefix = "https://github.com/${repo.trim().trim('/')}/releases/download/"
+        val u = url.trim()
+        if (!u.startsWith(prefix, ignoreCase = true)) return false
+        val rest = u.substring(prefix.length)
+        return rest.isNotEmpty() && !rest.contains("..") && !rest.contains('?') && !rest.contains('#')
     }
 
     // ── Releases and APKs ───────────────────────────────────────────────────
@@ -208,8 +245,9 @@ object UpdatePolicy {
      * Version name and build come from the APK name; a legacy name (no build)
      * keeps the tag as its version and no build number.
      */
-    fun toCandidate(release: Release, supportedAbis: List<String>): Candidate? {
-        val apk = chooseApk(release.assets, supportedAbis) ?: return null
+    fun toCandidate(release: Release, supportedAbis: List<String>, repo: String? = null): Candidate? {
+        val assets = if (repo == null) release.assets else release.assets.filter { isReleaseAssetOf(it.url, repo) }
+        val apk = chooseApk(assets, supportedAbis) ?: return null
         val parsed = parseApkName(apk.name)
         return Candidate(
             tag = release.tag,
@@ -315,6 +353,29 @@ object UpdatePolicy {
     ): Boolean {
         if (!buildAllowsAuto || !userEnabled || availableCode == null) return false
         return availableCode > localCode && availableCode != skippedCode && availableCode != downloadedCode
+    }
+
+    /** [T-oan-self-update] The launch prompt for one build comes back at most this often. */
+    const val LAUNCH_PROMPT_INTERVAL_MS = 24L * 60 * 60 * 1000
+
+    /**
+     * [T-oan-self-update] Whether the app shows the update dialog by itself
+     * when it comes to the foreground: only with the badge on (a newer build,
+     * not skipped, not downloaded, automatic checks on), on a release build,
+     * and for one build at most once a day - "以后再说" means later, not never.
+     * A clock that moved back counts as due.
+     */
+    fun shouldPromptOnLaunch(
+        hasUpdateBadge: Boolean,
+        isReleaseBuild: Boolean,
+        availableCode: Int?,
+        promptedCode: Int?,
+        promptedAt: Long?,
+        now: Long,
+    ): Boolean {
+        if (!hasUpdateBadge || !isReleaseBuild || availableCode == null) return false
+        if (promptedCode != availableCode || promptedAt == null) return true
+        return now < promptedAt || now - promptedAt >= LAUNCH_PROMPT_INTERVAL_MS
     }
 
     /** The home settings-icon badge: the same badge, on the beta channel only. */

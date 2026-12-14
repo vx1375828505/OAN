@@ -54,7 +54,8 @@
     <string name="check_update_later">بعداً</string>
     <string name="check_update_open_release">باز کردن صفحهٔ انتشار</string>
     <string name="check_update_verify_failed">فایل دانلودشده در بررسی صحت تأیید نشد. لطفاً دوباره تلاش کنید.</string>
-    <string name="check_update_package_invalid">بستهٔ دانلودشده نسخهٔ جدیدتری از Minis نیست، بنابراین نصب نشد.</string>
+    <string name="check_update_package_invalid">بستهٔ دانلودشده نسخهٔ جدیدتری از OAN نیست، بنابراین نصب نشد.</string>
+    <string name="check_update_signature_mismatch">امضای این بسته با OAN روی گوشی فرق دارد (مثلاً نسخهٔ آزمایشی نصب است) و نمی‌توان آن را روی برنامه نصب کرد. چیزی نصب نشد و داده‌های شما دست نخورده است.</string>
     <string name="check_update_checking">در حال بررسی…</string>
     <string name="check_update_up_to_date">شما از آخرین نسخه استفاده می‌کنید.</string>
     <string name="check_update_no_release">هنوز نسخه‌ای منتشر نشده است.</string>
@@ -68,7 +69,7 @@
     <string name="check_update_download_failed">دانلود ناموفق بود: %1$s</string>
     <string name="check_update_install_perm_required">برای ادامه، اجازهٔ نصب از این برنامه را بدهید.</string>
     <string name="check_update_install_launch_failed">اجرای نصب‌کننده ناموفق بود. مجوز «نصب برنامه‌های ناشناس» را بررسی کنید یا فایل APK دانلودشده را دستی باز کنید.</string>
-    <string name="check_update_install_hint">نکته: اگر نصب هیچ واکنشی نشان نداد، ممکن است امضا مطابقت نداشته باشد — ابتدا نسخهٔ قبلی را حذف نصب کنید و سپس دوباره دانلود کنید.</string>
+    <string name="check_update_install_hint">به‌روزرسانی روی برنامهٔ فعلی نصب می‌شود: کتاب‌ها، تنظیمات و گفتگوهای شما حفظ می‌شوند.</string>
     <string name="check_update_open_install_settings">باز کردن تنظیمات</string>
     <string name="permissions_title">مجوزها</string>
     <string name="permissions_reset_all">بازنشانی همه</string>
