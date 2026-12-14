@@ -1415,8 +1415,6 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 单测：`OanSelfUpdateTest`（版本号比较、OAN 文件名解析、只认本仓库下载地址、签名不同拒装、启动提示一天一次）；`UpdatePolicyTest` 跟着改了一处调用。
 - 要真机看：桌面图标（浅色 / 深色 / 主题图标三种）；发 1.19 后从 1.19 再到下一版走一遍软件内更新。
 
-*最后更新：2026-12-15 · 应用图标、固定签名、检查更新*
-
 ## 📖 介绍页专业版 + 中英切换（2026-12-14，分支 `claude/project-thread-x5ypa1` → PR 到 main，只改文档，不改版本号）
 
 主人 12-14：「仓库首页介绍感觉太简单能不能介绍在专业点，中英切换在顶部？」需求登记 #55。只动 `README.md`、`README.en.md` 和本文件。
@@ -1427,8 +1425,6 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **改掉过时说法**：去掉「🆕 还没进正式版，要用测试版」（这些都已在 v1.18 里）、「聊天和设置页面不变」（12-13 已换宣纸风格）；去掉末尾「关键词」一节。
 - **截图**：仍是 `docs/images/` 里的界面示意图，标明「真机截图待补」。
 - 许可与致谢内容照旧（OpenMinis、ZorvAI、NOTICE、novelIDE），只改了排版。
-
-*最后更新：2026-12-14 · 介绍页专业版 + 中英切换*
 
 ## 📦 安装包漏带的文件（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-bundled-files]`，不改版本号）
 
@@ -1443,11 +1439,28 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 
 - 界面里 13 处写死的英文（重置、加载中、确定、删除确认、存储清理提示、浏览器视口、标题、生图模式等）改成字符串资源 `strings_oan_hardcoded.xml`，23 种语言都有（机器翻译，未人工审核）`[T-oan-hardcoded-ui]`
 
+## 🐧 修议题 #34「rootfs 用不了」：APK 里缺沙箱件（2026-12-14，分支 `claude/project-thread-s16wov` → PR 到 main，`[T-rootfs-assets]`，不改版本号）
+
+外部用户 Crasyno 报：重装、开关 VPN、换网络、清数据都不行，AI 用不了命令行；点「安装 rootfs」显示 `Installation failed: alpine-minirootfs.tar`。
+
+- **原因（已核实）**：从 OpenMinis 迁过来时，基座的两个构建步骤没搬（`.github/workflows/README.md` 早就记着「`prepare_android_sandbox.sh` 未搬」）：
+  1. Alpine rootfs（`assets/alpine-minirootfs.tar.gz`）从来没进过 APK。`RootfsManager` 先找 `.tar.gz`、找不到再找 `.tar`，两个都没有，就抛出只带资源名的错误——就是议题里那句。
+  2. proot 本体 `jniLibs/arm64-v8a/libproot.so` 也从来没进过 APK，只搬了两个 loader。就算 rootfs 装上，命令也跑不起来。
+  和最近的改动（改名 OAN、镜像设置、符号链接沙盒修复、下载校验、模型出错处理）无关，从迁移那天起所有版本都是这样。
+- **改法**：
+  - `deps/build_proot.sh`：移植基座脚本（只改路径），CI 里用 NDK 编 talloc + OpenMinis/proot（固定提交 `67c0c4b`，基座 main 子模块指针），产出 `libproot.so`；同时核对两个 loader 仍是钉死 sha256 的 Termux 构建（基座说明：自己编的 loader 在部分 ROM 上会崩）。
+  - `scripts/prepare_android_sandbox.sh`：下载 Alpine 3.21.3 aarch64 minirootfs（与基座、镜像页的 v3.21 一致），按 Alpine 官方 `.sha256` 校验，确认里面有 `bin/busybox`。
+  - `build.yml` / `release.yml`：编 APK 前跑这两步；编完逐个 APK 核对 `libproot.so`、两个 loader、rootfs 都在，缺一样就红（打包时资源合并会把 `.tar.gz` 解压成 `.tar`，两个名字都算）。两样产物都不入库（`.gitignore`）。
+  - `RootfsManager`：APK 缺 rootfs 时报清楚「这个安装包不带 Linux rootfs，请装新版」，不再只显示一个文件名。
+- **影响**：APK 大约多 4 MB（rootfs 压缩包 3.7 MB，打包时解成 8.5 MB 的 .tar 再压进 APK；proot 0.3 MB）。
+- 要真机看：装新 APK 后到 rootfs 设置页点安装，看能装完；让 AI 跑 `uname -a`、`apk --version`，确认命令行能用。
+
 ## 🗂 沙箱安装不再删用户文件（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-rootfs-keep-user-files]`，不改版本号）
 
 - **问题**：AI 的文件工具把 `/root`、`/home`、`/opt` 直接映射到 `alpine-rootfs/` 下，不管沙箱装没装好。v1.18 之前安装包里没有 rootfs（议题 #34），每次启动都去装、先把整个目录当「装了一半」删掉、再失败——AI 存到 `/root` 的稿子下次启动就没了；装上新版第一次成功安装时，上次会话写的也会被删。
 - **改法**：清理前先把 `root`、`home`、`opt` 挪到 `alpine-rootfs-userdata`，解压完、写完成标记之前挪回去（用户的文件覆盖同名默认文件）。安装失败或中途被杀，文件留在暂存目录，下次再合并，不丢。「重置沙箱（不保留数据）」会清掉暂存目录。
 - 单测：`RootfsUserDataTest`（删目录→解压→挪回后文件都在；安装失败后再写的新版本覆盖旧的；符号链接只挪链接，不跟进去）。
 - 要真机看：在 1.18 上让 AI 往 `/root` 存个文件，覆盖装新版，文件还在。
+- CI「核对 APK 里的沙箱件」（build.yml、release.yml）加查 `bashism_rules.json`、`.ashrc`、`build_info/commit.txt`，且提交号必须是十六进制哈希，不能再是一句 git 报错。
 
 *最后更新：2026-12-15 · 沙箱安装不再删用户文件*

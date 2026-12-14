@@ -185,3 +185,7 @@ __pycache__/
 
 # CI 现构产物，不入库（自 minis/ci-setup 侧并入，见 [T-merge] ci-setup）
 app/libs/rclone.aar
+
+# [T-rootfs-assets] 沙箱构建产物（CI 现编/现下，不入库）：proot 源码检出、proot 本体
+deps/proot/
+app/src/main/jniLibs/arm64-v8a/libproot.so

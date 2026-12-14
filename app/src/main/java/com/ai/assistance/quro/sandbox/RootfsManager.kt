@@ -93,6 +93,17 @@ class RootfsManager private constructor(private val context: Context) {
                 context.assets.open(ROOTFS_ASSET).close()
                 ROOTFS_ASSET
             } catch (_: java.io.FileNotFoundException) {
+                // [T-rootfs-assets] 议题 #34：两个名字都没有时，原来抛出的
+                // FileNotFoundException 只带资源名，界面上只看到
+                // "alpine-minirootfs.tar"，看不出是安装包本身缺了 rootfs。
+                try {
+                    context.assets.open(ROOTFS_ASSET_TAR).close()
+                } catch (_: java.io.FileNotFoundException) {
+                    throw IllegalStateException(
+                        "This APK does not contain the Linux rootfs ($ROOTFS_ASSET). " +
+                            "Please install a newer OAN build."
+                    )
+                }
                 ROOTFS_ASSET_TAR
             }
 

@@ -13,7 +13,7 @@ import java.nio.file.Files
 class RootfsUserDataTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun write(f: File, text: String) { f.parentFile.mkdirs(); f.writeText(text) }
+    private fun write(f: File, text: String) { f.parentFile!!.mkdirs(); f.writeText(text) }
 
     @Test
     fun filesSurviveStashWipeExtractRestore() {
