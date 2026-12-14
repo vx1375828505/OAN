@@ -36,7 +36,7 @@ class SandboxAssetsBuildGuardTest {
             for (entry in listOf(
                 "lib/arm64-v8a/libproot.so",
                 "lib/arm64-v8a/libproot-loader.so",
-                "assets/alpine-minirootfs.tar.gz",
+                "assets\\/alpine-minirootfs",
             )) {
                 assertTrue("$wf verifies $entry is in the APK", y.contains(entry))
             }

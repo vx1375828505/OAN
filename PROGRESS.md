@@ -1409,7 +1409,7 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **改法**：
   - `deps/build_proot.sh`：移植基座脚本（只改路径），CI 里用 NDK 编 talloc + OpenMinis/proot（固定提交 `67c0c4b`，基座 main 子模块指针），产出 `libproot.so`；同时核对两个 loader 仍是钉死 sha256 的 Termux 构建（基座说明：自己编的 loader 在部分 ROM 上会崩）。
   - `scripts/prepare_android_sandbox.sh`：下载 Alpine 3.21.3 aarch64 minirootfs（与基座、镜像页的 v3.21 一致），按 Alpine 官方 `.sha256` 校验，确认里面有 `bin/busybox`。
-  - `build.yml` / `release.yml`：编 APK 前跑这两步；编完逐个 APK 核对 `libproot.so`、两个 loader、rootfs 都在，缺一样就红。两样产物都不入库（`.gitignore`）。
+  - `build.yml` / `release.yml`：编 APK 前跑这两步；编完逐个 APK 核对 `libproot.so`、两个 loader、rootfs 都在，缺一样就红（打包时资源合并会把 `.tar.gz` 解压成 `.tar`，两个名字都算）。两样产物都不入库（`.gitignore`）。
   - `RootfsManager`：APK 缺 rootfs 时报清楚「这个安装包不带 Linux rootfs，请装新版」，不再只显示一个文件名。
 - **影响**：APK 大约多 4 MB（rootfs 约 3.5 MB + proot）。
 - 要真机看：装新 APK 后到 rootfs 设置页点安装，看能装完；让 AI 跑 `uname -a`、`apk --version`，确认命令行能用。

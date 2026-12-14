@@ -134,10 +134,16 @@ jobs:
           found=0
           for apk in $(find app/build/outputs/apk -name '*.apk'); do
             found=1
-            for entry in lib/arm64-v8a/libproot.so lib/arm64-v8a/libproot-loader.so lib/arm64-v8a/libproot-loader32.so assets/alpine-minirootfs.tar.gz; do
-              unzip -l "$apk" | awk '{print $4}' | grep -qx "$entry" || { echo "::error::$apk 缺 $entry"; exit 1; }
+            listing="$(unzip -l "$apk")"
+            for entry in lib/arm64-v8a/libproot.so lib/arm64-v8a/libproot-loader.so lib/arm64-v8a/libproot-loader32.so; do
+              awk '{print $4}' <<<"$listing" | grep -qx "$entry" || { echo "::error::$apk 缺 $entry"; exit 1; }
             done
-            echo "✓ $apk 沙箱件齐全"
+            # 资源合并会把 .gz 资源解压、去掉 .gz 后缀，所以 APK 里可能是 .tar；
+            # RootfsManager 两个名字都认。要求至少 1 MB，防止空文件混过去。
+            rootfs_size="$(awk '$4 ~ /^assets\/alpine-minirootfs\.tar(\.gz)?$/ {print $1; exit}' <<<"$listing")"
+            [ -n "$rootfs_size" ] && [ "$rootfs_size" -ge 1000000 ] || { echo "::error::$apk 缺 assets/alpine-minirootfs.tar(.gz)"; exit 1; }
+            echo "✓ $apk 沙箱件齐全："
+            grep -E 'libproot|alpine-minirootfs' <<<"$listing"
           done
           [ "$found" = 1 ] || { echo "::error::没找到 APK"; exit 1; }
 
