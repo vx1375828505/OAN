@@ -1455,4 +1455,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **影响**：APK 大约多 4 MB（rootfs 压缩包 3.7 MB，打包时解成 8.5 MB 的 .tar 再压进 APK；proot 0.3 MB）。
 - 要真机看：装新 APK 后到 rootfs 设置页点安装，看能装完；让 AI 跑 `uname -a`、`apk --version`，确认命令行能用。
 
-*最后更新：2026-12-15 · 修议题 #34 沙箱缺 rootfs / proot*
+## 🗂 沙箱安装不再删用户文件（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-rootfs-keep-user-files]`，不改版本号）
+
+- **问题**：AI 的文件工具把 `/root`、`/home`、`/opt` 直接映射到 `alpine-rootfs/` 下，不管沙箱装没装好。v1.18 之前安装包里没有 rootfs（议题 #34），每次启动都去装、先把整个目录当「装了一半」删掉、再失败——AI 存到 `/root` 的稿子下次启动就没了；装上新版第一次成功安装时，上次会话写的也会被删。
+- **改法**：清理前先把 `root`、`home`、`opt` 挪到 `alpine-rootfs-userdata`，解压完、写完成标记之前挪回去（用户的文件覆盖同名默认文件）。安装失败或中途被杀，文件留在暂存目录，下次再合并，不丢。「重置沙箱（不保留数据）」会清掉暂存目录。
+- 单测：`RootfsUserDataTest`（删目录→解压→挪回后文件都在；安装失败后再写的新版本覆盖旧的；符号链接只挪链接，不跟进去）。
+- 要真机看：在 1.18 上让 AI 往 `/root` 存个文件，覆盖装新版，文件还在。
+- CI「核对 APK 里的沙箱件」（build.yml、release.yml）加查 `bashism_rules.json`、`.ashrc`、`build_info/commit.txt`，且提交号必须是十六进制哈希，不能再是一句 git 报错。
+- **主线单测变红的根因**：Robolectric 运行时自己从 Maven Central 下载安卓 jar，没有重试也不走镜像；Central 对 GitHub 编译机报错时，35 个 Robolectric 测试类整批失败（12-14 主线就这样红了）。改成由 Gradle 下载（走已配置的 Central 镜像、有缓存），Robolectric 离线运行 `[T-robolectric-offline]`。
+
+*最后更新：2026-12-15 · 沙箱安装不再删用户文件*

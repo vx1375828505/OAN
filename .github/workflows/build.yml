@@ -160,8 +160,14 @@ jobs:
             # RootfsManager 两个名字都认。要求至少 1 MB，防止空文件混过去。
             rootfs_size="$(awk '$4 ~ /^assets\/alpine-minirootfs\.tar(\.gz)?$/ {print $1; exit}' <<<"$listing")"
             [ -n "$rootfs_size" ] && [ "$rootfs_size" -ge 1000000 ] || { echo "::error::$apk 缺 assets/alpine-minirootfs.tar(.gz)"; exit 1; }
+            # [T-oan-bundled-files] 同类漏带：bash 检测规则、终端别名、构建提交号
+            for entry in assets/bashism/bashism_rules.json assets/default_mount/root/.ashrc assets/build_info/commit.txt; do
+              awk '{print $4}' <<<"$listing" | grep -qx "$entry" || { echo "::error::$apk 缺 $entry"; exit 1; }
+            done
+            commit="$(unzip -p "$apk" assets/build_info/commit.txt)"
+            grep -qE '^[0-9a-f]{7,40}(-dirty)?$' <<<"$commit" || { echo "::error::$apk 构建提交号不对：$commit"; exit 1; }
             echo "✓ $apk 沙箱件齐全："
-            grep -E 'libproot|alpine-minirootfs' <<<"$listing"
+            grep -E 'libproot|alpine-minirootfs|bashism|\.ashrc|commit\.txt' <<<"$listing"
           done
           [ "$found" = 1 ] || { echo "::error::没找到 APK"; exit 1; }
 

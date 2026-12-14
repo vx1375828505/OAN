@@ -558,3 +558,38 @@ dependencies {
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("junit:junit:4.13.2")
 }
+
+// [T-robolectric-offline] Robolectric downloads its Android jar
+// (android-all-instrumented) at test time with its own HTTP client, straight
+// from Maven Central, no retry and no mirror. When Central answers GitHub's
+// runners with errors (the same 429s [T-release-429] works around), every
+// Robolectric test class fails with "AssertionError at MavenArtifactFetcher"
+// — main went red that way on 2026-12-14. Resolve the jar through Gradle
+// instead (configured repos incl. the Central mirror, Gradle's cache, cached
+// across CI runs) and run Robolectric offline against it.
+// Versions = Robolectric 4.17's jars for the two SDKs the tests run on:
+// 35 for @Config(sdk = [35]), and 23 for classes with no @Config (unit tests
+// get no merged manifest, so Robolectric falls back to its default
+// minSdk 23). Bumping Robolectric or a test's SDK means updating these
+// coordinates (a missing one fails loudly: IllegalArgumentException at
+// LocalDependencyResolver).
+// One configuration per jar: both are versions of the same module, and in a
+// single configuration Gradle's conflict resolution keeps only the newest.
+val robolectricAndroidAllJars = listOf(
+    "15-robolectric-13954326-i7",
+    "6.0.1_r3-robolectric-r1-i7",
+).map { version ->
+    configurations.detachedConfiguration(
+        dependencies.create("org.robolectric:android-all-instrumented:$version")
+    ).apply { isTransitive = false }
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val stageRobolectricJars = tasks.register<Sync>("stageRobolectricJars") {
+    robolectricAndroidAllJars.forEach { from(it) }
+    into(robolectricJarsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+}

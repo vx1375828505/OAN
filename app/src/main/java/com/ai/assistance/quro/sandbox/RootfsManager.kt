@@ -44,6 +44,9 @@ class RootfsManager private constructor(private val context: Context) {
 
     private val archFile: File get() = File(rootfsDir, ".arch")
 
+    /** Where the user's files wait while a (re)install runs. Same filesystem as [rootfsDir], so moves are renames. */
+    private val userDataKeepDir: File get() = File(context.filesDir, "alpine-rootfs-userdata")
+
     val isInstalled: Boolean
         get() = rootfsDir.exists() && archFile.exists() &&
                 archFile.readText().trim() == ARCH
@@ -76,8 +79,10 @@ class RootfsManager private constructor(private val context: Context) {
             _installState.value = RootfsInstallState.Preparing
             Log.i(TAG, "Installing Alpine rootfs...")
 
-            // Clean up any partial install
+            // Clean up any partial install — but keep the user's own files
+            // ([T-oan-rootfs-keep-user-files], see RootfsUserData).
             if (rootfsDir.exists()) {
+                RootfsUserData.stash(rootfsDir, userDataKeepDir)
                 rootfsDir.deleteRecursively()
             }
             rootfsDir.mkdirs()
@@ -129,6 +134,11 @@ class RootfsManager private constructor(private val context: Context) {
             }
 
             _installState.value = RootfsInstallState.Finalizing
+
+            // Put the user's files back BEFORE the arch marker: once the marker
+            // exists this path never runs again, so a crash in between must
+            // leave them in the keep dir for the next attempt.
+            RootfsUserData.restore(userDataKeepDir, rootfsDir)
 
             // Write arch marker
             archFile.writeText(ARCH)
@@ -206,6 +216,9 @@ class RootfsManager private constructor(private val context: Context) {
         }
 
         rootfsDir.deleteRecursively()
+        // A plain reset means a clean rootfs: don't bring back files an earlier
+        // failed install had set aside ([T-oan-rootfs-keep-user-files]).
+        if (!keepUserData) userDataKeepDir.deleteRecursively()
         installIfNeeded()
 
         // Restore user data
