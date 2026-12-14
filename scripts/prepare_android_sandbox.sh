@@ -20,6 +20,9 @@ ALPINE_VERSION="3.21"
 ALPINE_RELEASE="3.21.3"
 ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v${ALPINE_VERSION}/releases/aarch64/alpine-minirootfs-${ALPINE_RELEASE}-aarch64.tar.gz"
 
+# 钉死的 sha256（首次 CI 下载时与 Alpine 官方 .sha256 一致，记录于此）
+ALPINE_SHA256="ead8a4b37867bd19e7417dd078748e2312c0aea364403d96758d63ea8ff261ea"
+
 ROOTFS_FILE="$ASSETS_DIR/alpine-minirootfs.tar.gz"
 mkdir -p "$ASSETS_DIR"
 
@@ -35,8 +38,8 @@ if [ ! -s "$ROOTFS_FILE" ]; then
     [ -s "$tmp/rootfs.tar.gz" ] || { echo "::error::Alpine rootfs 下载失败" >&2; exit 1; }
     want="$(awk '{print $1}' "$tmp/rootfs.sha256")"
     have="$(sha256sum "$tmp/rootfs.tar.gz" | awk '{print $1}')"
-    if [ -z "$want" ] || [ "$want" != "$have" ]; then
-        echo "::error::Alpine rootfs 校验和不符（官方 $want / 实际 $have）" >&2
+    if [ -z "$want" ] || [ "$want" != "$have" ] || [ "$have" != "$ALPINE_SHA256" ]; then
+        echo "::error::Alpine rootfs 校验和不符（官方 $want / 钉死 $ALPINE_SHA256 / 实际 $have）" >&2
         exit 1
     fi
     echo "Alpine rootfs sha256: $have"
@@ -45,6 +48,8 @@ if [ ! -s "$ROOTFS_FILE" ]; then
 fi
 
 # 内容核对：必须是 gzip tar，且带 busybox（/bin/sh 是它的软链）
-tar tzf "$ROOTFS_FILE" | grep -qx './bin/busybox\|bin/busybox' \
+# （先把清单读完再查：grep -q 提前退出会让 tar 收到 SIGPIPE，pipefail 下整条判失败）
+listing="$(tar tzf "$ROOTFS_FILE")"
+grep -qx './bin/busybox\|bin/busybox' <<<"$listing" \
     || { echo "::error::$ROOTFS_FILE 里没有 bin/busybox，不是 minirootfs" >&2; exit 1; }
 echo "✓ $ROOTFS_FILE ($(du -h "$ROOTFS_FILE" | cut -f1))"

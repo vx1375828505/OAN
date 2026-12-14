@@ -28,6 +28,7 @@ JNILIBS_BIN="$JNILIBS_DIR/libproot.so"
 
 TALLOC_VERSION="2.4.2"
 TALLOC_TARBALL_URL="https://download.samba.org/pub/talloc/talloc-${TALLOC_VERSION}.tar.gz"
+TALLOC_SHA256="85ecf9e465e20f98f9950a52e9a411e14320bc555fa257d87697b7e7a9b1d8a6"
 
 # minSdk=26（app/build.gradle.kts）
 ANDROID_API=26
@@ -78,7 +79,8 @@ fetch_talloc() {
         log "talloc 下载重试 $i"; sleep 10
     done
     [ -s "$tarball" ] || die "talloc 下载失败"
-    log "talloc sha256: $(sha256sum "$tarball" | awk '{print $1}')"
+    local have; have="$(sha256sum "$tarball" | awk '{print $1}')"
+    [ "$have" = "$TALLOC_SHA256" ] || die "talloc 校验和不符（期望 $TALLOC_SHA256，实际 $have）"
     local tmp; tmp=$(mktemp -d)
     tar xzf "$tarball" -C "$tmp"
     cp "$tmp/talloc-${TALLOC_VERSION}/talloc.c" "$tmp/talloc-${TALLOC_VERSION}/talloc.h" "$TALLOC_DIR/"
