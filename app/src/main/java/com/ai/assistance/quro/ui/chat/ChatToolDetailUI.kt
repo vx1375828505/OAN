@@ -981,7 +981,7 @@ internal fun ToolDetailSheet(
                                             strokeWidth = 2.dp,
                                             color = ChatColors.link,
                                         )
-                                        Text("Loading...", fontSize = 12.sp, color = ChatColors.tertiaryText)
+                                        Text(stringResource(R.string.filepreview_loading), fontSize = 12.sp, color = ChatColors.tertiaryText)
                                     }
                                 }
                             }

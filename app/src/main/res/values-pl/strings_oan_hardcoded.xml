@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">Usunąć „%1$s”?</string>
+    <string name="oan_delete_skill_title">Usunąć tę umiejętność?</string>
+    <string name="oan_delete_variable_title">Usunąć tę zmienną?</string>
+    <string name="oan_storage_clear_body">Zostanie usunięte %1$s plików. Tego nie można cofnąć.</string>
+    <string name="oan_browser_viewport_default">Domyślnie (według user agenta)</string>
+    <string name="oan_browser_viewport_custom">Własne</string>
+    <string name="oan_browser_viewport_width">Szerokość</string>
+    <string name="oan_browser_viewport_height">Wysokość</string>
+    <string name="oan_title_label">Tytuł</string>
+    <string name="oan_image_mode_auto">Automatycznie</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">Czat</string>
+    <string name="oan_reset">Resetuj</string>
+</resources>

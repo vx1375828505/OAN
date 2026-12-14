@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">“%1$s” silinsin mi?</string>
+    <string name="oan_delete_skill_title">Bu beceri silinsin mi?</string>
+    <string name="oan_delete_variable_title">Bu değişken silinsin mi?</string>
+    <string name="oan_storage_clear_body">%1$s boyutunda dosya silinecek. Bu işlem geri alınamaz.</string>
+    <string name="oan_browser_viewport_default">Varsayılan (user agent’a göre)</string>
+    <string name="oan_browser_viewport_custom">Özel</string>
+    <string name="oan_browser_viewport_width">Genişlik</string>
+    <string name="oan_browser_viewport_height">Yükseklik</string>
+    <string name="oan_title_label">Başlık</string>
+    <string name="oan_image_mode_auto">Otomatik</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">Sohbet</string>
+    <string name="oan_reset">Sıfırla</string>
+</resources>

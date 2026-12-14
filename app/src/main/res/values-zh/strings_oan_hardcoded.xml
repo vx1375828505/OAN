@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">删除“%1$s”？</string>
+    <string name="oan_delete_skill_title">删除这个技能？</string>
+    <string name="oan_delete_variable_title">删除这个变量？</string>
+    <string name="oan_storage_clear_body">将删除 %1$s 的文件，删除后无法恢复。</string>
+    <string name="oan_browser_viewport_default">默认（跟随 UA）</string>
+    <string name="oan_browser_viewport_custom">自定义</string>
+    <string name="oan_browser_viewport_width">宽度</string>
+    <string name="oan_browser_viewport_height">高度</string>
+    <string name="oan_title_label">标题</string>
+    <string name="oan_image_mode_auto">自动</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">对话</string>
+    <string name="oan_reset">重置</string>
+</resources>

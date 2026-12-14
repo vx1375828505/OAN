@@ -1426,6 +1426,19 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **截图**：仍是 `docs/images/` 里的界面示意图，标明「真机截图待补」。
 - 许可与致谢内容照旧（OpenMinis、ZorvAI、NOTICE、novelIDE），只改了排版。
 
+## 📦 安装包漏带的文件（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-bundled-files]`，不改版本号）
+
+议题 #34（rootfs 没打进包）之后把 v1.18 安装包的内容和代码在运行时要打开的文件逐个对了一遍，又查出三处同类遗漏（rootfs / proot 本身由 PR #35 修）：
+
+- **bash 语法检测规则表没进包**：`BashismDetector` 读 `assets/bashism/bashism_rules.json`，构建脚本从 `../shared/bashism` 复制——那是上游大仓库的路径，这里不存在，复制什么都没拿到，所以每个 APK 都没有规则表，检测器一直是关着的：AI 写了数组、`{1..5}`、`+=` 这类 bash 写法，在 busybox sh 下直接报错或悄悄跑错，也不会自动装 bash。改法：规则表和测试用例放仓库根 `shared/bashism/`（OAN 自己写的 17 条规则：数组、declare、mapfile、`${x^^}`、`<(...)`、`=~`、`+=`、`(( ))`、`{1..5}`、`{a,b}`、bash 专有变量、脚本自己调 bash），每次构建从这里放进安装包；**文件不在就构建失败**，不会再悄悄发出去。
+- **`/root/.ashrc` 没进包**：aapt 默认忽略所有以点开头的资源文件，终端里的常用别名（ll、la 等）一直没有。改法：`ignoreAssetsPattern` 去掉 `.*`。
+- **「关于」里的构建提交号是一句报错**：构建信息去仓库外两层找 git，每个 APK 的 `commit.txt` 都写着 `fatal: not a git repository…-dirty`。改法：在本仓库里取，脏检查看 `app/`。
+- **OpenRouter 署名**：发给 OpenRouter 的来源头还写着 `OpenMinis` / `Minis App`，用户在 OpenRouter 后台看到的是别人的应用名。改成 OAN 仓库地址和 `OAN`。
+- 单测：`BashismDetectorTest` 改成规则表缺失直接失败（原来是跳过），新增「调 bash」一组和「每条规则都能解析」；新增 `BundledFilesGuardTest`（规则表从仓库根放进包、点文件不被忽略、构建信息读本仓库）。
+- 要真机看：终端里 `ll` 能用；让 AI 跑一条带数组的命令，看是否自动装 bash 后跑通。
+
+- 界面里 13 处写死的英文（重置、加载中、确定、删除确认、存储清理提示、浏览器视口、标题、生图模式等）改成字符串资源 `strings_oan_hardcoded.xml`，23 种语言都有（机器翻译，未人工审核）`[T-oan-hardcoded-ui]`
+
 ## 🐧 修议题 #34「rootfs 用不了」：APK 里缺沙箱件（2026-12-14，分支 `claude/project-thread-s16wov` → PR 到 main，`[T-rootfs-assets]`，不改版本号）
 
 外部用户 Crasyno 报：重装、开关 VPN、换网络、清数据都不行，AI 用不了命令行；点「安装 rootfs」显示 `Installation failed: alpine-minirootfs.tar`。

@@ -177,6 +177,11 @@ android {
 
     androidResources {
         noCompress += listOf("tar.gz", "proot-aarch64")
+        // [T-oan-bundled-files] aapt's default ignore list drops every asset
+        // whose name starts with "." — so assets/default_mount/root/.ashrc
+        // (the shell aliases /etc/profile.d/minis.sh points ENV at) never
+        // reached the APK. Same list minus ".*" and "<dir>_*".
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
 
     testOptions {
@@ -292,19 +297,39 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// [T-bash-on-demand] Keep the shared bashism rule table / test vectors as a
-// SINGLE source of truth (src/shared/bashism) — copy into assets at build
-// time instead of committing duplicate JSON. iOS references the same files as
-// bundle resources. Runs before every asset merge so debug/release stay fresh.
-val copyBashismRules by tasks.registering(Copy::class) {
-    from(rootProject.file("../shared/bashism")) {
-        include("bashism_rules.json", "bashism_test_vectors.json")
+// [T-bash-on-demand] The bashism rule table lives in ONE place, shared/bashism
+// at the repo root (the test vectors sit beside it and run in
+// BashismDetectorTest). It is staged into a generated asset dir per variant —
+// see StageBashismRulesTask below.
+// [T-oan-bundled-files] It used to be copied from ../shared/bashism, a path
+// that only existed in the upstream monorepo: here the copy silently found
+// nothing, every APK shipped without assets/bashism/bashism_rules.json, and the
+// on-demand-bash detector ran disabled. The staging task now FAILS the build
+// when the file is missing instead of shipping without it.
+
+/**
+ * [T-oan-bundled-files] Stages shared/bashism/bashism_rules.json into
+ * `bashism/` of a generated asset dir. Missing file = build error, never a
+ * silently disabled detector.
+ */
+abstract class StageBashismRulesTask : DefaultTask() {
+    @get:InputFile
+    abstract val rulesFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val src = rulesFile.get().asFile
+        if (!src.isFile || src.length() == 0L) {
+            throw GradleException("bashism rules missing: ${src.absolutePath} — the APK would ship with the bash detector disabled")
+        }
+        val out = outputDir.get().asFile.resolve("bashism")
+        out.mkdirs()
+        src.copyTo(out.resolve("bashism_rules.json"), overwrite = true)
     }
-    into(layout.projectDirectory.dir("src/main/assets/bashism"))
 }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
-    .configureEach { dependsOn(copyBashismRules) }
-tasks.named("preBuild") { dependsOn(copyBashismRules) }
 
 // [T-android-debugserver-skill] Stage the debug-server skill + an Android
 // reference client into the DEBUG-ONLY asset source set, so the debug server
@@ -362,7 +387,9 @@ abstract class WriteBuildInfoTask : DefaultTask() {
             p.inputStream.bufferedReader().readText().trim().also { p.waitFor() }
         }.getOrDefault("")
         val head = git("rev-parse", "--short=9", "HEAD").ifEmpty { "unknown" }
-        val dirty = git("status", "--porcelain", "--untracked-files=no", "--", "src/android").isNotEmpty()
+        // [T-oan-bundled-files] This repo IS the Android project (the base was
+        // src/android inside a monorepo): look at app/, not src/android.
+        val dirty = git("status", "--porcelain", "--untracked-files=no", "--", "app").isNotEmpty()
         outputDir.file("build_info/commit.txt").get().asFile.writeText(if (dirty) "$head-dirty" else head)
     }
 }
@@ -371,9 +398,16 @@ androidComponents {
         val cap = variant.name.replaceFirstChar { it.uppercase() }
         val task = tasks.register<WriteBuildInfoTask>("write${cap}BuildInfo") {
             outputs.upToDateWhen { false }
-            repoDir.set(rootProject.layout.projectDirectory.dir("../.."))
+            // [T-oan-bundled-files] Was "../.." (the monorepo root upstream):
+            // here that is outside the checkout, so every APK said
+            // "fatal: not a git repository…-dirty" as its commit.
+            repoDir.set(rootProject.layout.projectDirectory)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, WriteBuildInfoTask::outputDir)
+        val bashism = tasks.register<StageBashismRulesTask>("stage${cap}BashismRules") {
+            rulesFile.set(rootProject.layout.projectDirectory.file("shared/bashism/bashism_rules.json"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(bashism, StageBashismRulesTask::outputDir)
     }
 }
 

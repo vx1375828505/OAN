@@ -515,7 +515,7 @@ fun ProviderDetailScreen(
                                 }
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                        ) { Text("Auto") }
+                        ) { Text(stringResource(R.string.oan_image_mode_auto)) }
                         SegmentedButton(
                             selected = mode == com.ai.assistance.quro.data.model.ImageEndpointMode.imagesGenerations,
                             onClick = {
@@ -530,7 +530,7 @@ fun ProviderDetailScreen(
                                 }
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                        ) { Text("Images API") }
+                        ) { Text(stringResource(R.string.oan_image_mode_images_api)) }
                         SegmentedButton(
                             selected = mode == com.ai.assistance.quro.data.model.ImageEndpointMode.chatCompletions,
                             onClick = {
@@ -544,7 +544,7 @@ fun ProviderDetailScreen(
                                 }
                             },
                             shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
-                        ) { Text("Chat") }
+                        ) { Text(stringResource(R.string.oan_image_mode_chat)) }
                     }
                 }
             }

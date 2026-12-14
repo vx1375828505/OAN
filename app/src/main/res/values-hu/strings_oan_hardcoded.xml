@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-hardcoded-ui] Labels that were hard-coded English in the UI. Machine-translated by Claude, not reviewed. -->
+<resources>
+    <string name="oan_delete_named_title">Törlöd ezt: „%1$s”?</string>
+    <string name="oan_delete_skill_title">Törlöd ezt a képességet?</string>
+    <string name="oan_delete_variable_title">Törlöd ezt a változót?</string>
+    <string name="oan_storage_clear_body">%1$s nyi fájl törlődik. Ez nem vonható vissza.</string>
+    <string name="oan_browser_viewport_default">Alapértelmezett (a user agent szerint)</string>
+    <string name="oan_browser_viewport_custom">Egyéni</string>
+    <string name="oan_browser_viewport_width">Szélesség</string>
+    <string name="oan_browser_viewport_height">Magasság</string>
+    <string name="oan_title_label">Cím</string>
+    <string name="oan_image_mode_auto">Automatikus</string>
+    <string name="oan_image_mode_images_api">Images API</string>
+    <string name="oan_image_mode_chat">Csevegés</string>
+    <string name="oan_reset">Visszaállítás</string>
+</resources>
