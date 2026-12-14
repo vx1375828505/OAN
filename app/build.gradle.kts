@@ -195,7 +195,7 @@ android {
             it.maxHeapSize = "2g"
             it.testLogging {
                 events("started", "failed", "skipped")
-                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL // TEMP: diagnose robolectric offline
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
             }
         }
     }
@@ -573,16 +573,19 @@ dependencies {
 // minSdk 23). Bumping Robolectric or a test's SDK means updating these
 // coordinates (a missing one fails loudly: IllegalArgumentException at
 // LocalDependencyResolver).
-val robolectricAndroidAll: Configuration by configurations.creating {
-    isTransitive = false
-}
-dependencies {
-    robolectricAndroidAll("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
-    robolectricAndroidAll("org.robolectric:android-all-instrumented:6.0.1_r3-robolectric-r1-i7")
+// One configuration per jar: both are versions of the same module, and in a
+// single configuration Gradle's conflict resolution keeps only the newest.
+val robolectricAndroidAllJars = listOf(
+    "15-robolectric-13954326-i7",
+    "6.0.1_r3-robolectric-r1-i7",
+).map { version ->
+    configurations.detachedConfiguration(
+        dependencies.create("org.robolectric:android-all-instrumented:$version")
+    ).apply { isTransitive = false }
 }
 val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 val stageRobolectricJars = tasks.register<Sync>("stageRobolectricJars") {
-    from(robolectricAndroidAll)
+    robolectricAndroidAllJars.forEach { from(it) }
     into(robolectricJarsDir)
 }
 tasks.withType<Test>().configureEach {
