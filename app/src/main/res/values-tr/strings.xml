@@ -53,7 +53,8 @@
     <string name="check_update_later">Daha sonra</string>
     <string name="check_update_open_release">Sürüm sayfasını aç</string>
     <string name="check_update_verify_failed">İndirilen dosya doğrulamayı geçemedi. Lütfen tekrar deneyin.</string>
-    <string name="check_update_package_invalid">İndirilen paket Minis\'in daha yeni bir sürümü değil, bu yüzden yüklenmedi.</string>
+    <string name="check_update_package_invalid">İndirilen paket OAN\'in daha yeni bir sürümü değil, bu yüzden yüklenmedi.</string>
+    <string name="check_update_signature_mismatch">Bu paket telefondaki OAN’dan farklı imzalı (örneğin test sürümü kurulu), bu yüzden üzerine kurulamaz. Hiçbir şey kurulmadı, verilerin olduğu gibi duruyor.</string>
     <string name="check_update_checking">Denetleniyor…</string>
     <string name="check_update_up_to_date">En son sürümü kullanıyorsunuz.</string>
     <string name="check_update_no_release">Henüz yayımlanmış bir sürüm yok.</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">İndirme başarısız: %1$s</string>
     <string name="check_update_install_perm_required">Devam etmek için bu uygulamadan kuruluma izin verin.</string>
     <string name="check_update_install_launch_failed">Yükleyici açılamadı. \"Bilinmeyen uygulamaları yükle\" iznini denetleyin ya da indirilen APK dosyasını elle açın.</string>
-    <string name="check_update_install_hint">İpucu: Kurulum hiçbir geri bildirim vermiyorsa imza uyuşmuyor olabilir — önce eski sürümü kaldırın, sonra yeniden indirin.</string>
+    <string name="check_update_install_hint">Güncellemeler mevcut uygulamanın üzerine kurulur: kitapların, ayarların ve sohbetlerin korunur.</string>
     <string name="check_update_open_install_settings">Ayarları Aç</string>
     <string name="permissions_title">İzinler</string>
     <string name="permissions_reset_all">Tümünü Sıfırla</string>

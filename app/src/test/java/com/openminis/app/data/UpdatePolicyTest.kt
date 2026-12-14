@@ -148,7 +148,7 @@ class UpdatePolicyTest {
 
     @Test
     fun `the installer only gets this app at a newer build`() {
-        val r = UpdatePolicy::archiveRefusal
+        val r = { p: String?, c: Long?, o: String, i: Long -> UpdatePolicy.archiveRefusal(p, c, o, i) }
         assertNull(r("com.ai.assistance.quro", 32L, "com.ai.assistance.quro", 29L))
         assertEquals("package", r("com.evil.app", 32L, "com.ai.assistance.quro", 29L))
         assertEquals("not-newer", r("com.ai.assistance.quro", 29L, "com.ai.assistance.quro", 29L))

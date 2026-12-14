@@ -32,6 +32,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      # [T-oan-self-update] tag 必须等于 v<versionName>：软件按 tag 和文件名比版本，
+      # 对不上会让用户收到错的更新提示（或者收不到）。
+      - name: 核对 tag 与版本号
+        if: github.ref_type == 'tag'
+        run: |
+          NAME="$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [[ "${GITHUB_REF_NAME}" != "v${NAME}" ]]; then
+            echo "::error::tag ${GITHUB_REF_NAME} 与 versionName ${NAME} 不一致（应为 v${NAME}）"; exit 1
+          fi
+
       - name: 安装 JDK 17（Temurin）
         uses: actions/setup-java@v4
         with:
@@ -159,8 +169,12 @@ jobs:
           [[ -n "$SIGNED" ]] || SIGNED="$(find app/build/outputs/apk -name '*.apk' | grep -vE 'signed|aligned' | head -1)"
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
             gh release create "${GITHUB_REF_NAME}" --title "OAN ${GITHUB_REF_NAME}" --generate-notes
-          # [T-rename-oan-app] 下载文件名带软件名和版本：OAN-v1.17.apk（12-11 前叫 app-signed.apk）
-          OUT="$RUNNER_TEMP/OAN-${GITHUB_REF_NAME}.apk"
+          # [T-oan-self-update] 文件名就是软件内「检查更新」读的协议：OAN-v<版本名>-build<versionCode>.apk
+          # （v1.17/v1.18 叫 OAN-vX.apk；更早叫 app-signed.apk）。versionCode 从 build.gradle.kts 读，
+          # 软件靠它判断有没有更新、忽略了哪一版。
+          CODE="$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')"
+          [[ -n "$CODE" ]] || { echo "::error::读不到 versionCode"; exit 1; }
+          OUT="$RUNNER_TEMP/OAN-${GITHUB_REF_NAME}-build${CODE}.apk"
           cp "$SIGNED" "$OUT"
           gh release upload --clobber "${GITHUB_REF_NAME}" "$OUT"
         env:

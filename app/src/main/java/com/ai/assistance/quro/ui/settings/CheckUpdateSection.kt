@@ -93,9 +93,6 @@ fun CheckUpdateSection() {
     // geo-block know what to do without hunting for the URL themselves.
     var showReleasesLink by remember { mutableStateOf(false) }
     var update by remember { mutableStateOf<UpdateChecker.CheckResult.UpdateAvailable?>(null) }
-    var downloadProgress by remember { mutableStateOf<Float?>(null) }
-    var downloadError by remember { mutableStateOf<String?>(null) }
-    var awaitingInstallPerm by remember { mutableStateOf(false) }
 
     // Resume the install flow on every ON_RESUME. There are two cases:
     //
@@ -118,15 +115,11 @@ fun CheckUpdateSection() {
         val observer = LifecycleEventObserver { _, event ->
             if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
             if (!UpdateChecker.canInstall(context)) return@LifecycleEventObserver
-            awaitingInstallPerm = false
             val pendingFile = UpdateChecker.resumablePendingFile(context) ?: return@LifecycleEventObserver
             val launched = UpdateChecker.installApk(context, pendingFile)
             if (launched) {
-                // Dismiss any leftover dialog state; the system installer is
-                // now in charge.
+                // Dismiss any leftover dialog; the system installer is now in charge.
                 update = null
-                downloadProgress = null
-                downloadError = null
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -283,75 +276,140 @@ fun CheckUpdateSection() {
     }
 
     update?.let { u ->
-        UpdateDialog(
-            update = u,
-            downloadProgress = downloadProgress,
-            downloadError = downloadError,
-            needsInstallPerm = awaitingInstallPerm,
-            onSkip = {
-                // "Skip this version": no badge for this build again.
-                UpdateStateStore.skip(context, u.versionCode)
-                update = null
-            },
-            onOpenRelease = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse(u.releaseUrl.ifBlank { UpdateChecker.RELEASES_URL }))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-                update = null
-            },
-            onDownload = {
-                downloadError = null
-                downloadProgress = 0f
-                // A download clears the badge for this build; "Later" does not.
-                UpdateStateStore.markDownloaded(context, u.versionCode)
-                scope.launch {
-                    val result = UpdateChecker.download(
-                        context = context,
-                        url = u.apkUrl,
-                        versionName = u.versionName,
-                        versionCode = u.versionCode,
-                        expectedSha256 = u.sha256,
-                    ) { p -> downloadProgress = p }
-                    when (result) {
-                        is UpdateChecker.DownloadResult.Success -> {
-                            downloadProgress = null
-                            // [T-update-channels] The archive itself must be this
-                            // app and a newer build, whatever its name said.
-                            if (UpdateChecker.archiveRefusal(context, result.file) != null) {
-                                downloadError = context.getString(R.string.check_update_package_invalid)
-                                result.file.delete()
-                                com.ai.assistance.quro.data.PendingUpdateStore.clearPending(context)
-                            } else if (UpdateChecker.canInstall(context)) {
-                                val ok = UpdateChecker.installApk(context, result.file)
-                                if (ok) {
-                                    update = null
-                                } else {
-                                    downloadError = context.getString(R.string.check_update_install_launch_failed)
-                                }
+        UpdateFlowDialog(update = u, onClose = { update = null })
+    }
+}
+
+/**
+ * [T-oan-self-update] Root-level host: when the automatic check (on every
+ * foreground, at most once a day) finds a newer OAN release, the update
+ * dialog opens by itself over whatever screen is showing - at most once a day
+ * per build, never on a debug build, never after 忽略此版本 or a download,
+ * never with automatic checks off. Settings > About > 检查更新 still works
+ * any time.
+ */
+@Composable
+fun UpdateLaunchPrompt() {
+    if (!BuildConfig.SELF_UPDATE || !BuildConfig.AUTO_UPDATE_CHECK) return
+    val context = LocalContext.current
+    remember { UpdateStateStore.init(context) }
+    val hasBadge by UpdateStateStore.hasUpdateBadge.collectAsState()
+    var shown by remember { mutableStateOf<UpdateChecker.CheckResult.UpdateAvailable?>(null) }
+    LaunchedEffect(hasBadge) {
+        if (!hasBadge || shown != null) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        if (!UpdateStateStore.launchPromptDue(context, now)) return@LaunchedEffect
+        val u = UpdateChecker.cachedUpdate(context) ?: return@LaunchedEffect
+        UpdateStateStore.markPrompted(context, u.versionCode, now)
+        shown = u
+    }
+    shown?.let { u -> UpdateFlowDialog(update = u, onClose = { shown = null }) }
+}
+
+/**
+ * [T-oan-self-update] The update dialog and its download -> install flow, for
+ * any caller holding an [UpdateChecker.CheckResult.UpdateAvailable]: the About
+ * page's manual check and the launch prompt ([UpdateLaunchPrompt]).
+ * 更新 downloads the APK from the release and hands it to the system
+ * installer (never a silent install); 以后再说 closes and keeps the badge;
+ * 忽略此版本 hides this build for good.
+ */
+@Composable
+fun UpdateFlowDialog(
+    update: UpdateChecker.CheckResult.UpdateAvailable,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val u = update
+    var downloadProgress by remember(u.tagName) { mutableStateOf<Float?>(null) }
+    var downloadError by remember(u.tagName) { mutableStateOf<String?>(null) }
+    var awaitingInstallPerm by remember(u.tagName) { mutableStateOf(false) }
+
+    // Back from the "install unknown apps" page with the permission granted:
+    // hand the downloaded APK to the installer without another tap.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, u.tagName) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_RESUME || !awaitingInstallPerm) return@LifecycleEventObserver
+            if (!UpdateChecker.canInstall(context)) return@LifecycleEventObserver
+            awaitingInstallPerm = false
+            val pendingFile = UpdateChecker.resumablePendingFile(context) ?: return@LifecycleEventObserver
+            if (UpdateChecker.installApk(context, pendingFile)) onClose()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    UpdateDialog(
+        update = u,
+        downloadProgress = downloadProgress,
+        downloadError = downloadError,
+        needsInstallPerm = awaitingInstallPerm,
+        onSkip = {
+            // "Skip this version": no badge or prompt for this build again.
+            UpdateStateStore.skip(context, u.versionCode)
+            onClose()
+        },
+        onOpenRelease = {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(u.releaseUrl.ifBlank { UpdateChecker.RELEASES_URL }))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            onClose()
+        },
+        onDownload = {
+            downloadError = null
+            downloadProgress = 0f
+            // A download clears the badge for this build; "Later" does not.
+            UpdateStateStore.markDownloaded(context, u.versionCode)
+            scope.launch {
+                val result = UpdateChecker.download(
+                    context = context,
+                    url = u.apkUrl,
+                    versionName = u.versionName,
+                    versionCode = u.versionCode,
+                    expectedSha256 = u.sha256,
+                ) { p -> downloadProgress = p }
+                when (result) {
+                    is UpdateChecker.DownloadResult.Success -> {
+                        downloadProgress = null
+                        // [T-update-channels] The archive itself must be this
+                        // app, a newer build and (T-oan-self-update) signed
+                        // with the same key, whatever its name said.
+                        val refusal = UpdateChecker.archiveRefusal(context, result.file)
+                        if (refusal != null) {
+                            downloadError = context.getString(
+                                if (refusal == "signature") R.string.check_update_signature_mismatch
+                                else R.string.check_update_package_invalid,
+                            )
+                            result.file.delete()
+                            com.ai.assistance.quro.data.PendingUpdateStore.clearPending(context)
+                        } else if (UpdateChecker.canInstall(context)) {
+                            val ok = UpdateChecker.installApk(context, result.file)
+                            if (ok) {
+                                onClose()
                             } else {
-                                awaitingInstallPerm = true
+                                downloadError = context.getString(R.string.check_update_install_launch_failed)
                             }
-                        }
-                        is UpdateChecker.DownloadResult.Error -> {
-                            downloadProgress = null
-                            downloadError = result.message
+                        } else {
+                            awaitingInstallPerm = true
                         }
                     }
+                    is UpdateChecker.DownloadResult.Error -> {
+                        downloadProgress = null
+                        downloadError = result.message
+                    }
                 }
-            },
-            onOpenSettings = { UpdateChecker.openInstallPermissionSettings(context) },
-            onDismiss = {
-                if (downloadProgress == null) {
-                    update = null
-                    downloadError = null
-                    awaitingInstallPerm = false
-                }
-            },
-        )
-    }
+            }
+        },
+        onOpenSettings = { UpdateChecker.openInstallPermissionSettings(context) },
+        onDismiss = {
+            if (downloadProgress == null) onClose()
+        },
+    )
 }
 
 @Composable

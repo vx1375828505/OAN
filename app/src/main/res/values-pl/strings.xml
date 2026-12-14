@@ -53,7 +53,8 @@
     <string name="check_update_later">Później</string>
     <string name="check_update_open_release">Otwórz stronę wydania</string>
     <string name="check_update_verify_failed">Pobrany plik nie przeszedł weryfikacji. Spróbuj ponownie.</string>
-    <string name="check_update_package_invalid">Pobrany pakiet nie jest nowszą wersją Minis, więc nie został zainstalowany.</string>
+    <string name="check_update_package_invalid">Pobrany pakiet nie jest nowszą wersją OAN, więc nie został zainstalowany.</string>
+    <string name="check_update_signature_mismatch">Ten pakiet ma inny podpis niż OAN na telefonie (np. zainstalowana jest wersja testowa), więc nie da się go zainstalować na nią. Nic nie zainstalowano, dane są nienaruszone.</string>
     <string name="check_update_checking">Sprawdzanie…</string>
     <string name="check_update_up_to_date">Masz najnowszą wersję.</string>
     <string name="check_update_no_release">Nie opublikowano jeszcze żadnego wydania.</string>
@@ -67,7 +68,7 @@
     <string name="check_update_download_failed">Pobieranie nie powiodło się: %1$s</string>
     <string name="check_update_install_perm_required">Aby kontynuować, zezwól na instalację z tej aplikacji.</string>
     <string name="check_update_install_launch_failed">Nie udało się uruchomić instalatora. Sprawdź uprawnienie „instaluj nieznane aplikacje” lub otwórz pobrany plik APK ręcznie.</string>
-    <string name="check_update_install_hint">Wskazówka: jeśli instalacja nie daje żadnej reakcji, podpisy mogą się nie zgadzać — najpierw odinstaluj poprzednią wersję, a potem pobierz ponownie.</string>
+    <string name="check_update_install_hint">Aktualizacje instalują się na obecną aplikację: książki, ustawienia i czaty zostają.</string>
     <string name="check_update_open_install_settings">Otwórz ustawienia</string>
     <string name="permissions_title">Uprawnienia</string>
     <string name="permissions_reset_all">Zresetuj wszystko</string>
