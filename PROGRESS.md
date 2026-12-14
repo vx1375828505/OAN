@@ -1462,5 +1462,6 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 单测：`RootfsUserDataTest`（删目录→解压→挪回后文件都在；安装失败后再写的新版本覆盖旧的；符号链接只挪链接，不跟进去）。
 - 要真机看：在 1.18 上让 AI 往 `/root` 存个文件，覆盖装新版，文件还在。
 - CI「核对 APK 里的沙箱件」（build.yml、release.yml）加查 `bashism_rules.json`、`.ashrc`、`build_info/commit.txt`，且提交号必须是十六进制哈希，不能再是一句 git 报错。
+- **主线单测变红的根因**：Robolectric 运行时自己从 Maven Central 下载安卓 jar，没有重试也不走镜像；Central 对 GitHub 编译机报错时，35 个 Robolectric 测试类整批失败（12-14 主线就这样红了）。改成由 Gradle 下载（走已配置的 Central 镜像、有缓存），Robolectric 离线运行 `[T-robolectric-offline]`。
 
 *最后更新：2026-12-15 · 沙箱安装不再删用户文件*

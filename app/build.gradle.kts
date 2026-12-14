@@ -558,3 +558,32 @@ dependencies {
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("junit:junit:4.13.2")
 }
+
+// [T-robolectric-offline] Robolectric downloads its Android jar
+// (android-all-instrumented) at test time with its own HTTP client, straight
+// from Maven Central, no retry and no mirror. When Central answers GitHub's
+// runners with errors (the same 429s [T-release-429] works around), every
+// Robolectric test class fails with "AssertionError at MavenArtifactFetcher"
+// — main went red that way on 2026-12-14. Resolve the jar through Gradle
+// instead (configured repos incl. the Central mirror, Gradle's cache, cached
+// across CI runs) and run Robolectric offline against it.
+// Version = Robolectric 4.17's jar for SDK 35 (every test runs on sdk 35:
+// @Config(sdk = [35]) or the default, targetSdk 35). Bumping Robolectric or
+// the test SDK means updating this coordinate (a wrong one fails loudly with
+// Robolectric's "Unable to locate dependency").
+val robolectricAndroidAll: Configuration by configurations.creating {
+    isTransitive = false
+}
+dependencies {
+    robolectricAndroidAll("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val stageRobolectricJars = tasks.register<Sync>("stageRobolectricJars") {
+    from(robolectricAndroidAll)
+    into(robolectricJarsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+}
