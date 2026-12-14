@@ -63,7 +63,8 @@ android {
         // prerelease flag and cut a tag at its first '-') see them as version
         // 0 and never offer them. UPDATE_CHANNEL is the channel a fresh
         // install starts on; the user can switch to beta in About.
-        buildConfigField("String", "RELEASE_REPO", "\"OpenMinis/OpenMinis\"")
+        // [T-oan-self-update] OAN checks its own releases, never the upstream base.
+        buildConfigField("String", "RELEASE_REPO", "\"vx1375828505/OAN\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
 
         ndk {

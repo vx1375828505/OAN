@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- [T-oan-app-icon] Auto icon, dark mode: warm black ground. The cinnabar seal + open book is a vector
+     (drawable/ic_launcher_oan_foreground*.xml) drawn for the full 108dp canvas,
+     so no inset; the upstream "M" PNGs are gone. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
-    <foreground>
-        <inset
-            android:drawable="@mipmap/ic_launcher_foreground"
-            android:inset="15%" />
-    </foreground>
-    <!-- T-android-themed-icons: monochrome layer (see day variant). -->
+    <foreground android:drawable="@drawable/ic_launcher_oan_foreground_dark" />
+    <!-- Android 13+ themed icons: one shared silhouette. -->
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>

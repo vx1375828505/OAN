@@ -58,7 +58,8 @@
     <string name="check_update_later">Nanti</string>
     <string name="check_update_open_release">Buka halaman rilis</string>
     <string name="check_update_verify_failed">File yang diunduh tidak lolos verifikasi. Silakan coba lagi.</string>
-    <string name="check_update_package_invalid">Paket yang diunduh bukan versi Minis yang lebih baru, jadi tidak dipasang.</string>
+    <string name="check_update_package_invalid">Paket yang diunduh bukan versi OAN yang lebih baru, jadi tidak dipasang.</string>
+    <string name="check_update_signature_mismatch">Paket ini ditandatangani berbeda dari OAN di ponsel ini (misalnya build uji yang terpasang), jadi tidak bisa dipasang menimpanya. Tidak ada yang dipasang dan datamu tetap utuh.</string>
     <string name="check_update_checking">Memeriksa…</string>
     <string name="check_update_up_to_date">Anda sudah menggunakan versi terbaru.</string>
     <string name="check_update_no_release">Belum ada rilis yang diterbitkan.</string>
@@ -72,7 +73,7 @@
     <string name="check_update_download_failed">Unduhan gagal: %1$s</string>
     <string name="check_update_install_perm_required">Izinkan pemasangan dari aplikasi ini untuk melanjutkan.</string>
     <string name="check_update_install_launch_failed">Gagal membuka pemasang. Periksa izin \"pasang aplikasi tidak dikenal\" atau buka APK yang telah diunduh secara manual.</string>
-    <string name="check_update_install_hint">Tips: Jika pemasangan tidak memberi respons, tanda tangan aplikasi mungkin tidak cocok — copot versi sebelumnya terlebih dahulu, lalu unduh ulang.</string>
+    <string name="check_update_install_hint">Pembaruan dipasang menimpa aplikasi saat ini: buku, pengaturan, dan obrolanmu tetap tersimpan.</string>
     <string name="check_update_open_install_settings">Buka Pengaturan</string>
     <string name="permissions_title">Izin</string>
     <string name="permissions_reset_all">Atur Ulang Semua</string>

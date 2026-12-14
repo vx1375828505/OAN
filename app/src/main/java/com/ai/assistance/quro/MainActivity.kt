@@ -621,6 +621,9 @@ class MainActivity : ComponentActivity() {
                 // [FEAT-261021-05] A proxy or Tailscale that keeps failing:
                 // a floating banner over every screen (iOS ContentView).
                 com.ai.assistance.quro.ui.settings.NetworkAlertBannerHost(navController)
+
+                // [T-oan-self-update] A newer OAN release: ask once a day.
+                com.ai.assistance.quro.ui.settings.UpdateLaunchPrompt()
             }
         }
     }
