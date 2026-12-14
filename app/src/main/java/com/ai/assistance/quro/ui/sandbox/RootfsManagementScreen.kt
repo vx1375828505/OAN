@@ -327,7 +327,7 @@ fun RootfsManagementScreen(
                     showResetDialog = false
                     viewModel.resetRootfs(context, keepUserData = false)
                 }) {
-                    Text("Reset", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.oan_reset), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

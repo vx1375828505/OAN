@@ -1,0 +1,337 @@
+{
+  "about": "Run by BashismDetectorTest against bashism_rules.json. Each vector lists the exact set of rule names the detector must report for the script.",
+  "sHits": [
+    {
+      "name": "arith-command at line start",
+      "script": "(( count > 3 )) && echo many",
+      "expect": [
+        "arith-command"
+      ]
+    },
+    {
+      "name": "arith-command after if",
+      "script": "if (( n % 2 == 0 )); then echo even; fi",
+      "expect": [
+        "arith-command"
+      ]
+    },
+    {
+      "name": "arith-command increment",
+      "script": "i=0\n((i++))",
+      "expect": [
+        "arith-command"
+      ]
+    },
+    {
+      "name": "brace-sequence for loop",
+      "script": "for i in {1..5}; do echo $i; done",
+      "expect": [
+        "brace-sequence"
+      ]
+    },
+    {
+      "name": "brace-sequence step",
+      "script": "echo {0..10..2}",
+      "expect": [
+        "brace-sequence"
+      ]
+    },
+    {
+      "name": "brace-sequence letters",
+      "script": "for c in {a..e}; do echo $c; done",
+      "expect": [
+        "brace-sequence"
+      ]
+    },
+    {
+      "name": "brace-list mkdir",
+      "script": "mkdir -p out/{chapters,drafts}",
+      "expect": [
+        "brace-list"
+      ]
+    },
+    {
+      "name": "brace-list backup copy",
+      "script": "cp notes.md notes.md{,.bak}",
+      "expect": [
+        "brace-list"
+      ]
+    },
+    {
+      "name": "bash-variables",
+      "script": "cd \"$(dirname \"${BASH_SOURCE[0]}\")\"",
+      "expect": [
+        "bash-variables",
+        "array-index"
+      ]
+    },
+    {
+      "name": "pipestatus",
+      "script": "make | tee log; echo $PIPESTATUS",
+      "expect": [
+        "bash-variables"
+      ]
+    }
+  ],
+  "eHits": [
+    {
+      "name": "array literal",
+      "script": "files=(a.md b.md c.md)",
+      "expect": [
+        "array-assign"
+      ]
+    },
+    {
+      "name": "local array",
+      "script": "f() { local parts=(x y); }",
+      "expect": [
+        "array-assign"
+      ]
+    },
+    {
+      "name": "array index and length",
+      "script": "echo ${files[0]} ${#files[@]}",
+      "expect": [
+        "array-index"
+      ]
+    },
+    {
+      "name": "array append",
+      "script": "files+=(d.md)",
+      "expect": [
+        "array-assign",
+        "append-assign"
+      ]
+    },
+    {
+      "name": "declare",
+      "script": "declare -A map",
+      "expect": [
+        "declare"
+      ]
+    },
+    {
+      "name": "typeset",
+      "script": "typeset -i n=3",
+      "expect": [
+        "declare"
+      ]
+    },
+    {
+      "name": "mapfile",
+      "script": "mapfile -t lines < list.txt",
+      "expect": [
+        "mapfile"
+      ]
+    },
+    {
+      "name": "readarray",
+      "script": "readarray rows < data.csv",
+      "expect": [
+        "mapfile"
+      ]
+    },
+    {
+      "name": "read -a",
+      "script": "read -ra words <<< \"$line\"",
+      "expect": [
+        "read-array"
+      ]
+    },
+    {
+      "name": "shopt",
+      "script": "shopt -s globstar",
+      "expect": [
+        "shopt"
+      ]
+    },
+    {
+      "name": "uppercase",
+      "script": "echo ${name^^}",
+      "expect": [
+        "case-modify"
+      ]
+    },
+    {
+      "name": "lowercase",
+      "script": "ext=${ext,,}",
+      "expect": [
+        "case-modify"
+      ]
+    },
+    {
+      "name": "indirect",
+      "script": "echo ${!key}",
+      "expect": [
+        "indirect-expansion"
+      ]
+    },
+    {
+      "name": "process substitution",
+      "script": "diff <(sort a.txt) <(sort b.txt)",
+      "expect": [
+        "process-substitution"
+      ]
+    },
+    {
+      "name": "regex match",
+      "script": "if [[ $f =~ \\.md$ ]]; then echo md; fi",
+      "expect": [
+        "regex-match"
+      ]
+    },
+    {
+      "name": "append assign",
+      "script": "total+=1",
+      "expect": [
+        "append-assign"
+      ]
+    },
+    {
+      "name": "append assign in loop",
+      "script": "for f in *.md; do out+=\"$f \"; done",
+      "expect": [
+        "append-assign"
+      ]
+    },
+    {
+      "name": "coproc",
+      "script": "coproc server { nc -l 9000; }",
+      "expect": [
+        "coproc"
+      ]
+    }
+  ],
+  "t1Hits": [
+    {
+      "name": "shebang",
+      "script": "#!/bin/bash\necho hi",
+      "expect": [
+        "invokes-bash"
+      ]
+    },
+    {
+      "name": "env shebang",
+      "script": "#!/usr/bin/env bash\necho hi",
+      "expect": [
+        "invokes-bash"
+      ]
+    },
+    {
+      "name": "bash -c",
+      "script": "bash -c 'echo hi'",
+      "expect": [
+        "invokes-bash"
+      ]
+    },
+    {
+      "name": "run script with bash",
+      "script": "cd tools && bash build.sh",
+      "expect": [
+        "invokes-bash"
+      ]
+    }
+  ],
+  "compat": [
+    {
+      "name": "posix test",
+      "script": "if [ \"$a\" -gt 3 ]; then echo big; fi",
+      "expect": []
+    },
+    {
+      "name": "double brackets",
+      "script": "[[ -f notes.md ]] && echo yes",
+      "expect": []
+    },
+    {
+      "name": "both redirect",
+      "script": "make &> build.log",
+      "expect": []
+    },
+    {
+      "name": "getopts",
+      "script": "while getopts 'ab:' opt; do case $opt in a) A=1;; esac; done",
+      "expect": []
+    },
+    {
+      "name": "arithmetic expansion",
+      "script": "n=$((n + 1)); echo $((2 * 3))",
+      "expect": []
+    },
+    {
+      "name": "command substitution",
+      "script": "d=$(date +%F); echo \"$d\"",
+      "expect": []
+    },
+    {
+      "name": "substring and replace",
+      "script": "echo ${s:0:3} ${s//a/b} ${#s}",
+      "expect": []
+    },
+    {
+      "name": "find exec",
+      "script": "find . -name '*.md' -exec wc -l {} \\;",
+      "expect": []
+    },
+    {
+      "name": "awk program",
+      "script": "awk -F, '{sum+=$2} END {print sum}' data.csv",
+      "expect": []
+    },
+    {
+      "name": "json in quotes",
+      "script": "curl -d '{\"a\":1,\"b\":2}' http://localhost:8080",
+      "expect": []
+    },
+    {
+      "name": "python one-liner",
+      "script": "python3 -c \"total=0; total+=1; print(total)\"",
+      "expect": []
+    },
+    {
+      "name": "subshell",
+      "script": "( cd /tmp && ls )",
+      "expect": []
+    },
+    {
+      "name": "function",
+      "script": "greet() { echo \"hi $1\"; }\ngreet you",
+      "expect": []
+    },
+    {
+      "name": "seq loop",
+      "script": "for i in $(seq 1 5); do echo $i; done",
+      "expect": []
+    },
+    {
+      "name": "echo bash word",
+      "script": "echo install bash later",
+      "expect": []
+    },
+    {
+      "name": "git reflog",
+      "script": "git show HEAD@{1}",
+      "expect": []
+    },
+    {
+      "name": "quoted glob braces",
+      "script": "find . -name \"*.{jpg,png}\"",
+      "expect": []
+    },
+    {
+      "name": "plain read",
+      "script": "read -r answer",
+      "expect": []
+    },
+    {
+      "name": "heredoc python body",
+      "script": "python3 <<'PY'\nnums = [1, 2]\ntotal += 1\nprint('{1..3}', {'a': 1, 'b': 2})\nPY\necho done",
+      "expect": []
+    },
+    {
+      "name": "heredoc awk body",
+      "script": "awk -f - data.txt <<EOF\n{ s+=$1 }\nEND { print s }\nEOF",
+      "expect": []
+    }
+  ]
+}

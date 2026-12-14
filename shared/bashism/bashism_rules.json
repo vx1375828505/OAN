@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "about": "OAN: busybox-ash-incompatible bash syntax. Read by BashismDetector (app/src/main/java/.../agent/shell). Tier S = runs under ash but silently does the wrong thing; E = ash rejects it; T1 = the script runs bash itself, so bash must be installed but the outer shell can stay ash. Patterns are Java regexes matched per line after heredoc bodies are stripped. Test vectors: bashism_test_vectors.json.",
+  "rules": [
+    {
+      "name": "array-assign",
+      "tier": "E",
+      "pattern": "(?:^|[;&|({]\\s*|\\b(?:local|export|readonly)\\s+)[A-Za-z_][A-Za-z0-9_]*\\+?=\\(",
+      "behaviorNote": "ash has no arrays: `name=(...)` is a syntax error.",
+      "fixHint": "Use a space-separated string and `for x in $list`, or `set -- a b c` and \"$@\"."
+    },
+    {
+      "name": "array-index",
+      "tier": "E",
+      "pattern": "\\$\\{#?!?[A-Za-z_][A-Za-z0-9_]*\\[",
+      "behaviorNote": "ash has no arrays: `${name[...]}` is a bad substitution.",
+      "fixHint": "Use positional parameters (\"$@\", $1, $#) or a plain string."
+    },
+    {
+      "name": "declare",
+      "tier": "E",
+      "pattern": "(?:^|[;&|({]\\s*)(?:declare|typeset)\\s",
+      "behaviorNote": "ash has no `declare`/`typeset` builtin (command not found).",
+      "fixHint": "Plain assignment, `local name=value` inside functions, or `export`."
+    },
+    {
+      "name": "mapfile",
+      "tier": "E",
+      "pattern": "(?:^|[;&|({]\\s*)(?:mapfile|readarray)\\b",
+      "behaviorNote": "ash has no `mapfile`/`readarray`.",
+      "fixHint": "Loop with `while IFS= read -r line; do ...; done < file`."
+    },
+    {
+      "name": "read-array",
+      "tier": "E",
+      "pattern": "(?:^|[;&|({]\\s*)read\\s+(?:-[A-Za-z]*\\s+)*-[A-Za-z]*a",
+      "behaviorNote": "ash `read` has no `-a` (array) option.",
+      "fixHint": "Read into plain variables: `read -r a b c`."
+    },
+    {
+      "name": "shopt",
+      "tier": "E",
+      "pattern": "(?:^|[;&|({]\\s*)shopt\\s",
+      "behaviorNote": "ash has no `shopt`.",
+      "fixHint": "Drop it; ash has no extglob/globstar/nullglob — test globs with `[ -e \"$f\" ]`."
+    },
+    {
+      "name": "case-modify",
+      "tier": "E",
+      "pattern": "\\$\\{[A-Za-z_][A-Za-z0-9_]*(?:\\^\\^?|,,?)\\}",
+      "behaviorNote": "ash rejects `${var^^}` / `${var,,}` (bad substitution).",
+      "fixHint": "Pipe through `tr '[:lower:]' '[:upper:]'` (or the reverse)."
+    },
+    {
+      "name": "indirect-expansion",
+      "tier": "E",
+      "pattern": "\\$\\{![A-Za-z_][A-Za-z0-9_]*[@*]?\\}",
+      "behaviorNote": "ash rejects `${!name}` indirect expansion (bad substitution).",
+      "fixHint": "Use `eval \"value=\\${$name}\"`."
+    },
+    {
+      "name": "process-substitution",
+      "tier": "E",
+      "pattern": "(?:^|[\\s;|&])[<>]\\(",
+      "behaviorNote": "ash has no process substitution `<(...)` / `>(...)` (syntax error).",
+      "fixHint": "Write to a temp file first, or use a pipe."
+    },
+    {
+      "name": "regex-match",
+      "tier": "E",
+      "pattern": "\\[\\[[^\\]]*\\s=~\\s",
+      "behaviorNote": "ash `[[ ]]` has no `=~` regex operator.",
+      "fixHint": "Use `echo \"$s\" | grep -Eq 'regex'` or a `case` pattern."
+    },
+    {
+      "name": "append-assign",
+      "tier": "E",
+      "pattern": "(?:^\\s*|&&\\s*|\\|\\|\\s*|\\b(?:then|do|else)\\s+)[A-Za-z_][A-Za-z0-9_]*\\+=",
+      "behaviorNote": "ash has no `+=`: `x+=y` runs as a command named `x+=y` (not found).",
+      "fixHint": "Write `x=\"${x}y\"`, or `x=$((x + 1))` for numbers."
+    },
+    {
+      "name": "coproc",
+      "tier": "E",
+      "pattern": "(?:^|[;&|]\\s*)coproc\\s",
+      "behaviorNote": "ash has no `coproc`.",
+      "fixHint": "Use a background job with a named pipe (mkfifo)."
+    },
+    {
+      "name": "arith-command",
+      "tier": "S",
+      "pattern": "(?:^|[;&|]\\s*|\\b(?:if|while|until|then|do|else|elif|!)\\s+)\\(\\(",
+      "behaviorNote": "ash reads `(( ... ))` as two nested subshells: `(( a > b ))` runs a command `a` and writes a file named `b`; nothing is computed.",
+      "fixHint": "Use `[ \"$a\" -gt \"$b\" ]` for tests and `x=$((x + 1))` for arithmetic."
+    },
+    {
+      "name": "brace-sequence",
+      "tier": "S",
+      "pattern": "\\{-?[0-9]+\\.\\.-?[0-9]+(?:\\.\\.-?[0-9]+)?\\}|\\{[A-Za-z]\\.\\.[A-Za-z]\\}",
+      "behaviorNote": "ash does not expand `{1..5}`: the loop runs once with the literal text `{1..5}`.",
+      "fixHint": "Use `seq 1 5` (e.g. `for i in $(seq 1 5)`)."
+    },
+    {
+      "name": "brace-list",
+      "tier": "S",
+      "pattern": "(?:^|[\\s/=])[^\\s'\"`{}$]*\\{[^\\s'\"`{}$,]*,[^\\s'\"`{}$]*\\}",
+      "behaviorNote": "ash does not expand `{a,b}`: `mkdir -p dir/{a,b}` creates one directory literally named `{a,b}`.",
+      "fixHint": "Spell the items out: `mkdir -p dir/a dir/b`."
+    },
+    {
+      "name": "bash-variables",
+      "tier": "S",
+      "pattern": "\\$\\{?(?:BASH_SOURCE|BASH_VERSION|BASH_REMATCH|BASH_LINENO|PIPESTATUS|FUNCNAME|EPOCHSECONDS|EPOCHREALTIME)\\b",
+      "behaviorNote": "These bash-only variables are empty under ash.",
+      "fixHint": "Use `$0`, `date +%s`, or check each pipeline stage's exit status separately."
+    },
+    {
+      "name": "invokes-bash",
+      "tier": "T1",
+      "pattern": "^\\s*#!\\s*/(?:usr/)?bin/(?:env\\s+)?bash\\b|(?:^|[;&|(]\\s*|\\$\\(\\s*|\\bexec\\s+)bash(?:\\s|$)",
+      "behaviorNote": "The command runs `bash` itself, which the base image does not ship.",
+      "fixHint": "bash is installed on demand; or run the script with `sh` if it is POSIX."
+    }
+  ]
+}

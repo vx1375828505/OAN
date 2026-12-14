@@ -169,8 +169,8 @@ object OpenRouterOAuthManager {
             .url(KEYS_URL)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .header("Content-Type", "application/json")
-            .header("HTTP-Referer", "https://github.com/OpenMinis/OpenMinis")
-            .header("X-Title", "Minis App")
+            .header("HTTP-Referer", "https://github.com/vx1375828505/OAN")
+            .header("X-Title", "OAN")
             .build()
 
         val response = com.ai.assistance.quro.network.NetworkHttp.client(netTag, client).newCall(request).execute()
