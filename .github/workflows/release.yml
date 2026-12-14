@@ -60,6 +60,23 @@ jobs:
             "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
 
+      # [T-rootfs-assets] 议题 #34：沙箱缺 proot 本体和 Alpine rootfs（基座迁移时没搬）。
+      # proot 源码按固定提交检出（基座 OpenMinis main 的 deps/proot 子模块指针），
+      # 现编 libproot.so；rootfs 从 Alpine 官方下载并按官方 sha256 校验。都不入库。
+      - name: 检出 PRoot 源码（OpenMinis/proot，固定提交）
+        uses: actions/checkout@v4
+        with:
+          repository: OpenMinis/proot
+          ref: 67c0c4bc861fe1286b4d7f300bae7dc5f5da690d
+          path: deps/proot
+          persist-credentials: false
+
+      - name: 编 libproot.so + 准备 Alpine rootfs
+        run: |
+          chmod +x deps/build_proot.sh scripts/prepare_android_sandbox.sh
+          deps/build_proot.sh
+          scripts/prepare_android_sandbox.sh
+
       - name: 缓存 Gradle
         uses: actions/cache@v4
         with:
@@ -111,6 +128,27 @@ jobs:
           # 检出后 gradlew 未必带可执行位（build.yml 有同名前置步骤，这里曾漏 → exit 126）
           chmod +x ./gradlew
           ./gradlew :app:assembleGithubRelease --stacktrace
+
+      # [T-rootfs-assets] 沙箱件少一样，APK 照样能编出来，到手机上才发现 shell 全挂（议题 #34）。
+      # 这里逐个 APK 核对，缺了直接红。
+      - name: 核对 APK 里的沙箱件
+        run: |
+          set -e
+          found=0
+          for apk in $(find app/build/outputs/apk -name '*.apk'); do
+            found=1
+            listing="$(unzip -l "$apk")"
+            for entry in lib/arm64-v8a/libproot.so lib/arm64-v8a/libproot-loader.so lib/arm64-v8a/libproot-loader32.so; do
+              awk '{print $4}' <<<"$listing" | grep -qx "$entry" || { echo "::error::$apk 缺 $entry"; exit 1; }
+            done
+            # 资源合并会把 .gz 资源解压、去掉 .gz 后缀，所以 APK 里可能是 .tar；
+            # RootfsManager 两个名字都认。要求至少 1 MB，防止空文件混过去。
+            rootfs_size="$(awk '$4 ~ /^assets\/alpine-minirootfs\.tar(\.gz)?$/ {print $1; exit}' <<<"$listing")"
+            [ -n "$rootfs_size" ] && [ "$rootfs_size" -ge 1000000 ] || { echo "::error::$apk 缺 assets/alpine-minirootfs.tar(.gz)"; exit 1; }
+            echo "✓ $apk 沙箱件齐全："
+            grep -E 'libproot|alpine-minirootfs' <<<"$listing"
+          done
+          [ "$found" = 1 ] || { echo "::error::没找到 APK"; exit 1; }
 
       - name: 重签为发布密钥（scripts/sign.sh，幂等 + 指纹校验）
         env:
