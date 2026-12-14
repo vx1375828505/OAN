@@ -1398,5 +1398,15 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **改法**：每次 `start()` 算一代（generation）。线程只有在自己仍是当前代、且没被 stop 时才保留绑上的 socket，否则立刻关掉退出；新一代等上一代绑完（或放弃）再绑，最多等 3 秒。`stop()` 和绑定结果的登记放在同一把锁里。注册表只由当前代清理。
 - 单测：`OAuthWaitKeepAliveTest` 新加一条，连续 40 轮「start → 立刻 stop → start」，每轮核对：只剩一个保活、新一轮能收到回调并回 200、stop 后端口确实空出、计数回到原值。原有源码守卫测试都还满足。
 
-*最后更新：2026-12-13 · 修 OAuth 回调重启竞争*
+## 📦 安装包漏带的文件（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-bundled-files]`，不改版本号）
 
+议题 #34（rootfs 没打进包）之后把 v1.18 安装包的内容和代码在运行时要打开的文件逐个对了一遍，又查出三处同类遗漏（rootfs / proot 本身由 PR #35 修）：
+
+- **bash 语法检测规则表没进包**：`BashismDetector` 读 `assets/bashism/bashism_rules.json`，构建脚本从 `../shared/bashism` 复制——那是上游大仓库的路径，这里不存在，复制什么都没拿到，所以每个 APK 都没有规则表，检测器一直是关着的：AI 写了数组、`{1..5}`、`+=` 这类 bash 写法，在 busybox sh 下直接报错或悄悄跑错，也不会自动装 bash。改法：规则表和测试用例放仓库根 `shared/bashism/`（OAN 自己写的 17 条规则：数组、declare、mapfile、`${x^^}`、`<(...)`、`=~`、`+=`、`(( ))`、`{1..5}`、`{a,b}`、bash 专有变量、脚本自己调 bash），每次构建从这里放进安装包；**文件不在就构建失败**，不会再悄悄发出去。
+- **`/root/.ashrc` 没进包**：aapt 默认忽略所有以点开头的资源文件，终端里的常用别名（ll、la 等）一直没有。改法：`ignoreAssetsPattern` 去掉 `.*`。
+- **「关于」里的构建提交号是一句报错**：构建信息去仓库外两层找 git，每个 APK 的 `commit.txt` 都写着 `fatal: not a git repository…-dirty`。改法：在本仓库里取，脏检查看 `app/`。
+- **OpenRouter 署名**：发给 OpenRouter 的来源头还写着 `OpenMinis` / `Minis App`，用户在 OpenRouter 后台看到的是别人的应用名。改成 OAN 仓库地址和 `OAN`。
+- 单测：`BashismDetectorTest` 改成规则表缺失直接失败（原来是跳过），新增「调 bash」一组和「每条规则都能解析」；新增 `BundledFilesGuardTest`（规则表从仓库根放进包、点文件不被忽略、构建信息读本仓库）。
+- 要真机看：终端里 `ll` 能用；让 AI 跑一条带数组的命令，看是否自动装 bash 后跑通。
+
+*最后更新：2026-12-15 · 安装包漏带的文件*

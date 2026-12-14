@@ -4,7 +4,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -18,18 +17,17 @@ import java.io.File
  */
 class BashismDetectorTest {
 
-    // Gradle runs unit tests with the module dir (src/android/app) as CWD.
-    // Walk up to the repo's src/ and into shared/bashism, tolerating either CWD.
-    private val sharedDir: File = sequenceOf(
-        File("../shared/bashism"),         // CWD = src/android
-        File("../../shared/bashism"),      // CWD = src/android/app
-    ).firstOrNull { it.isDirectory } ?: File("../../shared/bashism")
+    // [T-oan-bundled-files] The rule table and its vectors live at the repo
+    // root, shared/bashism (the same file build.gradle.kts stages into the
+    // APK). Gradle runs unit tests with the module dir (app/) as CWD.
+    private val sharedDir: File =
+        File(com.ai.assistance.quro.ProductionSources.moduleDir.parentFile, "shared/bashism")
 
     @Before
     fun loadRules() {
-        // The shared vectors live in the multi-platform checkout; the Android-only
-        // mirror has no src/shared, so there is nothing to run here.
-        assumeTrue("src/shared/bashism is not present in this checkout", sharedDir.isDirectory)
+        // Not an assumption any more: a missing table means the APK would ship
+        // with the detector disabled, which is exactly the bug to catch.
+        assertTrue("shared/bashism/bashism_rules.json is missing", File(sharedDir, "bashism_rules.json").isFile)
         val rulesJson = File(sharedDir, "bashism_rules.json").readText()
         BashismDetector.loadRulesForTest(rulesJson)
     }
@@ -57,6 +55,14 @@ class BashismDetectorTest {
 
     @Test fun silentHits() = checkGroup("sHits")
     @Test fun errorHits() = checkGroup("eHits")
+    @Test fun invokesBashHits() = checkGroup("t1Hits")
+
+    /** [T-oan-bundled-files] Every rule compiles and the tiers are the three the parser knows. */
+    @Test
+    fun everyRuleParses() {
+        val raw = JSONObject(File(sharedDir, "bashism_rules.json").readText()).getJSONArray("rules")
+        assertEquals("a rule was skipped (bad regex or unknown tier)", raw.length(), BashismDetector.rulesByName().size)
+    }
 
     /** F1: the money test — no false positives on compatible / heredoc-body syntax. */
     @Test fun compatNoFalsePositives() = checkGroup("compat")
