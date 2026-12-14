@@ -195,7 +195,7 @@ android {
             it.maxHeapSize = "2g"
             it.testLogging {
                 events("started", "failed", "skipped")
-                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL // TEMP: diagnose robolectric offline
             }
         }
     }
