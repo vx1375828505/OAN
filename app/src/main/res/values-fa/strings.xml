@@ -313,7 +313,6 @@
     <string name="settings_section_about">درباره</string>
     <string name="settings_about_minis">دربارهٔ Minis</string>
     <string name="settings_about_subtitle">نسخه و اطلاعات پروژه</string>
-    <string name="settings_privacy_policy">سیاست حفظ حریم خصوصی</string>
     <string name="settings_feedback">بازخورد</string>
     <string name="settings_submit_github_issues">ثبت مشکل در GitHub</string>
     <string name="settings_feedback_telegram">بازخورد (Telegram)</string>

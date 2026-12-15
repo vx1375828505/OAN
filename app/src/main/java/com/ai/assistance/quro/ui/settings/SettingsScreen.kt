@@ -38,7 +38,6 @@ import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderShared
-import androidx.compose.material.icons.outlined.FrontHand
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
@@ -403,14 +402,9 @@ fun SettingsScreen(
                     onClick = onAboutClick,
                     badge = updateBadge,
                 )
-                SettingsItem(
-                    icon = Icons.Outlined.FrontHand,
-                    iconColor = Color(0xFF007AFF),
-                    title = stringResource(R.string.settings_privacy_policy),
-                    subtitle = null,
-                    // iOS canonical URL — ContentView.swift / AddProviderView.swift
-                    onClick = { openExternalUrl(context, "https://openminis.github.io/privacy-policy.html") },
-                )
+                // [T-oan-no-upstream-privacy] The privacy-policy row opened
+                // upstream OpenMinis' policy page; OAN has none of its own yet.
+                // Removed until it does — re-add with OAN's own URL.
                 SettingsItem(
                     icon = Icons.Outlined.Feedback,
                     iconColor = Color(0xFF007AFF),

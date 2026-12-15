@@ -313,7 +313,6 @@
     <string name="settings_section_about">Névjegy</string>
     <string name="settings_about_minis">A Minis névjegye</string>
     <string name="settings_about_subtitle">Verzió és projektinformációk</string>
-    <string name="settings_privacy_policy">Adatvédelmi irányelvek</string>
     <string name="settings_feedback">Visszajelzés</string>
     <string name="settings_submit_github_issues">GitHub-hibajegy beküldése</string>
     <string name="settings_feedback_telegram">Visszajelzés (Telegram)</string>

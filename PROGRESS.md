@@ -1464,4 +1464,8 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - CI「核对 APK 里的沙箱件」（build.yml、release.yml）加查 `bashism_rules.json`、`.ashrc`、`build_info/commit.txt`，且提交号必须是十六进制哈希，不能再是一句 git 报错。
 - **主线单测变红的根因**：Robolectric 运行时自己从 Maven Central 下载安卓 jar，没有重试也不走镜像；Central 对 GitHub 编译机报错时，35 个 Robolectric 测试类整批失败（12-14 主线就这样红了）。改成由 Gradle 下载（走已配置的 Central 镜像、有缓存），Robolectric 离线运行 `[T-robolectric-offline]`。
 
-*最后更新：2026-12-15 · 沙箱安装不再删用户文件*
+## 🔒 设置里去掉上游的隐私政策链接（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-no-upstream-privacy]`，不改版本号）
+
+主人 12-15 同意：设置 → 关于里的「隐私政策」打开的是上游 OpenMinis 的页面（openminis.github.io），OAN 自己还没有隐私政策，用户会误以为那是 OAN 的规定。先去掉这一项和 23 种语言里的文案；以后有 OAN 自己的隐私政策再加回来。
+
+*最后更新：2026-12-15 · 去掉上游隐私政策链接*
