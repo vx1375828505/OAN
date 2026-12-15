@@ -314,7 +314,6 @@
     <string name="settings_section_about">Informazioni</string>
     <string name="settings_about_minis">Informazioni su Minis</string>
     <string name="settings_about_subtitle">Versione e informazioni sul progetto</string>
-    <string name="settings_privacy_policy">Informativa sulla privacy</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Invia segnalazioni su GitHub</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>

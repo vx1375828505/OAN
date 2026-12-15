@@ -313,7 +313,6 @@
     <string name="settings_section_about">Info</string>
     <string name="settings_about_minis">Over Minis</string>
     <string name="settings_about_subtitle">Versie- en projectinformatie</string>
-    <string name="settings_privacy_policy">Privacybeleid</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">GitHub-issues indienen</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>

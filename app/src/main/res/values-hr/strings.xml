@@ -339,7 +339,6 @@
     <string name="settings_section_about">O aplikaciji</string>
     <string name="settings_about_minis">O aplikaciji Minis</string>
     <string name="settings_about_subtitle">Verzija i informacije o projektu</string>
-    <string name="settings_privacy_policy">Pravila privatnosti</string>
     <string name="settings_feedback">Povratne informacije</string>
     <string name="settings_submit_github_issues">Prijavi problem na GitHubu</string>
     <string name="settings_feedback_telegram">Povratne informacije (Telegram)</string>

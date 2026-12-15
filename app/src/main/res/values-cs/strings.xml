@@ -315,7 +315,6 @@
     <string name="settings_section_about">Informace</string>
     <string name="settings_about_minis">O aplikaci Minis</string>
     <string name="settings_about_subtitle">Verze a informace o projektu</string>
-    <string name="settings_privacy_policy">Zásady ochrany osobních údajů</string>
     <string name="settings_feedback">Zpětná vazba</string>
     <string name="settings_submit_github_issues">Nahlásit problém na GitHubu</string>
     <string name="settings_feedback_telegram">Zpětná vazba (Telegram)</string>

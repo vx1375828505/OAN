@@ -119,7 +119,7 @@ A long web novel can run to hundreds of thousands or millions of characters, and
 
 ## Download and install
 
-1. Download `OAN-<version>.apk` (for example `OAN-v1.18.apk`) from [Releases](https://github.com/vx1375828505/OAN/releases/latest).
+1. Download `OAN-v<version>-build<code>.apk` (for example `OAN-v1.19-build41.apk`) from [Releases](https://github.com/vx1375828505/OAN/releases/latest).
 2. Open the file on your phone. The first time, allow installing apps from unknown sources.
 3. Requires **Android 8.0 (API 26) or newer**.
 

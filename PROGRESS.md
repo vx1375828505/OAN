@@ -1464,4 +1464,13 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - CI「核对 APK 里的沙箱件」（build.yml、release.yml）加查 `bashism_rules.json`、`.ashrc`、`build_info/commit.txt`，且提交号必须是十六进制哈希，不能再是一句 git 报错。
 - **主线单测变红的根因**：Robolectric 运行时自己从 Maven Central 下载安卓 jar，没有重试也不走镜像；Central 对 GitHub 编译机报错时，35 个 Robolectric 测试类整批失败（12-14 主线就这样红了）。改成由 Gradle 下载（走已配置的 Central 镜像、有缓存），Robolectric 离线运行 `[T-robolectric-offline]`。
 
-*最后更新：2026-12-15 · 沙箱安装不再删用户文件*
+## 🔒 设置里去掉上游的隐私政策链接（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main，`[T-oan-no-upstream-privacy]`，不改版本号）
+
+主人 12-15 同意：设置 → 关于里的「隐私政策」打开的是上游 OpenMinis 的页面（openminis.github.io），OAN 自己还没有隐私政策，用户会误以为那是 OAN 的规定。先去掉这一项和 23 种语言里的文案；以后有 OAN 自己的隐私政策再加回来。
+
+## 🏷 版本 1.19 / versionCode 41（2026-12-15，分支 `claude/project-thread-w85d1m` → PR 到 main）
+
+主人 12-15「按你说的来」：发 1.19。包含 12-14～15 合进 main 的：议题 #34 修复（APK 带上 proot 和 rootfs，#35）、软件内检查更新改查 OAN 自己的发布页 + 新图标（#37）、安装包补齐漏带文件（#38）、沙箱安装不删用户文件 + CI 核对包内文件 + 单测离线（#39）、去掉上游隐私政策链接。发布文件名按 #37 的新规则：`OAN-v1.19-build41.apk`。介绍页里的下载文件名示例同步改了。
+- 注意：手机上的 1.18 还是旧更新器（查上游），收不到这次更新，要手动下一次 1.19 覆盖安装（签名一样，数据保留）；从 1.19 起软件内能提示更新。
+
+*最后更新：2026-12-15 · 版本 1.19*
