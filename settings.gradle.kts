@@ -10,6 +10,14 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // [T-robolectric-offline] Robolectric's Android jars (80–200 MB each)
+        // come only from Google's Central mirror: Gradle moves on to the next
+        // repository on a 404 but NOT on a 429, so a rate-limited Central fails
+        // the build outright (PR #40, 2026-12-15) instead of falling back.
+        exclusiveContent {
+            forRepository { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+            filter { includeModule("org.robolectric", "android-all-instrumented") }
+        }
         google()
         mavenCentral()
         // [T-release-429] Maven Central 偶尔对 GitHub 编译机回 429（太多请求），
