@@ -417,6 +417,8 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    // [T-glass-blur] 背后模糊（Apache-2.0，NOTICE 里有署名）；1.6.x 对得上 Kotlin 2.1 / Compose 1.8+
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
 
     // [T-android-tablet-split] Adaptive list-detail layout for tablets/large
     // windows. Version pinned explicitly rather than left to the BOM: the

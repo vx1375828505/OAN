@@ -63,6 +63,11 @@ android-image-cropper
   License: Apache-2.0
   Copyright: Vanniktech
 
+Haze (dev.chrisbanes.haze:haze)
+  License: Apache-2.0
+  Copyright: Chris Banes
+  Note:    Backdrop blur for the frosted-glass drawer and chrome (Android 12+).
+
 Apache Commons Compress
   License: Apache-2.0
   Copyright: The Apache Software Foundation

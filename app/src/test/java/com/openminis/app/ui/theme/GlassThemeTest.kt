@@ -76,6 +76,25 @@ class GlassThemeTest {
     }
 
     @Test
+    fun `T-glass-blur - setting round-trips and unknown values fall back to automatic`() {
+        for (m in GlassBlurMode.values()) assertEquals(m, GlassBlurPrefs.fromInt(GlassBlurPrefs.toInt(m)))
+        assertEquals(GlassBlurMode.AUTO, GlassBlurPrefs.fromInt(7))
+        assertEquals(0, GlassBlurPrefs.toInt(GlassBlurMode.AUTO))
+    }
+
+    @Test
+    fun `T-glass-blur - drawer blurs the chat behind it only when the policy allows`() {
+        val shell = ProductionSources.read("ui/navigation/PhoneDrawerShell.kt")
+        assertTrue(shell.contains("rememberHazeState(blurEnabled = blurOn)"))
+        assertTrue(shell.contains("Modifier.hazeSource(haze).glassBackdrop(dark) else Modifier"))
+        assertTrue(shell.contains("GlassHazeStyles.panel(dark)"))
+        assertTrue(shell.contains("Modifier.glassBackdrop(dark)"))
+        val blur = ProductionSources.read("ui/theme/GlassBlur.kt")
+        assertTrue(blur.contains("GlassBlurPolicy.enabled(Build.VERSION.SDK_INT, lowRam, powerSave"))
+        assertTrue(ProductionSources.read("ui/settings/AppearanceScreen.kt").contains("GlassBlurPrefs.set("))
+    }
+
+    @Test
     fun `the app theme, the export, the novel pages and the first frame all use glass`() {
         val theme = ProductionSources.read("ui/theme/Theme.kt")
         assertTrue(theme.contains("val colorScheme = glassColorScheme(darkTheme)"))
