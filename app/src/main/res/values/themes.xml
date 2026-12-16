@@ -8,8 +8,8 @@
      transitions. -->
 <resources>
     <style name="Theme.Minis" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/paper_light</item>
-        <item name="android:colorBackground">@color/paper_light</item>
+        <item name="android:windowBackground">@color/glass_light</item>
+        <item name="android:colorBackground">@color/glass_light</item>
     </style>
 </resources>
 

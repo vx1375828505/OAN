@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [T-glass-theme] First-frame window colours: the glass page base
+     (GlassTokens.PageLight / PageDark), so the OS-painted frame matches. -->
+<resources>
+    <color name="glass_light">#FFF3F5F8</color>
+    <color name="glass_dark">#FF151517</color>
+</resources>

@@ -11,7 +11,7 @@
      edge-to-edge theming in MainActivity continues to draw behind them. -->
 <resources>
     <style name="Theme.Minis" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/paper_dark</item>
-        <item name="android:colorBackground">@color/paper_dark</item>
+        <item name="android:windowBackground">@color/glass_dark</item>
+        <item name="android:colorBackground">@color/glass_dark</item>
     </style>
 </resources>

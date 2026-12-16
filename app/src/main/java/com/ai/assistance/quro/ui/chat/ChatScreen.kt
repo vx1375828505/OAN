@@ -304,6 +304,7 @@ import com.ai.assistance.quro.data.repository.MemoryRepository
 import com.ai.assistance.quro.data.repository.ProviderRepository
 import com.ai.assistance.quro.ui.browser.BrowserSheet
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.glassBackdrop
 import com.ai.assistance.quro.ui.components.MinisTextButton
 import com.ai.assistance.quro.ui.components.safeLaunchPicker
 
@@ -2973,7 +2974,9 @@ fun ChatScreen(
         LocalMarkdownSessionId provides sessionId,
     ) {
     Scaffold(
-        containerColor = ChatColors.background,
+        // [T-glass-theme] Glass page: base colour + soft glows (opaque).
+        modifier = Modifier.glassBackdrop(ChatColors.isDark),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
         // the scheduled-task pill, so the list (padded by the Scaffold) starts

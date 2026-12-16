@@ -29,15 +29,10 @@ import com.ai.assistance.quro.ui.theme.ChatColors
  */
 @Composable
 fun NovelPaperTheme(content: @Composable () -> Unit) {
-    val base = MaterialTheme.colorScheme
-    val dark = ChatColors.isDark
-    val scheme = remember(base, dark) { novelColorScheme(base, dark) }
-    MaterialTheme(
-        colorScheme = scheme,
-        shapes = MaterialTheme.shapes,
-        typography = MaterialTheme.typography,
-        content = content,
-    )
+    // [T-glass-theme] 2026-12-16 主人：「枯燥宣纸朱砂红，用它那个玻璃毛边」。小说页不再单独换成
+    // 宣纸朱砂，直接用全局的毛玻璃主题（MinisTheme → glassColorScheme），和聊天、设置一个样。
+    // [novelColorScheme] 保留，以后做「宣纸」可选主题时再接回来。
+    content()
 }
 
 /** 纯函数，方便单测钉住「哪些槽位换了、哪些没换」。 */
