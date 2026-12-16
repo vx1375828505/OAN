@@ -235,6 +235,31 @@ class SessionListViewModel(
     val expandedFolderId = MutableStateFlow<String?>(null)
 
     /**
+     * [T-session-tree] 子代理会话：父 id → 直接子会话（按更新时间倒序）。首页本身仍不列子会话，
+     * 只在父对话下面挂成一棵树（设计参考 Codex Host 侧栏会话树）。
+     */
+    val childrenByParent = MutableStateFlow<Map<String, List<ChatSessionEntity>>>(emptyMap())
+
+    /** [T-session-tree] 展开了子代理树的顶层对话。只在内存里：冷启动全收起，和分组一致。 */
+    val expandedTreeParents = MutableStateFlow<Set<String>>(emptySet())
+
+    /** 子会话 id → 父 id，打开子会话时找它的顶层祖先用。 */
+    private var childParentOf: Map<String, String?> = emptyMap()
+
+    fun toggleTreeExpanded(parentId: String) {
+        expandedTreeParents.value = expandedTreeParents.value.toMutableSet().also {
+            if (!it.add(parentId)) it.remove(parentId)
+        }
+    }
+
+    /** 打开的是子会话时，只展开它所在的那一棵树。 */
+    fun revealInTree(sessionId: String?) {
+        if (sessionId == null) return
+        val root = SessionTreeModel.rootAncestorOf(sessionId, childParentOf) ?: return
+        if (root !in expandedTreeParents.value) expandedTreeParents.value = expandedTreeParents.value + root
+    }
+
+    /**
      * [T-folder-pages] Pages of members shown per open folder (iOS
      * `folderPages`); absent = the first 20. In memory, like
      * [expandedFolderId].
@@ -382,6 +407,9 @@ class SessionListViewModel(
                 // at the source rather than only in displayedSessions so group
                 // counts, select-all and the new-session detector agree.
                 val it = rows.filter { !it.isChild }
+                // [T-session-tree] 子会话不进首页列表，但挂到父对话下面。
+                childrenByParent.value = SessionTreeModel.childrenIndex(rows)
+                childParentOf = rows.associate { r -> r.id to r.parentSessionId?.takeIf { p -> p.isNotEmpty() } }
                 _allSessions.value = it
                 if (!_isInitialLoadComplete.value) _isInitialLoadComplete.value = true
                 detectNewTopSession(it)

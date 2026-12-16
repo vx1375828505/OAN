@@ -814,6 +814,21 @@ fun SessionListScreen(
     val activeSessionIds by SessionActivityTracker.processingSessions.collectAsState()
     // [UI-261023-07] Chats with an unread reply, for the group tile's dot.
     val unreadIds by com.ai.assistance.quro.service.SessionUnreadStore.ids.collectAsState()
+    // [T-session-tree] Sub-agent sessions hang under the chat that delegated
+    // them (design reference: Codex Host sidebar thread tree). A child is
+    // running when its own loop streams or a live job runs in it; the
+    // processing set only names parents. Search results stay flat.
+    val treeIndex by viewModel.childrenByParent.collectAsState()
+    val expandedTreeParents by viewModel.expandedTreeParents.collectAsState()
+    val streamingIds by SessionActivityTracker.activeSessions.collectAsState()
+    val agentJobs by com.ai.assistance.quro.agent.jobs.AgentJobRegistry.jobs.collectAsState()
+    val treeRunningIds = remember(streamingIds, agentJobs, activeSessionIds) {
+        streamingIds + activeSessionIds +
+            agentJobs.values.filter { it.isActive }.mapNotNull { it.runSessionId }
+    }
+    val showTree = !(isSearchActive && searchQuery.isNotBlank())
+    val treeReady = treeIndex.isNotEmpty()
+    LaunchedEffect(selectedSessionId, treeReady) { viewModel.revealInTree(selectedSessionId) }
     // [T-folder-pages] Pages per open folder. The folder block is not built in
     // search, so a search neither reads nor resets these: leaving search shows
     // the list where it was.
@@ -861,10 +876,16 @@ fun SessionListScreen(
     val pinnedFirst = groupedSessions.firstOrNull()?.first == DatePeriod.PINNED
     val leadingDateGroups = if (pinnedFirst) groupedSessions.take(1) else emptyList()
     val trailingDateGroups = if (pinnedFirst) groupedSessions.drop(1) else groupedSessions
-    val folderHeaderIndices = remember(leadingDateGroups, folderBlocks) {
+    val folderHeaderIndices = remember(leadingDateGroups, folderBlocks, showTree, treeIndex, expandedTreeParents) {
         buildMap {
             var idx = 0
-            leadingDateGroups.forEach { (_, rows) -> idx += 1 + rows.size }
+            leadingDateGroups.forEach { (_, rows) ->
+                idx += 1 + rows.size
+                // [T-session-tree] + each pinned chat's sub-agent rows.
+                if (showTree) {
+                    idx += rows.sumOf { SessionTreeModel.extraRowCount(it.id, treeIndex, it.id in expandedTreeParents) }
+                }
+            }
             if (folderBlocks.isNotEmpty()) {
                 idx += 1 // the "分组" section header item
                 folderBlocks.forEach { b ->
@@ -1238,7 +1259,8 @@ fun SessionListScreen(
                             // follows: that row is the container's bottom then.
                             closesFolder: Boolean = true,
                         ) {
-                            items(rows, key = { it.id }) { session ->
+                            rows.forEach { session ->
+                            item(key = session.id) {
                                 val activeQuery =
                                     if (isSearchActive && searchQuery.isNotBlank()) searchQuery else ""
                                 val rowModifier = if (inFolder) {
@@ -1334,6 +1356,21 @@ fun SessionListScreen(
                                     isFolderMember = inFolder,
                                 )
                                 }
+                            }
+                            // [T-session-tree] Summary row + sub-agent rows
+                            // under a top-level chat. Not inside groups (v1).
+                            if (!inFolder && showTree) {
+                                sessionTreeRows(
+                                    parent = session,
+                                    index = treeIndex,
+                                    expanded = session.id in expandedTreeParents,
+                                    running = treeRunningIds,
+                                    unread = unreadIds,
+                                    selectedSessionId = selectedSessionId,
+                                    onToggle = { viewModel.toggleTreeExpanded(session.id) },
+                                    onOpen = { onSessionClickGuarded(it) },
+                                )
+                            }
                             }
                         }
 

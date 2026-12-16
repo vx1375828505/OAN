@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_tree_children">子代理 %1$d</string>
+    <string name="session_tree_running">%1$d 在跑</string>
+    <string name="session_tree_unread">%1$d 未读</string>
+    <string name="session_tree_collapse">收起子代理</string>
+    <string name="session_tree_untitled">子代理</string>
+</resources>
