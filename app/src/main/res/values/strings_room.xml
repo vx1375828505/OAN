@@ -34,4 +34,11 @@
     <string name="room_send">Send</string>
     <string name="room_member_add_title">Add member</string>
     <string name="room_add">Add</string>
+    <string name="room_pick_model">Choose model</string>
+    <string name="room_model_line">Model: %1$s</string>
+    <string name="room_model_follow_default">Model: follows default</string>
+    <string name="room_model_missing">Model removed, using default</string>
+    <string name="room_model_default">Follow default</string>
+    <string name="room_model_default_hint">Default model group, or the first available model</string>
+    <string name="room_model_none">No models yet. Add one in Settings.</string>
 </resources>
