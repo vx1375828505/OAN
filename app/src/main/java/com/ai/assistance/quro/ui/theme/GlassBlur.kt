@@ -85,6 +85,21 @@ object GlassHazeStyles {
         )
     }
 
+    /**
+     * 顶栏那层渐隐薄纱底下的模糊：只糊 10（Codex Host 顶栏按钮 blur 8–10px），
+     * 不另加颜色，颜色交给原来那层渐变；配合 HazeProgressive 从上往下变淡。
+     */
+    fun fade(dark: Boolean): HazeStyle {
+        val page = if (dark) GlassTokens.PageDark else GlassTokens.PageLight
+        return HazeStyle(
+            backgroundColor = page,
+            tint = HazeTint(Color.Transparent),
+            blurRadius = 10.dp,
+            noiseFactor = 0f,
+            fallbackTint = HazeTint(Color.Transparent),
+        )
+    }
+
     /** 顶栏、输入框这类小玻璃：糊 24，盖得更薄。 */
     fun chrome(dark: Boolean): HazeStyle {
         val fill = if (dark) Color(0xFF24262C) else Color.White

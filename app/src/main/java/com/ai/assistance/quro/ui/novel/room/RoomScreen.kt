@@ -1,6 +1,7 @@
 package com.ai.assistance.quro.ui.novel.room
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,7 +65,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -85,6 +89,12 @@ import com.ai.assistance.quro.ui.components.GlassIconButton
 import com.ai.assistance.quro.ui.components.glassDroplet
 import com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.GlassHazeStyles
+import com.ai.assistance.quro.ui.theme.rememberGlassBlurEnabled
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -120,15 +130,36 @@ fun RoomScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(messages.lastOrNull()?.seq) { if (messages.isNotEmpty()) listState.animateScrollToItem(0) }
 
+    // [T-motion-polish] 打开房间时记下分界线，之后来的新消息才浮入。
+    val loaded = room?.id == roomId
+    var revealBaseline by remember(roomId) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(roomId, loaded) {
+        if (revealBaseline == null) revealBaseline = RoomReveal.baseline(loaded, messages.lastOrNull()?.seq)
+    }
+    val revealed = remember(roomId) { HashSet<String>() }
+
+    // [T-motion-polish] 列表一直铺到顶栏底下，顶栏背后真模糊（Android 12+，跟着「玻璃效果」设置走）。
+    val blurOn = rememberGlassBlurEnabled()
+    val haze = rememberHazeState(blurEnabled = blurOn)
+    val dark = ChatColors.isDark
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     val bg = ChatColors.background
     Box(Modifier.fillMaxSize().background(bg)) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(52.dp))
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(if (blurOn) Modifier.hazeSource(haze) else Modifier),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 14.dp,
+                    end = 14.dp,
+                    top = topInset + 52.dp + 10.dp,
+                    bottom = 10.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (messages.isEmpty() && room != null) {
@@ -143,7 +174,14 @@ fun RoomScreen(
                     }
                 }
                 items(messages.asReversed(), key = { it.id }) { m ->
-                    if (room != null) MessageRow(room, m)
+                    if (room != null) {
+                        val animate = RoomReveal.shouldAnimate(m.seq, revealBaseline, m.id in revealed)
+                        RevealOnArrive(
+                            animate = animate,
+                            onDone = { revealed += m.id },
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                        ) { MessageRow(room, m) }
+                    }
                 }
             }
             AnimatedVisibility(visible = busyIds.isNotEmpty() && room != null, enter = fadeIn(), exit = fadeOut()) {
@@ -170,6 +208,13 @@ fun RoomScreen(
         Row(
             Modifier
                 .fillMaxWidth()
+                .then(
+                    if (blurOn) {
+                        Modifier.hazeEffect(haze, GlassHazeStyles.fade(dark)) {
+                            progressive = HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f)
+                        }
+                    } else Modifier,
+                )
                 .drawBehind {
                     val extra = 32.dp.toPx()
                     drawRect(
@@ -240,6 +285,30 @@ fun RoomScreen(
 }
 
 private const val MESSAGE_WINDOW = 400
+
+/** 新消息浮入：透明 0→1、往上浮 3dp，约 0.2 秒（Codex Host runningReveal）。不用浮的直接显示。 */
+@Composable
+private fun RevealOnArrive(
+    animate: Boolean,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (progress.value < 1f) {
+            progress.animateTo(1f, tween(RoomReveal.DURATION_MS, easing = FastOutSlowInEasing))
+        }
+        onDone()
+    }
+    val rise = with(LocalDensity.current) { RoomReveal.RISE_DP.dp.toPx() }
+    Box(
+        modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * rise
+        },
+    ) { content() }
+}
 
 @Composable
 private fun MessageRow(room: Room, m: RoomMessage) {
