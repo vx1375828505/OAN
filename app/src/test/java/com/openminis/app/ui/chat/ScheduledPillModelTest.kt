@@ -146,7 +146,8 @@ class ScheduledPillModelTest {
     @Test
     fun `mounted under the app bar in the top bar slot, cancel-all is the Stop scope`() {
         val screen = ProductionSources.read("ui/chat/ChatScreen.kt")
-        assertTrue(screen.contains("topBar = { Column {"))
+        // [T-phone-top-veil] the Column now carries the phone veil modifier.
+        assertTrue(screen.contains("topBar = { val veil = ChatColors.background\n            Column("))
         assertTrue(screen.contains("            ScheduledTaskPill(currentSessionId = { viewModel.currentSessionId })\n        } },"))
         val pill = ProductionSources.read("ui/chat/ScheduledTaskPill.kt")
         assertTrue(pill.contains("manager.disableAllCreatedBy(sessionId, \"user cancelled all from the timer pill\")"))
