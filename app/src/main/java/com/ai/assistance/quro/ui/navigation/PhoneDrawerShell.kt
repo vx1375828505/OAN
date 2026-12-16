@@ -46,7 +46,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.ai.assistance.quro.ui.chat.ChatColors
+import com.ai.assistance.quro.ui.theme.ChatColors
 import com.ai.assistance.quro.ui.theme.GlassTokens
 import com.ai.assistance.quro.ui.theme.glassBackdrop
 import kotlinx.coroutines.flow.MutableStateFlow

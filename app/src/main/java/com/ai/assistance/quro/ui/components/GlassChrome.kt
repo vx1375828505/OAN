@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.ai.assistance.quro.ui.chat.ChatColors
+import com.ai.assistance.quro.ui.theme.ChatColors
 import com.ai.assistance.quro.ui.theme.glassPanel
 
 /**
