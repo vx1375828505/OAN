@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-room-ui] 写作群聊（设计参考 Codex Host 多 agent 群聊） -->
+    <string name="drawer_group_chat">Writing room</string>
+    <string name="room_create_title">New writing room</string>
+    <string name="room_title_hint">Room name</string>
+    <string name="room_default_title">Writing room</string>
+    <string name="room_member_name">Name</string>
+    <string name="room_member_note">Role (optional)</string>
+    <string name="room_default_member_1">Writer</string>
+    <string name="room_default_note_1">Drafts the text</string>
+    <string name="room_default_member_2">Editor</string>
+    <string name="room_default_note_2">Checks plot and wording</string>
+    <string name="room_add_member">Add member</string>
+    <string name="room_create">Create</string>
+    <string name="room_create_failed">Couldn\'t create the room: %1$s</string>
+    <string name="room_add_failed">Couldn\'t add the member: %1$s</string>
+    <string name="room_members_count">%1$d members</string>
+    <string name="room_input_hint">Say something, @ a name to wake them</string>
+    <string name="room_thinking">%1$s thinking…</string>
+    <string name="room_members">Members</string>
+    <string name="room_mute">Mute</string>
+    <string name="room_unmute">Unmute</string>
+    <string name="room_remove">Remove</string>
+    <string name="room_make_leader">Make leader</string>
+    <string name="room_clear_leader">No leader</string>
+    <string name="room_leader">leader</string>
+    <string name="room_muted">muted</string>
+    <string name="room_relay_limit">Relay limit: %1$d</string>
+    <string name="room_relay_help">How many times members may @ each other before they pause and wait for you.</string>
+    <string name="room_empty">Nobody has spoken yet. @ a member to start.</string>
+    <string name="room_me">Me</string>
+    <string name="room_open_member">Open chat</string>
+    <string name="room_send">Send</string>
+    <string name="room_member_add_title">Add member</string>
+    <string name="room_add">Add</string>
+</resources>

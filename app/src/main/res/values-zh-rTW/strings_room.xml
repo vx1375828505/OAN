@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-novel-room-ui] 写作群聊（设计参考 Codex Host 多 agent 群聊） -->
+    <string name="drawer_group_chat">寫作群聊</string>
+    <string name="room_create_title">新建寫作群聊</string>
+    <string name="room_title_hint">群名</string>
+    <string name="room_default_title">寫作群</string>
+    <string name="room_member_name">名字</string>
+    <string name="room_member_note">負責什麼（可不填）</string>
+    <string name="room_default_member_1">寫手</string>
+    <string name="room_default_note_1">寫正文</string>
+    <string name="room_default_member_2">編輯</string>
+    <string name="room_default_note_2">看情節和用詞</string>
+    <string name="room_add_member">加一個成員</string>
+    <string name="room_create">建群</string>
+    <string name="room_create_failed">沒建成：%1$s</string>
+    <string name="room_add_failed">沒加上：%1$s</string>
+    <string name="room_members_count">%1$d 個成員</string>
+    <string name="room_input_hint">說點什麼，@ 誰就叫醒誰</string>
+    <string name="room_thinking">%1$s 在想…</string>
+    <string name="room_members">成員</string>
+    <string name="room_mute">靜音</string>
+    <string name="room_unmute">取消靜音</string>
+    <string name="room_remove">移出</string>
+    <string name="room_make_leader">設為組長</string>
+    <string name="room_clear_leader">不要組長</string>
+    <string name="room_leader">組長</string>
+    <string name="room_muted">靜音中</string>
+    <string name="room_relay_limit">接力上限：%1$d 次</string>
+    <string name="room_relay_help">角色之間互相 @ 多少次後先停下，等你說話。</string>
+    <string name="room_empty">還沒人說話。@ 一個成員開始吧。</string>
+    <string name="room_me">我</string>
+    <string name="room_open_member">看它的對話</string>
+    <string name="room_send">發送</string>
+    <string name="room_member_add_title">加成員</string>
+    <string name="room_add">加入</string>
+</resources>

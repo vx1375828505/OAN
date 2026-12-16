@@ -996,6 +996,8 @@ fun SessionListScreen(
 
     // [T-phone-home] The shell (terminal / rootfs / browser) menu, shared by
     // the home toolbar and the phone drawer's brand row.
+    // [T-novel-room-ui] 建写作群聊的对话框（手机抽屉入口和平板菜单共用）。
+    var showCreateRoom by remember { mutableStateOf(false) }
     val shellMenuButton: @Composable () -> Unit = {
     // Shell menu (matching iOS trailing shell button: Terminal, Rootfs, Browser)
     Box {
@@ -1016,6 +1018,20 @@ fun SessionListScreen(
                     },
                     leadingIcon = {
                         Icon(Icons.Outlined.ChecklistRtl, contentDescription = null)
+                    },
+                )
+                MinisMenuDivider()
+            }
+            if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current == null) {
+                // [T-novel-room-ui] 平板没有手机抽屉，写作群聊入口放这里。
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.drawer_group_chat)) },
+                    onClick = {
+                        showOverflowMenu = false
+                        showCreateRoom = true
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Forum, contentDescription = null)
                     },
                 )
                 MinisMenuDivider()
@@ -1067,6 +1083,15 @@ fun SessionListScreen(
     }
     // [T-phone-home] Non-null when this list is the phone drawer.
     val phoneDrawer = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current
+    if (showCreateRoom) {
+        com.ai.assistance.quro.ui.novel.room.CreateRoomDialog(
+            onDismiss = { showCreateRoom = false },
+            onCreated = { anchorId ->
+                showCreateRoom = false
+                onSessionClickGuarded(anchorId)
+            },
+        )
+    }
 
     Scaffold(
         // [T-glass-theme] Glass page: base colour + soft glows (opaque); the
@@ -1091,6 +1116,7 @@ fun SessionListScreen(
                     onSearch = { viewModel.isSearchActive.value = true },
                     onBookshelf = { phoneDrawer.close(); onNovelWorkspaceClick() },
                     onCollab = { phoneDrawer.close(); onCollabClick() },
+                    onGroupChat = { showCreateRoom = true },
                     onScheduled = { phoneDrawer.close(); onScheduledTasksClick() },
                 )
             } else
