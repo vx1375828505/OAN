@@ -50,6 +50,7 @@ class RoomModelChoiceTest {
     @Test fun membersSheetOffersModelPickerAndRuntimeSyncsBeforeEachTurn() {
         val sheet = ProductionSources.read("ui/novel/room/RoomSheets.kt")
         assertTrue(sheet.contains("R.string.room_pick_model"))
+        assertTrue(sheet.contains("ModelChoiceDialog("))
         assertTrue(sheet.contains("RoomRuntime.setMemberModel(context, room.id, m.id, entryId)"))
         val runtime = ProductionSources.read("core/novel/room/RoomRuntime.kt")
         assertTrue(runtime.contains("runCatching { syncModel(app as MinisApp, sessionId) }"))

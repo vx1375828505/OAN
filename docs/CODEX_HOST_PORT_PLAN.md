@@ -58,6 +58,8 @@ Codex Host 的引擎是电脑上的 Node 进程（调度命令行编程 agent）
 
 ### C. 换模型接着写（Codex Host `docs/architecture/cross-harness-handoff.md`）
 
+> ✅ 2026-12-16 已做（`[T-novel-handoff]`）：对话菜单「换模型接着写」。群聊成员交接、交接给角色、watch 承接这些 Codex Host 有、OAN 没对应功能的部分没做。
+
 | Codex Host | OAN 做法 |
 |---|---|
 | 从已完成的一轮开新会话交给另一个 agent/模型；源会话不动 | 同：新开一条对话，绑你选的模型，源对话不动 |

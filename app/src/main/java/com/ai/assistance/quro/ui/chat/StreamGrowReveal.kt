@@ -110,7 +110,8 @@ internal class StreamGrowRevealTracker {
 internal fun FlatChatItem.growOwnerMessageId(): String? = when (this) {
     is FlatChatItem.UserBubble,
     is FlatChatItem.AgentCallbackCard,
-    is FlatChatItem.ScheduledTaskCardItem -> null
+    is FlatChatItem.ScheduledTaskCardItem,
+    is FlatChatItem.HandoffCardItem -> null
     is FlatChatItem.AssistantHeader -> messageId
     is FlatChatItem.AssistantText -> messageId
     is FlatChatItem.AssistantMarkdownBlock -> messageId
