@@ -994,12 +994,106 @@ fun SessionListScreen(
     val scheduledBadgeCount = com.ai.assistance.quro.scheduled.ScheduledTaskStore
         .homeBadgeCount(scheduledTaskCount, showScheduledBadge)
 
+    // [T-phone-home] The shell (terminal / rootfs / browser) menu, shared by
+    // the home toolbar and the phone drawer's brand row.
+    val shellMenuButton: @Composable () -> Unit = {
+    // Shell menu (matching iOS trailing shell button: Terminal, Rootfs, Browser)
+    Box {
+        IconButton(onClick = { showOverflowMenu = true }) {
+            Icon(Icons.Outlined.Terminal, contentDescription = stringResource(R.string.sessionlist_shell))
+        }
+        MinisMenu(
+            expanded = showOverflowMenu,
+            onDismissRequest = { showOverflowMenu = false },
+            offset = DpOffset(0.dp, 0.dp),
+        ) {
+            if (sessions.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sessionlist_select_action)) },
+                    onClick = {
+                        showOverflowMenu = false
+                        viewModel.isSelecting.value = true
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.ChecklistRtl, contentDescription = null)
+                    },
+                )
+                MinisMenuDivider()
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sessionlist_shell_terminal)) },
+                onClick = {
+                    showOverflowMenu = false
+                    onTerminalClick()
+                },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Terminal, contentDescription = null)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sessionlist_rootfs_management)) },
+                onClick = {
+                    showOverflowMenu = false
+                    onRootfsClick()
+                },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Settings, contentDescription = null)
+                },
+            )
+            MinisMenuDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sessionlist_open_browser)) },
+                onClick = {
+                    showOverflowMenu = false
+                    browserTabPool.ensureTabForUI()
+                    showBrowserSheet = true
+                },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Language, contentDescription = null)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sessionlist_browser_settings)) },
+                onClick = {
+                    showOverflowMenu = false
+                    showBrowserSettings = true
+                },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Settings, contentDescription = null)
+                },
+            )
+        }
+    }
+    }
+    // [T-phone-home] Non-null when this list is the phone drawer.
+    val phoneDrawer = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current
+
     Scaffold(
         // [T-glass-theme] Glass page: base colour + soft glows (opaque); the
         // bar and container are clear so the glow runs to the top edge.
-        modifier = Modifier.glassBackdrop(ChatColors.isDark),
+        // [T-phone-home] In the phone drawer the drawer itself paints the glass.
+        modifier = if (phoneDrawer != null) Modifier else Modifier.glassBackdrop(ChatColors.isDark),
         containerColor = Color.Transparent,
         topBar = {
+            if (phoneDrawer != null && !isSelecting) {
+                // [T-phone-home] Codex Host phone sidebar: brand row, big entries, "Chats".
+                DrawerSidebarHeader(
+                    networkBadges = { NetworkStatusBadges(onOpen = onNetworkPageClick) },
+                    shellMenu = shellMenuButton,
+                    scheduledCount = scheduledBadgeCount,
+                    onClose = { phoneDrawer.close() },
+                    onNewChat = {
+                        scope.launch {
+                            val sessionId = viewModel.createNewSession()
+                            if (sessionId != null) onNewChatGuarded(sessionId) else onAddProviderClick()
+                        }
+                    },
+                    onSearch = { viewModel.isSearchActive.value = true },
+                    onBookshelf = { phoneDrawer.close(); onNovelWorkspaceClick() },
+                    onCollab = { phoneDrawer.close(); onCollabClick() },
+                    onScheduled = { phoneDrawer.close(); onScheduledTasksClick() },
+                )
+            } else
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
@@ -1105,76 +1199,20 @@ fun SessionListScreen(
                                 contentDescription = stringResource(R.string.sessionlist_scheduled_tasks),
                             )
                         }
-                        // Shell menu (matching iOS trailing shell button: Terminal, Rootfs, Browser)
-                        Box {
-                            IconButton(onClick = { showOverflowMenu = true }) {
-                                Icon(Icons.Outlined.Terminal, contentDescription = stringResource(R.string.sessionlist_shell))
-                            }
-                            MinisMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false },
-                                offset = DpOffset(0.dp, 0.dp),
-                            ) {
-                                if (sessions.isNotEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.sessionlist_select_action)) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            viewModel.isSelecting.value = true
-                                        },
-                                        leadingIcon = {
-                                            Icon(Icons.Outlined.ChecklistRtl, contentDescription = null)
-                                        },
-                                    )
-                                    MinisMenuDivider()
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sessionlist_shell_terminal)) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        onTerminalClick()
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Terminal, contentDescription = null)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sessionlist_rootfs_management)) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        onRootfsClick()
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Settings, contentDescription = null)
-                                    },
-                                )
-                                MinisMenuDivider()
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sessionlist_open_browser)) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        browserTabPool.ensureTabForUI()
-                                        showBrowserSheet = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.sessionlist_browser_settings)) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showBrowserSettings = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Settings, contentDescription = null)
-                                    },
-                                )
-                            }
-                        }
+                        shellMenuButton()
                     }
                 },
             )
+        },
+        bottomBar = {
+            if (phoneDrawer != null && !isSelecting) {
+                val footerUpdateBadge by com.ai.assistance.quro.data.UpdateStateStore.hasUpdateBadge.collectAsState()
+                val footerUpdateChannel by com.ai.assistance.quro.data.UpdateStateStore.channel.collectAsState()
+                DrawerSidebarFooter(
+                    showBadge = com.ai.assistance.quro.data.UpdatePolicy.hasHomeBadge(footerUpdateBadge, footerUpdateChannel),
+                    onSettings = { phoneDrawer.close(); onSettingsClick() },
+                )
+            }
         },
         // No default FAB — we draw dual FABs manually at bottom
     ) { padding ->
@@ -1615,7 +1653,11 @@ fun SessionListScreen(
                     onDelete = { showBulkDeleteDialog = true },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
-            } else if (hasProviders && (sessions.isNotEmpty() || isSearchActive)) {
+            } else if (hasProviders && (sessions.isNotEmpty() || isSearchActive) &&
+                // [T-phone-home] The drawer has its own New Chat / Search rows;
+                // the floating pair only comes back to host the search field.
+                (phoneDrawer == null || isSearchActive)
+            ) {
                 // Dual FAB row (matching iOS: New Chat left + Search right, or vice versa).
                 // Hidden while the onboarding landing is showing — Step 3 provides the CTA.
                 // T46: stay visible while search is active even when the result

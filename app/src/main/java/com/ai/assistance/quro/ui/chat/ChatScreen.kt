@@ -3312,6 +3312,17 @@ fun ChatScreen(
                     }
                 },
                 navigationIcon = {
+                    // [T-phone-home] Phone home: the leading slot opens the
+                    // sidebar drawer (Codex Host style glass circle), no back arrow.
+                    val phoneDrawer = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current
+                    if (phoneDrawer != null) {
+                        com.ai.assistance.quro.ui.components.GlassIconButton(
+                            icon = com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
+                            contentDescription = stringResource(R.string.chat_show_sidebar),
+                            onClick = { phoneDrawer.toggle() },
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    } else
                     // [T-android-tablet-split] See `isTwoPane`.
                     if (!isTwoPane) {
                         IconButton(onClick = onBack) {
@@ -3390,6 +3401,19 @@ fun ChatScreen(
                     }
                 },
                 actions = {
+                    // [T-phone-home] Phone home: New Chat sits top-right in a glass
+                    // pill (Codex Host), so a fresh conversation is one tap away.
+                    if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                        com.ai.assistance.quro.ui.components.GlassPill {
+                            com.ai.assistance.quro.ui.components.GlassPillItem(
+                                icon = MinisIcons.SquareAndPencil,
+                                contentDescription = stringResource(R.string.chat_menu_new_chat),
+                                onClick = {
+                                    if (isStreaming) showNewChatStopDialog = true else onNewChat()
+                                },
+                            )
+                        }
+                    }
                     // iOS: "..." circle button → dropdown menu
                     Box {
                         IconButton(onClick = { showChatMenu = true }) {

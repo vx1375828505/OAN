@@ -176,7 +176,7 @@ private const val KEY_LIST_COLLAPSED = "tablet_list_pane_collapsed"
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun shouldUseTwoPane(): Boolean {
+internal fun shouldUseTwoPane(): Boolean {
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     // Breakpoint predicates rather than the WindowWidthSizeClass/
     // WindowHeightSizeClass enums: those are deprecated ("will not be developed
@@ -313,6 +313,33 @@ fun ChatSplitScaffold(
     onOpenSharedDraft: (String) -> Unit,
 ) {
     val twoPane = shouldUseTwoPane()
+
+    // [T-phone-home] Phone: the conversation IS the home screen and the
+    // session list lives in a left drawer over it (Codex Host's phone layout).
+    // The tablet split below is untouched.
+    if (!twoPane) {
+        val phoneShareVersion by com.ai.assistance.quro.share.ShareCoordinator.bufferVersion.collectAsState()
+        val phoneLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(phoneShareVersion) {
+            if (!com.ai.assistance.quro.share.ShareCoordinator.hasUnaddressedShare()) return@LaunchedEffect
+            phoneLifecycle.currentStateFlow.first { it.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
+            if (!com.ai.assistance.quro.share.ShareCoordinator.hasUnaddressedShare()) return@LaunchedEffect
+            // A share always gets a fresh draft here (same as a cold-start share),
+            // opened through the NavHost like the two-pane path.
+            val draft = newDraftSessionId()
+            if (com.ai.assistance.quro.share.ShareCoordinator.addressTo(draft)) {
+                onOpenSharedDraft(draft)
+            }
+        }
+        PhoneDrawerShell(
+            initialSessionId = initialSessionId,
+            awaitLaunch = initialSessionId == null,
+            newDraft = { com.ai.assistance.quro.ui.chat.ChatViewModelStore.newChatDraftId() },
+            listPane = listPane,
+            detailPane = detailPane,
+        )
+        return
+    }
 
     // [T-android-tablet-split-resizable] User-chosen list-pane width, restored
     // from prefs and re-clamped on read: the stored value predates nothing
