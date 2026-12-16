@@ -36,7 +36,8 @@ import com.ai.assistance.quro.ui.theme.LocalChatPalette
  * 原值仍保留在 [NovelPageBackgroundNeutral]，需要回到 iOS 原样时切回去即可。
  */
 val NovelPageBackground: Color
-    @Composable @ReadOnlyComposable get() = if (ChatColors.isDark) NovelPaperDark else NovelPaperLight
+    // [T-glass-theme] 跟全局毛玻璃主题的页面底。
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
 
 /** 中性底色（改动前的取值），留作回退开关。 */
 val NovelPageBackgroundNeutral: Color
@@ -128,7 +129,8 @@ val NovelTextTertiary: Color
  * 都过 WCAG AA 正文线。
  */
 val NovelAccent: Color
-    @Composable @ReadOnlyComposable get() = if (isDark) Color(0xFFE5735F) else Color(0xFFB5402E)
+    // [T-glass-theme] 朱砂退出默认：跟全局主色（毛玻璃主题的蓝）。
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 
 /**
  * 伏笔已回收、章节完成（design_tokens.json §2.3 success：亮 #34C759 / 暗 #30D158）。

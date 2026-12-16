@@ -350,7 +350,7 @@ internal class ChatExportRenderer(
         val started = System.currentTimeMillis()
         val byId = LinkedHashMap<String, ChatMessage>().also { map -> messages.forEach { map.putIfAbsent(it.id, it) } }
         // [T-paper-app-theme] Page matches the rows MinisAppearance now draws.
-        val pageColor = com.ai.assistance.quro.ui.theme.paperChatPalette(options.dark).background
+        val pageColor = com.ai.assistance.quro.ui.theme.glassChatPalette(options.dark).background
         val base = rowWidthDp(options.wideLayout, stage.context)
         val kept = groups.map { g -> g.filter { byId[it.messageId] != null } }.filter { it.isNotEmpty() }
         if (kept.isEmpty()) throw ChatExportError.NothingToExport

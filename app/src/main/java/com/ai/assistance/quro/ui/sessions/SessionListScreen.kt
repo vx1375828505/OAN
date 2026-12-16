@@ -182,6 +182,7 @@ import com.ai.assistance.quro.R
 import com.ai.assistance.quro.data.db.ChatSessionEntity
 import com.ai.assistance.quro.data.db.FolderEntity
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.glassBackdrop
 import com.ai.assistance.quro.ui.theme.minisFabColor
 import com.ai.assistance.quro.data.repository.ChatRepository
 import com.ai.assistance.quro.data.repository.ProviderRepository
@@ -994,8 +995,16 @@ fun SessionListScreen(
         .homeBadgeCount(scheduledTaskCount, showScheduledBadge)
 
     Scaffold(
+        // [T-glass-theme] Glass page: base colour + soft glows (opaque); the
+        // bar and container are clear so the glow runs to the top edge.
+        modifier = Modifier.glassBackdrop(ChatColors.isDark),
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                ),
                 title = {
                     if (isSelecting) {
                         Text(

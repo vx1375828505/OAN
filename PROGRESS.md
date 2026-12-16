@@ -1484,4 +1484,15 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 不动数据库、不清数据。
 - 要真机看：派几个子代理后侧边栏的样子、展开收起动画、深色模式。
 
+## 🧊 Codex Host 移植 D1a：毛玻璃默认主题（2026-12-16，分支 `claude/project-thread-4be39f` → PR 到 main，`[T-glass-theme]`，不改版本号）
+
+主人 12-16：「枯燥宣纸朱砂红，用它那个玻璃毛边」。默认主题从宣纸 + 朱砂红换成 Codex Host 那种毛玻璃，深色也是。
+- 新文件 `ui/theme/GlassTheme.kt`：色板（冷中性底 #F3F5F8 / #151517，蓝强调 #3A68CC / #7AAAFF，数值取自 Codex Host 的设计令牌，浅色强调加深一档过 WCAG AA）、聊天色板、玻璃令牌（细描边、顶边高光、半透明填充、轻阴影）、页面柔光底 `glassBackdrop`、玻璃面板 `glassPanel`、真模糊开关规则 `GlassBlurPolicy`（Android 12+ 才开；「自动」时低内存机、省电不开）。
+- Material 色板一律不透明：对话框、菜单、底部抽屉、页面切换不透底。玻璃感来自页面柔光底（聊天页、侧边栏）+ 半透明顶栏 + 玻璃面板。柔光只画几层渐变、缓存一次、不动画，老机器不卡。
+- 改上游文件：`Theme.kt`（MinisTheme / MinisAppearance 换玻璃色板）、`ChatScreen` 和 `SessionListScreen`（页面底换柔光、侧边栏顶栏透明）、`ChatExportRenderer`（导出图底色跟主题）、`themes.xml`（启动第一帧底色）。
+- 小说页不再单独套宣纸朱砂，跟全局主题；`NovelAccent`、`NovelPageBackground` 跟主题。宣纸主题代码保留没删，以后可做成可选主题。
+- 单测：`GlassThemeTest`（取代 `PaperAppThemeTest`：色值、不透明、文字对比度、模糊开关规则、接线）。
+- 下一步 D1b：Android 12+ 真模糊（顶栏、输入框、菜单），设置里加「玻璃效果：自动 / 开 / 关」。
+- 要真机看：浅色 / 深色下聊天页、侧边栏、设置、小说页的样子；老手机（Android 11 及以下）不掉帧。
+
 *最后更新：2026-12-16 · 版本 1.19*

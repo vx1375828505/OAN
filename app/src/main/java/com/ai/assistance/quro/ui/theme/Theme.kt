@@ -158,10 +158,11 @@ fun MinisTheme(
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
-    // [T-paper-app-theme] 宣纸墨韵 everywhere, not only on the novel pages.
-    val colorScheme = paperColorScheme(darkTheme)
+    // [T-glass-theme] Frosted glass is the default (design reference: Codex
+    // Host). The 宣纸 paper theme below is kept, unused, for a later opt-in.
+    val colorScheme = glassColorScheme(darkTheme)
     val typography = scaledTypography(fontScale)
-    val chatPalette = paperChatPalette(darkTheme)
+    val chatPalette = glassChatPalette(darkTheme)
 
     MaterialTheme(
         colorScheme = colorScheme,
@@ -181,12 +182,12 @@ fun MinisTheme(
 @Composable
 fun MinisAppearance(darkTheme: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = paperColorScheme(darkTheme),
+        colorScheme = glassColorScheme(darkTheme),
         shapes = MaterialTheme.shapes,
         typography = MaterialTheme.typography,
     ) {
         CompositionLocalProvider(
-            LocalChatPalette provides paperChatPalette(darkTheme),
+            LocalChatPalette provides glassChatPalette(darkTheme),
             content = content,
         )
     }
