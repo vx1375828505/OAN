@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Remove
@@ -53,6 +52,7 @@ import com.ai.assistance.quro.core.novel.room.RoomModelChoice
 import com.ai.assistance.quro.core.novel.room.RoomNames
 import com.ai.assistance.quro.core.novel.room.RoomRuntime
 import com.ai.assistance.quro.core.novel.room.RoomScheduler
+import com.ai.assistance.quro.ui.novel.ModelChoiceDialog
 import com.ai.assistance.quro.ui.theme.ChatColors
 import kotlinx.coroutines.launch
 
@@ -128,7 +128,9 @@ internal fun RoomMembersSheet(
         }
     }
     pickingFor?.let { m ->
-        ModelPickerDialog(
+        ModelChoiceDialog(
+            title = stringResource(R.string.room_pick_model),
+            showFollowDefault = true,
             current = m.modelEntryId,
             models = models,
             onDismiss = { pickingFor = null },
@@ -393,75 +395,4 @@ fun CreateRoomDialog(onDismiss: () -> Unit, onCreated: (anchorSessionId: String)
             TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(android.R.string.cancel)) }
         },
     )
-}
-
-/** [T-novel-room-model] 给成员选模型：第一行「跟随默认」，下面是设置里能用的模型。 */
-@Composable
-private fun ModelPickerDialog(
-    current: String?,
-    models: List<RoomRuntime.ModelOption>,
-    onDismiss: () -> Unit,
-    onPick: (String?) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ChatColors.background,
-        title = { Text(stringResource(R.string.room_pick_model)) },
-        text = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                val ids = models.map { it.entryId }
-                val followSelected = current == null || RoomModelChoice.isMissing(current, ids)
-                ModelChoiceRow(
-                    title = stringResource(R.string.room_model_default),
-                    subtitle = stringResource(R.string.room_model_default_hint),
-                    selected = followSelected,
-                    onClick = { onPick(null) },
-                )
-                for (opt in models) {
-                    ModelChoiceRow(
-                        title = opt.name,
-                        subtitle = opt.provider,
-                        selected = opt.entryId == current,
-                        onClick = { onPick(opt.entryId) },
-                    )
-                }
-                if (models.isEmpty()) {
-                    Text(stringResource(R.string.room_model_none), fontSize = 13.sp, color = ChatColors.secondaryText)
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun ModelChoiceRow(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 15.sp,
-                color = if (selected) ChatColors.link else ChatColors.primaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 12.sp, color = ChatColors.tertiaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (selected) Icon(Icons.Outlined.Check, null, tint = ChatColors.link)
-    }
 }

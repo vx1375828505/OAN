@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff_menu">Continue with another model</string>
+    <string name="handoff_pick_title">Hand off to which model?</string>
+    <string name="handoff_pick_hint">Opens a new chat with this model and gives it a trimmed record of this one. This chat stays as it is.</string>
+    <string name="handoff_divider">Continued from “%1$s” · %2$s → %3$s</string>
+    <string name="handoff_turns">%1$d turns in the original chat, handed off at turn %2$d</string>
+    <string name="handoff_open_source">Open original chat</string>
+    <string name="handoff_failed">Couldn’t hand off: %1$s</string>
+</resources>

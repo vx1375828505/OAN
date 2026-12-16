@@ -304,6 +304,7 @@ import com.ai.assistance.quro.data.repository.MemoryRepository
 import com.ai.assistance.quro.data.repository.ProviderRepository
 import com.ai.assistance.quro.ui.browser.BrowserSheet
 import com.ai.assistance.quro.ui.theme.ChatColors
+import androidx.compose.material.icons.outlined.SwapHoriz
 import com.ai.assistance.quro.ui.theme.glassBackdrop
 import com.ai.assistance.quro.ui.components.MinisTextButton
 import com.ai.assistance.quro.ui.components.safeLaunchPicker
@@ -571,6 +572,8 @@ fun ChatScreen(
     /** [T-android-picker-provider-edit] Open one provider instance's settings —
      *  wired to the edit button on each provider section of the model picker. */
     onEditProviderClick: (instanceId: String) -> Unit = {},
+    /** [T-novel-handoff] 打开另一段对话（换模型接着写的新对话、交接分割线上的「回到原对话」）。 */
+    onOpenSession: (sessionId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1025,6 +1028,9 @@ fun ChatScreen(
     // backing state without needing fragile scope wiring.
     var showMoveSheet by remember { mutableStateOf(false) }
     var showClearChatDialog by remember { mutableStateOf(false) }
+    // [T-novel-handoff] 换模型接着写：选模型的弹窗、正在交接。
+    var showHandoffPicker by remember { mutableStateOf(false) }
+    var handoffBusy by remember { mutableStateOf(false) }
     // [T-android-delete-from-here] Id of the message a pending "Delete From
     // Here" would cut at, or null when no confirmation is open. Holding the
     // id (rather than a boolean plus a separate field) keeps the dialog and
@@ -3505,6 +3511,18 @@ fun ChatScreen(
                                     MenuItemIcon(Icons.Default.Search)
                                 },
                             )
+                            // [T-novel-handoff] 换模型接着写（照 Codex Host 的交接）：新开一条对话交给别的模型，原对话不动。
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.handoff_menu)) },
+                                enabled = messages.isNotEmpty() && !isStreaming && !handoffBusy,
+                                onClick = {
+                                    showChatMenu = false
+                                    showHandoffPicker = true
+                                },
+                                leadingIcon = {
+                                    MenuItemIcon(Icons.Outlined.SwapHoriz)
+                                },
+                            )
                             MinisMenuDivider()
                             // Clear Chat (iOS parity, red)
                             DropdownMenuItem(
@@ -4514,6 +4532,7 @@ fun ChatScreen(
                     is FlatChatItem.UserBubble -> grayedMap[originalMessageId(message.id)] == true
                     is FlatChatItem.AgentCallbackCard -> grayedMap[originalMessageId(message.id)] == true
                     is FlatChatItem.ScheduledTaskCardItem -> grayedMap[originalMessageId(message.id)] == true
+                    is FlatChatItem.HandoffCardItem -> grayedMap[originalMessageId(message.id)] == true
                     is FlatChatItem.AssistantHeader -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantText -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantMarkdownBlock -> grayedMap[originalMessageId(messageId)] == true
@@ -5154,6 +5173,11 @@ fun ChatScreen(
                             is FlatChatItem.ScheduledTaskCardItem -> ScheduledTaskCard(
                                 marker = item.marker,
                                 hostSessionId = viewModel.currentSessionId, // [T-port-sched-pill-visible] real id, not the draft route id
+                            )
+                            // [T-novel-handoff] 交接包：交接分割线，点开能回源对话。
+                            is FlatChatItem.HandoffCardItem -> HandoffDivider(
+                                marker = item.marker,
+                                onOpenSource = onOpenSession,
                             )
                             // [T-p2-delegate-render] A helper block gets its
                             // own card; everything else keeps the pill.
@@ -8171,6 +8195,39 @@ fun ChatScreen(
             // T137: Clear Chat confirmation. Wipes messages + agent history +
             // compact markers; the session row, workspace files, attachments,
             // and offload payloads are intentionally preserved (iOS parity).
+            if (showHandoffPicker) {
+                val handoffModels = remember { com.ai.assistance.quro.core.novel.room.RoomRuntime.modelOptions(context) }
+                com.ai.assistance.quro.ui.novel.ModelChoiceDialog(
+                    title = stringResource(R.string.handoff_pick_title),
+                    showFollowDefault = false,
+                    current = null,
+                    models = handoffModels,
+                    footer = stringResource(R.string.handoff_pick_hint),
+                    onDismiss = { showHandoffPicker = false },
+                    onPick = { entryId ->
+                        showHandoffPicker = false
+                        val sourceId = viewModel.currentSessionId
+                        if (entryId != null && sourceId != null && !handoffBusy) {
+                            handoffBusy = true
+                            coroutineScope.launch {
+                                runCatching {
+                                    com.ai.assistance.quro.core.novel.handoff.HandoffRuntime.handoff(context, sourceId, entryId)
+                                }.onSuccess { newId ->
+                                    onOpenSession(newId)
+                                }.onFailure {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(R.string.handoff_failed, it.message ?: it.javaClass.simpleName),
+                                        android.widget.Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                                handoffBusy = false
+                            }
+                        }
+                    },
+                )
+            }
+
             if (showClearChatDialog) {
                 MinisAlertDialog(
                     onDismissRequest = { showClearChatDialog = false },

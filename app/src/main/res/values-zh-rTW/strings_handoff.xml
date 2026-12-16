@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handoff_menu">換模型接著寫</string>
+    <string name="handoff_pick_title">交給哪個模型？</string>
+    <string name="handoff_pick_hint">會新開一條對話，用這個模型，把這段對話整理成交接紀錄給它。這段對話保持不動。</string>
+    <string name="handoff_divider">從「%1$s」接手 · %2$s → %3$s</string>
+    <string name="handoff_turns">原對話共 %1$d 輪，在第 %2$d 輪交接</string>
+    <string name="handoff_open_source">回到原對話</string>
+    <string name="handoff_failed">沒交接成：%1$s</string>
+</resources>

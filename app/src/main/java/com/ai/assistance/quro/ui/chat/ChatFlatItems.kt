@@ -334,6 +334,20 @@ internal sealed class FlatChatItem {
         override fun hashCode(): Int = message.hashCode()
     }
 
+    /**
+     * [T-novel-handoff] 换模型接着写时新对话的第一条：交接包，画成交接分割线，不画成用户气泡。
+     */
+    class HandoffCardItem(
+        val message: ChatMessage,
+        val marker: com.ai.assistance.quro.core.novel.handoff.HandoffPack.Marker,
+    ) : FlatChatItem() {
+        override val key = "handoff:${message.id}"
+        override val contentType = "handoff"
+        override fun equals(other: Any?): Boolean =
+            this === other || (other is HandoffCardItem && message == other.message)
+        override fun hashCode(): Int = message.hashCode()
+    }
+
     class AgentCallbackCard(
         val message: ChatMessage,
         val callback: com.ai.assistance.quro.agent.jobs.AgentCallback,
@@ -677,6 +691,7 @@ internal fun ChatMessage.rendersAsUserBubble(): Boolean {
     if (role != "user") return false
     if (com.ai.assistance.quro.scheduled.ScheduledTaskMarker.parse(content) != null) return false
     if (com.ai.assistance.quro.agent.jobs.AgentCallback.isCallbackText(content)) return false
+    if (com.ai.assistance.quro.core.novel.handoff.HandoffPack.parse(content) != null) return false
     return true
 }
 
@@ -714,6 +729,7 @@ internal fun buildFlatChatItems(
             is FlatChatItem.UserBubble -> FlatChatItem.UserBubble(item.message.copy(id = "${item.message.id}#$n"), item.precededByUser)
             is FlatChatItem.AgentCallbackCard -> FlatChatItem.AgentCallbackCard(item.message.copy(id = "${item.message.id}#$n"), item.callback)
             is FlatChatItem.ScheduledTaskCardItem -> FlatChatItem.ScheduledTaskCardItem(item.message.copy(id = "${item.message.id}#$n"), item.marker)
+            is FlatChatItem.HandoffCardItem -> FlatChatItem.HandoffCardItem(item.message.copy(id = "${item.message.id}#$n"), item.marker)
             is FlatChatItem.AssistantHeader -> item.copy(messageId = "${item.messageId}#$n")
             is FlatChatItem.AssistantText -> FlatChatItem.AssistantText(
                 messageId = "${item.messageId}#$n",
@@ -767,6 +783,12 @@ internal fun buildFlatChatItems(
             val sched = com.ai.assistance.quro.scheduled.ScheduledTaskMarker.parse(message.content)
             if (sched != null) {
                 out.add(dedupe(FlatChatItem.ScheduledTaskCardItem(message, sched)))
+                continue
+            }
+            // [T-novel-handoff] 交接包画成交接分割线。
+            val handoff = com.ai.assistance.quro.core.novel.handoff.HandoffPack.parse(message.content)
+            if (handoff != null) {
+                out.add(dedupe(FlatChatItem.HandoffCardItem(message, handoff)))
                 continue
             }
             // [T-p2-agent-callback] A system-written agent callback renders as
@@ -1076,7 +1098,8 @@ internal object AssistantHeaderRule {
     /** A user-role message the system wrote: it renders as a card, not as a turn. */
     fun isSystemWrittenTurn(message: ChatMessage): Boolean =
         com.ai.assistance.quro.agent.jobs.AgentCallback.isCallbackText(message.content) ||
-            (message.role == "user" && com.ai.assistance.quro.scheduled.ScheduledTaskMarker.parse(message.content) != null)
+            (message.role == "user" && com.ai.assistance.quro.scheduled.ScheduledTaskMarker.parse(message.content) != null) ||
+            (message.role == "user" && com.ai.assistance.quro.core.novel.handoff.HandoffPack.parse(message.content) != null)
 }
 
 

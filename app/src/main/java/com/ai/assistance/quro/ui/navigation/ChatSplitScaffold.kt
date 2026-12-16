@@ -1045,6 +1045,8 @@ fun ChatSplitScaffoldRoute(
                 // from the Move-to sheet's New Chat row, which works here for
                 // the same reason onNewChat does.
                 onMoveToSession = { targetId -> onMoveToInPane(targetId) },
+                // [T-novel-handoff] 换模型接着写后打开新对话；交接分割线上回到原对话。
+                onOpenSession = { targetId -> onMoveToInPane(targetId) },
                 onBrowseChatFiles = { navController.safeNavigate(Routes.chatFiles(sessionId)) },
                 onBrowseChatFolder = { path -> navController.safeNavigate(Routes.chatFiles(sessionId, path)) },
                 onPreviewAttachment = { item ->
