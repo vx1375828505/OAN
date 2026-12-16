@@ -2983,12 +2983,12 @@ fun ChatScreen(
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
         // under the pill instead of scrolling beneath it. The app bar keeps
         // its old indentation to keep this diff small.
-        topBar = { Column(
+        topBar = { val veil = ChatColors.background
+            Column(
             // [T-phone-top-veil] Phone home (Codex Host): no flat bar - a soft
             // veil fades from the page colour to clear, 32dp past the bar, so
             // the first messages dissolve under the glass buttons.
             if (phoneHomeChrome) Modifier.drawBehind {
-                val veil = ChatColors.background
                 drawRect(
                     brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                         0f to veil.copy(alpha = 0.78f),
