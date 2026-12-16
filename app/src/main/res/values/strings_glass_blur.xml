@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-glass-blur] 设置 → 外观 → 玻璃效果 -->
+    <string name="appearance_section_glass">Glass effect</string>
+    <string name="appearance_glass_auto">Automatic</string>
+    <string name="appearance_glass_on">Always blur</string>
+    <string name="appearance_glass_off">No blur</string>
+    <string name="appearance_glass_footer">Real blur behind the side drawer needs Android 12 or later. Automatic turns it off on low-memory phones and in battery saver. Without blur, panels keep the same frosted look.</string>
+</resources>

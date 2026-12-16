@@ -1547,3 +1547,12 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 文案：`strings_room.xml`（英 / 简 / 繁）。
 - 单测：`RoomSchedulerTest`（@ 叫醒和接力、没 @ 不叫人、出错 / 抛异常 / 超时留提示、NO_REPLY 不进群、互相 @ 到上限停下、跑着又被叫补一轮、@ 补全、名字规则、预览截断）。
 - 还没做：角色读群聊全文的工具、给成员单独选模型、绑书。
+
+## 🌫️ Codex Host 移植 D1b：抽屉背后真模糊（2026-12-16，分支 `claude/project-thread-4be39f` → PR 到 main，`[T-glass-blur]`，不改版本号）
+
+- 手机左侧抽屉拉开时，背后的对话真模糊（糊 40，盖一层页面色，数值照 Codex Host 的 backdrop-filter），不再只是一块不透明的玻璃底。取景带上页面柔光底，抽屉后面不会只糊到字。
+- 新依赖 Haze `dev.chrisbanes.haze:haze:1.6.10`（Apache-2.0，NOTICE 已署名；1.6.x 对得上 Kotlin 2.1 / Compose 1.8+，1.7 起要 Kotlin 2.2 所以没用）。
+- 开关规则沿用 `GlassBlurPolicy`：Android 12 及以上才开；「自动」时低内存机、省电模式不开。新 `GlassBlur.kt`：`GlassBlurPrefs`（存在外观设置 `glass_blur_mode`，0 自动 / 1 开 / 2 关，改了立刻生效）、`rememberGlassBlurEnabled()`、`GlassHazeStyles`（大面板 / 小玻璃两套）。关掉或老机器走原来的假玻璃，样子不变。
+- 设置 → 外观 新增「玻璃效果：自动 / 总是模糊 / 不模糊」（`strings_glass_blur.xml` 英 / 简 / 繁）。
+- 只是外观，不碰数据。弹出菜单是单独窗口，模糊不过去，保持原样；顶栏和输入框的模糊留到动效那一块一起做。
+- 单测：`GlassThemeTest` 加设置读写和抽屉接线两条。

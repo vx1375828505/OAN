@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -345,6 +346,28 @@ fun AppearanceScreen(
                         )
                     },
                     showDivider = idx < themeRows.size - 1,
+                )
+            }
+        }
+
+        // -- [T-glass-blur] Glass effect: Automatic / Always blur / No blur --
+        SettingsSection(
+            header = stringResource(R.string.appearance_section_glass),
+            footer = stringResource(R.string.appearance_glass_footer),
+        ) {
+            val glassMode by remember { com.ai.assistance.quro.ui.theme.GlassBlurPrefs.mode(context.applicationContext) }
+                .collectAsState()
+            val glassRows = listOf(
+                com.ai.assistance.quro.ui.theme.GlassBlurMode.AUTO to stringResource(R.string.appearance_glass_auto),
+                com.ai.assistance.quro.ui.theme.GlassBlurMode.ON to stringResource(R.string.appearance_glass_on),
+                com.ai.assistance.quro.ui.theme.GlassBlurMode.OFF to stringResource(R.string.appearance_glass_off),
+            )
+            glassRows.forEachIndexed { idx, (mode, label) ->
+                SettingsChoiceRow(
+                    title = label,
+                    selected = (glassMode ?: com.ai.assistance.quro.ui.theme.GlassBlurMode.AUTO) == mode,
+                    onSelect = { com.ai.assistance.quro.ui.theme.GlassBlurPrefs.set(context.applicationContext, mode) },
+                    showDivider = idx < glassRows.size - 1,
                 )
             }
         }

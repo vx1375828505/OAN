@@ -1,5 +1,7 @@
 package com.ai.assistance.quro.ui.navigation
 
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -166,6 +168,9 @@ internal fun PhoneDrawerShell(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
+    // [T-glass-blur] Android 12+ 抽屉背后真模糊（对话糊开透出来）；老机器 / 关掉时还是原来的玻璃底。
+    val blurOn = com.ai.assistance.quro.ui.theme.rememberGlassBlurEnabled()
+    val haze = dev.chrisbanes.haze.rememberHazeState(blurEnabled = blurOn)
 
     BoxWithConstraints(Modifier.fillMaxSize().glassBackdrop(dark)) {
         val drawerWidth = phoneDrawerWidthDp(maxWidth.value).dp
@@ -212,6 +217,8 @@ internal fun PhoneDrawerShell(
             Box(
                 Modifier
                     .fillMaxSize()
+                    // 模糊的取景要带上页面底（柔光），不然抽屉后面只糊到对话字。
+                    .then(if (blurOn) Modifier.hazeSource(haze).glassBackdrop(dark) else Modifier)
                     .pointerInput(widthPx) {
                         drawerDragGestures(
                             opening = true,
@@ -268,7 +275,13 @@ internal fun PhoneDrawerShell(
                         .offset { IntOffset(offset.value.roundToInt(), 0) }
                         .shadow(18.dp, shape, ambientColor = GlassTokens.shadow(dark), spotColor = GlassTokens.shadow(dark))
                         .clip(shape)
-                        .glassBackdrop(dark)
+                        .then(
+                            if (blurOn) {
+                                Modifier.hazeEffect(haze, com.ai.assistance.quro.ui.theme.GlassHazeStyles.panel(dark))
+                            } else {
+                                Modifier.glassBackdrop(dark)
+                            },
+                        )
                         .border(GlassTokens.HairlineWidth, GlassTokens.highlight(dark), shape)
                         .pointerInput(widthPx) {
                             drawerDragGestures(
@@ -375,3 +388,4 @@ private fun rememberReduceMotion(): Boolean {
         }.getOrDefault(false)
     }
 }
+

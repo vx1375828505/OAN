@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-glass-blur] 设置 → 外观 → 玻璃效果 -->
+    <string name="appearance_section_glass">玻璃效果</string>
+    <string name="appearance_glass_auto">自動</string>
+    <string name="appearance_glass_on">總是模糊</string>
+    <string name="appearance_glass_off">不模糊</string>
+    <string name="appearance_glass_footer">側邊抽屜背後的真模糊需要 Android 12 及以上。自動：低記憶體手機和省電模式下不開。不模糊時面板還是同樣的磨砂樣子。</string>
+</resources>
