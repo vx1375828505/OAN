@@ -3,7 +3,7 @@ package com.ai.assistance.quro.core.novel.room
 /**
  * [T-novel-room] 叫醒一个成员时，把它没读过的群消息打成一包（规则照 Codex Host 重写）。
  *
- * - 整包最多 16 KiB（UTF-8 字节），单条最多 4 KiB；长消息截断并提示用 `room_read` 读全文。
+ * - 整包最多 16 KiB（UTF-8 字节），单条最多 4 KiB；长消息截断并注明。
  * - 放不下时保留最新的，前面省略的条数写在开头。
  * - 纯函数，按字节算，不会把一个汉字劈成两半。
  */
@@ -39,7 +39,7 @@ object RoomUnread {
             val bodyLimit = (messageBytes - utf8Len(head)).coerceAtLeast(0)
             val body = if (utf8Len(m.text) > bodyLimit) {
                 truncated += m.seq
-                val hint = "…（太长截断，需要全文用 room_read 读第 ${m.seq} 条）"
+                val hint = "…（第 ${m.seq} 条太长，后面截掉了）"
                 takeUtf8(m.text, (bodyLimit - utf8Len(hint)).coerceAtLeast(0)) + hint
             } else {
                 m.text
@@ -55,7 +55,7 @@ object RoomUnread {
         }
         lines.reverse()
         val text = buildString {
-            if (omitted > 0) append("（前面还有 ").append(omitted).append(" 条没放进来，需要时用 room_read 读）\n")
+            if (omitted > 0) append("（前面还有 ").append(omitted).append(" 条太早，没放进来）\n")
             lines.forEach { append(it).append('\n') }
         }.trimEnd('\n')
         return Pack(text, unread.last().seq, lines.size, omitted, truncated.reversed())

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -56,6 +57,7 @@ internal fun DrawerSidebarHeader(
     onSearch: () -> Unit,
     onBookshelf: () -> Unit,
     onCollab: () -> Unit,
+    onGroupChat: () -> Unit,
     onScheduled: () -> Unit,
 ) {
     Column(
@@ -89,6 +91,7 @@ internal fun DrawerSidebarHeader(
         DrawerNavRow(MinisIcons.SquareAndPencil, stringResource(R.string.new_chat), onNewChat)
         DrawerNavRow(Icons.Outlined.Search, stringResource(R.string.sessionlist_search_action), onSearch)
         DrawerNavRow(Icons.Outlined.Book, stringResource(R.string.drawer_bookshelf), onBookshelf)
+        DrawerNavRow(Icons.Outlined.Forum, stringResource(R.string.drawer_group_chat), onGroupChat)
         DrawerNavRow(Icons.Outlined.Groups, stringResource(R.string.novel_collab_entry), onCollab)
         DrawerNavRow(
             Icons.Outlined.Schedule,

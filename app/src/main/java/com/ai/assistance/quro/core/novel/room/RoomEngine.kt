@@ -99,6 +99,23 @@ class RoomEngine(private val store: RoomStore, private val clock: () -> Long = S
         return Posted(msg, d.room, d.wake, d.notes)
     }
 
+    /** 系统提示（谁没回上、到线暂停之类），进群给人看，不叫醒谁。 */
+    fun postSystem(roomId: String, text: String): RoomMessage {
+        require(text.isNotBlank()) { "message is blank" }
+        val (msg, _) = store.appendMessage(roomId) { seq ->
+            RoomMessage(seq, newId(), AuthorKind.SYSTEM, null, text, createdAt = clock())
+        }
+        return msg
+    }
+
+    fun room(roomId: String): Room? = store.getRoom(roomId)
+
+    fun rooms(): List<Room> = store.listRooms()
+
+    fun recentMessages(roomId: String, limit: Int): List<RoomMessage> = store.recentMessages(roomId, limit)
+
+    fun memory(roomId: String): String = store.readMemory(roomId)
+
     /**
      * 叫醒 [memberId] 时发给它的话；同时把它的已读、已见名单版本、已见备忘版本存回。
      * [contextCompacted]：它的会话刚被压缩过，名单和备忘要重发。

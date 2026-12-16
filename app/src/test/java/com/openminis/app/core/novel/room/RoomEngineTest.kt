@@ -99,7 +99,7 @@ class RoomEngineTest {
         assertEquals(3, p.lastSeq)
         assertEquals(listOf(2L), p.truncatedSeqs)
         assertEquals(1, p.omittedEarlier)
-        assertTrue(p.text.contains("room_read 读第 2 条"))
+        assertTrue(p.text.contains("第 2 条太长，后面截掉了"))
         assertTrue(RoomUnread.utf8Len(p.text) <= 5000 + 200)
         assertFalse(p.text.contains("[#1 "))
     }

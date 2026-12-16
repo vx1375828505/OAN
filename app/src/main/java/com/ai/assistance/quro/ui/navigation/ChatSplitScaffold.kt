@@ -981,6 +981,19 @@ fun ChatSplitScaffoldRoute(
         },
         detailPane = { sessionId, onBackInPane, onNewChatInPane, onMoveToInPane,
             onToggleSidebar, sidebarCollapsed ->
+            // [T-novel-room-ui] 写作群聊的锚点会话打开的是群聊页，不是普通对话页。
+            val roomContext = androidx.compose.ui.platform.LocalContext.current
+            val roomId = androidx.compose.runtime.remember(sessionId) {
+                com.ai.assistance.quro.core.novel.room.RoomRuntime.roomIdForSession(roomContext, sessionId)
+            }
+            if (roomId != null) {
+                com.ai.assistance.quro.ui.novel.room.RoomScreen(
+                    roomId = roomId,
+                    onBack = onBackInPane,
+                    isTwoPane = shouldUseTwoPane(),
+                    onOpenSession = { memberSessionId -> onMoveToInPane(memberSessionId) },
+                )
+            } else
             com.ai.assistance.quro.ui.chat.ChatScreen(
                 // The pane navigator's contentKey IS the session id, so a
                 // draft ("__new__…") flows through unchanged and ChatScreen's
