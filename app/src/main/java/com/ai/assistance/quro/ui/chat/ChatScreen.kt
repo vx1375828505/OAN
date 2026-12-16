@@ -2973,6 +2973,7 @@ fun ChatScreen(
         // map (which is last-writer-wins across sessions).
         LocalMarkdownSessionId provides sessionId,
     ) {
+    val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Scaffold(
         // [T-glass-theme] Glass page: base colour + soft glows (opaque).
         modifier = Modifier.glassBackdrop(ChatColors.isDark),
@@ -2982,7 +2983,24 @@ fun ChatScreen(
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
         // under the pill instead of scrolling beneath it. The app bar keeps
         // its old indentation to keep this diff small.
-        topBar = { Column {
+        topBar = { val veil = ChatColors.background
+            Column(
+            // [T-phone-top-veil] Phone home (Codex Host): no flat bar - a soft
+            // veil fades from the page colour to clear, 32dp past the bar, so
+            // the first messages dissolve under the glass buttons.
+            if (phoneHomeChrome) Modifier.drawBehind {
+                drawRect(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to veil.copy(alpha = 0.78f),
+                        0.44f to veil.copy(alpha = 0.58f),
+                        0.74f to veil.copy(alpha = 0.24f),
+                        1f to veil.copy(alpha = 0f),
+                        endY = size.height + 32.dp.toPx(),
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height + 32.dp.toPx()),
+                )
+            } else Modifier,
+        ) {
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "Minis" + group row + provider·model row
@@ -3316,11 +3334,20 @@ fun ChatScreen(
                     // sidebar drawer (Codex Host style glass circle), no back arrow.
                     val phoneDrawer = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current
                     if (phoneDrawer != null) {
+                        // [T-phone-top-veil] Amber dot when another chat is
+                        // waiting for an answer (Codex Host's sidebar badge).
+                        val pendingAsks by com.ai.assistance.quro.agent.userask.UserAskCenter.asks.collectAsState()
+                        val shownId = ChatViewModelStore.rememberPersistedId(sessionId)
+                        val otherWaiting = pendingAsks.values.any {
+                            it.state == com.ai.assistance.quro.agent.userask.UserAskState.PENDING &&
+                                it.sessionId != shownId && it.sessionId != sessionId
+                        }
                         com.ai.assistance.quro.ui.components.GlassIconButton(
                             icon = com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
                             contentDescription = stringResource(R.string.chat_show_sidebar),
                             onClick = { phoneDrawer.toggle() },
-                            modifier = Modifier.padding(start = 8.dp),
+                            modifier = Modifier.padding(start = 4.dp),
+                            badge = if (otherWaiting) com.ai.assistance.quro.ui.components.GlassDroplet.WaitingBadge else null,
                         )
                     } else
                     // [T-android-tablet-split] See `isTwoPane`.
@@ -3781,8 +3808,8 @@ fun ChatScreen(
                 },
                 windowInsets = WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = ChatColors.background.copy(alpha = 0.92f),
-                    scrolledContainerColor = ChatColors.background.copy(alpha = 0.92f),
+                    containerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    scrolledContainerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
                 ),
                 // [T-android-topbar-shrink] 76dp → 68dp. The earlier
                 // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the

@@ -65,4 +65,24 @@ class PhoneHomeTest {
         assertTrue(list.contains("DrawerSidebarFooter("))
         assertEquals("the shell menu exists once and is reused", 1, Regex("""IconButton\(onClick = \{ showOverflowMenu = true \}\)""").findAll(list).count())
     }
+
+    @Test
+    fun `glass droplet buttons use Codex Host sizes`() {
+        val d = com.ai.assistance.quro.ui.components.GlassDroplet
+        assertEquals(36f, d.Size.value, 0f)
+        assertEquals(34f, d.ItemSize.value, 0f)
+        assertEquals(17f, d.IconSize.value, 0f)
+        assertEquals(140, d.PRESS_MS)
+        assertEquals(0.84f, d.fill(false).alpha, 0.01f)
+        assertEquals(0.78f, d.fill(true).alpha, 0.01f)
+    }
+
+    @Test
+    fun `wiring - phone top bar is a fading veil, not a flat bar`() {
+        val chat = ProductionSources.read("ui/chat/ChatScreen.kt")
+        assertTrue(chat.contains("val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null"))
+        assertTrue(chat.contains("0f to veil.copy(alpha = 0.78f),"))
+        assertTrue(chat.contains("containerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),"))
+        assertTrue(chat.contains("badge = if (otherWaiting) com.ai.assistance.quro.ui.components.GlassDroplet.WaitingBadge else null,"))
+    }
 }
