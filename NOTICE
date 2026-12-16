@@ -121,6 +121,23 @@ Eclipse JGit (org.eclipse.jgit)
            of the on-device scripting sandbox.
 
 ----------------------------------------------------------------------
+DESIGN REFERENCE (rewritten, no source copied)
+----------------------------------------------------------------------
+
+Codex Host
+  License: LGPL-3.0 (its web UI, apps/web-ui, derives from DeepSeek
+           Harness under MIT)
+  Copyright: BytePioneer-AI and Codex Host contributors
+  Source:  https://github.com/BytePioneer-AI/codex-host (main b529784)
+  Note:    OAN's sidebar session tree, writing group chat (mentions,
+           shared room memory, relay limit), model handoff, motion and
+           frosted-glass theme follow Codex Host's published design and
+           system logic, rewritten in Kotlin/Compose. No Codex Host source
+           file is included. If a file is ever copied, it keeps its
+           original copyright header and is listed here with its changes.
+           See docs/CODEX_HOST_PORT_PLAN.md.
+
+----------------------------------------------------------------------
 OFFLINE AI MODEL ENGINES (source-compiled, full flavor only)
 ----------------------------------------------------------------------
 
