@@ -375,9 +375,17 @@ fun AppNavigation(
     // regardless of mode 1 / 2 / 0. Wait for the start destination to
     // settle into RESUMED before navigating; for mode 3 (Home) we don't
     // need to navigate at all so we can skip the wait entirely.
+    // [T-phone-home] On a phone the launch preference picks which chat the
+    // home screen (conversation + drawer) shows, instead of pushing a chat
+    // over a session-list home. Decided once per AppNavigation.
+    val phoneHome = !shouldUseTwoPane()
+    remember { PhoneHome.reset(); true }
     LaunchedEffect(Unit) {
         val hasDeepLink = initialDeepLink != null && initialDeepLink !is DeepLinkAction.Unknown
-        if (hasDeepLink) return@LaunchedEffect
+        if (hasDeepLink) {
+            if (phoneHome) PhoneHome.resolve(null, openDrawer = false)
+            return@LaunchedEffect
+        }
         val hasPendingShare =
             com.ai.assistance.quro.share.ShareCoordinator.bufferVersion.value > 0
         // [T-android-share-routing] A cold start that carries a share always
@@ -395,6 +403,7 @@ fun AppNavigation(
                     popUpTo(Routes.SESSION_LIST) { inclusive = false }
                 }
             }
+            if (phoneHome) PhoneHome.resolve(null, openDrawer = false)
             return@LaunchedEffect
         }
         val rawMode = getAppearancePrefs(context).getInt(KEY_LAUNCH_SESSION, 0)
@@ -469,7 +478,10 @@ fun AppNavigation(
                 // [T-child-session-leak] "Resume what I was doing" must never
                 // land in a hidden agent child session.
                 val latest = chatRepository.dao.listSessions().firstOrNull { !it.isChild }
-                    ?: return@LaunchedEffect
+                    ?: run {
+                        if (phoneHome) PhoneHome.resolve(null, openDrawer = true)
+                        return@LaunchedEffect
+                    }
                 val fresh = System.currentTimeMillis() - latest.updatedAt < autoThresholdMs
                 // [XSessionDiag] Hypothesis 1: auto mode silently RESUMES the most
                 // recently updated session, so a restored backup whose updatedAt is
@@ -491,7 +503,12 @@ fun AppNavigation(
                 if (fresh) Routes.chat(latest.id) else Routes.chat("__new__${java.util.UUID.randomUUID()}")
             }
         }
-        if (target != null) {
+        if (phoneHome) {
+            // [T-phone-home] Hand the choice to the home shell; "Home" (no
+            // target) = a new chat with the drawer open, so the list and the
+            // first-run steps are still the first thing seen.
+            PhoneHome.resolve(PhoneHome.sessionIdOfRoute(target), openDrawer = target == null)
+        } else if (target != null) {
             // T314: navigate directly without the safeNavigate guard.
             // safeNavigate exists to defang back-then-tap-settings races
             // where a popped destination is mid-tear-down — it requires

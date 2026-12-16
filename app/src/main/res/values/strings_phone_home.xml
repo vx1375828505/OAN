@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [T-phone-home] 手机抽屉（设计参考 Codex Host） -->
+    <string name="drawer_sessions">Chats</string>
+    <string name="drawer_bookshelf">Bookshelf</string>
+</resources>
