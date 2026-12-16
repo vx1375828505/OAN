@@ -34,4 +34,11 @@
     <string name="room_send">发送</string>
     <string name="room_member_add_title">加成员</string>
     <string name="room_add">加入</string>
+    <string name="room_pick_model">换模型</string>
+    <string name="room_model_line">模型：%1$s</string>
+    <string name="room_model_follow_default">模型：跟随默认</string>
+    <string name="room_model_missing">原来选的模型没了，先跟随默认</string>
+    <string name="room_model_default">跟随默认</string>
+    <string name="room_model_default_hint">默认模型组，没设就用第一个可用模型</string>
+    <string name="room_model_none">还没有可用的模型，先在设置里加一个</string>
 </resources>

@@ -61,6 +61,19 @@ class RoomEngine(private val store: RoomStore, private val clock: () -> Long = S
         room.copy(leaderMemberId = memberId)
     }
 
+    /**
+     * [T-novel-room-model] 给成员单独指定模型；[modelEntryId] 为空 = 跟随默认。
+     * 模型不写进名单，所以不涨名单版本（不用重发名单）。
+     */
+    fun setMemberModel(roomId: String, memberId: String, modelEntryId: String?): Room {
+        val room = requireRoom(roomId)
+        require(room.member(memberId) != null) { "no member $memberId" }
+        val members = room.members.map { if (it.id == memberId) it.copy(modelEntryId = modelEntryId) else it }
+        val next = room.copy(members = members, updatedAt = clock())
+        store.saveRoom(next)
+        return next
+    }
+
     fun setRelayLimit(roomId: String, limit: Int): Room {
         val room = requireRoom(roomId)
         val next = room.copy(relayLimit = limit.coerceIn(1, Room.MAX_RELAY_LIMIT), updatedAt = clock())

@@ -36,6 +36,7 @@ object RoomRuntime {
                 engine = engine,
                 scope = scope,
                 runTurn = { sessionId, prompt ->
+                    runCatching { syncModel(app as MinisApp, sessionId) }
                     HeadlessChatRunner.runTurn(sessionId, prompt, TurnContext(context = app, sessionId = sessionId))
                 },
                 onMessage = { room, preview ->
@@ -115,6 +116,65 @@ object RoomRuntime {
             parentSessionId = room.anchorSessionId,
         )
         return s.withEngine { addMember(room.id, name, child.id, note) }
+    }
+
+    /** 群聊成员能选的模型（id → 名字），按设置里的顺序。 */
+    data class ModelOption(val entryId: String, val name: String, val provider: String)
+
+    fun modelOptions(context: Context): List<ModelOption> {
+        val repo = (context.applicationContext as MinisApp).providerRepository
+        return repo.allVisibleEntries().map { e ->
+            ModelOption(e.id, e.model.displayName, repo.instance(e.providerInstanceId)?.label.orEmpty())
+        }
+    }
+
+    /**
+     * [T-novel-room-model] 给成员换模型（[entryId] 为空 = 跟随默认）。
+     * 存进房间；它没在想的话马上切它的会话，在想就等这轮完、下一轮开跑前再切。
+     */
+    fun setMemberModel(context: Context, roomId: String, memberId: String, entryId: String?) {
+        val app = context.applicationContext as MinisApp
+        val s = scheduler(app)
+        val room = s.withEngine { setMemberModel(roomId, memberId, entryId) }
+        val member = room.member(memberId) ?: return
+        if (s.busy.value[roomId]?.contains(memberId) == true) return
+        scope.launch { runCatching { syncModel(app, member.sessionId) } }
+    }
+
+    /** 成员会话的模型对齐到它该用的那个（每轮开跑前都对一次）。 */
+    private suspend fun syncModel(app: MinisApp, sessionId: String) {
+        val member = scheduler(app).withEngineQuiet {
+            rooms().firstNotNullOfOrNull { r -> r.members.firstOrNull { it.sessionId == sessionId } }
+        } ?: return
+        val repo = app.providerRepository
+        val cfg = repo.config.value
+        val defaultGroup = cfg.defaultPrimaryGroupId?.takeIf { gid -> cfg.modelGroups.any { it.id == gid } }
+        val target = RoomModelChoice.resolve(member.modelEntryId, repo.allVisibleEntries().map { it.id }, defaultGroup)
+        val vm = HeadlessChatRunner.existingViewModel(sessionId)
+        if (vm == null) {
+            // 会话还没在内存里：写进它的绑定，下次打开/开跑时按绑定恢复。
+            when (target) {
+                is RoomModelChoice.Target.Entry -> HeadlessChatRunner.applyModelOverride(app, sessionId, target.entryId, null)
+                is RoomModelChoice.Target.Group -> HeadlessChatRunner.applyModelOverride(app, sessionId, null, target.groupId)
+                RoomModelChoice.Target.None -> Unit
+            }
+            return
+        }
+        if (vm.isStreaming.value) return
+        withContext(Dispatchers.Main) {
+            when (target) {
+                is RoomModelChoice.Target.Entry ->
+                    if (vm.activeEntryId.value != target.entryId || vm.selectedGroupId.value != null) {
+                        // selectEntry 会把它记成「上次用的模型」，新对话会默认用它；群聊里换模型不该影响那个。
+                        val prev = repo.lastUsedEntryId
+                        vm.selectEntry(target.entryId)
+                        repo.lastUsedEntryId = prev
+                    }
+                is RoomModelChoice.Target.Group ->
+                    if (vm.selectedGroupId.value != target.groupId) vm.selectGroup(target.groupId)
+                RoomModelChoice.Target.None -> Unit
+            }
+        }
     }
 
     private fun defaultModelId(app: MinisApp): String =
