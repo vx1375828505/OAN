@@ -106,10 +106,10 @@
     <string name="restore_stop_title">停止還原</string>
     <string name="restore_stop_message">確定要停止目前的還原過程嗎？已還原的內容將保留，未還原的內容將中止。</string>
     <string name="restore_stop_confirm">停止還原</string>
-    <string name="restore_stop_cancel">继续</string>
+    <string name="restore_stop_cancel">繼續</string>
     <string name="restore_stop_action">停止還原</string>
     <string name="backup_restoring_percent">正在還原 %1$s %2$d%% (%3$d/%4$d)</string>
-    <string name="restore_eta_almost_done">即将完成…</string>
+    <string name="restore_eta_almost_done">即將完成…</string>
     <string name="restore_eta_seconds">預計剩餘約 %1$d 秒</string>
     <string name="restore_eta_minutes">預計剩餘 %1$d 分 %2$d 秒</string>
     <string name="overlay_streaming">正在輸出…</string>
@@ -366,7 +366,7 @@
     <string name="token_usage_sheet_title">工作階段 Token 用量</string>
     <string name="token_usage_section_context">上下文</string>
     <string name="token_usage_context_used">已用上下文</string>
-    <string name="token_usage_context_window">上下文窗口</string>
+    <string name="token_usage_context_window">上下文視窗</string>
     <string name="token_usage_max_output">最大輸出</string>
     <string name="token_usage_section_thinking">思考</string>
     <string name="token_usage_thinking_label">思考</string>
@@ -1095,7 +1095,7 @@
     <string name="add_provider_signing_in">正在登入…</string>
     <string name="add_provider_oauth_network_unreachable">無法連線至登入伺服器。請檢查您的網路或 Proxy 設定後再試一次。</string>
     <string name="add_provider_or_configure_manually">或手動配置</string>
-    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.</string>
+    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">第三方 Coding Plan（如 MiniMax、Kimi）或相容的代理端點，請手動填寫 API 基礎網址和 Bearer 權杖。</string>
     <string name="add_provider_bearer_token">Bearer Token</string>
     <string name="add_custom_model_model_id">模型 ID</string>
     <string name="add_custom_model_display_name_optional">顯示名稱（選填）</string>

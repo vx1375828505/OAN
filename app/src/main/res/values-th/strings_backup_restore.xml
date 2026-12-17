@@ -6,7 +6,7 @@
      backup_creds_kept, whose text promised the opposite. -->
 <!-- Not translated yet: English source on purpose (B01, 2026-10-15). -->
 <resources>
-    <string name="backup_restore_merge_footer">Restore merges the backup into this device. When an item exists in both — a provider, a model\'s settings or a model group with the same name — the backup\'s version is used, even if the one on this device is newer. That includes API keys; an account signed in on this device is kept unless its sign-in has expired. Nothing that exists only on this device is deleted.</string>
-    <string name="backup_restore_creds_restored">Credentials were restored for %1$d provider(s) from the backup. The backup\'s API keys replace the ones on this device; an account signed in on this device is kept unless its sign-in had expired.</string>
-    <string name="backup_restore_creds_kept">No credentials were changed: the API keys on this device already match the backup, and accounts signed in here were kept because their sign-in is not marked as expired.</string>
+    <string name="backup_restore_merge_footer">การกู้คืนจะรวมข้อมูลสำรองเข้ากับอุปกรณ์นี้ เมื่อรายการหนึ่งมีอยู่ทั้งสองที่ (ผู้ให้บริการ การตั้งค่าโมเดล หรือกลุ่มโมเดลที่ชื่อเดียวกัน) จะใช้เวอร์ชันจากข้อมูลสำรอง แม้ของในอุปกรณ์นี้จะใหม่กว่า รวมถึงคีย์ API ด้วย บัญชีที่ลงชื่อเข้าใช้ในอุปกรณ์นี้จะยังอยู่ เว้นแต่การลงชื่อเข้าใช้หมดอายุแล้ว สิ่งที่มีอยู่ในอุปกรณ์นี้เท่านั้นจะไม่ถูกลบ</string>
+    <string name="backup_restore_creds_restored">กู้คืนข้อมูลรับรองจากข้อมูลสำรองให้ผู้ให้บริการ %1$d ราย คีย์ API จากข้อมูลสำรองจะแทนที่คีย์ในอุปกรณ์นี้ บัญชีที่ลงชื่อเข้าใช้ในอุปกรณ์นี้จะยังอยู่ เว้นแต่การลงชื่อเข้าใช้หมดอายุแล้ว</string>
+    <string name="backup_restore_creds_kept">ไม่มีการเปลี่ยนข้อมูลรับรอง: คีย์ API ในอุปกรณ์นี้ตรงกับข้อมูลสำรองอยู่แล้ว และบัญชีที่ลงชื่อเข้าใช้ยังคงไว้ เพราะไม่ได้ถูกระบุว่าการลงชื่อเข้าใช้หมดอายุ</string>
 </resources>

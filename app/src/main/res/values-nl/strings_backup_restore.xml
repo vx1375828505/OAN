@@ -6,7 +6,7 @@
      backup_creds_kept, whose text promised the opposite. -->
 <!-- Not translated yet: English source on purpose (B01, 2026-10-15). -->
 <resources>
-    <string name="backup_restore_merge_footer">Restore merges the backup into this device. When an item exists in both — a provider, a model\'s settings or a model group with the same name — the backup\'s version is used, even if the one on this device is newer. That includes API keys; an account signed in on this device is kept unless its sign-in has expired. Nothing that exists only on this device is deleted.</string>
-    <string name="backup_restore_creds_restored">Credentials were restored for %1$d provider(s) from the backup. The backup\'s API keys replace the ones on this device; an account signed in on this device is kept unless its sign-in had expired.</string>
-    <string name="backup_restore_creds_kept">No credentials were changed: the API keys on this device already match the backup, and accounts signed in here were kept because their sign-in is not marked as expired.</string>
+    <string name="backup_restore_merge_footer">Herstellen voegt de back-up samen met dit apparaat. Als een item op beide plekken bestaat (een aanbieder, de instellingen van een model of een modelgroep met dezelfde naam), wordt de versie uit de back-up gebruikt, ook als die op dit apparaat nieuwer is. Dat geldt ook voor API-sleutels; een account dat op dit apparaat is ingelogd blijft behouden, tenzij de inlog is verlopen. Niets wat alleen op dit apparaat staat, wordt verwijderd.</string>
+    <string name="backup_restore_creds_restored">Inloggegevens hersteld uit de back-up voor %1$d aanbieder(s). De API-sleutels uit de back-up vervangen die op dit apparaat; een account dat op dit apparaat is ingelogd blijft behouden, tenzij de inlog was verlopen.</string>
+    <string name="backup_restore_creds_kept">Er zijn geen inloggegevens gewijzigd: de API-sleutels op dit apparaat komen al overeen met de back-up, en ingelogde accounts zijn behouden omdat hun inlog niet als verlopen is gemarkeerd.</string>
 </resources>

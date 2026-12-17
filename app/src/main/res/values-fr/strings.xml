@@ -1035,7 +1035,7 @@
     <string name="add_provider_signing_in">Connexion en cours…</string>
     <string name="add_provider_oauth_network_unreachable">Impossible de joindre le serveur de connexion. Vérifiez votre réseau ou vos réglages de proxy, puis réessayez.</string>
     <string name="add_provider_or_configure_manually">Ou configurer manuellement</string>
-    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.</string>
+    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">Pour les Coding Plans tiers (ex. MiniMax, Kimi) ou les points de terminaison proxy compatibles, saisissez manuellement l\'URL de base de l\'API et le jeton bearer.</string>
     <string name="add_provider_bearer_token">Jeton Bearer</string>
     <string name="add_custom_model_model_id">ID du modèle</string>
     <string name="add_custom_model_display_name_optional">Nom affiché (facultatif)</string>

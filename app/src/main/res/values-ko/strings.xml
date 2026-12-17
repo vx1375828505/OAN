@@ -1036,7 +1036,7 @@
     <string name="add_provider_signing_in">로그인 중…</string>
     <string name="add_provider_oauth_network_unreachable">로그인 서버에 연결하지 못했습니다. 네트워크나 프록시 설정을 확인한 뒤 다시 시도하세요.</string>
     <string name="add_provider_or_configure_manually">또는 수동으로 설정</string>
-    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.</string>
+    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">타사 Coding Plan(예: MiniMax, Kimi)이나 호환 프록시 엔드포인트는 API 기본 URL과 Bearer 토큰을 직접 입력하세요.</string>
     <string name="add_provider_bearer_token">Bearer Token</string>
     <string name="add_custom_model_model_id">모델 ID</string>
     <string name="add_custom_model_display_name_optional">표시 이름 (선택 사항)</string>
