@@ -3,11 +3,11 @@
 <resources>
     <string name="provider_refresh_model_list">Modellenlijst vernieuwen</string>
     <string name="provider_refreshing_models">Vernieuwen…</string>
-    <string name="provider_refresh_result_builtin">Kon de lijst van de provider niet ophalen (%1$s). %2$d in Minis ingebouwde modellen toegevoegd.</string>
+    <string name="provider_refresh_result_builtin">Kon de lijst van de provider niet ophalen (%1$s). %2$d in OAN ingebouwde modellen toegevoegd.</string>
     <string name="settings_scheduled_countdown">Aftellen geplande taak</string>
     <string name="settings_scheduled_countdown_off">Uit</string>
     <string name="settings_scheduled_countdown_always">Hele wachttijd</string>
-    <string name="settings_scheduled_countdown_footer">Als een chat wacht op de volgende geplande run, toont Minis het aftellen in de melding en het statuslabel en blijft alleen zo lang vóór de run actief. Uit toont niets tot de run begint; de run start in beide gevallen op tijd.</string>
+    <string name="settings_scheduled_countdown_footer">Als een chat wacht op de volgende geplande run, toont OAN het aftellen in de melding en het statuslabel en blijft alleen zo lang vóór de run actief. Uit toont niets tot de run begint; de run start in beide gevallen op tijd.</string>
     <plurals name="settings_scheduled_countdown_minutes">
         <item quantity="one">%d minuut ervoor</item>
         <item quantity="other">%d minuten ervoor</item>
@@ -46,7 +46,7 @@
     <string name="mcp_form_auth_manual">OAuth (Client ID + Secret)</string>
     <string name="mcp_signin_reset">Aanmelding resetten…</string>
     <string name="mcp_signin_reset_title">Aanmelding voor deze dienst resetten?</string>
-    <string name="mcp_signin_reset_message">U wordt afgemeld en Minis vergeet zijn registratie bij de dienst. Bij de volgende aanmelding wordt opnieuw geregistreerd.</string>
+    <string name="mcp_signin_reset_message">U wordt afgemeld en OAN vergeet zijn registratie bij de dienst. Bij de volgende aanmelding wordt opnieuw geregistreerd.</string>
     <string name="mcp_signin_phase_discovering">Aanmeldpagina zoeken…</string>
     <string name="mcp_signin_phase_registering_again">De dienst kende deze app niet meer. Opnieuw registreren…</string>
     <string name="mcp_signin_phase_waiting">Wachten tot u zich aanmeldt in de browser…</string>
@@ -108,13 +108,13 @@
     <string name="network_default_route_footer">Gebruikt door elk deel van de app dat op “Standaard volgen” staat. Adressen in uw tailnet gaan altijd via Tailscale zolang het aanstaat, ongeacht de route.</string>
     <string name="network_default_route_covers">Ook de eigen verzoeken van de app gebruiken hem: updatecontroles, downloads van vaardigheden, spraak, weer en afbeeldingen in chats. De modellenlijst, het gebruik en de aanmelding van een provider volgen de route van die provider. Snelheidstests van mirrors maken altijd direct verbinding, om dit netwerk zelf te meten.</string>
     <string name="network_tailscale">Tailscale</string>
-    <string name="network_tailscale_footer">Draait binnen Minis, zonder VPN-profiel: alleen de eigen verbindingen van Minis bereiken uw tailnet, en alleen zolang Minis draait. “Subnetroutes gebruiken” laat adressen die andere apparaten delen (zoals een thuisnetwerk) via Tailscale gaan.</string>
+    <string name="network_tailscale_footer">Draait binnen OAN, zonder VPN-profiel: alleen de eigen verbindingen van OAN bereiken uw tailnet, en alleen zolang OAN draait. “Subnetroutes gebruiken” laat adressen die andere apparaten delen (zoals een thuisnetwerk) via Tailscale gaan.</string>
     <string name="network_status_connected">Verbonden</string>
     <string name="network_status_not_logged_in">Niet aangemeld</string>
     <string name="network_login_browser">Aanmelden met browser</string>
     <string name="network_copy_login_link">Aanmeldlink kopiëren</string>
     <string name="network_login_opening">Aanmeldpagina openen…</string>
-    <string name="network_login_in_browser">Rond het aanmelden af in de browser. Minis komt vanzelf terug.</string>
+    <string name="network_login_in_browser">Rond het aanmelden af in de browser. OAN komt vanzelf terug.</string>
     <string name="network_login_no_page">Tailscale gaf geen aanmeldpagina terug. Controleer de verbinding en probeer het opnieuw.</string>
     <string name="network_login_no_browser">Geen browser kon de aanmeldpagina openen. Kopieer de link en open hem in een browser.</string>
     <string name="network_login_auth_key">Aanmelden met authenticatiesleutel</string>
@@ -152,7 +152,7 @@
     <string name="network_log_in">Aanmelden</string>
     <string name="network_provider_route_footer">Hoe de verzoeken van deze provider verbinding maken. Stel Tailscale en proxy\'s in via Instellingen &gt; Netwerk.</string>
     <string name="network_restore_direct">Directe verbindingen herstellen</string>
-    <string name="network_restore_direct_footer">Zet Tailscale en elke proxyroute in één keer uit, zonder herstart: heel Minis maakt verbinding alsof hier niets is ingesteld. Uw instellingen blijven bewaard.</string>
+    <string name="network_restore_direct_footer">Zet Tailscale en elke proxyroute in één keer uit, zonder herstart: heel OAN maakt verbinding alsof hier niets is ingesteld. Uw instellingen blijven bewaard.</string>
     <string name="network_paused_title">Netwerkinstellingen staan uit</string>
     <string name="network_paused_message">Elke verbinding is direct. Zet ze weer aan om Tailscale en uw proxy\'s weer te gebruiken.</string>
     <string name="network_turn_back_on">Weer aanzetten</string>
@@ -161,7 +161,7 @@
     <string name="network_diagnostics_running">Controleren…</string>
     <string name="network_diagnostics_copy">Resultaat kopiëren</string>
     <string name="network_copied">Gekopieerd</string>
-    <string name="network_entry_note">Minis luistert op 127.0.0.1 voor zijn eigen verbindingen. Andere apps op dit apparaat kunnen die poort bereiken, maar niet gebruiken zonder een wachtwoord dat bij elke start van Minis verandert.</string>
+    <string name="network_entry_note">OAN luistert op 127.0.0.1 voor zijn eigen verbindingen. Andere apps op dit apparaat kunnen die poort bereiken, maar niet gebruiken zonder een wachtwoord dat bij elke start van OAN verandert.</string>
     <string name="network_routing_title">Netwerkroutering</string>
     <string name="network_container_dns">DNS van shellcontainer</string>
     <string name="network_add_providers">Providers toevoegen</string>
@@ -177,7 +177,7 @@
     <string name="network_stop_using_proxy">Deze proxy niet meer gebruiken</string>
     <string name="network_stop_using_proxy_footer">Alles wat via deze proxy ging, maakt nu direct verbinding. De proxy blijft in de lijst; kies hem opnieuw als route om hem weer te gebruiken.</string>
     <string name="network_proxy_not_in_use">Er gaat niets meer via deze proxy.</string>
-    <string name="network_tailscale_failing_footer">Zet Tailscale hierboven uit om weer direct verbinding te maken, of laat het aan en Minis blijft het proberen.</string>
+    <string name="network_tailscale_failing_footer">Zet Tailscale hierboven uit om weer direct verbinding te maken, of laat het aan en OAN blijft het proberen.</string>
     <string name="network_reason_timeout">time-out</string>
     <string name="network_reason_dns">servernaam niet gevonden</string>
     <string name="network_reason_refused">verbinding geweigerd</string>
