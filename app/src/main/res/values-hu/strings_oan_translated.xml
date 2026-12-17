@@ -3,11 +3,11 @@
 <resources>
     <string name="provider_refresh_model_list">Modellista frissítése</string>
     <string name="provider_refreshing_models">Frissítés…</string>
-    <string name="provider_refresh_result_builtin">A szolgáltató listája nem érhető el (%1$s). %2$d, a Minisbe beépített modell hozzáadva.</string>
+    <string name="provider_refresh_result_builtin">A szolgáltató listája nem érhető el (%1$s). %2$d, az OAN-be beépített modell hozzáadva.</string>
     <string name="settings_scheduled_countdown">Ütemezett feladat visszaszámlálása</string>
     <string name="settings_scheduled_countdown_off">Ki</string>
     <string name="settings_scheduled_countdown_always">Teljes várakozás</string>
-    <string name="settings_scheduled_countdown_footer">Amikor egy csevegés a következő ütemezett futásra vár, a Minis az értesítésben és az állapotcímkén mutatja a visszaszámlálást, és csak ennyi ideig fut a futás előtt. Kikapcsolva semmit sem mutat a futás kezdetéig; a futás így is időben elindul.</string>
+    <string name="settings_scheduled_countdown_footer">Amikor egy csevegés a következő ütemezett futásra vár, az OAN az értesítésben és az állapotcímkén mutatja a visszaszámlálást, és csak ennyi ideig fut a futás előtt. Kikapcsolva semmit sem mutat a futás kezdetéig; a futás így is időben elindul.</string>
     <plurals name="settings_scheduled_countdown_minutes">
         <item quantity="one">%d perccel előtte</item>
         <item quantity="other">%d perccel előtte</item>
@@ -46,7 +46,7 @@
     <string name="mcp_form_auth_manual">OAuth (Client ID + Secret)</string>
     <string name="mcp_signin_reset">Bejelentkezés visszaállítása…</string>
     <string name="mcp_signin_reset_title">Visszaállítja a bejelentkezést ennél a szolgáltatásnál?</string>
-    <string name="mcp_signin_reset_message">Kijelentkezik, és a Minis elfelejti a regisztrációját a szolgáltatásnál. A következő bejelentkezés újra regisztrál.</string>
+    <string name="mcp_signin_reset_message">Kijelentkezik, és az OAN elfelejti a regisztrációját a szolgáltatásnál. A következő bejelentkezés újra regisztrál.</string>
     <string name="mcp_signin_phase_discovering">Bejelentkezési oldal keresése…</string>
     <string name="mcp_signin_phase_registering_again">A szolgáltatás már nem ismerte ezt az alkalmazást. Újraregisztrálás…</string>
     <string name="mcp_signin_phase_waiting">Várakozás a böngészőben történő bejelentkezésre…</string>
@@ -108,13 +108,13 @@
     <string name="network_default_route_footer">Az alkalmazás minden „Alapértelmezett követése” beállítású része ezt használja. A tailnet címei mindig a Tailscale-en mennek át, amíg az be van kapcsolva, útvonaltól függetlenül.</string>
     <string name="network_default_route_covers">Az alkalmazás saját kérései is ezt használják: frissítésellenőrzés, készségletöltés, hang, időjárás és képek a csevegésekben. A szolgáltató modellistája, használata és bejelentkezése a szolgáltató útvonalát követi. A tükörsebesség-tesztek mindig közvetlenül csatlakoznak, hogy magát a hálózatot mérjék.</string>
     <string name="network_tailscale">Tailscale</string>
-    <string name="network_tailscale_footer">A Minisen belül fut, VPN-profil nélkül: csak a Minis saját kapcsolatai érik el a tailnetet, és csak amíg a Minis fut. Az „Alhálózati útvonalak használata” a más eszközök által megosztott címeket (pl. otthoni hálózat) is a Tailscale-en vezeti át.</string>
+    <string name="network_tailscale_footer">Az OAN-en belül fut, VPN-profil nélkül: csak az OAN saját kapcsolatai érik el a tailnetet, és csak amíg az OAN fut. Az „Alhálózati útvonalak használata” a más eszközök által megosztott címeket (pl. otthoni hálózat) is a Tailscale-en vezeti át.</string>
     <string name="network_status_connected">Csatlakozva</string>
     <string name="network_status_not_logged_in">Nincs bejelentkezve</string>
     <string name="network_login_browser">Bejelentkezés böngészővel</string>
     <string name="network_copy_login_link">Bejelentkezési link másolása</string>
     <string name="network_login_opening">Bejelentkezési oldal megnyitása…</string>
-    <string name="network_login_in_browser">Fejezze be a bejelentkezést a böngészőben. A Minis magától visszatér.</string>
+    <string name="network_login_in_browser">Fejezze be a bejelentkezést a böngészőben. Az OAN magától visszatér.</string>
     <string name="network_login_no_page">A Tailscale nem adott vissza bejelentkezési oldalt. Ellenőrizze a kapcsolatot, és próbálja újra.</string>
     <string name="network_login_no_browser">Egyetlen böngésző sem tudta megnyitni a bejelentkezési oldalt. Másolja ki a linket, és nyissa meg egy böngészőben.</string>
     <string name="network_login_auth_key">Bejelentkezés hitelesítési kulccsal</string>
@@ -152,7 +152,7 @@
     <string name="network_log_in">Bejelentkezés</string>
     <string name="network_provider_route_footer">Hogyan csatlakoznak ennek a szolgáltatónak a kérései. A Tailscale-t és a proxykat a Beállítások &gt; Hálózat alatt állíthatja be.</string>
     <string name="network_restore_direct">Közvetlen kapcsolatok visszaállítása</string>
-    <string name="network_restore_direct_footer">Egyszerre kikapcsolja a Tailscale-t és minden proxyútvonalat, újraindítás nélkül: az egész Minis úgy csatlakozik, mintha itt semmi sem lenne beállítva. A beállítások megmaradnak.</string>
+    <string name="network_restore_direct_footer">Egyszerre kikapcsolja a Tailscale-t és minden proxyútvonalat, újraindítás nélkül: az egész OAN úgy csatlakozik, mintha itt semmi sem lenne beállítva. A beállítások megmaradnak.</string>
     <string name="network_paused_title">A hálózati beállítások ki vannak kapcsolva</string>
     <string name="network_paused_message">Minden kapcsolat közvetlen. Kapcsolja vissza őket, hogy újra használja a Tailscale-t és a proxykat.</string>
     <string name="network_turn_back_on">Visszakapcsolás</string>
@@ -161,7 +161,7 @@
     <string name="network_diagnostics_running">Ellenőrzés…</string>
     <string name="network_diagnostics_copy">Eredmény másolása</string>
     <string name="network_copied">Másolva</string>
-    <string name="network_entry_note">A Minis a 127.0.0.1 címen figyel a saját kapcsolataihoz. Az eszköz más alkalmazásai elérik ezt a portot, de nem használhatják a Minis minden indításakor változó jelszó nélkül.</string>
+    <string name="network_entry_note">Az OAN a 127.0.0.1 címen figyel a saját kapcsolataihoz. Az eszköz más alkalmazásai elérik ezt a portot, de nem használhatják az OAN minden indításakor változó jelszó nélkül.</string>
     <string name="network_routing_title">Hálózati útválasztás</string>
     <string name="network_container_dns">Shell-konténer DNS</string>
     <string name="network_add_providers">Szolgáltatók hozzáadása</string>
@@ -177,7 +177,7 @@
     <string name="network_stop_using_proxy">Proxy használatának befejezése</string>
     <string name="network_stop_using_proxy_footer">Minden, ami ezen a proxyn ment át, ezentúl közvetlenül csatlakozik. A proxy a listában marad; újbóli használatához válassza ki ismét útvonalként.</string>
     <string name="network_proxy_not_in_use">Ezen a proxyn már semmi sem megy át.</string>
-    <string name="network_tailscale_failing_footer">Kapcsolja ki fent a Tailscale-t a közvetlen kapcsolathoz, vagy hagyja bekapcsolva, és a Minis tovább próbálkozik.</string>
+    <string name="network_tailscale_failing_footer">Kapcsolja ki fent a Tailscale-t a közvetlen kapcsolathoz, vagy hagyja bekapcsolva, és az OAN tovább próbálkozik.</string>
     <string name="network_reason_timeout">időtúllépés</string>
     <string name="network_reason_dns">a szerver neve nem található</string>
     <string name="network_reason_refused">kapcsolat elutasítva</string>

@@ -124,7 +124,6 @@ fun SkillsManagementScreen(
     val skills by skillRepository.skills.collectAsState()
     var showImportSheet by remember { mutableStateOf(false) }
     var deleteSkillId by remember { mutableStateOf<String?>(null) }
-    var showAddMenu by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val context = LocalContext.current
 
@@ -223,7 +222,7 @@ fun SkillsManagementScreen(
                     )
                 }
             }
-            IconButton(onClick = { showAddMenu = true }) {
+            IconButton(onClick = { showImportSheet = true }) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.skill_add))
             }
         },
@@ -344,44 +343,6 @@ fun SkillsManagementScreen(
         }
 
         Spacer(Modifier.height(24.dp))
-    }
-
-    if (showAddMenu) {
-        ModalBottomSheet(
-            onDismissRequest = { showAddMenu = false },
-        ) {
-            Column(modifier = Modifier.padding(bottom = 32.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            showAddMenu = false
-                            showImportSheet = true
-                        }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.skill_import_modal_title), style = MaterialTheme.typography.bodyLarge)
-                }
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            showAddMenu = false
-                            onMinisSkillsClick()
-                        }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.Language, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.skill_minis_skills_modal), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
     }
 
     if (showImportSheet) {

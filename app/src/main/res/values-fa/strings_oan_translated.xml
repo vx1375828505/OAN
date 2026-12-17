@@ -3,11 +3,11 @@
 <resources>
     <string name="provider_refresh_model_list">تازه‌سازی فهرست مدل‌ها</string>
     <string name="provider_refreshing_models">در حال تازه‌سازی…</string>
-    <string name="provider_refresh_result_builtin">فهرست ارائه‌دهنده دریافت نشد (%1$s). %2$d مدلِ داخلی Minis اضافه شد.</string>
+    <string name="provider_refresh_result_builtin">فهرست ارائه‌دهنده دریافت نشد (%1$s). %2$d مدلِ داخلی OAN اضافه شد.</string>
     <string name="settings_scheduled_countdown">شمارش معکوس کار زمان‌بندی‌شده</string>
     <string name="settings_scheduled_countdown_off">خاموش</string>
     <string name="settings_scheduled_countdown_always">کل زمان انتظار</string>
-    <string name="settings_scheduled_countdown_footer">وقتی گفتگو منتظر اجرای زمان‌بندی‌شدهٔ بعدی است، Minis شمارش معکوس را در اعلان و برچسب وضعیت نشان می‌دهد و فقط همین مدت پیش از اجرا فعال می‌ماند. خاموش تا شروع اجرا چیزی نشان نمی‌دهد؛ در هر حال اجرا سر وقت بیدار می‌شود.</string>
+    <string name="settings_scheduled_countdown_footer">وقتی گفتگو منتظر اجرای زمان‌بندی‌شدهٔ بعدی است، OAN شمارش معکوس را در اعلان و برچسب وضعیت نشان می‌دهد و فقط همین مدت پیش از اجرا فعال می‌ماند. خاموش تا شروع اجرا چیزی نشان نمی‌دهد؛ در هر حال اجرا سر وقت بیدار می‌شود.</string>
     <plurals name="settings_scheduled_countdown_minutes">
         <item quantity="one">%d دقیقه قبل</item>
         <item quantity="other">%d دقیقه قبل</item>
@@ -46,7 +46,7 @@
     <string name="mcp_form_auth_manual">OAuth (Client ID + Secret)</string>
     <string name="mcp_signin_reset">بازنشانی ورود…</string>
     <string name="mcp_signin_reset_title">ورود به این سرویس بازنشانی شود؟</string>
-    <string name="mcp_signin_reset_message">از حساب خارج می‌شوید و Minis ثبت خود در این سرویس را فراموش می‌کند. ورود بعدی دوباره ثبت‌نام می‌کند.</string>
+    <string name="mcp_signin_reset_message">از حساب خارج می‌شوید و OAN ثبت خود در این سرویس را فراموش می‌کند. ورود بعدی دوباره ثبت‌نام می‌کند.</string>
     <string name="mcp_signin_phase_discovering">در حال یافتن صفحهٔ ورود…</string>
     <string name="mcp_signin_phase_registering_again">سرویس دیگر این برنامه را نمی‌شناخت. در حال ثبت دوباره…</string>
     <string name="mcp_signin_phase_waiting">در انتظار ورود شما در مرورگر…</string>
@@ -108,13 +108,13 @@
     <string name="network_default_route_footer">هر بخشی از برنامه که روی «پیروی از پیش‌فرض» است از آن استفاده می‌کند. تا وقتی Tailscale روشن است، نشانی‌های tailnet شما همیشه از آن عبور می‌کنند، مسیر هر چه باشد.</string>
     <string name="network_default_route_covers">درخواست‌های خود برنامه هم از آن استفاده می‌کنند: بررسی به‌روزرسانی، دانلود مهارت‌ها، صدا، آب‌وهوا و تصویرها در گفتگوها. فهرست مدل، مصرف و ورودِ هر ارائه‌دهنده از مسیر همان ارائه‌دهنده پیروی می‌کند. آزمون سرعت آینه‌ها همیشه مستقیم وصل می‌شود تا خود این شبکه را بسنجد.</string>
     <string name="network_tailscale">Tailscale</string>
-    <string name="network_tailscale_footer">درون Minis و بدون نمایهٔ VPN اجرا می‌شود: فقط اتصال‌های خود Minis، و فقط وقتی Minis در حال اجراست، به tailnet شما می‌رسند. «استفاده از مسیرهای زیرشبکه» اجازه می‌دهد نشانی‌هایی که دستگاه‌های دیگر به اشتراک می‌گذارند (مثل شبکهٔ خانه) از Tailscale عبور کنند.</string>
+    <string name="network_tailscale_footer">درون OAN و بدون نمایهٔ VPN اجرا می‌شود: فقط اتصال‌های خود OAN، و فقط وقتی OAN در حال اجراست، به tailnet شما می‌رسند. «استفاده از مسیرهای زیرشبکه» اجازه می‌دهد نشانی‌هایی که دستگاه‌های دیگر به اشتراک می‌گذارند (مثل شبکهٔ خانه) از Tailscale عبور کنند.</string>
     <string name="network_status_connected">متصل</string>
     <string name="network_status_not_logged_in">وارد نشده</string>
     <string name="network_login_browser">ورود با مرورگر</string>
     <string name="network_copy_login_link">کپی پیوند ورود</string>
     <string name="network_login_opening">در حال باز کردن صفحهٔ ورود…</string>
-    <string name="network_login_in_browser">ورود را در مرورگر تمام کنید. Minis خودش برمی‌گردد.</string>
+    <string name="network_login_in_browser">ورود را در مرورگر تمام کنید. OAN خودش برمی‌گردد.</string>
     <string name="network_login_no_page">Tailscale صفحهٔ ورودی برنگرداند. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="network_login_no_browser">هیچ مرورگری نتوانست صفحهٔ ورود را باز کند. پیوند را کپی کنید و در یک مرورگر باز کنید.</string>
     <string name="network_login_auth_key">ورود با کلید احراز</string>
@@ -152,7 +152,7 @@
     <string name="network_log_in">ورود</string>
     <string name="network_provider_route_footer">درخواست‌های این ارائه‌دهنده چگونه وصل شوند. Tailscale و پراکسی‌ها را در تنظیمات &gt; شبکه راه بیندازید.</string>
     <string name="network_restore_direct">بازگرداندن اتصال مستقیم</string>
-    <string name="network_restore_direct_footer">Tailscale و همهٔ مسیرهای پراکسی را یک‌جا و بدون راه‌اندازی دوباره خاموش می‌کند: کل Minis طوری وصل می‌شود که انگار اینجا چیزی تنظیم نشده. تنظیمات شما حفظ می‌شود.</string>
+    <string name="network_restore_direct_footer">Tailscale و همهٔ مسیرهای پراکسی را یک‌جا و بدون راه‌اندازی دوباره خاموش می‌کند: کل OAN طوری وصل می‌شود که انگار اینجا چیزی تنظیم نشده. تنظیمات شما حفظ می‌شود.</string>
     <string name="network_paused_title">تنظیمات شبکه خاموش است</string>
     <string name="network_paused_message">همهٔ اتصال‌ها مستقیم است. برای استفادهٔ دوباره از Tailscale و پراکسی‌ها آن‌ها را روشن کنید.</string>
     <string name="network_turn_back_on">روشن‌کردن دوباره</string>
@@ -161,7 +161,7 @@
     <string name="network_diagnostics_running">در حال بررسی…</string>
     <string name="network_diagnostics_copy">کپی نتیجه</string>
     <string name="network_copied">کپی شد</string>
-    <string name="network_entry_note">Minis برای اتصال‌های خودش روی 127.0.0.1 گوش می‌دهد. برنامه‌های دیگر این دستگاه به آن درگاه می‌رسند، اما بدون گذرواژه‌ای که با هر بار اجرای Minis عوض می‌شود نمی‌توانند از آن استفاده کنند.</string>
+    <string name="network_entry_note">OAN برای اتصال‌های خودش روی 127.0.0.1 گوش می‌دهد. برنامه‌های دیگر این دستگاه به آن درگاه می‌رسند، اما بدون گذرواژه‌ای که با هر بار اجرای OAN عوض می‌شود نمی‌توانند از آن استفاده کنند.</string>
     <string name="network_routing_title">مسیریابی شبکه</string>
     <string name="network_container_dns">DNS کانتینر پوسته</string>
     <string name="network_add_providers">افزودن ارائه‌دهنده</string>
@@ -177,7 +177,7 @@
     <string name="network_stop_using_proxy">دیگر از این پراکسی استفاده نشود</string>
     <string name="network_stop_using_proxy_footer">هر چه از این پراکسی می‌گذشت، به‌جای آن مستقیم وصل می‌شود. پراکسی در فهرست می‌ماند؛ برای استفادهٔ دوباره آن را دوباره به‌عنوان مسیر انتخاب کنید.</string>
     <string name="network_proxy_not_in_use">دیگر چیزی از این پراکسی عبور نمی‌کند.</string>
-    <string name="network_tailscale_failing_footer">Tailscale را در بالا خاموش کنید تا دوباره مستقیم وصل شوید، یا روشن بگذارید تا Minis به تلاش ادامه دهد.</string>
+    <string name="network_tailscale_failing_footer">Tailscale را در بالا خاموش کنید تا دوباره مستقیم وصل شوید، یا روشن بگذارید تا OAN به تلاش ادامه دهد.</string>
     <string name="network_reason_timeout">مهلت تمام شد</string>
     <string name="network_reason_dns">نام سرور پیدا نشد</string>
     <string name="network_reason_refused">اتصال رد شد</string>
