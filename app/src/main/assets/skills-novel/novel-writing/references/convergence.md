@@ -23,7 +23,7 @@
 | P1 | 已定稿章节正文 | 情节事实、人物已发生的行为、事件顺序 | 作品章节数据（由主 AI 用当前工具读取，见下方说明） |
 | P2 | 资料库（角色/设定/道具/势力等资料卡） | 角色属性、世界观规则、道具、势力设定 | 作品资料数据（由主 AI 读取） |
 | P3 | 伏笔台账 | 伏笔埋/收/废弃状态、闲置章数 | 由主 AI 从可用数据/记忆整理后随 `context` 提供 |
-| P3 | 关系数据（关系/事件/参与者） | 关系类型、强度 1–5 | 记忆图谱数据，可用 `novel_memory_link` / `novel_memory_graph` 读取 |
+| P3 | 关系数据（关系/事件/参与者） | 关系类型、强度 1–5 | 人物关系图用 `novel_relation_graph` 读写；记忆图谱用 `novel_memory_link` / `novel_memory_graph` 读取 |
 | P4 | 大纲/细纲 | 计划态结构（卷/章/节） | 由主 AI 读取或随 `context` 提供 |
 
 > **路径核对说明**：历史资产中的 `filesDir/novel/chapters/`、`filesDir/novel/materials/`、

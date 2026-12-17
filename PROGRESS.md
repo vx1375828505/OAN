@@ -1584,6 +1584,20 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 只改界面，不动数据，覆盖安装没影响。
 - 单测：`RoomRevealTest`（分界线要等房间读出来、只有分界线之后的才浮、浮过的不再浮、参数照 Codex Host、界面接线）。
 
+## 🕸 人物关系图改成 AI 自动生成 + MCP 工具（2026-12-17，分支 `claude/project-thread-j1zda7` → PR 到 main，`[T-novel-graph-ai]`，不改版本号）
+
+主人原话：「不要自己来填，让 ai 识别到，然后让他生成关系图。代码固定关系图样式」「走 mcp，让 ai 能操作起来」「图形系统要好看，精品」。
+
+- **工具 `novel_relation_graph`**（`core/tools/novel/RelationGraphTool.kt`）：`read`（看现有人物和关系）、`upsert`（批量写人物 + 关系：from/to/type/kind/strength/note/evidence，人物 name/aliases/role/faction/summary）、`delete`、`merge_person`（同一人两个名字并成一个，关系跟着搬）、`source`（分页读全书正文 + 已有人物资料，给「重新生成」用）。主代理、子代理都能用（`AgentTools` / `ChatViewModel` 注册）。
+- **去重 / 合并规则**（`RelationGraphOps`，纯函数）：同一对人只存一条（不分方向，别名先归一）；改关系就地更新、保留 id，旧叫法记进说明「曾为…」；自环、空名跳过；同一批重复写不算更新。
+- **走 MCP**：应用内起一个只听本机的 MCP 服务（`mcp/local/OanLocalMcpServer` + `OanMcpProtocol`，带 token），在 MCP 服务列表里叫 `oan`，把这个工具暴露出去，外部 AI 也能读写关系图。
+- **AI 自动登记**：写章工具返回里提醒顺手登记关系；小说预设技能（2.1.0）和 novel-writing 技能（1.2.0）、角色规划 / 收敛参考都加了「写完章节就 upsert 关系」。
+- **「让 AI 重新生成」**（`RelationGraphGenerator`）：关系图页一个按钮，用默认模型在后台读全书、分页 upsert；图文件一变页面就重读，新人一个个长出来。图非空时先确认。没有手动添加 / 编辑表单。
+- **老数据兼容**：`relationships.json` 老格式照读；新增 `kind` / `evidence` / `source` 只在有值时写；人物表另存 `people.json`。覆盖安装不丢数据。
+- **画法全重写**（`ui/novel/graph/`）：样式只在 `RelationGraphStyle.kt`（颜色、线型）和 `GraphMetrics.kt`（尺寸、时长）两处，跟毛玻璃主题走，亮暗两套。人按戏份分大小，主角带主题色光环；九类关系各有颜色和线型（敌对虚线、竞争点线、师徒 / 上下级带箭头），底部图例可筛选；关系标签不互相压、不压人；拖动带惯性、两指缩放、拖人；选中一个人其余淡下去，可「只看 TA」；出图有生长动画；按阵营 / 连线自动成簇，簇底下垫淡色光晕和阵营名；详情卡是玻璃卡片；搜索人名。
+- 删掉旧的 `RelationshipGraphCanvas.kt`、`GraphLayoutEngine.kt` 和它的单测，`NovelDesign.kt` 里旧的关系图配色挪走。
+- 单测：`RelationGraphOpsTest`、`RelationKindTest`、`RelationGraphJsonCompatTest`（老文件能读、新字段往返）、`RelationGraphTextTest`、`RelationGraphLayoutTest`（确定性、最小间距、大图尺寸）、`OanMcpProtocolTest`（35 条，本机跑过）。界面要真机看。
+
 ## 🏷 去掉上游的 Minis 名字和技能目录（2026-12-17，分支 `claude/project-thread-vae5aj` → PR 到 main，`[T-oan-rebrand]`，不改版本号）
 
 - 界面上能看到的「Minis」全换成 OAN：23 个语言包里所有字符串的显示文字（约 2000 处，XML 注释、资源名、`minis-*` 命令名、`/var/minis` 路径都不动；克罗地亚语、匈牙利语的变格写成 `OAN-a`、`OAN-t` 这类，匈牙利语冠词 a→az，法语 de→d'）。
@@ -1591,6 +1605,7 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 老用户的 SOUL.md 里写着上游默认名 `name: "Minis"`：读的时候当成 OAN 显示，文件不改，下次在人格设置里保存才写成新名字；自己起过别的名字的不受影响。
 - 技能页的「+」直接打开导入（网址 / 粘贴 / 文件），去掉了「浏览 Minis Skills」那一项——那是上游 OpenMinis 的通用技能目录，不是写作用的，我们也管不了里面的内容。
 - 代码标识符（`MinisApp`、`Theme.Minis`、`minis://` 等）、包名、签名、GPL 署名和 NOTICE 都没动。只改文字，覆盖安装没影响。
+
 ## 🔑 Claude 账号登录：发布版不再给出用不了的入口（2026-12-17，分支 `feature/oan-claude-login` → PR 到 main，`[T-oan-claude-login]`，不改版本号）
 
 - 原因：「用 Claude 账号登录」借的是 Claude Code 命令行的登录通道，每次发消息都要带一段 Claude Code 身份串（`ANTHROPIC_OAUTH_IDENTIFIER_PROMPT`）。上游公开仓库不带这段值，我们的发版流程照抄样例文件，所以发布版里是空的：能登录成功，但之后每条消息都报错。

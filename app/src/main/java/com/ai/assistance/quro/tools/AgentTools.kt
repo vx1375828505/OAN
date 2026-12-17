@@ -3,6 +3,7 @@ package com.ai.assistance.quro.tools
 import com.ai.assistance.quro.browser.BrowserAction
 import com.ai.assistance.quro.data.model.AgentToolDefinition
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryGraphTool
+import com.ai.assistance.quro.core.tools.novel.RelationGraphTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryTextTool
 import com.ai.assistance.quro.tools.novel.NovelGraphTools
@@ -88,6 +89,8 @@ object AgentTools {
         add(NovelMemoryTextTool.definition())
         add(NovelMemoryLinkTool.definition())
         add(NovelMemoryGraphTool.definition())
+        // [T-novel-graph-ai] 人物关系图：AI 从正文认出人物和关系写进来，界面只画（同一工具也走本机 MCP）
+        add(RelationGraphTool.definition())
         // [T-novel-write-gate] 文本库记忆读写：落 /var/minis/mounts 下项目目录的 019/020 两份 md
         add(NovelGraphTools.saveDefinition())
         add(NovelGraphTools.queryDefinition())

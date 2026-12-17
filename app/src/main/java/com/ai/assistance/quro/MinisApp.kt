@@ -624,6 +624,9 @@ class MinisApp : Application(), ImageLoaderFactory {
             }
         )
         mcpRepository = MCPRepository(this)
+        // [T-novel-graph-ai] 软件自带的本机 MCP 服务（只听 127.0.0.1，带 token）：把关系图工具开放给 MCP 客户端。
+        runCatching { com.ai.assistance.quro.mcp.local.OanLocalMcpServer.startOnce(this, mcpRepository) }
+            .onFailure { Log.w("MinisApp", "local MCP server failed: ${it.message}") }
         memoryRepository = MemoryRepository(java.io.File(filesDir, "minis-global/memory"))
         webAppShortcutRepository = WebAppShortcutRepository(database.webAppShortcutDao())
 

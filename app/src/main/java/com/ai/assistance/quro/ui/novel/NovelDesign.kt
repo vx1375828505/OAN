@@ -150,40 +150,6 @@ val NovelDanger: Color
 private val isDark: Boolean
     @Composable @ReadOnlyComposable get() = LocalChatPalette.current.isDark
 
-/**
- * 关系类别调色板（design_tokens.json §color.categoryPalette）。
- * 八类等饱和度等明度，不因类别而异；亮暗同一组（画布底色随主题切换已足够区分）。
- */
-object NovelCategoryPalette {
-    val character = Color(0xFF4C8DF6)
-    val faction = Color(0xFFF59E42)
-    val location = Color(0xFF3FB984)
-    val item = Color(0xFFA78BFA)
-    val ability = Color(0xFFF2626B)
-    val plotline = Color(0xFF5B7CFA)
-    val setting = Color(0xFF2BB8C4)
-    val reference = Color(0xFF8A8A8E)
-}
-
-/**
- * 关系类型 → 调色板。类型是自由文本（工具 schema 里预设八类 + 「其他」），
- * 未命中时落到 [NovelCategoryPalette.reference]。
- */
-fun relationshipEdgeColor(type: String): Color {
-    val t = type.trim()
-    return when {
-        t.isEmpty() -> NovelCategoryPalette.reference
-        t.contains("亲人") || t.contains("家") || t.contains("血") -> NovelCategoryPalette.character
-        t.contains("恋") || t.contains("情") || t.contains("伴") -> NovelCategoryPalette.plotline
-        t.contains("师") || t.contains("徒") || t.contains("传承") -> NovelCategoryPalette.setting
-        t.contains("盟") || t.contains("友") || t.contains("同") -> NovelCategoryPalette.location
-        t.contains("竞") || t.contains("对") || t.contains("敌") -> NovelCategoryPalette.ability
-        t.contains("仇") || t.contains("恨") -> NovelCategoryPalette.faction
-        t.contains("上级") || t.contains("下级") || t.contains("上下") || t.contains("麾") -> NovelCategoryPalette.item
-        else -> NovelCategoryPalette.reference
-    }
-}
-
 // ─── 节奏（design_tokens.json §rhythm） ────────────────────────────────────────
 
 object NovelRhythm {
@@ -235,40 +201,5 @@ object NovelType {
     val caption1 = 12.sp
 }
 
-// ─── 关系图专属（UI_SPEC §5.8） ────────────────────────────────────────────────
+// 关系图的颜色、尺寸挪到 ui/novel/graph/RelationGraphStyle.kt 和 GraphMetrics.kt（[T-novel-graph-ai]）。
 
-object NovelGraphTokens {
-    /** 节点圆形直径（§5.8）。 */
-    val nodeDiameter: Dp = 56.dp
-
-    /** 节点 1px 描边宽度。 */
-    val nodeStrokeWidth: Dp = 1.dp
-
-    /** 标签置于节点下方，与节点底边的间距。 */
-    val nodeLabelGap: Dp = 4.dp
-
-    /** 选中节点邻边不透明度 60% → 100%。 */
-    const val EDGE_BASE_ALPHA: Float = 0.6f
-    const val EDGE_HIGHLIGHT_ALPHA: Float = 1f
-
-    /** 选中节点邻边光晕半径 6dp（模糊光晕，绘制层取 Dp）。 */
-    val edgeHighlightGlow: Dp = 6.dp
-
-    /** 强度 1..5 → 线宽 1..4dp（§5.8 映射，强度越窄越弱）。 */
-    fun edgeWidth(strength: Int): Dp = when (strength.coerceIn(1, 5)) {
-        1 -> 1.dp
-        2 -> 2.dp
-        3 -> 2.dp
-        4 -> 3.dp
-        else -> 4.dp
-    }
-
-    /** 力导向仿真步长（ms）——一次 withFrameNanos 推进一帧。 */
-    const val SIM_MS_PER_FRAME: Long = 16L
-
-    /** 仿真阻尼，越低越快静止。 */
-    const val SIM_DAMPING: Float = 0.86f
-
-    /** 固定迭代上限：防小屏几十节点时无限紊流。 */
-    const val SIM_MAX_ITERATIONS: Int = 600
-}

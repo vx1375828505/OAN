@@ -24,7 +24,7 @@
 | 角色 | 何时派 | 领料（claim，按需挑，≤8） | 写入（write_paths） | 用到的内置能力 | 派活时给的工具（tools） | 交付 |
 |---|---|---|---|---|---|---|
 | 大纲代理 outline | 展开细纲、下一章写什么、分卷 | `02_核心资料库/全书大纲.md`、`02_核心资料库/卷纲/` 下本卷、`01_项目中枢/005_项目核心.md`、`01_项目中枢/剧情记忆/019_当前卷.md`、`01_项目中枢/006_日志.md` | 不给（只读） | `file_read`、`novel_write`（只用 list/read/search） | `novel-writing`、`genre-xxx` | 三级细纲建议 |
-| 人物代理 character | 建人物卡、补关系 | `04_人物卡/` 下相关卡、`01_项目中枢/剧情记忆/020_人物状态总表.md`、`02_核心资料库/世界观.md` | 不给（只读） | `file_read`、`novel_memory_graph`、`novel_memory_link` | `novel-writing` | 人物卡 + 带证据的关系边 |
+| 人物代理 character | 建人物卡、补关系 | `04_人物卡/` 下相关卡、`01_项目中枢/剧情记忆/020_人物状态总表.md`、`02_核心资料库/世界观.md` | 不给（只读） | `file_read`、`novel_memory_graph`、`novel_memory_link`、`novel_relation_graph` | `novel-writing` | 人物卡 + 带证据的关系边（用 `novel_relation_graph` upsert 写进关系图） |
 | 伏笔代理 foreshadow | 排埋设、查回收、闲置预警 | `01_项目中枢/剧情记忆/022_伏笔表.md`、`019_当前卷.md`、`021_时间线.md`、本卷卷纲 | 不给（只读） | `file_read`、`novel_write`（search）、`novel_memory_text` | `novel-writing` | 埋设计划 + 回收检查 + 闲置清单 |
 | 润色代理 polish | 去 AI 味、精修 | `00_项目铁律.md`，书里有 `文章精修规则/` 时再领对应那份（文风、禁句、禁词），外加要改的那一章 | 不给（只读） | `file_read`、`novel_review`、`novel_polish` | `novel-writing`、`tomato-craft`、`genre-xxx` | 改写稿（写在交付里）+ 逐条修改说明 |
 | 审读代理 review | 发布前挑错 | `00_项目铁律.md`、`01_项目中枢/005_项目核心.md`、`020_人物状态总表.md`、`022_伏笔表.md`，外加要审的那一章 | 不给（只读） | `file_read`、`novel_review` | `novel-writing`、`tomato-craft` | 分级问题清单 + 通过/不通过/无法判断 |

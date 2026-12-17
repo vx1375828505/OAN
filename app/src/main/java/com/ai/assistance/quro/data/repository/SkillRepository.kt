@@ -1296,7 +1296,8 @@ class SkillRepository(private val context: Context) {
         // [T-novel-template-v2] 2.0.0 = 主人 12-10 确认的新书简化版模板（13 个文件）。
         // 以前这里写死 1.0.0、而 SKILL.md 是 1.1.0，旧装机永远拿不到更新；现在版本对齐，
         // 低于 2.0.0 的旧装机会删掉技能目录里的旧模板、重铺、并就地更新 SKILL.md。
-        val presetVersion = "2.0.0"
+        // [T-novel-graph-ai] 2.1.0：工具表加上人物关系图 novel_relation_graph，「写完同步」里写明要更新关系图。
+        val presetVersion = "2.1.0"
         val existing = _skills.value.find { it.id == presetId }
         if (existing != null && existing.version >= presetVersion) return
 
