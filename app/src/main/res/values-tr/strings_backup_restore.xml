@@ -6,7 +6,7 @@
      backup_creds_kept, whose text promised the opposite. -->
 <!-- Not translated yet: English source on purpose (B01, 2026-10-15). -->
 <resources>
-    <string name="backup_restore_merge_footer">Restore merges the backup into this device. When an item exists in both — a provider, a model\'s settings or a model group with the same name — the backup\'s version is used, even if the one on this device is newer. That includes API keys; an account signed in on this device is kept unless its sign-in has expired. Nothing that exists only on this device is deleted.</string>
-    <string name="backup_restore_creds_restored">Credentials were restored for %1$d provider(s) from the backup. The backup\'s API keys replace the ones on this device; an account signed in on this device is kept unless its sign-in had expired.</string>
-    <string name="backup_restore_creds_kept">No credentials were changed: the API keys on this device already match the backup, and accounts signed in here were kept because their sign-in is not marked as expired.</string>
+    <string name="backup_restore_merge_footer">Geri yükleme, yedeği bu cihazla birleştirir. Bir öğe her iki yerde de varsa (sağlayıcı, bir modelin ayarları veya aynı adlı bir model grubu), bu cihazdaki daha yeni olsa bile yedekteki sürüm kullanılır. Buna API anahtarları da dahildir; bu cihazda oturum açmış bir hesap, oturumu sona ermediyse korunur. Yalnızca bu cihazda bulunan hiçbir şey silinmez.</string>
+    <string name="backup_restore_creds_restored">%1$d sağlayıcının kimlik bilgileri yedekten geri yüklendi. Yedekteki API anahtarları bu cihazdakilerin yerini alır; bu cihazda oturum açmış bir hesap, oturumu sona ermediyse korunur.</string>
+    <string name="backup_restore_creds_kept">Hiçbir kimlik bilgisi değişmedi: bu cihazdaki API anahtarları zaten yedekle eşleşiyor ve oturum açmış hesaplar, oturumları süresi dolmuş olarak işaretlenmediği için korundu.</string>
 </resources>

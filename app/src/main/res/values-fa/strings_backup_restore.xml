@@ -6,7 +6,7 @@
      backup_creds_kept, whose text promised the opposite. -->
 <!-- Not translated yet: English source on purpose (B01, 2026-10-15). -->
 <resources>
-    <string name="backup_restore_merge_footer">Restore merges the backup into this device. When an item exists in both — a provider, a model\'s settings or a model group with the same name — the backup\'s version is used, even if the one on this device is newer. That includes API keys; an account signed in on this device is kept unless its sign-in has expired. Nothing that exists only on this device is deleted.</string>
-    <string name="backup_restore_creds_restored">Credentials were restored for %1$d provider(s) from the backup. The backup\'s API keys replace the ones on this device; an account signed in on this device is kept unless its sign-in had expired.</string>
-    <string name="backup_restore_creds_kept">No credentials were changed: the API keys on this device already match the backup, and accounts signed in here were kept because their sign-in is not marked as expired.</string>
+    <string name="backup_restore_merge_footer">بازیابی، نسخهٔ پشتیبان را با این دستگاه ادغام می‌کند. وقتی موردی در هر دو جا هست (ارائه‌دهنده، تنظیمات یک مدل یا گروه مدلی با همان نام)، نسخهٔ پشتیبان به کار می‌رود، حتی اگر نسخهٔ این دستگاه تازه‌تر باشد. کلیدهای API هم همین‌طورند؛ حسابی که در این دستگاه وارد شده نگه داشته می‌شود مگر اینکه ورودش منقضی شده باشد. هیچ چیزی که فقط در این دستگاه هست حذف نمی‌شود.</string>
+    <string name="backup_restore_creds_restored">اعتبارنامه‌های %1$d ارائه‌دهنده از نسخهٔ پشتیبان بازیابی شد. کلیدهای API پشتیبان جای کلیدهای این دستگاه را می‌گیرند؛ حسابی که در این دستگاه وارد شده نگه داشته می‌شود مگر اینکه ورودش منقضی شده باشد.</string>
+    <string name="backup_restore_creds_kept">هیچ اعتبارنامه‌ای تغییر نکرد: کلیدهای API این دستگاه با نسخهٔ پشتیبان یکسان‌اند و حساب‌های واردشده نگه داشته شدند، چون ورودشان منقضی علامت نخورده است.</string>
 </resources>

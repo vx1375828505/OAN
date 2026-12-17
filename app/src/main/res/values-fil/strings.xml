@@ -909,7 +909,7 @@
     <string name="usage_label_output">Mga Output Token</string>
     <string name="usage_label_cache_read">Cache Read</string>
     <string name="usage_label_cache_creation">Paggawa ng Cache</string>
-    <string name="usage_label_cache_hit_rate">Cache Hit Rate</string>
+    <string name="usage_label_cache_hit_rate">Rate ng cache hit</string>
     <string name="usage_detail_input">Input</string>
     <string name="newer_db_title">Galing sa mas bagong bersyon ang data mo</string>
     <string name="newer_db_body">Mas luma ang kopyang ito ng OAN kaysa sa bersyong gumawa ng data mo, kaya hindi ito ligtas na mabubuksan.\n\nWalang nabura — buo pa rin ang mga usapan mo sa device na ito. I-install muli ang mas bagong bersyon ng OAN at babalik ang lahat.</string>
@@ -920,7 +920,7 @@
     <string name="usage_detail_output">Output</string>
     <string name="usage_detail_cache_read">Cache Read</string>
     <string name="usage_detail_cache_creation">Paggawa ng Cache</string>
-    <string name="usage_detail_cache_hit_rate">Cache Hit Rate</string>
+    <string name="usage_detail_cache_hit_rate">Rate ng cache hit</string>
     <string name="usage_detail_daily_avg">Average Kada Araw</string>
     <string name="usage_detail_session_avg">Average Kada Session</string>
     <string name="usage_detail_sessions">Mga Session</string>
