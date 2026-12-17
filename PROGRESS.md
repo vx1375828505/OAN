@@ -1597,3 +1597,18 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - **画法全重写**（`ui/novel/graph/`）：样式只在 `RelationGraphStyle.kt`（颜色、线型）和 `GraphMetrics.kt`（尺寸、时长）两处，跟毛玻璃主题走，亮暗两套。人按戏份分大小，主角带主题色光环；九类关系各有颜色和线型（敌对虚线、竞争点线、师徒 / 上下级带箭头），底部图例可筛选；关系标签不互相压、不压人；拖动带惯性、两指缩放、拖人；选中一个人其余淡下去，可「只看 TA」；出图有生长动画；按阵营 / 连线自动成簇，簇底下垫淡色光晕和阵营名；详情卡是玻璃卡片；搜索人名。
 - 删掉旧的 `RelationshipGraphCanvas.kt`、`GraphLayoutEngine.kt` 和它的单测，`NovelDesign.kt` 里旧的关系图配色挪走。
 - 单测：`RelationGraphOpsTest`、`RelationKindTest`、`RelationGraphJsonCompatTest`（老文件能读、新字段往返）、`RelationGraphTextTest`、`RelationGraphLayoutTest`（确定性、最小间距、大图尺寸）、`OanMcpProtocolTest`（35 条，本机跑过）。界面要真机看。
+
+## 🏷 去掉上游的 Minis 名字和技能目录（2026-12-17，分支 `claude/project-thread-vae5aj` → PR 到 main，`[T-oan-rebrand]`，不改版本号）
+
+- 界面上能看到的「Minis」全换成 OAN：23 个语言包里所有字符串的显示文字（约 2000 处，XML 注释、资源名、`minis-*` 命令名、`/var/minis` 路径都不动；克罗地亚语、匈牙利语的变格写成 `OAN-a`、`OAN-t` 这类，匈牙利语冠词 a→az，法语 de→d'）。
+- 代码里写死的显示名：系统文件管理器里的根目录名（`MinisDocumentsProvider`）、通知标题、助手默认名（人格设置、聊天头、导出、工具标签）、终端和剪贴板标签、MCP 登录时报给对方的应用名、权限提示、保存图片的相册文件夹（以后存到 `Pictures/OAN`，以前存在 `Pictures/Minis` 的照片不动）。
+- 老用户的 SOUL.md 里写着上游默认名 `name: "Minis"`：读的时候当成 OAN 显示，文件不改，下次在人格设置里保存才写成新名字；自己起过别的名字的不受影响。
+- 技能页的「+」直接打开导入（网址 / 粘贴 / 文件），去掉了「浏览 Minis Skills」那一项——那是上游 OpenMinis 的通用技能目录，不是写作用的，我们也管不了里面的内容。
+- 代码标识符（`MinisApp`、`Theme.Minis`、`minis://` 等）、包名、签名、GPL 署名和 NOTICE 都没动。只改文字，覆盖安装没影响。
+
+## 🔑 Claude 账号登录：发布版不再给出用不了的入口（2026-12-17，分支 `feature/oan-claude-login` → PR 到 main，`[T-oan-claude-login]`，不改版本号）
+
+- 原因：「用 Claude 账号登录」借的是 Claude Code 命令行的登录通道，每次发消息都要带一段 Claude Code 身份串（`ANTHROPIC_OAUTH_IDENTIFIER_PROMPT`）。上游公开仓库不带这段值，我们的发版流程照抄样例文件，所以发布版里是空的：能登录成功，但之后每条消息都报错。
+- 不补这段值：那等于让 OAN 冒充 Claude Code 去用 Claude 订阅额度，违反 Anthropic 的使用条款，账号有被封的风险。
+- 改法：值为空的版本（就是我们所有发布版）添加 Anthropic 时只给「API 密钥」一种方式；以前已经用账号登录的，发消息时的报错改成一句能看懂的话：去掉这个服务商，用 API 密钥重新添加。
+- 单测：`ClaudeLoginGateTest`。只改界面和报错文字，覆盖安装没影响。
