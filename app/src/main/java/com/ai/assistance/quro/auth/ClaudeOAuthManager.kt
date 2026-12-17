@@ -64,13 +64,18 @@ class ClaudeOAuthManager(context: Context, instanceId: String) : OAuthManager(co
          */
         fun requireOAuthIdentifierPrompt(): String =
             ANTHROPIC_OAUTH_IDENTIFIER_PROMPT.ifEmpty {
+                // [T-oan-claude-login] Users see this text as the chat error, so
+                // it says what to do rather than which build file is missing.
                 throw IllegalStateException(
-                    "ANTHROPIC_OAUTH_IDENTIFIER_PROMPT is not configured. Copy "
-                        + "app/provider-customization.properties.example to "
-                        + "app/provider-customization.properties and set "
-                        + "ANTHROPIC_OAUTH_IDENTIFIER_PROMPT before using Claude Code OAuth."
+                    "Claude account sign-in isn't available in this version of OAN. "
+                        + "Remove this provider and add Anthropic again with an API key "
+                        + "(console.anthropic.com)."
                 )
             }
+
+        /** Whether this build can use Claude account sign-in at all. */
+        val isOAuthAvailable: Boolean
+            get() = ANTHROPIC_OAUTH_IDENTIFIER_PROMPT.isNotEmpty()
 
         /**
          * How long before expiry we proactively refresh. Mirrors iOS
