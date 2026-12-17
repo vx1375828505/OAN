@@ -100,7 +100,7 @@ fun SharedFolderDetailScreen(
                     Icon(
                         imageVector = Icons.Outlined.Folder,
                         contentDescription = null,
-                        tint = Color(0xFF007AFF),
+                        tint = com.ai.assistance.quro.ui.theme.ChatColors.link,
                     )
                     Text(
                         text = stringResource(R.string.shared_folder_browse_files),

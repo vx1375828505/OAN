@@ -552,7 +552,7 @@ fun QuotaCircleIcon(icon: ImageVector, tint: Color, size: Int = 22) {
 }
 
 fun scopeIcon(t: QuotaPoolBinding.Target): Pair<ImageVector, Color> = when (t) {
-    QuotaPoolBinding.Target.Subject -> Icons.Filled.Group to Color(0xFF007AFF)
+    QuotaPoolBinding.Target.Subject -> Icons.Filled.Group to com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight
     is QuotaPoolBinding.Target.Model, is QuotaPoolBinding.Target.ModelFamily -> Icons.Filled.Memory to Color(0xFFAF52DE)
     is QuotaPoolBinding.Target.Product -> Icons.Filled.Inventory2 to Color(0xFF5856D6)
 }
@@ -573,7 +573,7 @@ fun QuotaConsoleLinkRow(url: String, onOpen: () -> Unit, modifier: Modifier = Mo
             .semantics { contentDescription = context.getString(R.string.quota_console_link) + ", " + hint }
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        QuotaCircleIcon(Icons.Filled.Language, Color(0xFF007AFF), size = 28)
+        QuotaCircleIcon(Icons.Filled.Language, com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight, size = 28)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.quota_console_link), style = MaterialTheme.typography.bodyLarge)

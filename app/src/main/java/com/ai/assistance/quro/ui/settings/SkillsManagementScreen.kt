@@ -1090,7 +1090,7 @@ private fun shareSkillZip(context: android.content.Context, zip: java.io.File) {
 /** [T-android-skill-icon-circular] The same iOS-system-palette values the main
  *  Settings rows use (SettingsScreen): blue for navigational/remote actions,
  *  green for local filesystem operations. */
-private val SettingsIconBlue = Color(0xFF007AFF)
+private val SettingsIconBlue = com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight
 private val SettingsIconGreen = Color(0xFF34C759)
 
 /**
