@@ -13,7 +13,7 @@
     <string name="restore_eta_minutes">mga %1$d min %2$d s pa</string>
     <string name="overlay_thinking">Nag-iisip…</string>
     <string name="bg_service_notification_text_running">%1$s | %2$s</string>
-    <string name="token_usage_cache_hit_rate">Cache Hit Rate</string>
+    <string name="token_usage_cache_hit_rate">Rate ng cache hit</string>
     <string name="token_usage_section_speed">Bilis</string>
     <string name="token_usage_output_speed">Bilis ng Output</string>
     <string name="onboarding_models_fetch_failed">Hindi awtomatikong makuha ang listahan ng mga model.</string>
@@ -175,7 +175,7 @@
     <string name="voice_asr_switch_model">Magpalit ng Model</string>
     <string name="voice_asr_switch_model_a11y">Subukan muli gamit ang susunod na voice model</string>
     <string name="voice_asr_retrying_with">Sinusubukan muli gamit ang %1$s</string>
-    <string name="voice_asr_system_recognition">System speech recognition</string>
+    <string name="voice_asr_system_recognition">Pagkilala sa boses ng system</string>
     <string name="voice_mic_in_use">Ginagamit ng ibang app ang mikropono (halimbawa isang tawag o recording). Subukang muli pagkatapos nito.</string>
     <string name="voice_mic_unavailable">Hindi magamit ang mikropono. Subukang muli.</string>
     <string name="voice_asr_next_model">ang susunod na voice model</string>
@@ -602,7 +602,7 @@
     <string name="cfgr_append_v1_suffix">Idagdag ang /v1 suffix</string>
     <string name="cfgr_auto_focus_input_after_reply">Awtomatikong i-focus ang input pagkatapos sumagot</string>
     <string name="cfgr_automatic_system">Awtomatiko (system)</string>
-    <string name="cfgr_azure_openai_mode">Azure OpenAI mode</string>
+    <string name="cfgr_azure_openai_mode">Mode ng Azure OpenAI</string>
     <string name="cfgr_background_notifications">Mga notification sa background</string>
     <string name="cfgr_base_url_x">Base URL: %1$s</string>
     <string name="cfgr_container_dns_mode">DNS mode ng container</string>
@@ -688,7 +688,7 @@
     <string name="cfgr_question_timeout_minutes">Timeout ng tanong (minuto)</string>
     <string name="cfgr_wait_indefinitely">Maghintay nang walang hangganan</string>
     <string name="cfgr_notify_about_questions_in_the_background">Abisuhan tungkol sa mga tanong sa background</string>
-    <string name="cfgr_browser_use_tool">Browser Use tool</string>
+    <string name="cfgr_browser_use_tool">Tool na Browser Use</string>
     <string name="cfgr_sub_agents_tool">Sub Agents tool</string>
     <string name="cfgr_expand_thinking_while_streaming">I-expand ang Pag-iisip Habang Nag-i-stream</string>
     <string name="cfgr_speech_volume">Lakas ng boses</string>
@@ -733,7 +733,7 @@
     <string name="cfgr_exit_node_dns">DNS ng Exit Node</string>
     <string name="cfgr_exit_node_fail_closed">I-block ang Shell Traffic Kapag Hindi Maabot ang Exit Node</string>
     <string name="cfgr_tailscale_login">Tailscale login</string>
-    <string name="cfgr_tailscale_auth_key">Tailscale auth key</string>
+    <string name="cfgr_tailscale_auth_key">Auth key ng Tailscale</string>
     <string name="cfgr_sign_out_and_clear">Mag-sign Out at I-clear</string>
     <string name="cfgr_logged_in">Naka-log in</string>
     <string name="cfgr_signed_out">Naka-sign out</string>
@@ -862,7 +862,7 @@
     <string name="usage_seg_cache_write">Cache write</string>
     <string name="usage_seg_cache_read">Cache read</string>
     <string name="usage_seg_output">Output</string>
-    <string name="usage_cache_hit">Cache hit rate</string>
+    <string name="usage_cache_hit">Rate ng cache hit</string>
     <string name="usage_cache_basis_fmt">Batay sa %1$s na input</string>
     <string name="usage_trend">Trend</string>
     <string name="usage_trend_peak_fmt">Pinakamataas %1$s</string>

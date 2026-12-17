@@ -1035,7 +1035,7 @@
     <string name="add_provider_signing_in">Anmeldung läuft…</string>
     <string name="add_provider_oauth_network_unreachable">Der Anmeldeserver war nicht erreichbar. Prüfen Sie Ihre Netzwerk- oder Proxy-Einstellungen und versuchen Sie es erneut.</string>
     <string name="add_provider_or_configure_manually">Oder manuell konfigurieren</string>
-    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.</string>
+    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">Für Coding Plans von Drittanbietern (z. B. MiniMax, Kimi) oder kompatible Proxy-Endpunkte gib die API-Basis-URL und das Bearer-Token manuell ein.</string>
     <string name="add_provider_bearer_token">Bearer Token</string>
     <string name="add_custom_model_model_id">Modell-ID</string>
     <string name="add_custom_model_display_name_optional">Anzeigename (optional)</string>

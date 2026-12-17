@@ -6,7 +6,7 @@
      backup_creds_kept, whose text promised the opposite. -->
 <!-- Not translated yet: English source on purpose (B01, 2026-10-15). -->
 <resources>
-    <string name="backup_restore_merge_footer">Restore merges the backup into this device. When an item exists in both — a provider, a model\'s settings or a model group with the same name — the backup\'s version is used, even if the one on this device is newer. That includes API keys; an account signed in on this device is kept unless its sign-in has expired. Nothing that exists only on this device is deleted.</string>
-    <string name="backup_restore_creds_restored">Credentials were restored for %1$d provider(s) from the backup. The backup\'s API keys replace the ones on this device; an account signed in on this device is kept unless its sign-in had expired.</string>
-    <string name="backup_restore_creds_kept">No credentials were changed: the API keys on this device already match the backup, and accounts signed in here were kept because their sign-in is not marked as expired.</string>
+    <string name="backup_restore_merge_footer">Pinagsasama ng restore ang backup sa device na ito. Kapag may item sa pareho (provider, setting ng model, o grupo ng model na may parehong pangalan), ang bersyon sa backup ang gagamitin, kahit mas bago ang nasa device. Kasama rito ang mga API key; mananatili ang account na naka-sign in sa device na ito maliban kung nag-expire na ang sign-in nito. Walang buburahin na nasa device lang na ito.</string>
+    <string name="backup_restore_creds_restored">Naibalik mula sa backup ang mga credential ng %1$d provider. Papalitan ng mga API key ng backup ang nasa device na ito; mananatili ang account na naka-sign in dito maliban kung nag-expire na ang sign-in nito.</string>
+    <string name="backup_restore_creds_kept">Walang binagong credential: tugma na sa backup ang mga API key sa device na ito, at nanatili ang mga naka-sign in na account dahil hindi naka-markang expired ang sign-in nila.</string>
 </resources>

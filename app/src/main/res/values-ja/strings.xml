@@ -1040,7 +1040,7 @@
     <string name="add_provider_signing_in">サインイン中…</string>
     <string name="add_provider_oauth_network_unreachable">サインインサーバーに接続できませんでした。ネットワークまたはプロキシの設定を確認して、もう一度お試しください。</string>
     <string name="add_provider_or_configure_manually">または手動で設定</string>
-    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.</string>
+    <string name="add_provider_for_third_party_coding_plans_e_g_minimax">サードパーティの Coding Plan（MiniMax、Kimi など）や互換プロキシのエンドポイントは、API ベース URL と Bearer トークンを手動で入力してください。</string>
     <string name="add_provider_bearer_token">Bearer Token</string>
     <string name="add_custom_model_model_id">モデルID</string>
     <string name="add_custom_model_display_name_optional">表示名（省略可）</string>
