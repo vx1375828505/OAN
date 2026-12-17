@@ -207,7 +207,7 @@ internal fun StorageManagementScreen(
                         showDivider = true,
                     )
                     StorageOverviewRow(
-                        color = Color(0xFF007AFF),
+                        color = com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight,
                         label = stringResource(R.string.storage_overview_database),
                         value = Formatter.formatFileSize(context, state.dbSize),
                         showDivider = true,

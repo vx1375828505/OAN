@@ -206,7 +206,7 @@ private data class CategoryStyle(val icon: ImageVector, val color: Color)
 private fun categoryStyle(category: String?): CategoryStyle {
     return when (category?.lowercase()) {
         "code"         -> CategoryStyle(Icons.Outlined.Code, Color(0xFFF09A37))
-        "writing"      -> CategoryStyle(Icons.Outlined.Description, Color(0xFF3478F6))
+        "writing"      -> CategoryStyle(Icons.Outlined.Description, com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight)
         "research"     -> CategoryStyle(Icons.Outlined.Language, Color(0xFF30B0C7))
         "analysis"     -> CategoryStyle(Icons.Outlined.BarChart, Color(0xFF5856D6))
         "creative"     -> CategoryStyle(Icons.Outlined.Brush, Color(0xFFFF2D55))
@@ -216,7 +216,7 @@ private fun categoryStyle(category: String?): CategoryStyle {
         "health"       -> CategoryStyle(Icons.Outlined.Favorite, Color(0xFFFF3B30))
         "finance"      -> CategoryStyle(Icons.Outlined.Payments, Color(0xFF00C7BE))
         "travel"       -> CategoryStyle(Icons.Outlined.Map, Color(0xFFF09A37))
-        "education"    -> CategoryStyle(Icons.Outlined.Book, Color(0xFF3478F6))
+        "education"    -> CategoryStyle(Icons.Outlined.Book, com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight)
         "design"       -> CategoryStyle(Icons.Outlined.Palette, Color(0xFFFF2D55))
         "productivity" -> CategoryStyle(Icons.Outlined.CalendarMonth, Color(0xFFFFCC00))
         "support"      -> CategoryStyle(Icons.Outlined.Settings, Color(0xFF8B6914))

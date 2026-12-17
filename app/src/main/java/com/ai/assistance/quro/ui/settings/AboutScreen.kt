@@ -39,7 +39,7 @@ import com.ai.assistance.quro.ui.components.openExternalUrl
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val tileBlue = Color(0xFF007AFF)
+    val tileBlue = com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight
 
     SettingsScaffold(title = stringResource(R.string.about_title), onBack = onBack) {
         Column(

@@ -122,7 +122,7 @@ private fun StopActionSheet(
     // iOS system colours for an action sheet: the grouped card, the tint and
     // the destructive red, in each appearance.
     val card = if (dark) Color(0xFF2C2C2E) else Color(0xFFF9F9F9)
-    val accent = if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val accent = com.ai.assistance.quro.ui.theme.ChatColors.link
     val red = if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
     val hairline = ChatColors.separator
     val shape = RoundedCornerShape(14.dp)
