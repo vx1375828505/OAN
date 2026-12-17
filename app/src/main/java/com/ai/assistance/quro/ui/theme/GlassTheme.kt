@@ -41,6 +41,14 @@ object GlassTokens {
     val AccentLight = Color(0xFF3A68CC)
     val AccentDark = Color(0xFF7AAAFF)
 
+    /**
+     * [T-oan-glass-colors] For a fixed colour that must read in BOTH modes (an object constant,
+     * a default parameter, a tool tint): between the two accents, about 4:1 on the light page
+     * and 4.3:1 on the dark one. In a composable, prefer [ChatColors].link, which follows the mode.
+     * Coloured icon tiles with a white glyph use [AccentLight] (5.2:1 against white).
+     */
+    val AccentAny = Color(0xFF4A78DB)
+
     val InkLight = Color(0xFF0F1115)
     val InkDark = Color(0xFFF9FAFB)
 

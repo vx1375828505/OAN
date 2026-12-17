@@ -176,7 +176,7 @@ internal data class UserAskTypography(val body: Float) {
 }
 
 internal object UserAskTint {
-    val question = Color(0xFF0A84FF)
+    val question = com.ai.assistance.quro.ui.theme.GlassTokens.AccentAny
     val medium = Color(0xFFFF9500)
     val high = Color(0xFFFF3B30)
     val muted = Color(0xFF8E8E93)
