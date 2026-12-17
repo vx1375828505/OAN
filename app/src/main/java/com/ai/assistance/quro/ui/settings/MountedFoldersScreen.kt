@@ -560,7 +560,7 @@ private fun MountRow(
         Icon(
             imageVector = Icons.Outlined.Folder,
             contentDescription = null,
-            tint = Color(0xFF007AFF),
+            tint = com.ai.assistance.quro.ui.theme.ChatColors.link,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.width(12.dp))

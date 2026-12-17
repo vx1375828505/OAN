@@ -276,7 +276,7 @@ private fun VerbBadge(verb: String) {
         "remove", "delete" -> MaterialTheme.colorScheme.error
         "add", "create" -> Color(0xFF388E3C)
         "hide" -> MaterialTheme.colorScheme.outline
-        "show" -> Color(0xFF1976D2)
+        "show" -> MaterialTheme.colorScheme.primary
         "revert" -> Color(0xFF8E5CD9)
         else -> MaterialTheme.colorScheme.primary
     }

@@ -737,7 +737,7 @@ private fun FileIconKind.tint(): Color = when (this) {
     FileIconKind.IMAGE -> Color(0xFFFF9800)
     FileIconKind.AUDIO -> Color(0xFFE91E63)
     FileIconKind.VIDEO -> Color(0xFFF44336)
-    FileIconKind.TEXT, FileIconKind.PDF -> Color(0xFF2196F3)
+    FileIconKind.TEXT, FileIconKind.PDF -> com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight
     FileIconKind.ARCHIVE -> Color(0xFF795548)
     FileIconKind.OTHER -> Color(0xFF757575)
 }
