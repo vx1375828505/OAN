@@ -218,7 +218,16 @@ private fun providerIcon(type: ProviderType): Pair<ImageVector, Color> = when (t
 private fun availableCredentials(type: ProviderType): List<ProviderCredential> {
     return when (type) {
         ProviderType.openRouter -> listOf(ProviderCredential.apiKey, ProviderCredential.oauth)
-        ProviderType.anthropic,
+        // [T-oan-claude-login] Claude account sign-in borrows Claude Code's
+        // OAuth client and only works when the build carries its identifier
+        // prompt. OAN's public builds don't, so the option would sign in and
+        // then fail on every message — offer the API key only.
+        ProviderType.anthropic ->
+            if (com.ai.assistance.quro.auth.ClaudeOAuthManager.isOAuthAvailable) {
+                listOf(ProviderCredential.apiKey, ProviderCredential.oauth)
+            } else {
+                listOf(ProviderCredential.apiKey)
+            }
         ProviderType.openAI -> listOf(ProviderCredential.apiKey, ProviderCredential.oauth)
         ProviderType.gemini -> listOf(ProviderCredential.apiKey)
         // xAI Grok primarily targets SuperGrok / X Premium+ OAuth, but also
