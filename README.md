@@ -117,7 +117,7 @@
 
 ## 下载安装
 
-1. 前往 [Releases](https://github.com/vx1375828505/OAN/releases/latest) 下载 `OAN-v<版本号>-build<编号>.apk`（如 `OAN-v1.19-build41.apk`）。
+1. 前往 [Releases](https://github.com/vx1375828505/OAN/releases/latest) 下载 `OAN-v<版本号>-build<编号>.apk`（如 `OAN-v1.20-build42.apk`）。
 2. 在手机上打开安装包；首次安装需允许「安装未知来源应用」。
 3. 系统要求：**Android 8.0（API 26）及以上**。
 
