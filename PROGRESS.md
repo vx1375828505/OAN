@@ -1591,6 +1591,12 @@ CI run `47160980511` 的 549 个单测失败按根因收敛并修复：
 - 老用户的 SOUL.md 里写着上游默认名 `name: "Minis"`：读的时候当成 OAN 显示，文件不改，下次在人格设置里保存才写成新名字；自己起过别的名字的不受影响。
 - 技能页的「+」直接打开导入（网址 / 粘贴 / 文件），去掉了「浏览 Minis Skills」那一项——那是上游 OpenMinis 的通用技能目录，不是写作用的，我们也管不了里面的内容。
 - 代码标识符（`MinisApp`、`Theme.Minis`、`minis://` 等）、包名、签名、GPL 署名和 NOTICE 都没动。只改文字，覆盖安装没影响。
+## 🔑 Claude 账号登录：发布版不再给出用不了的入口（2026-12-17，分支 `feature/oan-claude-login` → PR 到 main，`[T-oan-claude-login]`，不改版本号）
+
+- 原因：「用 Claude 账号登录」借的是 Claude Code 命令行的登录通道，每次发消息都要带一段 Claude Code 身份串（`ANTHROPIC_OAUTH_IDENTIFIER_PROMPT`）。上游公开仓库不带这段值，我们的发版流程照抄样例文件，所以发布版里是空的：能登录成功，但之后每条消息都报错。
+- 不补这段值：那等于让 OAN 冒充 Claude Code 去用 Claude 订阅额度，违反 Anthropic 的使用条款，账号有被封的风险。
+- 改法：值为空的版本（就是我们所有发布版）添加 Anthropic 时只给「API 密钥」一种方式；以前已经用账号登录的，发消息时的报错改成一句能看懂的话：去掉这个服务商，用 API 密钥重新添加。
+- 单测：`ClaudeLoginGateTest`。只改界面和报错文字，覆盖安装没影响。
 ## 🔵 旧的 iOS 蓝换成毛玻璃主题色（2026-12-17，分支 `feature/oan-glass-colors` → PR 到 main，`[T-oan-glass-colors]`，不改版本号）
 
 - 代码里写死的 iOS 系统蓝（`#007AFF` / `#0A84FF`，外加 `#3478F6`、`#2196F3`、`#1976D2` 三个近亲）共 65 处，不跟主题走，深色模式下也一样亮。按用途换：
