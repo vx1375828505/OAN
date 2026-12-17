@@ -1,6 +1,6 @@
 ---
 name: novel-project
-version: 2.0.0
+version: 2.1.0
 description: 网文小说项目库。用户要开新书、新建小说项目、建写作资料库，或要写正文、精修、更新剧情记忆时使用。新书用 13 个文件的简化骨架（00_项目铁律 + 01_项目中枢 + 02_核心资料库 + 03_正文 + 04_人物卡），日常按书里的铁律工作：动手前出方案等用户拍板，一轮只做一件事，写完同步剧情记忆和日志。
 ---
 
@@ -51,8 +51,9 @@ description: 网文小说项目库。用户要开新书、新建小说项目、�
 | `novel_review` | 只读体检：humanize（AI 味）、title、shuangdian、water |
 | `novel_memory_query` / `novel_memory_save` | 读 / 写剧情记忆（019 当前卷、020 人物状态） |
 | `novel_lexicon` | 有 `词造数据库/` 的书才用：取词、记账 |
+| `novel_relation_graph` | 人物关系图：read 读图；upsert 写人物和关系（同一对人只记一条，再写=更新）；delete；merge_person；source 按页读全书（重新生成用） |
 
-写操作（write、apply、memory_save、undo）都要先 `user_ask` 批准；只读动作直接调。不要用 `shell_execute` 手写正文。
+写操作（write、apply、memory_save、undo）都要先 `user_ask` 批准；只读动作直接调。`novel_relation_graph` 不用问：关系图是从正文推出来的，不动正文。不要用 `shell_execute` 手写正文。
 
 ## 三、开新书
 
@@ -73,6 +74,7 @@ description: 网文小说项目库。用户要开新书、新建小说项目、�
 2. **写新章**：按 `012_场景卡_写新章.md` 出场景卡 → 等用户点头 → 写进 `05_草稿/` → 确认后 `novel_write write` 搬进正文。
 3. **改稿 / 精修**：先说本轮只解决哪一个问题、改哪里，等拍板；改完用 `novel_write versions` 告诉用户能退回到哪一版。
 4. **写完同步**：更新 019（发生了什么）、020（人物状态）、021（时间线）、022（伏笔），在 `006_日志.md` 顶部记一笔。
+   关系图也在这一步：有新人物出场或关系变了（结仇、和好、拜师、表白……），用 `novel_relation_graph` upsert，evidence 写「第N章 什么事」；主角、重要配角在 people 里标 role。用户说「重新生成关系图」时：source 从第 0 页读起，第一批 upsert 带 replace=true，之后每读一两页写一次。
 5. **不用的文件**：别删，移进 `99_历史归档/`。
 
 ## 五、脚本（绝对路径）

@@ -65,6 +65,7 @@ import com.ai.assistance.quro.tools.NovelTools
 import com.ai.assistance.quro.tools.NovelLexiconTool
 import com.ai.assistance.quro.tools.NovelPolishTools
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryGraphTool
+import com.ai.assistance.quro.core.tools.novel.RelationGraphTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryLinkTool
 import com.ai.assistance.quro.core.tools.novel.NovelMemoryTextTool
 import com.ai.assistance.quro.agent.userask.UserAskSettings
@@ -14593,6 +14594,7 @@ class ChatViewModel(
             NovelMemoryTextTool.NAME -> NovelMemoryTextTool.execute(argsJson, fsSessionId, context)
             NovelMemoryLinkTool.NAME -> NovelMemoryLinkTool.execute(argsJson, fsSessionId, context)
             NovelMemoryGraphTool.NAME -> NovelMemoryGraphTool.execute(argsJson, fsSessionId, context)
+            RelationGraphTool.NAME -> RelationGraphTool.execute(argsJson, fsSessionId, context)
             // [T-novel-write-gate] 文本库记忆读写：直接落 project_path 下的项目目录
             NovelGraphTools.NAME_SAVE -> NovelGraphTools.executeSave(argsJson)
             NovelGraphTools.NAME_QUERY -> NovelGraphTools.executeQuery(argsJson)

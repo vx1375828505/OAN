@@ -215,7 +215,10 @@ object NovelTools {
         }.orEmpty()
         // [T-novel-post-write-check] 写完自动检查：结果后面附一份自检，AI 顺手汇报。
         val check = runCatching { NovelPostWriteCheck.report(project, chapter.nameWithoutExtension, before, content) }.getOrDefault("")
-        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint$check", true, toolTitle = toolTitle)
+        // [T-novel-graph-ai] 关系图由 AI 维护：写完一章顺手提醒一句，有变化才更新，没变化不用调。
+        val graphHint = "\n\n关系图：这一章如果有新人物出场、或人物关系有变化（结仇、和好、拜师、表白、反目……），" +
+            "用 novel_relation_graph action=upsert 写进去，evidence 写「${chapter.nameWithoutExtension.take(20)} 什么事」；没有变化就不用调。"
+        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint$check$graphHint", true, toolTitle = toolTitle)
     }
 
     /** [T-novel-undo] 列出某章的历史版本（只读）。 */

@@ -4,11 +4,11 @@
     <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
     <string name="novel_graph_title">关系图</string>
     <string name="novel_graph_settings_row">关系图</string>
-    <string name="novel_graph_settings_row_subtitle">按作品看人物关系，力导向布局</string>
+    <string name="novel_graph_settings_row_subtitle">AI 读书整理的人物关系</string>
     <string name="novel_graph_pick_work">选择作品</string>
-    <string name="novel_graph_pick_work_footer">这里只显示该作品已登记的关系。</string>
+    <string name="novel_graph_pick_work_footer">关系图由 AI 从正文里整理，写新章节时会自动更新。</string>
     <string name="novel_graph_no_works_title">还没有作品</string>
-    <string name="novel_graph_no_works_body">先在写作工具里建作品并登记人物关系后，这里就会显示。</string>
+    <string name="novel_graph_no_works_body">先建一本作品、写几章，AI 会把人物关系整理到这里。</string>
     <string name="novel_graph_work_subtitle">%1$d 章 · %2$d 条关系</string>
     <string name="novel_graph_stats">%1$d 位人物 · %2$d 条关系</string>
     <string name="novel_graph_node_no_relations">这个人物还没有登记关系。</string>
@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">只看 TA</string>
     <string name="novel_graph_focus_exit">看全部关系</string>
     <string name="novel_graph_hidden_more">还有 %1$d 位次要人物没画 · 全部展开</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">亲情</string>
+    <string name="novel_graph_kind_love">爱情</string>
+    <string name="novel_graph_kind_mentor">师徒</string>
+    <string name="novel_graph_kind_friend">友情</string>
+    <string name="novel_graph_kind_ally">同盟</string>
+    <string name="novel_graph_kind_superior">上下级</string>
+    <string name="novel_graph_kind_rival">竞争</string>
+    <string name="novel_graph_kind_enemy">敌对</string>
+    <string name="novel_graph_kind_other">其他</string>
+    <string name="novel_graph_role_protagonist">主角</string>
+    <string name="novel_graph_role_major">重要配角</string>
+    <string name="novel_graph_role_supporting">配角</string>
+    <string name="novel_graph_role_minor">路人</string>
+    <string name="novel_graph_generate">让 AI 生成</string>
+    <string name="novel_graph_regenerate">让 AI 重新生成</string>
+    <string name="novel_graph_regenerate_confirm_title">重新生成关系图？</string>
+    <string name="novel_graph_regenerate_confirm_body">AI 会从头读全书，替换现在的关系图。用你的默认模型，书长的话要几分钟。</string>
+    <string name="novel_graph_regenerate_confirm">重新生成</string>
+    <string name="novel_graph_cancel">取消</string>
+    <string name="novel_graph_running">AI 正在读书、整理人物关系…</string>
+    <string name="novel_graph_running_hint">可以离开这页，整理完图会自己更新。</string>
+    <string name="novel_graph_done">AI 整理好了</string>
+    <string name="novel_graph_failed">没整理完：%1$s</string>
+    <string name="novel_graph_retry">重试</string>
+    <string name="novel_graph_no_model">还没有可用的模型，先去设置里加一个。</string>
+    <string name="novel_graph_empty_title">还没有人物关系</string>
+    <string name="novel_graph_empty_body">让 AI 读一遍全书，把人物和关系画成图。之后每写完一章，AI 也会顺手更新。</string>
+    <string name="novel_graph_fit">看全图</string>
+    <string name="novel_graph_search">搜索</string>
+    <string name="novel_graph_close">关闭</string>
+    <string name="novel_graph_relations_count">%1$d 条关系</string>
+    <string name="novel_graph_aka">又名 %1$s</string>
+    <string name="novel_graph_strength">强度 %1$d</string>
+    <string name="novel_graph_evidence">依据：%1$s</string>
+    <string name="novel_graph_canvas_desc">人物关系图</string>
+    <string name="novel_graph_filter_clear">全部</string>
 </resources>

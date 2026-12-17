@@ -4,11 +4,11 @@
     <!-- 小说关系图（Phase 6 关系图 v2 · UI_SPEC §5.8） -->
     <string name="novel_graph_title">Relationship Graph</string>
     <string name="novel_graph_settings_row">Relationship Graph</string>
-    <string name="novel_graph_settings_row_subtitle">Character relationships of a work, force-directed</string>
+    <string name="novel_graph_settings_row_subtitle">Characters and relationships, mapped by AI</string>
     <string name="novel_graph_pick_work">Pick a work</string>
-    <string name="novel_graph_pick_work_footer">The graph shows the relationships recorded for that work.</string>
+    <string name="novel_graph_pick_work_footer">The AI maps relationships from the text and updates them as it writes.</string>
     <string name="novel_graph_no_works_title">No works yet</string>
-    <string name="novel_graph_no_works_body">Create a work in the writing tools first; relationships appear here once you add them.</string>
+    <string name="novel_graph_no_works_body">Create a work and write a few chapters. The AI maps its characters here.</string>
     <string name="novel_graph_work_subtitle">%1$d chapters · %2$d relationships</string>
     <string name="novel_graph_stats">%1$d characters · %2$d relationships</string>
     <string name="novel_graph_node_no_relations">This character has no recorded relationships.</string>
@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Only this character</string>
     <string name="novel_graph_focus_exit">Show all relations</string>
     <string name="novel_graph_hidden_more">+%1$d minor characters hidden · show all</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Family</string>
+    <string name="novel_graph_kind_love">Love</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Friends</string>
+    <string name="novel_graph_kind_ally">Allies</string>
+    <string name="novel_graph_kind_superior">Chain of command</string>
+    <string name="novel_graph_kind_rival">Rivals</string>
+    <string name="novel_graph_kind_enemy">Enemies</string>
+    <string name="novel_graph_kind_other">Other</string>
+    <string name="novel_graph_role_protagonist">Protagonist</string>
+    <string name="novel_graph_role_major">Major</string>
+    <string name="novel_graph_role_supporting">Supporting</string>
+    <string name="novel_graph_role_minor">Minor</string>
+    <string name="novel_graph_generate">Let AI build it</string>
+    <string name="novel_graph_regenerate">Rebuild with AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Rebuild the graph?</string>
+    <string name="novel_graph_regenerate_confirm_body">The AI rereads the whole book and replaces the current graph, using your default model. A long book takes a few minutes.</string>
+    <string name="novel_graph_regenerate_confirm">Rebuild</string>
+    <string name="novel_graph_cancel">Cancel</string>
+    <string name="novel_graph_running">The AI is reading the book and mapping relationships…</string>
+    <string name="novel_graph_running_hint">You can leave this page. The graph updates itself when it\'s done.</string>
+    <string name="novel_graph_done">Done</string>
+    <string name="novel_graph_failed">Couldn\'t finish: %1$s</string>
+    <string name="novel_graph_retry">Retry</string>
+    <string name="novel_graph_no_model">No model yet. Add one in Settings first.</string>
+    <string name="novel_graph_empty_title">No relationships yet</string>
+    <string name="novel_graph_empty_body">Let the AI read the whole book and map its characters. After that it updates the graph whenever it writes a chapter.</string>
+    <string name="novel_graph_fit">Fit to screen</string>
+    <string name="novel_graph_search">Search</string>
+    <string name="novel_graph_close">Close</string>
+    <string name="novel_graph_relations_count">%1$d relationships</string>
+    <string name="novel_graph_aka">Also %1$s</string>
+    <string name="novel_graph_strength">Strength %1$d</string>
+    <string name="novel_graph_evidence">Source: %1$s</string>
+    <string name="novel_graph_canvas_desc">Character relationship graph</string>
+    <string name="novel_graph_filter_clear">All</string>
 </resources>

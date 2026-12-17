@@ -106,6 +106,43 @@ class GraphStore(private val rootDir: File) {
         removed
     }
 
+    // ─────────────────── 人物表 + 整图读写（T-novel-graph-ai） ───────────────────
+
+    /** 关系图里的人物（分量、阵营、别名）。没有这份文件的老书返回空表。 */
+    fun listPeople(workId: String): List<GraphPerson> = synchronized(lock) {
+        readItems(peopleFile(workId)) { GraphPerson.fromJson(it) }
+    }
+
+    /** 一次读出整张图（同一把锁里读两份文件，不会读到一半被别人改）。 */
+    fun readGraph(workId: String): Pair<List<NovelRelationship>, List<GraphPerson>> = synchronized(lock) {
+        readItems(relFile(workId)) { NovelRelationship.fromJson(it) } to
+            readItems(peopleFile(workId)) { GraphPerson.fromJson(it) }
+    }
+
+    /**
+     * 读-改-写整张图：[transform] 拿到当前的关系和人物，返回新的。全程持锁，
+     * 两个对话同时更新同一本书也不会互相覆盖。返回 transform 的附带结果。
+     */
+    fun <R> mutateGraph(
+        workId: String,
+        transform: (List<NovelRelationship>, List<GraphPerson>) -> Triple<List<NovelRelationship>, List<GraphPerson>, R>,
+    ): R = synchronized(lock) {
+        val rels = readItems(relFile(workId)) { NovelRelationship.fromJson(it) }
+        val people = readItems(peopleFile(workId)) { GraphPerson.fromJson(it) }
+        val (newRels, newPeople, result) = transform(rels, people)
+        if (newRels != rels) writeItems(relFile(workId), newRels) { it.toJson() }
+        if (newPeople != people) writeItems(peopleFile(workId), newPeople) { it.toJson() }
+        result
+    }
+
+    /** 关系图文件最近一次改动的时间（界面在 AI 生成时据此刷新；没有文件返回 0）。 */
+    fun graphStamp(workId: String): Long = synchronized(lock) {
+        // 有的文件系统 mtime 只精确到秒，同一秒里写两次会看不出来，所以把长度也算进去。
+        val r = relFile(workId)
+        val p = peopleFile(workId)
+        r.lastModified() * 31 + r.length() * 7 + p.lastModified() * 3 + p.length()
+    }
+
     // ─────────────────────────── 记忆表（P1-4：五表图谱） ───────────────────────────
 
     /** 五表记忆存储（memories / memory_tags / memory_tag_relations / memory_links / memory_properties）。 */
@@ -121,6 +158,7 @@ class GraphStore(private val rootDir: File) {
 
     private fun relFile(workId: String): File = rootDir.resolve(workId).resolve("relationships.json")
     private fun hookFile(workId: String): File = rootDir.resolve(workId).resolve("hooks.json")
+    private fun peopleFile(workId: String): File = rootDir.resolve(workId).resolve("people.json")
 
     /** 读条目数组；文件缺失/损坏返回空列表（记日志，不假数据兜底——图谱可重建，用户资产在章节正文里）。 */
     private fun <T> readItems(file: File, parse: (JSONObject) -> T): List<T> {
@@ -186,7 +224,19 @@ data class NovelRelationship(
     val description: String = "",
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    /**
+     * [T-novel-graph-ai] 关系大类键（[RelationKind.key]）。老数据没有这个字段 = 空串，
+     * 读的时候按 [type] 推断（见 [relationKind]）。
+     */
+    val kind: String = "",
+    /** 依据：在哪一章、因为什么（AI 识别时填，详情卡里显示）。 */
+    val evidence: String = "",
+    /** 谁写的：ai = AI 识别；空 = 老数据。 */
+    val source: String = "",
 ) {
+    /** 这条关系的大类：显式的 [kind] 优先，没有就按 [type] 推断。 */
+    val relationKind: RelationKind get() = RelationKind.resolve(kind, type)
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("workId", workId)
@@ -198,6 +248,10 @@ data class NovelRelationship(
         put("description", description)
         put("createdAt", createdAt)
         put("updatedAt", updatedAt)
+        // 新字段只在有值时写：老版本读到也只是多几个不认识的键，覆盖安装来回都不丢数据。
+        if (kind.isNotEmpty()) put("kind", kind)
+        if (evidence.isNotEmpty()) put("evidence", evidence)
+        if (source.isNotEmpty()) put("source", source)
     }
 
     companion object {
@@ -211,6 +265,47 @@ data class NovelRelationship(
             color = o.optString("color", ""),
             description = o.optString("description", ""),
             createdAt = o.optLong("createdAt", 0L),
+            updatedAt = o.optLong("updatedAt", 0L),
+            kind = o.optString("kind", ""),
+            evidence = o.optString("evidence", ""),
+            source = o.optString("source", ""),
+        )
+    }
+}
+
+/**
+ * [T-novel-graph-ai] 关系图里的一个人物：分量（主角/配角…）、阵营、别名、一句话简介。
+ * 人名仍是主键（与关系表同一约定）；[aliases] 让「林舟」「小舟」「林师兄」落到同一个节点。
+ */
+data class GraphPerson(
+    val name: String,
+    val aliases: List<String> = emptyList(),
+    /** [PersonRole.key]；空 = 没说。 */
+    val role: String = "",
+    val faction: String = "",
+    val summary: String = "",
+    val updatedAt: Long = 0L,
+) {
+    val personRole: PersonRole? get() = PersonRole.fromKey(role)
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("name", name)
+        put("aliases", JSONArray().also { arr -> aliases.forEach { arr.put(it) } })
+        put("role", role)
+        put("faction", faction)
+        put("summary", summary)
+        put("updatedAt", updatedAt)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): GraphPerson = GraphPerson(
+            name = o.optString("name", ""),
+            aliases = o.optJSONArray("aliases")?.let { arr ->
+                (0 until arr.length()).map { arr.optString(it, "") }.filter { it.isNotBlank() }
+            } ?: emptyList(),
+            role = o.optString("role", ""),
+            faction = o.optString("faction", ""),
+            summary = o.optString("summary", ""),
             updatedAt = o.optLong("updatedAt", 0L),
         )
     }
