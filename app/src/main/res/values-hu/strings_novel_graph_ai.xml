@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">Család</string>
+    <string name="novel_graph_kind_love">Szerelem</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Barátok</string>
+    <string name="novel_graph_kind_ally">Szövetségesek</string>
+    <string name="novel_graph_kind_superior">Alá-fölérendeltség</string>
+    <string name="novel_graph_kind_rival">Riválisok</string>
+    <string name="novel_graph_kind_enemy">Ellenségek</string>
+    <string name="novel_graph_kind_other">Egyéb</string>
+    <string name="novel_graph_role_protagonist">Főszereplő</string>
+    <string name="novel_graph_role_major">Fontos</string>
+    <string name="novel_graph_role_supporting">Mellékszereplő</string>
+    <string name="novel_graph_role_minor">Kisebb</string>
+    <string name="novel_graph_generate">Készítse el az MI</string>
+    <string name="novel_graph_regenerate">Újraépítés MI-vel</string>
+    <string name="novel_graph_regenerate_confirm_title">Újraépíti a gráfot?</string>
+    <string name="novel_graph_regenerate_confirm_body">Az MI újraolvassa az egész könyvet, és lecseréli a jelenlegi gráfot az alapértelmezett modelleddel. Egy hosszú könyv néhány percig tart.</string>
+    <string name="novel_graph_regenerate_confirm">Újraépítés</string>
+    <string name="novel_graph_cancel">Mégse</string>
+    <string name="novel_graph_running">Az MI olvassa a könyvet és feltérképezi a kapcsolatokat…</string>
+    <string name="novel_graph_running_hint">Elhagyhatod ezt az oldalt. A gráf magától frissül, amikor kész.</string>
+    <string name="novel_graph_done">Kész</string>
+    <string name="novel_graph_failed">Nem sikerült befejezni: %1$s</string>
+    <string name="novel_graph_retry">Újra</string>
+    <string name="novel_graph_no_model">Még nincs modell. Előbb adj hozzá egyet a Beállításokban.</string>
+    <string name="novel_graph_empty_title">Még nincsenek kapcsolatok</string>
+    <string name="novel_graph_empty_body">Hagyd, hogy az MI elolvassa az egész könyvet és feltérképezze a szereplőket. Utána minden megírt fejezetnél frissíti a gráfot.</string>
+    <string name="novel_graph_fit">Képernyőhöz igazítás</string>
+    <string name="novel_graph_search">Keresés</string>
+    <string name="novel_graph_close">Bezárás</string>
+    <string name="novel_graph_relations_count">%1$d kapcsolat</string>
+    <string name="novel_graph_aka">Más néven %1$s</string>
+    <string name="novel_graph_strength">Erősség: %1$d</string>
+    <string name="novel_graph_evidence">Forrás: %1$s</string>
+    <string name="novel_graph_canvas_desc">Szereplők kapcsolati gráfja</string>
+    <string name="novel_graph_filter_clear">Mind</string>
+
+</resources>

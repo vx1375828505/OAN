@@ -14,6 +14,12 @@ import java.net.SocketTimeoutException
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * [T-novel-graph-ai] 软件自带的本机 MCP 服务（Streamable HTTP，只监听 127.0.0.1）。
@@ -24,6 +30,8 @@ import java.util.concurrent.Executors
  * - 只听回环地址，外部网络连不进来；另带一个随机 token（存在应用私有偏好里），
  *   同一台手机上的别的应用不带 token 也调不动。
  * - 启动时把自己登记进 MCP 列表（id = `oan`），地址或 token 变了就改那一条；用户关掉它，我们不去打开。
+ * - 开关就是 设置 → MCP 里 `oan` 这一条：关掉（或删掉）它，端口当场关闭、不再监听；再打开才重新监听。
+ *   删掉以后不会在下次启动时自己加回来。
  * - 一次请求一条连接（Connection: close），不维持 SSE 流：MCP 规范允许服务端只回 application/json。
  */
 class OanLocalMcpServer(private val context: Context) {
@@ -33,6 +41,7 @@ class OanLocalMcpServer(private val context: Context) {
         const val SERVER_ID = "oan"
         private const val PREFS = "oan_local_mcp"
         private const val KEY_TOKEN = "token"
+        private const val KEY_REGISTERED = "registered"
         private const val PREFERRED_PORT = 47321
         private const val PORT_TRIES = 10
         private const val MAX_BODY = 4 * 1024 * 1024
@@ -65,7 +74,6 @@ class OanLocalMcpServer(private val context: Context) {
     private val workers = Executors.newFixedThreadPool(3) { r -> Thread(r, "oan-mcp").apply { isDaemon = true } }
 
     private val token: String by lazy {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(KEY_TOKEN, null)?.takeIf { it.length >= 32 } ?: run {
             val bytes = ByteArray(24).also { SecureRandom().nextBytes(it) }
             val t = bytes.joinToString("") { "%02x".format(it) }
@@ -74,20 +82,54 @@ class OanLocalMcpServer(private val context: Context) {
         }
     }
 
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val lock = Any()
+    @Volatile
+    private var listening: ServerSocket? = null
+
     private fun start(mcpRepository: MCPRepository) {
-        val socket = bind() ?: run {
-            Log.w(TAG, "no loopback port available; local MCP off")
-            return
+        val firstRun = !prefs.getBoolean(KEY_REGISTERED, false)
+        if (firstRun) {
+            // 第一次装：先占个端口把条目登记上（默认开），之后全听这一条的开关。
+            val socket = bind() ?: run {
+                Log.w(TAG, "no loopback port available; local MCP off")
+                return
+            }
+            socket.close()
+            runCatching { register(mcpRepository, socket.localPort, createIfMissing = true) }
+                .onFailure { Log.w(TAG, "register failed", it) }
+            prefs.edit().putBoolean(KEY_REGISTERED, true).apply()
         }
-        val port = socket.localPort
-        runCatching { register(mcpRepository, port) }.onFailure { Log.w(TAG, "register failed", it) }
-        Log.i(TAG, "listening on 127.0.0.1:$port")
-        while (!socket.isClosed) {
-            val client = runCatching { socket.accept() }.getOrNull() ?: continue
-            workers.execute { serve(client) }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            mcpRepository.servers
+                .map { list -> list.firstOrNull { it.id == SERVER_ID }?.enabled == true }
+                .distinctUntilChanged()
+                .collect { on -> if (on) open(mcpRepository) else close() }
         }
     }
 
+    /** 开始监听（已经在听就不动）；端口变了就把条目的地址改过来。 */
+    private fun open(repo: MCPRepository) {
+        synchronized(lock) {
+            if (listening?.isClosed == false) return
+            val socket = bind() ?: run {
+                Log.w(TAG, "no loopback port available; local MCP off")
+                return
+            }
+            listening = socket
+            runCatching { register(repo, socket.localPort, createIfMissing = false) }
+                .onFailure { Log.w(TAG, "register failed", it) }
+            Log.i(TAG, "listening on 127.0.0.1:${socket.localPort}")
+            Thread({
+                while (!socket.isClosed) {
+                    val client = runCatching { socket.accept() }.getOrNull() ?: continue
+                    workers.execute { serve(client) }
+                }
+            }, "oan-mcp-accept").apply { isDaemon = true }.start()
+        }
+    }
+
+    /** 只绑 127.0.0.1：优先固定端口，占用了就往后试，最后交给系统挑一个回环端口。 */
     private fun bind(): ServerSocket? {
         val loopback = InetAddress.getByName("127.0.0.1")
         for (i in 0 until PORT_TRIES) {
@@ -96,14 +138,24 @@ class OanLocalMcpServer(private val context: Context) {
         return runCatching { ServerSocket(0, 16, loopback) }.getOrNull()
     }
 
+    /** 用户在 MCP 列表里关掉 / 删掉 `oan`：立刻关端口。 */
+    private fun close() {
+        synchronized(lock) {
+            listening?.let { runCatching { it.close() } }
+            listening = null
+            Log.i(TAG, "local MCP off")
+        }
+    }
+
     /** 登记 / 更新 MCP 列表里的 `oan` 一条；保留用户的开关状态。 */
-    private fun register(repo: MCPRepository, port: Int) {
+    private fun register(repo: MCPRepository, port: Int, createIfMissing: Boolean) {
         val url = "http://127.0.0.1:$port/mcp"
         val headers = mapOf("Authorization" to "Bearer $token")
         val note = "OAN 自带：人物关系图工具 novel_relation_graph（读/写人物和关系，写入后关系图页面立即更新）。" +
             "应用内对话直接用同名原生工具即可，这里给沙箱和其他 MCP 客户端用。"
         val existing = repo.servers.value.firstOrNull { it.id == SERVER_ID }
         if (existing == null) {
+            if (!createIfMissing) return
             repo.add(MCPRepository.MCPServerConfig(id = SERVER_ID, note = note, enabled = true, url = url, headers = headers))
         } else if (existing.url != url || existing.headers != headers || existing.note != note || existing.command != null) {
             repo.update(existing.copy(url = url, headers = headers, note = note, command = null, args = emptyList()))

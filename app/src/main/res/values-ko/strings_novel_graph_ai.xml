@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">가족</string>
+    <string name="novel_graph_kind_love">사랑</string>
+    <string name="novel_graph_kind_mentor">사제</string>
+    <string name="novel_graph_kind_friend">친구</string>
+    <string name="novel_graph_kind_ally">동맹</string>
+    <string name="novel_graph_kind_superior">상하 관계</string>
+    <string name="novel_graph_kind_rival">라이벌</string>
+    <string name="novel_graph_kind_enemy">적대</string>
+    <string name="novel_graph_kind_other">기타</string>
+    <string name="novel_graph_role_protagonist">주인공</string>
+    <string name="novel_graph_role_major">주요</string>
+    <string name="novel_graph_role_supporting">조연</string>
+    <string name="novel_graph_role_minor">단역</string>
+    <string name="novel_graph_generate">AI가 만들게 하기</string>
+    <string name="novel_graph_regenerate">AI로 다시 만들기</string>
+    <string name="novel_graph_regenerate_confirm_title">관계도를 다시 만들까요?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI가 책 전체를 다시 읽고 기본 모델로 현재 관계도를 바꿉니다. 긴 책은 몇 분 걸립니다.</string>
+    <string name="novel_graph_regenerate_confirm">다시 만들기</string>
+    <string name="novel_graph_cancel">취소</string>
+    <string name="novel_graph_running">AI가 책을 읽으며 관계를 정리하는 중…</string>
+    <string name="novel_graph_running_hint">이 페이지를 나가도 됩니다. 끝나면 관계도가 자동으로 업데이트됩니다.</string>
+    <string name="novel_graph_done">완료</string>
+    <string name="novel_graph_failed">완료하지 못했습니다: %1$s</string>
+    <string name="novel_graph_retry">다시 시도</string>
+    <string name="novel_graph_no_model">아직 모델이 없습니다. 먼저 설정에서 추가하세요.</string>
+    <string name="novel_graph_empty_title">아직 관계가 없습니다</string>
+    <string name="novel_graph_empty_body">AI가 책 전체를 읽고 인물을 정리하게 하세요. 그 후에는 장을 쓸 때마다 관계도를 업데이트합니다.</string>
+    <string name="novel_graph_fit">화면에 맞추기</string>
+    <string name="novel_graph_search">검색</string>
+    <string name="novel_graph_close">닫기</string>
+    <string name="novel_graph_relations_count">관계 %1$d개</string>
+    <string name="novel_graph_aka">다른 이름 %1$s</string>
+    <string name="novel_graph_strength">강도 %1$d</string>
+    <string name="novel_graph_evidence">출처: %1$s</string>
+    <string name="novel_graph_canvas_desc">인물 관계도</string>
+    <string name="novel_graph_filter_clear">전체</string>
+
+</resources>

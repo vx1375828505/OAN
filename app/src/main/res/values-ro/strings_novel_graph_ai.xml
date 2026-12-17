@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">Familie</string>
+    <string name="novel_graph_kind_love">Iubire</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Prieteni</string>
+    <string name="novel_graph_kind_ally">Aliați</string>
+    <string name="novel_graph_kind_superior">Ierarhie</string>
+    <string name="novel_graph_kind_rival">Rivali</string>
+    <string name="novel_graph_kind_enemy">Dușmani</string>
+    <string name="novel_graph_kind_other">Altele</string>
+    <string name="novel_graph_role_protagonist">Protagonist</string>
+    <string name="novel_graph_role_major">Principal</string>
+    <string name="novel_graph_role_supporting">Secundar</string>
+    <string name="novel_graph_role_minor">Minor</string>
+    <string name="novel_graph_generate">Lasă AI-ul să-l creeze</string>
+    <string name="novel_graph_regenerate">Recreează cu AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Recreezi graful?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI-ul recitește toată cartea și înlocuiește graful actual folosind modelul tău implicit. O carte lungă durează câteva minute.</string>
+    <string name="novel_graph_regenerate_confirm">Recreează</string>
+    <string name="novel_graph_cancel">Anulează</string>
+    <string name="novel_graph_running">AI-ul citește cartea și cartografiază relațiile…</string>
+    <string name="novel_graph_running_hint">Poți părăsi această pagină. Graful se actualizează singur când e gata.</string>
+    <string name="novel_graph_done">Gata</string>
+    <string name="novel_graph_failed">Nu s-a putut finaliza: %1$s</string>
+    <string name="novel_graph_retry">Reîncearcă</string>
+    <string name="novel_graph_no_model">Încă nu există model. Adaugă unul mai întâi în Setări.</string>
+    <string name="novel_graph_empty_title">Încă nu există relații</string>
+    <string name="novel_graph_empty_body">Lasă AI-ul să citească toată cartea și să cartografieze personajele. Apoi va actualiza graful la fiecare capitol pe care îl scrie.</string>
+    <string name="novel_graph_fit">Potrivește pe ecran</string>
+    <string name="novel_graph_search">Caută</string>
+    <string name="novel_graph_close">Închide</string>
+    <string name="novel_graph_relations_count">%1$d relații</string>
+    <string name="novel_graph_aka">Și %1$s</string>
+    <string name="novel_graph_strength">Intensitate %1$d</string>
+    <string name="novel_graph_evidence">Sursă: %1$s</string>
+    <string name="novel_graph_canvas_desc">Graful relațiilor dintre personaje</string>
+    <string name="novel_graph_filter_clear">Toate</string>
+
+</resources>

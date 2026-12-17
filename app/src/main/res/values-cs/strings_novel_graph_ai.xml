@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">Rodina</string>
+    <string name="novel_graph_kind_love">Láska</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Přátelé</string>
+    <string name="novel_graph_kind_ally">Spojenci</string>
+    <string name="novel_graph_kind_superior">Hierarchie</string>
+    <string name="novel_graph_kind_rival">Rivalové</string>
+    <string name="novel_graph_kind_enemy">Nepřátelé</string>
+    <string name="novel_graph_kind_other">Jiné</string>
+    <string name="novel_graph_role_protagonist">Hlavní hrdina</string>
+    <string name="novel_graph_role_major">Hlavní</string>
+    <string name="novel_graph_role_supporting">Vedlejší</string>
+    <string name="novel_graph_role_minor">Okrajová</string>
+    <string name="novel_graph_generate">Nechat vytvořit AI</string>
+    <string name="novel_graph_regenerate">Vytvořit znovu s AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Vytvořit graf znovu?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI znovu přečte celou knihu a nahradí aktuální graf pomocí vašeho výchozího modelu. Dlouhá kniha trvá pár minut.</string>
+    <string name="novel_graph_regenerate_confirm">Vytvořit znovu</string>
+    <string name="novel_graph_cancel">Zrušit</string>
+    <string name="novel_graph_running">AI čte knihu a mapuje vztahy…</string>
+    <string name="novel_graph_running_hint">Tuto stránku můžete opustit. Graf se po dokončení aktualizuje sám.</string>
+    <string name="novel_graph_done">Hotovo</string>
+    <string name="novel_graph_failed">Nepodařilo se dokončit: %1$s</string>
+    <string name="novel_graph_retry">Zkusit znovu</string>
+    <string name="novel_graph_no_model">Zatím žádný model. Nejprve ho přidejte v Nastavení.</string>
+    <string name="novel_graph_empty_title">Zatím žádné vztahy</string>
+    <string name="novel_graph_empty_body">Nechte AI přečíst celou knihu a zmapovat postavy. Pak bude graf aktualizovat s každou kapitolou, kterou napíše.</string>
+    <string name="novel_graph_fit">Přizpůsobit obrazovce</string>
+    <string name="novel_graph_search">Hledat</string>
+    <string name="novel_graph_close">Zavřít</string>
+    <string name="novel_graph_relations_count">Vztahy: %1$d</string>
+    <string name="novel_graph_aka">Také %1$s</string>
+    <string name="novel_graph_strength">Síla %1$d</string>
+    <string name="novel_graph_evidence">Zdroj: %1$s</string>
+    <string name="novel_graph_canvas_desc">Graf vztahů postav</string>
+    <string name="novel_graph_filter_clear">Vše</string>
+
+</resources>
