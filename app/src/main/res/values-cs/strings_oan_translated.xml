@@ -3,11 +3,11 @@
 <resources>
     <string name="provider_refresh_model_list">Obnovit seznam modelů</string>
     <string name="provider_refreshing_models">Obnovování…</string>
-    <string name="provider_refresh_result_builtin">Seznam poskytovatele nelze získat (%1$s). Přidáno %2$d modelů vestavěných v Minis.</string>
+    <string name="provider_refresh_result_builtin">Seznam poskytovatele nelze získat (%1$s). Přidáno %2$d modelů vestavěných v OAN.</string>
     <string name="settings_scheduled_countdown">Odpočet naplánované úlohy</string>
     <string name="settings_scheduled_countdown_off">Vypnuto</string>
     <string name="settings_scheduled_countdown_always">Celé čekání</string>
-    <string name="settings_scheduled_countdown_footer">Když chat čeká na další naplánované spuštění, Minis ukazuje odpočet v oznámení a ve stavovém štítku a běží jen po tuto dobu před spuštěním. Vypnuto nezobrazí nic, dokud spuštění nezačne; spuštění se probudí včas v obou případech.</string>
+    <string name="settings_scheduled_countdown_footer">Když chat čeká na další naplánované spuštění, OAN ukazuje odpočet v oznámení a ve stavovém štítku a běží jen po tuto dobu před spuštěním. Vypnuto nezobrazí nic, dokud spuštění nezačne; spuštění se probudí včas v obou případech.</string>
     <plurals name="settings_scheduled_countdown_minutes">
         <item quantity="one">%d minutu předem</item>
         <item quantity="few">%d minuty předem</item>
@@ -54,7 +54,7 @@
     <string name="mcp_form_auth_manual">OAuth (Client ID + Secret)</string>
     <string name="mcp_signin_reset">Resetovat přihlášení…</string>
     <string name="mcp_signin_reset_title">Resetovat přihlášení k této službě?</string>
-    <string name="mcp_signin_reset_message">Budete odhlášeni a Minis zapomene svou registraci u služby. Při dalším přihlášení se zaregistruje znovu.</string>
+    <string name="mcp_signin_reset_message">Budete odhlášeni a OAN zapomene svou registraci u služby. Při dalším přihlášení se zaregistruje znovu.</string>
     <string name="mcp_signin_phase_discovering">Hledání přihlašovací stránky…</string>
     <string name="mcp_signin_phase_registering_again">Služba tuto aplikaci už neznala. Nová registrace…</string>
     <string name="mcp_signin_phase_waiting">Čeká se na přihlášení v prohlížeči…</string>
@@ -116,13 +116,13 @@
     <string name="network_default_route_footer">Používá ji každá část aplikace nastavená na „Podle výchozího“. Adresy ve vašem tailnetu jdou vždy přes Tailscale, dokud je zapnutý, bez ohledu na trasu.</string>
     <string name="network_default_route_covers">Používají ji i vlastní požadavky aplikace: kontrola aktualizací, stahování dovedností, hlas, počasí a obrázky v chatech. Seznam modelů, využití a přihlášení poskytovatele se řídí trasou poskytovatele. Testy rychlosti zrcadel se vždy připojují přímo, aby měřily samotnou síť.</string>
     <string name="network_tailscale">Tailscale</string>
-    <string name="network_tailscale_footer">Běží uvnitř Minis bez profilu VPN: k vašemu tailnetu se dostanou jen vlastní připojení Minis a jen když Minis běží. „Použít trasy podsítí“ pustí přes Tailscale adresy, které sdílejí jiná zařízení (např. domácí síť).</string>
+    <string name="network_tailscale_footer">Běží uvnitř OAN bez profilu VPN: k vašemu tailnetu se dostanou jen vlastní připojení OAN a jen když OAN běží. „Použít trasy podsítí“ pustí přes Tailscale adresy, které sdílejí jiná zařízení (např. domácí síť).</string>
     <string name="network_status_connected">Připojeno</string>
     <string name="network_status_not_logged_in">Nepřihlášeno</string>
     <string name="network_login_browser">Přihlásit přes prohlížeč</string>
     <string name="network_copy_login_link">Kopírovat přihlašovací odkaz</string>
     <string name="network_login_opening">Otevírání přihlašovací stránky…</string>
-    <string name="network_login_in_browser">Dokončete přihlášení v prohlížeči. Minis se vrátí sám.</string>
+    <string name="network_login_in_browser">Dokončete přihlášení v prohlížeči. OAN se vrátí sám.</string>
     <string name="network_login_no_page">Tailscale nevrátil přihlašovací stránku. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="network_login_no_browser">Žádný prohlížeč nedokázal otevřít přihlašovací stránku. Zkopírujte odkaz a otevřete ho v prohlížeči.</string>
     <string name="network_login_auth_key">Přihlásit ověřovacím klíčem</string>
@@ -160,7 +160,7 @@
     <string name="network_log_in">Přihlásit</string>
     <string name="network_provider_route_footer">Jak se připojují požadavky tohoto poskytovatele. Tailscale a proxy nastavíte v Nastavení &gt; Síť.</string>
     <string name="network_restore_direct">Obnovit přímá připojení</string>
-    <string name="network_restore_direct_footer">Vypne Tailscale i všechny trasy přes proxy naráz, bez restartu: celý Minis se připojuje, jako by tu nic nebylo nastaveno. Nastavení zůstanou uložena.</string>
+    <string name="network_restore_direct_footer">Vypne Tailscale i všechny trasy přes proxy naráz, bez restartu: celý OAN se připojuje, jako by tu nic nebylo nastaveno. Nastavení zůstanou uložena.</string>
     <string name="network_paused_title">Nastavení sítě je vypnuté</string>
     <string name="network_paused_message">Všechna připojení jsou přímá. Zapněte je znovu, chcete-li opět používat Tailscale a proxy.</string>
     <string name="network_turn_back_on">Znovu zapnout</string>
@@ -169,7 +169,7 @@
     <string name="network_diagnostics_running">Kontrola…</string>
     <string name="network_diagnostics_copy">Kopírovat výsledek</string>
     <string name="network_copied">Zkopírováno</string>
-    <string name="network_entry_note">Minis naslouchá na 127.0.0.1 pro svá vlastní připojení. Jiné aplikace na zařízení se k portu dostanou, ale bez hesla, které se mění při každém spuštění Minis, ho použít nemohou.</string>
+    <string name="network_entry_note">OAN naslouchá na 127.0.0.1 pro svá vlastní připojení. Jiné aplikace na zařízení se k portu dostanou, ale bez hesla, které se mění při každém spuštění OAN, ho použít nemohou.</string>
     <string name="network_routing_title">Směrování sítě</string>
     <string name="network_container_dns">DNS kontejneru shellu</string>
     <string name="network_add_providers">Přidat poskytovatele</string>
@@ -185,7 +185,7 @@
     <string name="network_stop_using_proxy">Přestat používat tuto proxy</string>
     <string name="network_stop_using_proxy_footer">Vše, co šlo přes tuto proxy, se místo toho připojí přímo. Proxy zůstane v seznamu; chcete-li ji znovu použít, vyberte ji jako trasu.</string>
     <string name="network_proxy_not_in_use">Přes tuto proxy už nic nevede.</string>
-    <string name="network_tailscale_failing_footer">Vypněte Tailscale výše a připojení budou opět přímá, nebo ho nechte zapnutý a Minis to bude dál zkoušet.</string>
+    <string name="network_tailscale_failing_footer">Vypněte Tailscale výše a připojení budou opět přímá, nebo ho nechte zapnutý a OAN to bude dál zkoušet.</string>
     <string name="network_reason_timeout">vypršel čas</string>
     <string name="network_reason_dns">název serveru nenalezen</string>
     <string name="network_reason_refused">připojení odmítnuto</string>

@@ -75,7 +75,7 @@ data class SoulMetadata(
         const val DISPLAY_EMOJI = "✨"
 
         val DEFAULT = SoulMetadata(
-            name = "Minis",
+            name = "OAN",
             // Default emoji is intentionally empty — UI uses the fixed
             // [displayEmoji] sparkle and [SoulMDParser.serialize] no longer
             // writes the `emoji:` line. The field is kept on the struct only
@@ -343,7 +343,7 @@ object SoulStore {
      * `SoulStore.defaultContent` byte-for-byte (74c0daf).
      */
     val DEFAULT_CONTENT: String = """---
-name: "Minis"
+name: "OAN"
 style: ""
 lang: "auto"
 ---
@@ -359,6 +359,9 @@ lang: "auto"
      * Create SOUL.md with [DEFAULT_CONTENT] iff it does not exist yet.
      * Safe to call on every launch — never overwrites existing user edits.
      */
+    /** [T-oan-rebrand] The assistant name upstream seeded before OAN renamed it. */
+    const val LEGACY_DEFAULT_NAME = "Minis"
+
     fun ensureExists(context: Context) {
         val file = fileLocation(context)
         if (file.exists()) return
@@ -381,7 +384,11 @@ lang: "auto"
         if (!file.exists()) return null
         return try {
             val parsed = SoulMDParser.parse(file.readText())
-            parsed.copy(metadata = parsed.metadata.copy(icon = resolveIconForRead(context, parsed.metadata.icon)))
+            // [T-oan-rebrand] SOUL.md files seeded by builds before the rename
+            // still say name: "Minis" (the upstream default). Show OAN instead
+            // without touching the file; the next save writes the new name.
+            val name = if (parsed.metadata.name == LEGACY_DEFAULT_NAME) SoulMetadata.DEFAULT.name else parsed.metadata.name
+            parsed.copy(metadata = parsed.metadata.copy(name = name, icon = resolveIconForRead(context, parsed.metadata.icon)))
         } catch (t: Throwable) {
             AppLogger.warning(TAG, "SOUL.md load failed: ${t.message}")
             null
@@ -569,7 +576,7 @@ object SystemPromptBuilder {
         val file = SoulStore.load(context)
         val name = (file?.metadata?.name ?: SoulMetadata.DEFAULT.name)
             .trim()
-            .ifEmpty { "Minis" }
+            .ifEmpty { SoulMetadata.DEFAULT.name }
 
         val style = (file?.metadata?.style ?: "").trim()
 
