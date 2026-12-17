@@ -451,6 +451,7 @@ private fun GraphWorkScreen(
         }
 
         // ── 底部：图例，或选中后的详情卡 ──
+        val navBottomPx = with(density) { (WindowInsets.navigationBars.getBottom(this) + 20.dp.roundToPx()).toFloat() }
         if (!model.isEmpty) {
             Box(
                 Modifier
@@ -476,9 +477,7 @@ private fun GraphWorkScreen(
                             style = style,
                             dark = dark,
                             modifier = Modifier.onSizeChanged {
-                                bottomPx = it.height + with(density) {
-                                    (WindowInsets.navigationBars.getBottom(this) + 20.dp.roundToPx()).toFloat()
-                                }
+                                bottomPx = it.height + navBottomPx
                             },
                         )
                         is GraphSelection.Person -> model.node(sel.id)?.let { node ->
