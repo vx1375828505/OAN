@@ -60,6 +60,8 @@ object NovelWorkspaceScaffold {
         "05_草稿",
         "07_参考资料",
         "99_历史归档",
+        // [草稿分支区] 新建工作区预设独立的草稿分支区（与 05_草稿 历史备份隔离）。
+        NovelDraftBranchStore.DRAFT_BRANCH_DIR,
     )
 
     /**

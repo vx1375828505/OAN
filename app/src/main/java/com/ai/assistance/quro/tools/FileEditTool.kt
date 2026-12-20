@@ -69,6 +69,66 @@ object FileEditTool {
             val file = PRootKernel.resolveSessionHostPath(sessionId, path, context)
                 ?: return ToolExecutionResult("Error: Cannot resolve path: $path", false, toolTitle = toolTitle)
 
+            // [草稿分支区] 涉及绑定作品工作区的 AI 改稿一律在草稿副本上修改并暂存，不触碰正式文件。
+            val boundProject = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.findBoundProjectDir(file)
+            if (boundProject != null) {
+                if (com.ai.assistance.quro.core.novel.NovelDraftBranchStore.isInsideDraftBranchArea(boundProject, file)) {
+                    return ToolExecutionResult(
+                        "Error: 草稿分支区由软件托管，请直接指定正式文件路径，改动会自动暂存到草稿分支区。",
+                        false, toolTitle = toolTitle,
+                    )
+                }
+                val relPath = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.relativePathInside(boundProject, file)
+                    ?: return ToolExecutionResult(
+                        "Error: 路径不在作品工作区内或非法：$path",
+                        false, toolTitle = toolTitle,
+                    )
+                val draftExisting = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.readDraftText(boundProject, sessionId, relPath)
+                if (draftExisting == null && !file.exists()) {
+                    return ToolExecutionResult("Error: File not found: $path", false, toolTitle = toolTitle)
+                }
+                val content = draftExisting ?: runCatching { file.readText(Charsets.UTF_8) }.getOrElse {
+                    return ToolExecutionResult("Error editing file: ${it.message}", false, toolTitle = toolTitle)
+                }
+                if (content.toByteArray(Charsets.UTF_8).size > FileToolIO.MAX_EDIT_BYTES) {
+                    return ToolExecutionResult(
+                        "Error: $path exceeds ${FileToolIO.MAX_EDIT_BYTES} bytes limit for file_edit.",
+                        false, toolTitle = toolTitle,
+                    )
+                }
+                var count = 0
+                var searchFrom = 0
+                while (true) {
+                    val idx = content.indexOf(oldString, searchFrom)
+                    if (idx < 0) break
+                    count++
+                    searchFrom = idx + oldString.length
+                }
+                if (count == 0) {
+                    return ToolExecutionResult("Error: old_string not found in $path", false, toolTitle = toolTitle)
+                }
+                if (count > 1 && !replaceAll) {
+                    return ToolExecutionResult(
+                        "Error: old_string found $count times in $path. Use replace_all=true to replace all occurrences, " +
+                            "or provide a more specific old_string that matches exactly once.",
+                        false, toolTitle = toolTitle,
+                    )
+                }
+                val newContent = if (replaceAll) content.replace(oldString, newString) else content.replaceFirst(oldString, newString)
+                val staged = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.stageFile(
+                    projectDir = boundProject,
+                    branchId = sessionId,
+                    relativePath = relPath,
+                    newContent = newContent,
+                    source = NAME,
+                )
+                return ToolExecutionResult(
+                    if (staged.ok) staged.message else "Error: ${staged.message}",
+                    staged.ok,
+                    toolTitle = toolTitle,
+                )
+            }
+
             if (!file.exists()) {
                 return ToolExecutionResult("Error: File not found: $path", false, toolTitle = toolTitle)
             }

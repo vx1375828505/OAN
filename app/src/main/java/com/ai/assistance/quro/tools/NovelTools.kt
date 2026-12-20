@@ -192,33 +192,27 @@ object NovelTools {
             )
         }
         val before = runCatching { chapter.readText() }.getOrNull()
-        // [T-novel-undo] 覆盖前先存旧版；旧版存不下来就不动正文。
-        val saved = try {
-            com.ai.assistance.quro.core.novel.ChapterVersions.snapshot(
-                project, chapter, com.ai.assistance.quro.core.novel.ChapterVersions.REASON_AI,
-            )
-        } catch (e: Exception) {
-            return ToolExecutionResult(
-                "Error: 旧版存档失败（${e.message}），为防丢稿没有写入 ${chapter.name}。",
+        val relPath = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.relativePathInside(project, chapter)
+            ?: return ToolExecutionResult(
+                "Error: 章节路径异常或位于草稿分支区内，拒绝写入：${chapter.name}",
                 false, toolTitle = toolTitle,
             )
+        // [草稿分支区] AI 改稿只暂存到草稿分支区，正式文件在用户确认合入前保持不变。
+        val staged = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.stageFile(
+            projectDir = project,
+            branchId = sessionId,
+            relativePath = relPath,
+            newContent = content,
+            source = NAME,
+        )
+        if (!staged.ok) {
+            return ToolExecutionResult("Error: ${staged.message}", false, toolTitle = toolTitle)
         }
-        // [T-audit] 原子顶替：写一半出错不会留下半截正文。
-        try {
-            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(chapter, content)
-        } catch (e: Exception) {
-            return ToolExecutionResult("Error: 写入 ${chapter.name} 失败（${e.message}），原文未动。", false, toolTitle = toolTitle)
-        }
-        val undoHint = saved?.let {
-            "；旧版已存到 ${com.ai.assistance.quro.core.novel.ChapterVersions.relPath(project, it)}，" +
-                "要退回就用 action=undo"
-        }.orEmpty()
-        // [T-novel-post-write-check] 写完自动检查：结果后面附一份自检，AI 顺手汇报。
+        // [T-novel-post-write-check] 暂存后仍附一份只读自检，供 AI 汇报。
         val check = runCatching { NovelPostWriteCheck.report(project, chapter.nameWithoutExtension, before, content) }.getOrDefault("")
-        // [T-novel-graph-ai] 关系图由 AI 维护：写完一章顺手提醒一句，有变化才更新，没变化不用调。
         val graphHint = "\n\n关系图：这一章如果有新人物出场、或人物关系有变化（结仇、和好、拜师、表白、反目……），" +
             "用 novel_relation_graph action=upsert 写进去，evidence 写「${chapter.nameWithoutExtension.take(20)} 什么事」；没有变化就不用调。"
-        return ToolExecutionResult("已写入 ${chapter.name}（${content.length} 字符）$undoHint$check$graphHint", true, toolTitle = toolTitle)
+        return ToolExecutionResult("${staged.message}（${content.length} 字符）$check$graphHint", true, toolTitle = toolTitle)
     }
 
     /** [T-novel-undo] 列出某章的历史版本（只读）。 */
