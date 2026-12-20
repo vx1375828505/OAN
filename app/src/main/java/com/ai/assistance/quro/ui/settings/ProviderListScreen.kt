@@ -76,6 +76,7 @@ fun ProviderListScreen(
     val context = LocalContext.current
 
     var showMenu by remember { mutableStateOf(false) }
+    var showChatGptPlanSheet by remember { mutableStateOf(false) }
     // [T-android-swipe-row-actions] Pending swipe-delete target. Held here
     // rather than per-row so the confirmation survives the row being
     // recomposed/reordered underneath it.
@@ -329,7 +330,55 @@ fun ProviderListScreen(
                 }
             }
         }
+        // Optional prototype entry: Sign in with ChatGPT (plan usage).
+        // Completely isolated from existing custom model / API key flows.
+        SettingsSection(
+            header = "实验原型",
+            footer = "复用系统浏览器安全跳转；授权凭据仅存本地加密存储，不影响现有自定义模型或密钥。",
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showChatGptPlanSheet = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.VpnKey,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "用 ChatGPT 登录（包月授权）",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "无需填写密钥，试通官方授权与单条测试请求",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(80.dp))
+    }
+
+    if (showChatGptPlanSheet) {
+        ChatGptPlanPrototypeSheet(onDismiss = { showChatGptPlanSheet = false })
     }
 
     if (showMenu) {
