@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="session_tree_children">子代理 %1$d</string>
+    <string name="session_tree_children">子會話 %1$d</string>
     <string name="session_tree_running">%1$d 執行中</string>
     <string name="session_tree_unread">%1$d 未讀</string>
-    <string name="session_tree_collapse">收合子代理</string>
-    <string name="session_tree_untitled">子代理</string>
+    <string name="session_tree_collapse">收合子會話</string>
+    <string name="session_tree_untitled">子會話</string>
 </resources>

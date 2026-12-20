@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- [T-session-tree] Sidebar session tree (design reference: Codex Host) -->
-    <string name="session_tree_children">%1$d sub-agents</string>
+    <string name="session_tree_children">%1$d child sessions</string>
     <string name="session_tree_running">%1$d running</string>
     <string name="session_tree_unread">%1$d unread</string>
-    <string name="session_tree_collapse">Hide sub-agents</string>
-    <string name="session_tree_untitled">Sub-agent</string>
+    <string name="session_tree_collapse">Hide child sessions</string>
+    <string name="session_tree_untitled">Child session</string>
 </resources>
