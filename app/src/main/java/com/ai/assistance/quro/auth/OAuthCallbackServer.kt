@@ -24,6 +24,7 @@ class OAuthCallbackServer(
     private val port: Int,
     private val fallbackPorts: List<Int> = emptyList(),
     private val onError: (OAuthCallbackError) -> Unit,
+    private val onCodeWithParams: ((code: String, state: String?, rawParams: Map<String, String>) -> Unit)? = null,
     private val onCode: (code: String, state: String?) -> Unit,
 ) {
     companion object {
@@ -34,19 +35,22 @@ class OAuthCallbackServer(
          * `error` (+ optional `error_description`), or anything else (favicon,
          * probes), which is answered 404 and does not end the flow.
          */
-        internal fun parseRequest(requestLine: String): CallbackRequest {
+        internal fun parseRequest(requestLine: String): CallbackRequest =
+            parseRequestWithParams(requestLine).first
+
+        internal fun parseRequestWithParams(requestLine: String): Pair<CallbackRequest, Map<String, String>> {
             val parts = requestLine.split(" ")
-            if (parts.size < 2) return CallbackRequest.Other
+            if (parts.size < 2) return CallbackRequest.Other to emptyMap()
             val params = try {
                 URI("http://localhost${parts[1]}").rawQuery?.split("&")?.filter { it.isNotEmpty() }?.associate {
                     val kv = it.split("=", limit = 2)
                     decode(kv[0]) to (if (kv.size > 1) decode(kv[1]) else "")
                 } ?: emptyMap()
             } catch (e: Exception) {
-                return CallbackRequest.Other
+                return CallbackRequest.Other to emptyMap()
             }
             val code = params["code"]
-            if (!code.isNullOrEmpty()) return CallbackRequest.Code(code, params["state"])
+            if (!code.isNullOrEmpty()) return CallbackRequest.Code(code, params["state"]) to params
             val error = params["error"]
             if (error != null) {
                 return CallbackRequest.Error(
@@ -54,9 +58,9 @@ class OAuthCallbackServer(
                         error = error.ifEmpty { "unknown_error" },
                         description = params["error_description"]?.takeIf { it.isNotBlank() },
                     ),
-                )
+                ) to params
             }
-            return CallbackRequest.Other
+            return CallbackRequest.Other to params
         }
 
         private fun decode(s: String): String = java.net.URLDecoder.decode(s, "UTF-8")
@@ -323,7 +327,8 @@ class OAuthCallbackServer(
                             continue
                         }
 
-                        when (val req = parseRequest(requestLine)) {
+                        val (req, rawParams) = parseRequestWithParams(requestLine)
+                        when (req) {
                             is CallbackRequest.Code -> {
                                 // [T-android-oauth-foreground-exchange] Not "complete": the app still has
                                 // to exchange the code, and it can only do that once the user is
@@ -338,7 +343,13 @@ class OAuthCallbackServer(
                                 socket.getOutputStream().write(response.toByteArray())
                                 socket.close()
                                 releaseKeepAlive("callback", token)
-                                if (finish()) onCode(req.code, req.state)
+                                if (finish()) {
+                                    if (onCodeWithParams != null) {
+                                        onCodeWithParams.invoke(req.code, req.state, rawParams)
+                                    } else {
+                                        onCode(req.code, req.state)
+                                    }
+                                }
                                 stop()
                                 return@Thread
                             }

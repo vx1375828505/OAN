@@ -189,7 +189,7 @@ class NetworkCoverageTest {
             .map { it.relativeTo(root).path.replace('\\', '/') }
             .toSortedSet()
         val routed = setOf(
-            "MinisApp.kt", "auth/OAuthManager.kt", "auth/OpenAIOAuthManager.kt", "auth/OpenRouterOAuthManager.kt",
+            "MinisApp.kt", "auth/ChatGptPlanOAuthPrototype.kt", "auth/OAuthManager.kt", "auth/OpenAIOAuthManager.kt", "auth/OpenRouterOAuthManager.kt",
             "data/UpdateChecker.kt", "data/repository/SkillRepository.kt", "offload/WeatherManager.kt",
             // [T-novel-literary-font] 13.3MB 的字体下载与 APK 更新同级：必须尊重用户在
             // 设置 > 网络 里配的路由，不能因为「只是个字体」就悄悄直连。
