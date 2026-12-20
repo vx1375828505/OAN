@@ -4,6 +4,11 @@
 > 参考对象：[BytePioneer-AI/codex-host](https://github.com/BytePioneer-AI/codex-host)（LGPL-3.0；网页界面 apps/web-ui 来自 DeepSeek Harness，MIT），参考版本 main `b529784`（2026-12-16）。
 > 研究记录：项目共享盘 `codex-host-research/codex-host-vs-oan.md`。
 
+## 参考项目登记
+
+- **Codex Host（已核实）**：参考手机界面与多会话系统，包括主对话、侧栏会话树、主会话与可再次打开的子会话、写作群聊和会话交接。OAO 按自身 Kotlin/Compose 架构和会话存储重新实现，不原样搬运 Codex Host 源文件。可追溯：[会话树 #41](https://github.com/vx1375828505/OAN/pull/41)、[手机首页 #43](https://github.com/vx1375828505/OAN/pull/43)、[写作群聊 #46](https://github.com/vx1375828505/OAN/pull/46)、[会话交接 #49](https://github.com/vx1375828505/OAN/pull/49)。产品界面使用「主会话／子会话」；这和内部代理执行角色是不同概念。
+- **微软开源多智能体项目（来源待核）**：据早期开发回忆，曾参考或复用过微软方案；现有规划、进度记录、来源声明和提交检索尚未定位到具体仓库、文件或提交。[AutoGen／AutoGen Studio](https://github.com/microsoft/autogen) 是待核候选，不视为已确认来源。核实前不把它写成直接复用，也不新增许可证归属结论。
+
 ## 一句话
 
 Codex Host 的引擎是电脑上的 Node 进程（调度命令行编程 agent），手机端是 WebView 壳，**代码一行都搬不进安卓 App**；能搬的是**系统逻辑**和**界面设计**。本计划用 Kotlin/Compose 在 OAN 里**照着重写**，挂在 OAN 现有模块上，不引入 WebView、不引入 Node。
