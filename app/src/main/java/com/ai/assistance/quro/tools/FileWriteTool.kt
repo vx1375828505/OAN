@@ -91,6 +91,41 @@ object FileWriteTool {
                 return ToolExecutionResult("Error: Content is not valid UTF-8", false, toolTitle = toolTitle)
             }
 
+            // [草稿分支区] 涉及绑定作品工作区的 AI 写入一律隔离到草稿分支区，不直接改动正式文件。
+            val boundProject = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.findBoundProjectDir(file)
+            if (boundProject != null) {
+                if (com.ai.assistance.quro.core.novel.NovelDraftBranchStore.isInsideDraftBranchArea(boundProject, file)) {
+                    return ToolExecutionResult(
+                        "Error: 草稿分支区由软件托管，请直接指定正式文件路径，改动会自动暂存到草稿分支区。",
+                        false, toolTitle = toolTitle,
+                    )
+                }
+                val relPath = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.relativePathInside(boundProject, file)
+                    ?: return ToolExecutionResult(
+                        "Error: 路径不在作品工作区内或非法：$path",
+                        false, toolTitle = toolTitle,
+                    )
+                val nextContent = if (append) {
+                    val base = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.readDraftText(boundProject, sessionId, relPath)
+                        ?: if (file.isFile) runCatching { file.readText(Charsets.UTF_8) }.getOrDefault("") else ""
+                    base + content
+                } else {
+                    content
+                }
+                val staged = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.stageFile(
+                    projectDir = boundProject,
+                    branchId = sessionId,
+                    relativePath = relPath,
+                    newContent = nextContent,
+                    source = NAME,
+                )
+                return ToolExecutionResult(
+                    if (staged.ok) staged.message else "Error: ${staged.message}",
+                    staged.ok,
+                    toolTitle = toolTitle,
+                )
+            }
+
             // T123: mirror iOS AIChatViewModel L8339 — auto-create the
             // parent dir whenever it doesn't exist, regardless of the
             // create_dirs flag. Per-session subdirs (workspace, etc.) are

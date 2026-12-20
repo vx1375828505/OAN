@@ -74,6 +74,42 @@ class FileChapterSink(private val root: File) : ChapterSink {
         }
 }
 
+/**
+ * 绑定作品工作区的工作流交付接收器：把自动生成的章节暂存进 `草稿分支区/`，
+ * 待用户在软件内审核并确认后再合入正式文件；不影响私有目录的 [FileChapterSink]。
+ */
+class DraftBranchChapterSink(
+    private val projectDir: File,
+    private val branchId: String,
+    private val relativePathProvider: (workId: String, chapterId: String, title: String) -> String =
+        { _, chapterId, _ -> "正文/$chapterId.txt" },
+) : ChapterSink {
+    override fun write(
+        workId: String,
+        chapterId: String,
+        title: String,
+        content: String,
+    ): DeliveryResult {
+        val relPath = relativePathProvider(workId, chapterId, title)
+        val staged = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.stageFile(
+            projectDir = projectDir,
+            branchId = branchId,
+            relativePath = relPath,
+            newContent = content,
+            source = "chapter_workflow",
+        )
+        if (!staged.ok) {
+            throw WorkflowException(WorkflowError.DELIVERY_FAILED, staged.message)
+        }
+        return DeliveryResult(
+            chapterId = chapterId,
+            chapterTitle = title,
+            wordCount = countWords(content),
+            createdChapter = staged.isNew,
+        )
+    }
+}
+
 data class WorkflowRunConfig(
     val maxPhaseAttempts: Int = 2,
     val retryBaseMs: Long = 1_000L,
