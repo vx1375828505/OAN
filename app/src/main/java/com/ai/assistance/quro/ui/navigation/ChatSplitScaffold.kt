@@ -33,6 +33,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
@@ -993,70 +994,87 @@ fun ChatSplitScaffoldRoute(
                     isTwoPane = shouldUseTwoPane(),
                     onOpenSession = { memberSessionId -> onMoveToInPane(memberSessionId) },
                 )
-            } else
-            com.ai.assistance.quro.ui.chat.ChatScreen(
-                // The pane navigator's contentKey IS the session id, so a
-                // draft ("__new__…") flows through unchanged and ChatScreen's
-                // existing draft handling applies untouched.
-                sessionId = sessionId,
-                chatRepository = chatRepository,
-                providerRepository = providerRepository,
-                memoryRepository = memoryRepository,
-                skillRepository = skillRepository,
-                mcpRepository = mcpRepository,
-                // Back inside the pair is the pane navigator's job (it knows
-                // whether that means "hide the detail" or "pop to the list").
-                onBack = onBackInPane,
-                // [T-android-tablet-split] Suppress the detail pane's back
-                // arrow while the list is beside it. shouldUseTwoPane() is the
-                // same window-size predicate the scaffold itself uses, so the
-                // two cannot disagree.
-                isTwoPane = shouldUseTwoPane(),
-                // [T-android-tablet-sidebar-collapse] Reuses the slot the back
-                // arrow vacates in two-pane, which is where the user already
-                // looks for "get me back to the list".
-                onToggleSidebar = onToggleSidebar,
-                sidebarCollapsed = sidebarCollapsed,
-                // Draft handling: the pane navigator gets a fresh `__new__…`
-                // key, so the list keeps its scroll position and simply stops
-                // highlighting a row (no persisted id matches a draft) — the
-                // two-pane equivalent of the old popUpTo(SESSION_LIST) push.
-                onNewChat = onNewChatInPane,
-                // Everything below leaves the list/detail pair entirely and so
-                // stays on the OUTER NavHost as a full-screen push.
-                onOpenTerminal = {
-                    navController.safeNavigate(Routes.terminal(sessionId = sessionId))
-                },
-                onOpenTerminalWithCommand = { command ->
-                    navController.safeNavigate(
-                        Routes.terminal(initCommand = command, sessionId = sessionId),
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    com.ai.assistance.quro.ui.chat.ChatScreen(
+                        // The pane navigator's contentKey IS the session id, so a
+                        // draft ("__new__…") flows through unchanged and ChatScreen's
+                        // existing draft handling applies untouched.
+                        sessionId = sessionId,
+                        chatRepository = chatRepository,
+                        providerRepository = providerRepository,
+                        memoryRepository = memoryRepository,
+                        skillRepository = skillRepository,
+                        mcpRepository = mcpRepository,
+                        // Back inside the pair is the pane navigator's job (it knows
+                        // whether that means "hide the detail" or "pop to the list").
+                        onBack = onBackInPane,
+                        // [T-android-tablet-split] Suppress the detail pane's back
+                        // arrow while the list is beside it. shouldUseTwoPane() is the
+                        // same window-size predicate the scaffold itself uses, so the
+                        // two cannot disagree.
+                        isTwoPane = shouldUseTwoPane(),
+                        // [T-android-tablet-sidebar-collapse] Reuses the slot the back
+                        // arrow vacates in two-pane, which is where the user already
+                        // looks for "get me back to the list".
+                        onToggleSidebar = onToggleSidebar,
+                        sidebarCollapsed = sidebarCollapsed,
+                        // Draft handling: the pane navigator gets a fresh `__new__…`
+                        // key, so the list keeps its scroll position and simply stops
+                        // highlighting a row (no persisted id matches a draft) — the
+                        // two-pane equivalent of the old popUpTo(SESSION_LIST) push.
+                        onNewChat = onNewChatInPane,
+                        // Everything below leaves the list/detail pair entirely and so
+                        // stays on the OUTER NavHost as a full-screen push.
+                        onOpenTerminal = {
+                            navController.safeNavigate(Routes.terminal(sessionId = sessionId))
+                        },
+                        onOpenTerminalWithCommand = { command ->
+                            navController.safeNavigate(
+                                Routes.terminal(initCommand = command, sessionId = sessionId),
+                            )
+                        },
+                        // [T-agent-transcript-page] Full-screen push on the OUTER host,
+                        // like the terminal — it must not swap the detail pane.
+                        onOpenAgentTranscript = { childId ->
+                            navController.safeNavigate(Routes.agentTranscript(childId))
+                        },
+                        // Move-to targets another chat, which is still inside the
+                        // list/detail pair — so it swaps the detail pane rather than
+                        // pushing. (The old popUpTo(SESSION_LIST) existed to avoid
+                        // stacking chats on the back stack; the pane navigator has no
+                        // such stack to pollute.) The target may be a `__new__…` draft
+                        // from the Move-to sheet's New Chat row, which works here for
+                        // the same reason onNewChat does.
+                        onMoveToSession = { targetId -> onMoveToInPane(targetId) },
+                        // [T-novel-handoff] 换模型接着写后打开新对话；交接分割线上回到原对话。
+                        onOpenSession = { targetId -> onMoveToInPane(targetId) },
+                        onBrowseChatFiles = { navController.safeNavigate(Routes.chatFiles(sessionId)) },
+                        onBrowseChatFolder = { path -> navController.safeNavigate(Routes.chatFiles(sessionId, path)) },
+                        onPreviewAttachment = { item ->
+                            FilePreviewHolder.currentItem = item
+                            FilePreviewHolder.currentSessionId = sessionId
+                            navController.safeNavigate(Routes.FILE_PREVIEW)
+                        },
+                        onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
+                        onEditProviderClick = { id -> navController.safeNavigate(Routes.providerDetail(id)) },
                     )
-                },
-                // [T-agent-transcript-page] Full-screen push on the OUTER host,
-                // like the terminal — it must not swap the detail pane.
-                onOpenAgentTranscript = { childId ->
-                    navController.safeNavigate(Routes.agentTranscript(childId))
-                },
-                // Move-to targets another chat, which is still inside the
-                // list/detail pair — so it swaps the detail pane rather than
-                // pushing. (The old popUpTo(SESSION_LIST) existed to avoid
-                // stacking chats on the back stack; the pane navigator has no
-                // such stack to pollute.) The target may be a `__new__…` draft
-                // from the Move-to sheet's New Chat row, which works here for
-                // the same reason onNewChat does.
-                onMoveToSession = { targetId -> onMoveToInPane(targetId) },
-                // [T-novel-handoff] 换模型接着写后打开新对话；交接分割线上回到原对话。
-                onOpenSession = { targetId -> onMoveToInPane(targetId) },
-                onBrowseChatFiles = { navController.safeNavigate(Routes.chatFiles(sessionId)) },
-                onBrowseChatFolder = { path -> navController.safeNavigate(Routes.chatFiles(sessionId, path)) },
-                onPreviewAttachment = { item ->
-                    FilePreviewHolder.currentItem = item
-                    FilePreviewHolder.currentSessionId = sessionId
-                    navController.safeNavigate(Routes.FILE_PREVIEW)
-                },
-                onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
-                onEditProviderClick = { id -> navController.safeNavigate(Routes.providerDetail(id)) },
-            )
+                    // [OAO] 单次交付回执：仅在原派出主会话展示留痕与跳转，不唤醒主 Agent。
+                    com.ai.assistance.quro.ui.novel.SubAgentDeliveryReceiptOverlay(
+                        sessionId = sessionId,
+                        onOpenChildSession = { childSessionId ->
+                            navController.safeNavigate(Routes.agentTranscript(childSessionId))
+                        },
+                        onOpenTaskDetail = { taskId ->
+                            navController.safeNavigate(Routes.novelCollab(taskId))
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 72.dp, start = 12.dp, end = 12.dp),
+                    )
+                }
+            }
         },
     )
 }

@@ -89,7 +89,8 @@ object AgentTaskPersistence {
     }
 
     fun onFinished(job: AgentJob) = mirror(job) { d ->
-        d.upsertTask(job.toRow())
+        val row = job.toRow()
+        d.upsertTask(row)
         d.insertEvent(
             job.event(
                 type = "task.finished",
@@ -100,6 +101,11 @@ object AgentTaskPersistence {
                     .put("elapsedMs", job.elapsedMs ?: 0L),
             ),
         )
+        // [OAO] 单次交付回执：仅终态且有来源主会话时写入一条幂等留痕事件（固定主键防重复）。
+        // 不唤醒主 Agent、不自动再派任务。
+        DeliveryReceipt.fromTaskRow(row)?.let { receipt ->
+            d.insertEvent(DeliveryReceipt.toEvent(receipt))
+        }
     }
 
     /**
