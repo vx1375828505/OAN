@@ -32,9 +32,10 @@ import kotlin.coroutines.resumeWithException
  *   `siwc_plan_` key prefix.
  * - Does NOT touch existing API keys, custom model configs, or legacy
  *   `OpenAIOAuthManager` entries.
- * - Reuses `OAuthCallbackServer`, `OAuthTabLauncher` (system Custom Tab, no
- *   embedded WebView, no X browser), `OAuthForegroundGate`, and
- *   `OAuthLogRedaction`.
+ * - Verifies ID token signature (JWKS), issuer, audience, expiry, and nonce
+ *   BEFORE persisting credentials or reporting login success.
+ * - Separates verified identity, granted plan scope, and token expiry state.
+ * - Requires explicit `response.completed` for streaming test requests.
  * - Never silently falls back to pay-per-use API keys.
  */
 object ChatGptPlanOAuthPrototype {
@@ -48,9 +49,12 @@ object ChatGptPlanOAuthPrototype {
     private const val KEY_ID_TOKEN = "siwc_plan_id_token"
     private const val KEY_SCOPE = "siwc_plan_scope"
     private const val KEY_EXPIRE_AT = "siwc_plan_expire_at"
+    private const val KEY_SUBJECT = "siwc_plan_subject"
     private const val KEY_EMAIL = "siwc_plan_email"
+    private const val KEY_IDENTITY_VERIFIED = "siwc_plan_identity_verified"
     private const val KEY_PENDING_VERIFIER = "siwc_plan_pending_verifier"
     private const val KEY_PENDING_STATE = "siwc_plan_pending_state"
+    private const val KEY_PENDING_NONCE = "siwc_plan_pending_nonce"
     private const val KEY_PENDING_REDIRECT = "siwc_plan_pending_redirect"
     private const val KEY_PENDING_SENT_CLIENT_ID = "siwc_plan_pending_sent_client_id"
     private const val KEY_PENDING_IS_INITIAL = "siwc_plan_pending_is_initial"
@@ -76,13 +80,17 @@ object ChatGptPlanOAuthPrototype {
         SIGNED_OUT,
         AUTHORIZED_PLAN_READY,
         IDENTITY_ONLY_NO_PLAN_SCOPE,
+        TOKEN_EXPIRED,
     }
 
     data class StatusSnapshot(
         val state: AuthState,
         val email: String?,
+        val subject: String?,
+        val identityVerified: Boolean,
         val maskedClientId: String?,
         val hasPlanScope: Boolean,
+        val isTokenExpired: Boolean,
         val expireAtMs: Long,
         val hasHostId: Boolean,
     )
@@ -106,21 +114,33 @@ object ChatGptPlanOAuthPrototype {
         val accessToken = p.getString(KEY_ACCESS_TOKEN, null)
         val scope = p.getString(KEY_SCOPE, null)
         val clientId = p.getString(KEY_ISSUED_CLIENT_ID, null)
-        val email = p.getString(KEY_EMAIL, null)
+        val subject = p.getString(KEY_SUBJECT, null)
+        val identityVerified = p.getBoolean(KEY_IDENTITY_VERIFIED, false) && !subject.isNullOrBlank()
+        val email = if (identityVerified) p.getString(KEY_EMAIL, null) else null
         val expireAt = p.getLong(KEY_EXPIRE_AT, 0L)
         val hasHostId = !p.getString(KEY_HOST_ID, null).isNullOrBlank()
-        val hasPlan = ChatGptSiwcProtocol.hasPlanUsageScope(scope)
 
+        val evaluated = ChatGptSiwcProtocol.evaluateAuthStatus(
+            accessToken = accessToken,
+            scope = scope,
+            expireAtMs = expireAt,
+            identityVerified = identityVerified,
+        )
         val state = when {
-            accessToken.isNullOrBlank() -> AuthState.SIGNED_OUT
-            hasPlan -> AuthState.AUTHORIZED_PLAN_READY
+            evaluated.tokenState == ChatGptSiwcProtocol.TokenState.MISSING -> AuthState.SIGNED_OUT
+            !evaluated.identityVerified -> AuthState.SIGNED_OUT
+            evaluated.tokenState == ChatGptSiwcProtocol.TokenState.EXPIRED -> AuthState.TOKEN_EXPIRED
+            evaluated.canUsePlan -> AuthState.AUTHORIZED_PLAN_READY
             else -> AuthState.IDENTITY_ONLY_NO_PLAN_SCOPE
         }
         return StatusSnapshot(
             state = state,
             email = email,
+            subject = if (identityVerified) subject else null,
+            identityVerified = identityVerified,
             maskedClientId = clientId?.let { ChatGptSiwcProtocol.maskCredential(it) },
-            hasPlanScope = hasPlan,
+            hasPlanScope = evaluated.hasPlanScope,
+            isTokenExpired = evaluated.tokenState == ChatGptSiwcProtocol.TokenState.EXPIRED,
             expireAtMs = expireAt,
             hasHostId = hasHostId,
         )
@@ -157,6 +177,11 @@ object ChatGptPlanOAuthPrototype {
         } else {
             p.getString(KEY_ISSUED_CLIENT_ID, null)?.takeIf { it.isNotBlank() }
         }
+        val savedSubject = if (forceNewRegistration) {
+            null
+        } else {
+            p.getString(KEY_SUBJECT, null)?.takeIf { it.isNotBlank() }
+        }
         val isInitial = savedClientId == null
         val sentClientId = savedClientId ?: ChatGptSiwcProtocol.DYNAMIC_CLIENT_ID
         val idTokenHint = if (isInitial) null else p.getString(KEY_ID_TOKEN, null)
@@ -183,6 +208,7 @@ object ChatGptPlanOAuthPrototype {
         p.edit()
             .putString(KEY_PENDING_VERIFIER, verifier)
             .putString(KEY_PENDING_STATE, state)
+            .putString(KEY_PENDING_NONCE, nonce)
             .putString(KEY_PENDING_REDIRECT, redirectUri)
             .putString(KEY_PENDING_SENT_CLIENT_ID, sentClientId)
             .putBoolean(KEY_PENDING_IS_INITIAL, isInitial)
@@ -227,10 +253,11 @@ object ChatGptPlanOAuthPrototype {
             OAuthForegroundGate.awaitForeground(TAG)
 
             val pendingVerifier = p.getString(KEY_PENDING_VERIFIER, null).orEmpty()
+            val pendingNonce = p.getString(KEY_PENDING_NONCE, null)
             val pendingRedirect = p.getString(KEY_PENDING_REDIRECT, redirectUri) ?: redirectUri
-            if (pendingVerifier.isBlank()) {
+            if (pendingVerifier.isBlank() || pendingNonce.isNullOrBlank()) {
                 clearPending(context)
-                return SignInResult.Failure("缺少授权校验码，请重新登录")
+                return SignInResult.Failure("缺少授权校验参数，请重新登录")
             }
 
             val exchangeResult = withContext(Dispatchers.IO) {
@@ -243,20 +270,33 @@ object ChatGptPlanOAuthPrototype {
             }
             clearPending(context)
 
-            exchangeResult.fold(
-                onSuccess = { tokenJson ->
-                    saveTokens(context, resolvedClientId, tokenJson)
-                    val snapshot = loadStatus(context)
-                    if (snapshot.state == AuthState.AUTHORIZED_PLAN_READY) {
-                        SignInResult.Success(snapshot)
-                    } else {
-                        SignInResult.Success(snapshot)
-                    }
-                },
-                onFailure = { err ->
-                    SignInResult.Failure(err.message ?: "授权换票失败")
-                },
-            )
+            val tokenJson = exchangeResult.getOrElse { err ->
+                return SignInResult.Failure(err.message ?: "授权换票失败")
+            }
+
+            onPhaseChange("正在校验官方身份令牌签名…")
+            val idToken = tokenJson.optString("id_token").takeIf { it.isNotBlank() }
+            val jwksResult = withContext(Dispatchers.IO) { fetchJwksJson() }
+            val jwksJson = jwksResult.getOrElse { err ->
+                return SignInResult.Failure("获取官方公钥失败，未保存授权凭据：${err.message}")
+            }
+
+            val verifiedIdentity = ChatGptSiwcProtocol.verifyIdToken(
+                idToken = idToken,
+                jwksJson = jwksJson,
+                expectedClientId = resolvedClientId,
+                expectedNonce = pendingNonce,
+                requireNonce = true,
+            ).getOrElse { err ->
+                return SignInResult.Failure("身份令牌校验失败，未保存授权凭据：${err.message}")
+            }
+
+            if (savedSubject != null && savedSubject != verifiedIdentity.subject) {
+                return SignInResult.Failure("当前登录账号与已保存账号不一致，已拒绝覆盖本地凭据。")
+            }
+
+            saveTokens(context, resolvedClientId, tokenJson, verifiedIdentity)
+            SignInResult.Success(loadStatus(context))
         } catch (_: CancellationException) {
             clearPending(context)
             SignInResult.Cancelled()
@@ -332,6 +372,26 @@ object ChatGptPlanOAuthPrototype {
         }
     }
 
+    private fun fetchJwksJson(): Result<String> {
+        val request = Request.Builder()
+            .url(ChatGptSiwcProtocol.JWKS_ENDPOINT)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        return try {
+            httpClient.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                if (!response.isSuccessful || raw.isBlank()) {
+                    Result.failure(IllegalStateException("HTTP ${response.code}"))
+                } else {
+                    Result.success(raw)
+                }
+            }
+        } catch (t: Throwable) {
+            Result.failure(IllegalStateException(t.javaClass.simpleName))
+        }
+    }
+
     private fun exchangeCodeForTokens(
         clientId: String,
         code: String,
@@ -344,6 +404,57 @@ object ChatGptPlanOAuthPrototype {
             codeVerifier = verifier,
             redirectUri = redirectUri,
         )
+        return postTokenForm(formPairs, "换票")
+    }
+
+    private fun tryRefreshAccessToken(context: Context): Result<Unit> {
+        val p = prefs(context)
+        val refreshToken = p.getString(KEY_REFRESH_TOKEN, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("缺少刷新令牌"))
+        val clientId = p.getString(KEY_ISSUED_CLIENT_ID, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("缺少已签发客户端编号"))
+        val savedSubject = p.getString(KEY_SUBJECT, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("缺少已验证账号标识"))
+
+        val formPairs = ChatGptSiwcProtocol.buildRefreshTokenForm(
+            clientId = clientId,
+            refreshToken = refreshToken,
+        )
+        val tokenJson = postTokenForm(formPairs, "刷新令牌").getOrElse { return Result.failure(it) }
+        val newIdToken = tokenJson.optString("id_token").takeIf { it.isNotBlank() }
+        val verifiedIdentity = if (newIdToken != null) {
+            val jwksJson = fetchJwksJson().getOrElse { return Result.failure(it) }
+            val verified = ChatGptSiwcProtocol.verifyIdToken(
+                idToken = newIdToken,
+                jwksJson = jwksJson,
+                expectedClientId = clientId,
+                expectedNonce = null,
+                requireNonce = false,
+            ).getOrElse { return Result.failure(it) }
+            if (verified.subject != savedSubject) {
+                return Result.failure(IllegalStateException("刷新返回的账号标识与当前账号不一致"))
+            }
+            verified
+        } else {
+            ChatGptSiwcProtocol.VerifiedIdentity(
+                subject = savedSubject,
+                email = p.getString(KEY_EMAIL, null),
+                issuer = ChatGptSiwcProtocol.ISSUER,
+                audience = listOf(clientId),
+                expiresAtSeconds = 0L,
+            )
+        }
+        saveTokens(context, clientId, tokenJson, verifiedIdentity)
+        return Result.success(Unit)
+    }
+
+    private fun postTokenForm(
+        formPairs: List<Pair<String, String>>,
+        label: String,
+    ): Result<JSONObject> {
         val formBuilder = FormBody.Builder()
         formPairs.forEach { (k, v) -> formBuilder.add(k, v) }
 
@@ -360,7 +471,7 @@ object ChatGptPlanOAuthPrototype {
                 val raw = response.body?.string().orEmpty()
                 AppLogger.info(
                     TAG,
-                    "SIWC token exchange status=${response.code} body=${OAuthLogRedaction.jsonBody(raw).take(300)}",
+                    "SIWC $label status=${response.code} body=${OAuthLogRedaction.jsonBody(raw).take(300)}",
                 )
                 if (!response.isSuccessful) {
                     val errMsg = runCatching {
@@ -368,40 +479,47 @@ object ChatGptPlanOAuthPrototype {
                         obj.optString("error_description")
                             .ifBlank { obj.optString("error") }
                     }.getOrNull().takeIf { !it.isNullOrBlank() } ?: "HTTP ${response.code}"
-                    return Result.failure(IllegalStateException("换票失败：$errMsg"))
+                    return Result.failure(IllegalStateException("${label}失败：$errMsg"))
                 }
                 val json = JSONObject(raw)
                 val accessToken = json.optString("access_token")
                 if (accessToken.isBlank()) {
-                    return Result.failure(IllegalStateException("换票响应缺少访问令牌"))
+                    return Result.failure(IllegalStateException("${label}响应缺少访问令牌"))
                 }
                 Result.success(json)
             }
         } catch (t: Throwable) {
-            Result.failure(IllegalStateException("换票网络请求失败：${t.javaClass.simpleName}"))
+            Result.failure(IllegalStateException("${label}网络请求失败：${t.javaClass.simpleName}"))
         } finally {
             if (activeCall === call) activeCall = null
         }
     }
 
-    private fun saveTokens(context: Context, issuedClientId: String, json: JSONObject) {
+    private fun saveTokens(
+        context: Context,
+        issuedClientId: String,
+        json: JSONObject,
+        verifiedIdentity: ChatGptSiwcProtocol.VerifiedIdentity,
+    ) {
         val accessToken = json.optString("access_token")
         val refreshToken = json.optString("refresh_token").takeIf { it.isNotBlank() }
         val idToken = json.optString("id_token").takeIf { it.isNotBlank() }
         val scope = json.optString("scope").takeIf { it.isNotBlank() }
         val expiresIn = json.optLong("expires_in", 0L)
         val expireAt = if (expiresIn > 0L) System.currentTimeMillis() + expiresIn * 1000L else 0L
-        val email = ChatGptSiwcProtocol.extractEmailFromIdToken(idToken)
 
         prefs(context).edit()
             .putString(KEY_ISSUED_CLIENT_ID, issuedClientId)
             .putString(KEY_ACCESS_TOKEN, accessToken)
+            .putString(KEY_SUBJECT, verifiedIdentity.subject)
+            .putBoolean(KEY_IDENTITY_VERIFIED, true)
             .apply {
                 if (refreshToken != null) putString(KEY_REFRESH_TOKEN, refreshToken)
                 if (idToken != null) putString(KEY_ID_TOKEN, idToken)
                 if (scope != null) putString(KEY_SCOPE, scope) else remove(KEY_SCOPE)
                 putLong(KEY_EXPIRE_AT, expireAt)
-                if (email != null) putString(KEY_EMAIL, email)
+                if (verifiedIdentity.email != null) putString(KEY_EMAIL, verifiedIdentity.email)
+                else remove(KEY_EMAIL)
             }
             .apply()
     }
@@ -410,6 +528,7 @@ object ChatGptPlanOAuthPrototype {
         prefs(context).edit()
             .remove(KEY_PENDING_VERIFIER)
             .remove(KEY_PENDING_STATE)
+            .remove(KEY_PENDING_NONCE)
             .remove(KEY_PENDING_REDIRECT)
             .remove(KEY_PENDING_SENT_CLIENT_ID)
             .remove(KEY_PENDING_IS_INITIAL)
@@ -419,6 +538,7 @@ object ChatGptPlanOAuthPrototype {
     /**
      * Sends a single streaming Responses API test request using ONLY the
      * ChatGPT plan OAuth access token. Never reads or falls back to any API Key.
+     * Succeeds ONLY after receiving an explicit `response.completed` SSE event.
      */
     suspend fun sendTestRequest(
         context: Context,
@@ -426,14 +546,24 @@ object ChatGptPlanOAuthPrototype {
         prompt: String,
         onDelta: (String) -> Unit,
     ): TestRequestResult = withContext(Dispatchers.IO) {
-        val status = loadStatus(context)
+        var status = loadStatus(context)
+        if (status.state == AuthState.TOKEN_EXPIRED) {
+            tryRefreshAccessToken(context).onFailure { err ->
+                return@withContext TestRequestResult.Failure(
+                    "授权令牌已过期且无法安全刷新（${err.message}），请重新登录。不会改用按量密钥。",
+                )
+            }
+            status = loadStatus(context)
+        }
         if (status.state != AuthState.AUTHORIZED_PLAN_READY) {
             return@withContext TestRequestResult.Failure(
                 when (status.state) {
                     AuthState.IDENTITY_ONLY_NO_PLAN_SCOPE ->
                         "当前账号仅完成身份登录，未授予套餐用量权限，已拦截测试请求（不会改用按量密钥）。"
+                    AuthState.TOKEN_EXPIRED ->
+                        "授权令牌已过期，请重新登录（不会改用按量密钥）。"
                     AuthState.SIGNED_OUT ->
-                        "请先完成「用 ChatGPT 登录」并授予套餐用量权限。"
+                        "请先完成「用 ChatGPT 登录」并通过身份校验与套餐授权。"
                     AuthState.AUTHORIZED_PLAN_READY -> ""
                 },
             )
@@ -480,25 +610,29 @@ object ChatGptPlanOAuthPrototype {
                 val stream = response.body?.byteStream()
                     ?: return@withContext TestRequestResult.Failure("响应体为空")
                 val acc = StringBuilder()
+                var sawCompleted = false
+                var failureMessage: String? = null
                 BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
                     var line: String?
                     while (reader.readLine().also { line = it } != null) {
                         when (val step = ChatGptSiwcProtocol.parseResponsesSseLine(line!!, acc)) {
                             is ChatGptSiwcProtocol.SseStep.Delta -> onDelta(step.text)
-                            is ChatGptSiwcProtocol.SseStep.Completed -> break
+                            is ChatGptSiwcProtocol.SseStep.Completed -> {
+                                sawCompleted = true
+                                break
+                            }
                             is ChatGptSiwcProtocol.SseStep.Failed -> {
-                                return@withContext TestRequestResult.Failure(step.message)
+                                failureMessage = step.message
+                                break
                             }
                             ChatGptSiwcProtocol.SseStep.Ignore -> Unit
                         }
                     }
                 }
-                val finalText = acc.toString().trim()
-                if (finalText.isEmpty()) {
-                    TestRequestResult.Failure("请求已结束但未收到文本输出")
-                } else {
-                    TestRequestResult.Success(finalText)
-                }
+                ChatGptSiwcProtocol.evaluateStreamOutcome(acc, sawCompleted, failureMessage).fold(
+                    onSuccess = { TestRequestResult.Success(it) },
+                    onFailure = { TestRequestResult.Failure(it.message ?: "流式测试失败") },
+                )
             }
         } catch (_: CancellationException) {
             TestRequestResult.Failure("测试请求已取消")
@@ -548,6 +682,9 @@ object ChatGptPlanOAuthPrototype {
             .remove(KEY_ID_TOKEN)
             .remove(KEY_SCOPE)
             .remove(KEY_EXPIRE_AT)
+            .remove(KEY_SUBJECT)
+            .remove(KEY_EMAIL)
+            .remove(KEY_IDENTITY_VERIFIED)
             .apply()
         clearPending(context)
         return revokeNote

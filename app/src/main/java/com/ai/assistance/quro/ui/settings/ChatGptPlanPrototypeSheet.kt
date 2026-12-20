@@ -116,6 +116,7 @@ fun ChatGptPlanPrototypeSheet(
                     ChatGptPlanOAuthPrototype.AuthState.SIGNED_OUT -> "当前状态：未登录"
                     ChatGptPlanOAuthPrototype.AuthState.AUTHORIZED_PLAN_READY -> "当前状态：已授权（可用套餐额度）"
                     ChatGptPlanOAuthPrototype.AuthState.IDENTITY_ONLY_NO_PLAN_SCOPE -> "当前状态：仅完成身份登录（未授予套餐用量权限）"
+                    ChatGptPlanOAuthPrototype.AuthState.TOKEN_EXPIRED -> "当前状态：授权令牌已过期（请重新授权）"
                 }
                 Text(
                     text = statusLabel,
@@ -123,7 +124,8 @@ fun ChatGptPlanPrototypeSheet(
                     fontWeight = FontWeight.Medium,
                     color = when (status.state) {
                         ChatGptPlanOAuthPrototype.AuthState.AUTHORIZED_PLAN_READY -> MaterialTheme.colorScheme.primary
-                        ChatGptPlanOAuthPrototype.AuthState.IDENTITY_ONLY_NO_PLAN_SCOPE -> MaterialTheme.colorScheme.error
+                        ChatGptPlanOAuthPrototype.AuthState.IDENTITY_ONLY_NO_PLAN_SCOPE,
+                        ChatGptPlanOAuthPrototype.AuthState.TOKEN_EXPIRED -> MaterialTheme.colorScheme.error
                         ChatGptPlanOAuthPrototype.AuthState.SIGNED_OUT -> MaterialTheme.colorScheme.onSurface
                     },
                 )
@@ -142,7 +144,23 @@ fun ChatGptPlanPrototypeSheet(
                     )
                 }
                 Text(
+                    text = "身份校验：${if (status.identityVerified) "已通过" else "未通过"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
                     text = "套餐权限：${if (status.hasPlanScope) "已授予" else "未授予"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "令牌状态：${
+                        when {
+                            status.state == ChatGptPlanOAuthPrototype.AuthState.SIGNED_OUT -> "无"
+                            status.isTokenExpired -> "已过期"
+                            else -> "有效"
+                        }
+                    }",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

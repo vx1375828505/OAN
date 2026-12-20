@@ -1,12 +1,20 @@
 package com.ai.assistance.quro.auth
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigInteger
 import java.net.URI
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.interfaces.ECPublicKey
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
 
 class ChatGptSiwcProtocolTest {
 
@@ -142,14 +150,169 @@ class ChatGptSiwcProtocolTest {
     }
 
     @Test
-    fun `plan usage scope check distinguishes identity only from plan usage`() {
-        assertTrue(
-            ChatGptSiwcProtocol.hasPlanUsageScope(
-                "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct",
-            ),
+    fun `verifyIdToken accepts valid RS256 and ES256 tokens and extracts verified identity`() {
+        val now = 1_800_000_000L
+        val rsaKeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val rsaJwks = buildRsaJwks("kid-rsa-1", rsaKeyPair.public as RSAPublicKey)
+        val rsaToken = signRsaJwt(
+            kid = "kid-rsa-1",
+            privateKey = rsaKeyPair.private,
+            payload = validClaims(now, "oaiapp_123", "nonce-abc", "user_rsa_1", "a@example.com"),
         )
-        assertFalse(ChatGptSiwcProtocol.hasPlanUsageScope("openid profile email"))
-        assertFalse(ChatGptSiwcProtocol.hasPlanUsageScope(null))
+        val rsaResult = ChatGptSiwcProtocol.verifyIdToken(
+            idToken = rsaToken,
+            jwksJson = rsaJwks,
+            expectedClientId = "oaiapp_123",
+            expectedNonce = "nonce-abc",
+            nowEpochSeconds = now,
+        )
+        assertTrue(rsaResult.isSuccess)
+        val rsaIdentity = rsaResult.getOrThrow()
+        assertEquals("user_rsa_1", rsaIdentity.subject)
+        assertEquals("a@example.com", rsaIdentity.email)
+
+        val ecKeyPair = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+        val ecJwks = buildEcJwks("kid-ec-1", ecKeyPair.public as ECPublicKey)
+        val ecToken = signEcJwt(
+            kid = "kid-ec-1",
+            privateKey = ecKeyPair.private,
+            payload = validClaims(now, "oaiapp_123", "nonce-ec", "user_ec_1", "b@example.com"),
+        )
+        val ecResult = ChatGptSiwcProtocol.verifyIdToken(
+            idToken = ecToken,
+            jwksJson = ecJwks,
+            expectedClientId = "oaiapp_123",
+            expectedNonce = "nonce-ec",
+            nowEpochSeconds = now,
+        )
+        assertTrue(ecResult.isSuccess)
+        assertEquals("user_ec_1", ecResult.getOrThrow().subject)
+    }
+
+    @Test
+    fun `verifyIdToken rejects invalid signature issuer audience expiry nonce and alg none`() {
+        val now = 1_800_000_000L
+        val keyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val otherPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val jwks = buildRsaJwks("kid-1", keyPair.public as RSAPublicKey)
+
+        // Wrong signature key
+        val badSig = signRsaJwt(
+            "kid-1",
+            otherPair.private,
+            validClaims(now, "oaiapp_123", "nonce-1", "sub-1", "a@example.com"),
+        )
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(badSig, jwks, "oaiapp_123", "nonce-1", nowEpochSeconds = now).isFailure,
+        )
+
+        // Wrong issuer
+        val badIss = signRsaJwt(
+            "kid-1",
+            keyPair.private,
+            validClaims(now, "oaiapp_123", "nonce-1", "sub-1", "a@example.com").put("iss", "https://evil.example"),
+        )
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(badIss, jwks, "oaiapp_123", "nonce-1", nowEpochSeconds = now).isFailure,
+        )
+
+        // Wrong audience
+        val badAud = signRsaJwt(
+            "kid-1",
+            keyPair.private,
+            validClaims(now, "oaiapp_other", "nonce-1", "sub-1", "a@example.com"),
+        )
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(badAud, jwks, "oaiapp_123", "nonce-1", nowEpochSeconds = now).isFailure,
+        )
+
+        // Expired
+        val expired = signRsaJwt(
+            "kid-1",
+            keyPair.private,
+            validClaims(now, "oaiapp_123", "nonce-1", "sub-1", "a@example.com").put("exp", now - 120),
+        )
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(expired, jwks, "oaiapp_123", "nonce-1", nowEpochSeconds = now).isFailure,
+        )
+
+        // Mismatched nonce
+        val validForNonce = signRsaJwt(
+            "kid-1",
+            keyPair.private,
+            validClaims(now, "oaiapp_123", "nonce-1", "sub-1", "a@example.com"),
+        )
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(validForNonce, jwks, "oaiapp_123", "nonce-2", nowEpochSeconds = now).isFailure,
+        )
+
+        // alg: none
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        val noneToken = enc.encodeToString("""{"alg":"none"}""".toByteArray()) + "." +
+            enc.encodeToString(validClaims(now, "oaiapp_123", "nonce-1", "sub-1", "a@example.com").toString().toByteArray()) + "."
+        assertTrue(
+            ChatGptSiwcProtocol.verifyIdToken(noneToken, jwks, "oaiapp_123", "nonce-1", nowEpochSeconds = now).isFailure,
+        )
+    }
+
+    @Test
+    fun `evaluateAuthStatus separates identity scope and expired token`() {
+        val now = 1_000_000L
+        // Valid & plan ready
+        val ready = ChatGptSiwcProtocol.evaluateAuthStatus(
+            accessToken = "tok",
+            scope = "openid chatgpt.tokens.use.direct",
+            expireAtMs = now + 60_000L,
+            identityVerified = true,
+            nowMs = now,
+        )
+        assertTrue(ready.canUsePlan)
+        assertEquals(ChatGptSiwcProtocol.TokenState.VALID, ready.tokenState)
+
+        // Expired token must never allow plan usage
+        val expired = ChatGptSiwcProtocol.evaluateAuthStatus(
+            accessToken = "tok",
+            scope = "openid chatgpt.tokens.use.direct",
+            expireAtMs = now - 1L,
+            identityVerified = true,
+            nowMs = now,
+        )
+        assertFalse(expired.canUsePlan)
+        assertTrue(expired.hasPlanScope)
+        assertEquals(ChatGptSiwcProtocol.TokenState.EXPIRED, expired.tokenState)
+
+        // Missing plan scope must never allow plan usage
+        val noScope = ChatGptSiwcProtocol.evaluateAuthStatus(
+            accessToken = "tok",
+            scope = "openid profile email",
+            expireAtMs = now + 60_000L,
+            identityVerified = true,
+            nowMs = now,
+        )
+        assertFalse(noScope.canUsePlan)
+        assertFalse(noScope.hasPlanScope)
+        assertTrue(noScope.identityVerified)
+
+        // Unverified identity must never allow plan usage
+        val unverified = ChatGptSiwcProtocol.evaluateAuthStatus(
+            accessToken = "tok",
+            scope = "openid chatgpt.tokens.use.direct",
+            expireAtMs = now + 60_000L,
+            identityVerified = false,
+            nowMs = now,
+        )
+        assertFalse(unverified.canUsePlan)
+    }
+
+    @Test
+    fun `buildRefreshTokenForm uses refresh_token grant without api key`() {
+        val form = ChatGptSiwcProtocol.buildRefreshTokenForm("oaiapp_123", "rt_secret").toMap()
+        assertEquals("refresh_token", form["grant_type"])
+        assertEquals("oaiapp_123", form["client_id"])
+        assertEquals("rt_secret", form["refresh_token"])
+        assertFalse(form.containsKey("api_key"))
     }
 
     @Test
@@ -188,7 +351,7 @@ class ChatGptSiwcProtocolTest {
     }
 
     @Test
-    fun `sse parser accumulates deltas completes and reports errors`() {
+    fun `sse parser requires explicit response_completed and rejects incomplete or disconnect`() {
         val acc = StringBuilder()
         val s1 = ChatGptSiwcProtocol.parseResponsesSseLine(
             """data: {"type":"response.output_text.delta","delta":"套餐"}""",
@@ -198,15 +361,31 @@ class ChatGptSiwcProtocolTest {
             """data: {"type":"response.output_text.delta","delta":"测试成功"}""",
             acc,
         )
+        val doneMarker = ChatGptSiwcProtocol.parseResponsesSseLine("data: [DONE]", acc)
+        assertTrue(s1 is ChatGptSiwcProtocol.SseStep.Delta)
+        assertTrue(s2 is ChatGptSiwcProtocol.SseStep.Delta)
+        assertTrue(doneMarker is ChatGptSiwcProtocol.SseStep.Ignore)
+
+        // Disconnect or [DONE] without response.completed must fail
+        assertTrue(ChatGptSiwcProtocol.evaluateStreamOutcome(acc, sawCompleted = false, failureMessage = null).isFailure)
+
+        // Explicit response.completed succeeds
         val s3 = ChatGptSiwcProtocol.parseResponsesSseLine(
             """data: {"type":"response.completed"}""",
             acc,
         )
-        assertTrue(s1 is ChatGptSiwcProtocol.SseStep.Delta)
-        assertTrue(s2 is ChatGptSiwcProtocol.SseStep.Delta)
         assertTrue(s3 is ChatGptSiwcProtocol.SseStep.Completed)
-        assertEquals("套餐测试成功", acc.toString())
+        val ok = ChatGptSiwcProtocol.evaluateStreamOutcome(acc, sawCompleted = true, failureMessage = null)
+        assertEquals("套餐测试成功", ok.getOrThrow())
 
+        // response.incomplete is a failure
+        val inc = ChatGptSiwcProtocol.parseResponsesSseLine(
+            """data: {"type":"response.incomplete","response":{"incomplete_details":{"reason":"max_output_tokens"}}}""",
+            StringBuilder(),
+        )
+        assertTrue(inc is ChatGptSiwcProtocol.SseStep.Failed)
+
+        // response.failed is a failure
         val err = ChatGptSiwcProtocol.parseResponsesSseLine(
             """data: {"type":"response.failed","response":{"error":{"message":"无套餐资格"}}}""",
             StringBuilder(),
@@ -222,6 +401,101 @@ class ChatGptSiwcProtocolTest {
         assertFalse(masked.contains("secret-value"))
         assertTrue(masked.startsWith("sk-sec"))
         assertTrue(masked.endsWith("7890"))
+    }
+
+    private fun validClaims(
+        now: Long,
+        aud: String,
+        nonce: String,
+        sub: String,
+        email: String,
+    ): JSONObject = JSONObject()
+        .put("iss", ChatGptSiwcProtocol.ISSUER)
+        .put("aud", aud)
+        .put("exp", now + 600)
+        .put("iat", now)
+        .put("nonce", nonce)
+        .put("sub", sub)
+        .put("email", email)
+
+    private fun buildRsaJwks(kid: String, pub: RSAPublicKey): String {
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        val jwk = JSONObject()
+            .put("kty", "RSA")
+            .put("use", "sig")
+            .put("kid", kid)
+            .put("n", enc.encodeToString(unsignedBytes(pub.modulus)))
+            .put("e", enc.encodeToString(unsignedBytes(pub.publicExponent)))
+        return JSONObject().put("keys", JSONArray().put(jwk)).toString()
+    }
+
+    private fun buildEcJwks(kid: String, pub: ECPublicKey): String {
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        val jwk = JSONObject()
+            .put("kty", "EC")
+            .put("crv", "P-256")
+            .put("use", "sig")
+            .put("kid", kid)
+            .put("x", enc.encodeToString(fixedLengthBytes(pub.w.affineX, 32)))
+            .put("y", enc.encodeToString(fixedLengthBytes(pub.w.affineY, 32)))
+        return JSONObject().put("keys", JSONArray().put(jwk)).toString()
+    }
+
+    private fun signRsaJwt(kid: String, privateKey: java.security.PrivateKey, payload: JSONObject): String {
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        val header = JSONObject().put("alg", "RS256").put("typ", "JWT").put("kid", kid)
+        val input = "${enc.encodeToString(header.toString().toByteArray())}.${enc.encodeToString(payload.toString().toByteArray())}"
+        val sig = Signature.getInstance("SHA256withRSA").run {
+            initSign(privateKey)
+            update(input.toByteArray(Charsets.US_ASCII))
+            sign()
+        }
+        return "$input.${enc.encodeToString(sig)}"
+    }
+
+    private fun signEcJwt(kid: String, privateKey: java.security.PrivateKey, payload: JSONObject): String {
+        val enc = Base64.getUrlEncoder().withoutPadding()
+        val header = JSONObject().put("alg", "ES256").put("typ", "JWT").put("kid", kid)
+        val input = "${enc.encodeToString(header.toString().toByteArray())}.${enc.encodeToString(payload.toString().toByteArray())}"
+        val derSig = Signature.getInstance("SHA256withECDSA").run {
+            initSign(privateKey)
+            update(input.toByteArray(Charsets.US_ASCII))
+            sign()
+        }
+        val rawSig = derEcdsaToJose(derSig)
+        return "$input.${enc.encodeToString(rawSig)}"
+    }
+
+    private fun derEcdsaToJose(der: ByteArray): ByteArray {
+        var idx = 2
+        require(der[idx].toInt() == 0x02)
+        val rLen = der[idx + 1].toInt() and 0xFF
+        val rBytes = der.copyOfRange(idx + 2, idx + 2 + rLen)
+        idx += 2 + rLen
+        require(der[idx].toInt() == 0x02)
+        val sLen = der[idx + 1].toInt() and 0xFF
+        val sBytes = der.copyOfRange(idx + 2, idx + 2 + sLen)
+        val out = ByteArray(64)
+        System.arraycopy(fixedLengthBytes(BigInteger(1, rBytes), 32), 0, out, 0, 32)
+        System.arraycopy(fixedLengthBytes(BigInteger(1, sBytes), 32), 0, out, 32, 32)
+        return out
+    }
+
+    private fun unsignedBytes(value: BigInteger): ByteArray {
+        val bytes = value.toByteArray()
+        return if (bytes.size > 1 && bytes[0].toInt() == 0) bytes.copyOfRange(1, bytes.size) else bytes
+    }
+
+    private fun fixedLengthBytes(value: BigInteger, length: Int): ByteArray {
+        val raw = unsignedBytes(value)
+        if (raw.size == length) return raw
+        val out = ByteArray(length)
+        if (raw.size < length) {
+            System.arraycopy(raw, 0, out, length - raw.size, raw.size)
+        } else {
+            System.arraycopy(raw, raw.size - length, out, 0, length)
+        }
+        return out
     }
 
     private fun parseRawQuery(rawQuery: String): Map<String, String> =
