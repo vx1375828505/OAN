@@ -99,7 +99,8 @@ object ChatGptSiwcProtocol {
         idTokenHint: String? = null,
         loginHint: String? = null,
     ): String {
-        require(isValidHostId(hostId)) { "Invalid ext_agent_host_id format" }\n        require(redirectUri.startsWith("http://127.0.0.1:")) {
+        require(isValidHostId(hostId)) { "Invalid ext_agent_host_id format" }
+        require(redirectUri.startsWith("http://127.0.0.1:")) {
             "OpenAI SIWC requires http://127.0.0.1:<port>/auth/callback"
         }
         require(state.isNotBlank()) { "state must not be blank" }
