@@ -58,13 +58,19 @@ object ChatGptPlanOAuthPrototype {
     @Volatile private var activeServer: OAuthCallbackServer? = null
     @Volatile private var activeCall: Call? = null
 
-    private val httpClient: OkHttpClient by lazy {
+    private val baseHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .proxySelector(ProxySelector.getDefault())
             .build()
     }
+
+    private val httpClient: OkHttpClient
+        get() = com.ai.assistance.quro.network.NetworkHttp.client(
+            com.ai.assistance.quro.network.NetworkHttp.DEFAULT_TAG,
+            baseHttpClient,
+        )
 
     enum class AuthState {
         SIGNED_OUT,
