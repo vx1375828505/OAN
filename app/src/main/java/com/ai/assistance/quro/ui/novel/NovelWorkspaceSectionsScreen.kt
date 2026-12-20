@@ -10,21 +10,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +42,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelRepository
+import com.ai.assistance.quro.core.novel.NovelWorkspaceZipExport
 import com.ai.assistance.quro.core.novel.WorkspaceSectionTree
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * [T-novel-workspace-sections] 工作区板块页：一本书的资料目录树（只读）。
@@ -59,12 +73,62 @@ fun NovelWorkspaceSectionsScreen(
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
+    val scope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf("") }
     var nodes by remember { mutableStateOf<List<WorkspaceSectionTree.Node>?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     // 展开状态按相对路径记；第一层目录默认展开（见 isExpanded）。
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
+
+    var showProjectZipConfirm by remember { mutableStateOf(false) }
+    var exportJob by remember { mutableStateOf<Job?>(null) }
+    var exportCancelFlag by remember { mutableStateOf<AtomicBoolean?>(null) }
+    var exportMode by remember { mutableStateOf<NovelWorkspaceZipExport.Mode?>(null) }
+    var exportProgress by remember { mutableStateOf<NovelWorkspaceZipExport.Progress?>(null) }
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+    var exportError by remember { mutableStateOf<String?>(null) }
+
+    fun startZipExport(mode: NovelWorkspaceZipExport.Mode) {
+        if (exportJob?.isActive == true) return
+        val cancelled = AtomicBoolean(false)
+        exportCancelFlag = cancelled
+        exportMode = mode
+        exportProgress = null
+        exportMessage = null
+        exportError = null
+        exportJob = scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    NovelWorkspaceZipExport.exportFromWorkspace(
+                        context = context,
+                        repository = repository,
+                        workId = workId,
+                        mode = mode,
+                        isCancelled = { cancelled.get() },
+                        onProgress = { progress ->
+                            exportProgress = progress
+                        },
+                    )
+                }
+                val shareErr = shareZipExport(context, result.file, mode)
+                if (shareErr != null) {
+                    exportError = shareErr
+                } else {
+                    exportMessage = "已生成 ${result.file.name}（${result.fileCount} 个文件，${formatSize(result.totalBytes)}）"
+                }
+            } catch (_: CancellationException) {
+                exportMessage = "已取消导出，未保留临时文件"
+            } catch (e: Exception) {
+                exportError = "导出失败：${e.message ?: e.toString()}"
+            } finally {
+                exportJob = null
+                exportCancelFlag = null
+                exportMode = null
+                exportProgress = null
+            }
+        }
+    }
 
     LaunchedEffect(workId) {
         isLoading = true
@@ -90,41 +154,193 @@ fun NovelWorkspaceSectionsScreen(
                 title = stringResource(R.string.novel_chapters_not_found_title),
                 body = stringResource(R.string.novel_sections_not_found_body),
             )
-            tree.isEmpty() -> NovelEmptyState(
-                title = stringResource(R.string.novel_sections_empty_title),
-                body = stringResource(R.string.novel_sections_empty_body),
-            )
-            else -> NovelGlassSection(
-                header = stringResource(R.string.novel_sections_header),
-                footer = stringResource(R.string.novel_sections_footer),
-            ) {
-                // 拍平成可见行：只有展开的目录才把孩子放进来。
-                val rows = buildList<WorkspaceSectionTree.Node> {
-                    fun walk(list: List<WorkspaceSectionTree.Node>) {
-                        list.forEach { n ->
-                            add(n)
-                            if (n.isDirectory && !n.isTextDir && isExpanded(n)) walk(n.children)
+            else -> {
+                val isExporting = exportJob?.isActive == true
+                NovelGlassSection(
+                    header = "导出与打包（只读）",
+                    footer = "正文压缩包仅含正式正文目录，不含草稿；项目压缩包仅含当前作品目录（含草稿与归档），不会修改源目录任何文件。",
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = { startZipExport(NovelWorkspaceZipExport.Mode.PROSE) },
+                                enabled = !isExporting,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Filled.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = " 导出正文 ZIP",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Button(
+                                onClick = { showProjectZipConfirm = true },
+                                enabled = !isExporting,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Filled.FolderZip, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = " 打包项目 ZIP",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (isExporting) {
+                            val p = exportProgress
+                            val fraction = if (p != null && p.totalFiles > 0) {
+                                (p.doneFiles.toFloat() / p.totalFiles.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                null
+                            }
+                            if (fraction != null) {
+                                LinearProgressIndicator(
+                                    progress = { fraction },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = when {
+                                        p != null -> "正在打包${exportMode?.label.orEmpty()} ${p.doneFiles}/${p.totalFiles}：${p.currentEntry}"
+                                        else -> "正在准备打包${exportMode?.label.orEmpty()}…"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NovelTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = {
+                                    exportCancelFlag?.set(true)
+                                    exportJob?.cancel()
+                                }) {
+                                    Text("取消")
+                                }
+                            }
+                        }
+                        exportError?.let { err ->
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        exportMessage?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NovelTextSecondary,
+                            )
                         }
                     }
-                    walk(tree)
                 }
-                rows.forEach { n ->
-                    SectionRow(
-                        node = n,
-                        expanded = isExpanded(n),
-                        onClick = {
-                            when {
-                                n.isTextDir -> onOpenChapters()
-                                n.isDirectory -> expanded[n.relativePath] = !isExpanded(n)
-                                n.viewable -> onOpenFile(n.relativePath)
-                                else -> Unit
-                            }
-                        },
+                if (tree.isEmpty()) {
+                    NovelEmptyState(
+                        title = stringResource(R.string.novel_sections_empty_title),
+                        body = stringResource(R.string.novel_sections_empty_body),
                     )
+                } else {
+                    NovelGlassSection(
+                        header = stringResource(R.string.novel_sections_header),
+                        footer = stringResource(R.string.novel_sections_footer),
+                    ) {
+                        // 拍平成可见行：只有展开的目录才把孩子放进来。
+                        val rows = buildList<WorkspaceSectionTree.Node> {
+                            fun walk(list: List<WorkspaceSectionTree.Node>) {
+                                list.forEach { n ->
+                                    add(n)
+                                    if (n.isDirectory && !n.isTextDir && isExpanded(n)) walk(n.children)
+                                }
+                            }
+                            walk(tree)
+                        }
+                        rows.forEach { n ->
+                            SectionRow(
+                                node = n,
+                                expanded = isExpanded(n),
+                                onClick = {
+                                    when {
+                                        n.isTextDir -> onOpenChapters()
+                                        n.isDirectory -> expanded[n.relativePath] = !isExpanded(n)
+                                        n.viewable -> onOpenFile(n.relativePath)
+                                        else -> Unit
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+
+    if (showProjectZipConfirm) {
+        AlertDialog(
+            onDismissRequest = { showProjectZipConfirm = false },
+            title = { Text("确认打包当前项目？") },
+            text = {
+                Text("将打包当前作品目录内的全部文件，包含正文、资料、设定、草稿和归档（不含其他作品及应用私有设置）。整个过程只读，不会改动源文件。")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showProjectZipConfirm = false
+                        startZipExport(NovelWorkspaceZipExport.Mode.PROJECT)
+                    },
+                ) {
+                    Text("开始打包")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showProjectZipConfirm = false }) {
+                    Text("取消")
+                }
+            },
+        )
+    }
+}
+
+/** 把导出的 ZIP 交给系统分享/保存面板（存到文件、发微信、发邮箱等）。 */
+private fun shareZipExport(
+    context: android.content.Context,
+    file: File,
+    mode: NovelWorkspaceZipExport.Mode,
+): String? = try {
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        file,
+    )
+    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        putExtra(android.content.Intent.EXTRA_SUBJECT, file.name)
+        clipData = android.content.ClipData.newRawUri(file.name, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = android.content.Intent.createChooser(intent, "分享${mode.label} ZIP")
+    chooser.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (context !is android.app.Activity) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(chooser)
+    null
+} catch (e: Exception) {
+    "无法调起系统分享：${e.message ?: e.toString()}"
 }
 
 @Composable
