@@ -24,6 +24,7 @@ class OAuthCallbackServer(
     private val port: Int,
     private val fallbackPorts: List<Int> = emptyList(),
     private val onError: (OAuthCallbackError) -> Unit,
+    private val onCodeWithParams: ((code: String, state: String?, rawParams: Map<String, String>) -> Unit)? = null,
     private val onCode: (code: String, state: String?) -> Unit,
 ) {
     companion object {
@@ -46,7 +47,7 @@ class OAuthCallbackServer(
                 return CallbackRequest.Other
             }
             val code = params["code"]
-            if (!code.isNullOrEmpty()) return CallbackRequest.Code(code, params["state"])
+            if (!code.isNullOrEmpty()) return CallbackRequest.Code(code, params["state"], params)
             val error = params["error"]
             if (error != null) {
                 return CallbackRequest.Error(
@@ -158,7 +159,11 @@ class OAuthCallbackServer(
     enum class Forward { FORWARD, ALREADY_SERVED, NOT_LISTENING }
 
     internal sealed class CallbackRequest {
-        data class Code(val code: String, val state: String?) : CallbackRequest()
+        data class Code(
+            val code: String,
+            val state: String?,
+            val rawParams: Map<String, String> = emptyMap(),
+        ) : CallbackRequest()
         data class Error(val error: OAuthCallbackError) : CallbackRequest()
         object Other : CallbackRequest()
     }
@@ -338,7 +343,13 @@ class OAuthCallbackServer(
                                 socket.getOutputStream().write(response.toByteArray())
                                 socket.close()
                                 releaseKeepAlive("callback", token)
-                                if (finish()) onCode(req.code, req.state)
+                                if (finish()) {
+                                    if (onCodeWithParams != null) {
+                                        onCodeWithParams.invoke(req.code, req.state, req.rawParams)
+                                    } else {
+                                        onCode(req.code, req.state)
+                                    }
+                                }
                                 stop()
                                 return@Thread
                             }
