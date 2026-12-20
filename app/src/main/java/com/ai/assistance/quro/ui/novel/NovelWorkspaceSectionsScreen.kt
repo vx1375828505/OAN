@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.core.novel.NovelDraftBranchStore
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.WorkspaceSectionTree
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
@@ -62,19 +63,38 @@ fun NovelWorkspaceSectionsScreen(
 
     var title by remember { mutableStateOf("") }
     var nodes by remember { mutableStateOf<List<WorkspaceSectionTree.Node>?>(null) }
+    var pendingDraftCount by remember { mutableStateOf(0) }
+    var showDraftReview by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
     // 展开状态按相对路径记；第一层目录默认展开（见 isExpanded）。
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
 
-    LaunchedEffect(workId) {
+    LaunchedEffect(workId, showDraftReview) {
+        if (showDraftReview) return@LaunchedEffect
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
             val dir = repository.workspaceProjectDir(workId)
-            dir?.let { it.name to WorkspaceSectionTree.build(it) }
+            if (dir == null) {
+                Triple("", null as List<WorkspaceSectionTree.Node>?, 0)
+            } else {
+                val count = NovelDraftBranchStore.listBranches(dir).sumOf { branch ->
+                    branch.entries.count { it.status != NovelDraftBranchStore.ReviewStatus.MERGED }
+                }
+                Triple(dir.name, WorkspaceSectionTree.build(dir), count)
+            }
         }
-        title = loaded?.first.orEmpty()
-        nodes = loaded?.second
+        title = loaded.first
+        nodes = loaded.second
+        pendingDraftCount = loaded.third
         isLoading = false
+    }
+
+    if (showDraftReview) {
+        NovelDraftReviewScreen(
+            workId = workId,
+            onBack = { showDraftReview = false },
+        )
+        return
     }
 
     fun isExpanded(n: WorkspaceSectionTree.Node): Boolean = expanded[n.relativePath] ?: (n.depth == 0)
@@ -90,37 +110,81 @@ fun NovelWorkspaceSectionsScreen(
                 title = stringResource(R.string.novel_chapters_not_found_title),
                 body = stringResource(R.string.novel_sections_not_found_body),
             )
-            tree.isEmpty() -> NovelEmptyState(
-                title = stringResource(R.string.novel_sections_empty_title),
-                body = stringResource(R.string.novel_sections_empty_body),
-            )
-            else -> NovelGlassSection(
-                header = stringResource(R.string.novel_sections_header),
-                footer = stringResource(R.string.novel_sections_footer),
-            ) {
-                // 拍平成可见行：只有展开的目录才把孩子放进来。
-                val rows = buildList<WorkspaceSectionTree.Node> {
-                    fun walk(list: List<WorkspaceSectionTree.Node>) {
-                        list.forEach { n ->
-                            add(n)
-                            if (n.isDirectory && !n.isTextDir && isExpanded(n)) walk(n.children)
+            else -> {
+                NovelGlassSection(
+                    header = "草稿分支区",
+                    footer = "AI 修改与新建的文件先暂存到这里，作者逐文件查看差异并勾选确认后才会合入正式文件。",
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = NovelRhythm.touchTargetMin)
+                            .clickable { showDraftReview = true }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.Folder,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = NovelAccent,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "打开草稿审核页",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NovelTextPrimary,
+                            )
+                            Text(
+                                text = if (pendingDraftCount > 0) "当前有 $pendingDraftCount 份待审或未合入草稿" else "暂无待审草稿",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NovelTextSecondary,
+                            )
+                        }
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = NovelTextTertiary,
+                        )
+                    }
+                }
+                if (tree.isEmpty()) {
+                    NovelEmptyState(
+                        title = stringResource(R.string.novel_sections_empty_title),
+                        body = stringResource(R.string.novel_sections_empty_body),
+                    )
+                } else {
+                    NovelGlassSection(
+                        header = stringResource(R.string.novel_sections_header),
+                        footer = stringResource(R.string.novel_sections_footer),
+                    ) {
+                        // 拍平成可见行：只有展开的目录才把孩子放进来。
+                        val rows = buildList<WorkspaceSectionTree.Node> {
+                            fun walk(list: List<WorkspaceSectionTree.Node>) {
+                                list.forEach { n ->
+                                    add(n)
+                                    if (n.isDirectory && !n.isTextDir && isExpanded(n)) walk(n.children)
+                                }
+                            }
+                            walk(tree)
+                        }
+                        rows.forEach { n ->
+                            SectionRow(
+                                node = n,
+                                expanded = isExpanded(n),
+                                onClick = {
+                                    when {
+                                        n.isTextDir -> onOpenChapters()
+                                        n.isDirectory -> expanded[n.relativePath] = !isExpanded(n)
+                                        n.viewable -> onOpenFile(n.relativePath)
+                                        else -> Unit
+                                    }
+                                },
+                            )
                         }
                     }
-                    walk(tree)
-                }
-                rows.forEach { n ->
-                    SectionRow(
-                        node = n,
-                        expanded = isExpanded(n),
-                        onClick = {
-                            when {
-                                n.isTextDir -> onOpenChapters()
-                                n.isDirectory -> expanded[n.relativePath] = !isExpanded(n)
-                                n.viewable -> onOpenFile(n.relativePath)
-                                else -> Unit
-                            }
-                        },
-                    )
                 }
             }
         }
