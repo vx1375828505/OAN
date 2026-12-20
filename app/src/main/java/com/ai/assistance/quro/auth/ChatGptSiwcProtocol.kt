@@ -547,26 +547,28 @@ object ChatGptSiwcProtocol {
         jwk: JSONObject,
         signingInput: ByteArray,
         rawSignature: ByteArray,
-    ): Boolean = when (alg) {
-        "RS256" -> {
-            val publicKey = buildRsaPublicKey(jwk)
-            Signature.getInstance("SHA256withRSA").run {
-                initVerify(publicKey)
-                update(signingInput)
-                verify(rawSignature)
+    ): Boolean {
+        return when (alg) {
+            "RS256" -> {
+                val publicKey = buildRsaPublicKey(jwk)
+                Signature.getInstance("SHA256withRSA").run {
+                    initVerify(publicKey)
+                    update(signingInput)
+                    verify(rawSignature)
+                }
             }
-        }
-        "ES256" -> {
-            if (jwk.optString("crv") != "P-256") return false
-            val publicKey = buildEcP256PublicKey(jwk)
-            val derSignature = joseEcdsaToDer(rawSignature)
-            Signature.getInstance("SHA256withECDSA").run {
-                initVerify(publicKey)
-                update(signingInput)
-                verify(derSignature)
+            "ES256" -> {
+                if (jwk.optString("crv") != "P-256") return false
+                val publicKey = buildEcP256PublicKey(jwk)
+                val derSignature = joseEcdsaToDer(rawSignature)
+                Signature.getInstance("SHA256withECDSA").run {
+                    initVerify(publicKey)
+                    update(signingInput)
+                    verify(derSignature)
+                }
             }
+            else -> false
         }
-        else -> false
     }
 
     private fun buildRsaPublicKey(jwk: JSONObject): PublicKey {
