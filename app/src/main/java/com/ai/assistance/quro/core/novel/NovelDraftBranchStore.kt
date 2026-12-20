@@ -413,6 +413,20 @@ object NovelDraftBranchStore {
         branchId: String,
         selectedPaths: Set<String>? = null,
         nowMs: Long = System.currentTimeMillis(),
+    ): MergeResult = mergeApprovedWithHooks(
+        projectDir = projectDir,
+        branchId = branchId,
+        selectedPaths = selectedPaths,
+        nowMs = nowMs,
+    )
+
+    internal fun mergeApprovedWithHooks(
+        projectDir: File,
+        branchId: String,
+        selectedPaths: Set<String>? = null,
+        nowMs: Long = System.currentTimeMillis(),
+        saveRecord: (File, MergeRecord) -> Unit = ::saveMergeRecord,
+        saveManifest: (File, List<DraftEntry>) -> Unit = ::saveManifestEntries,
     ): MergeResult {
         val safeBranch = sanitizeBranchId(branchId)
         val dir = branchDir(projectDir, safeBranch)
@@ -536,7 +550,7 @@ object NovelDraftBranchStore {
             return MergeResult(ok = false, message = msg)
         }
 
-        // ── 第 4 步：写入合入记录并更新清单状态（保留未勾选/拒绝项不动） ──
+        // ── 第 4 步：写入合入记录并更新清单状态；任一步失败绝不报成功，立即回滚保留可恢复状态 ──
         val recordItems = prepared.map { item ->
             MergeRecordItem(
                 relativePath = item.entry.relativePath,
@@ -552,7 +566,22 @@ object NovelDraftBranchStore {
             rolledBack = false,
             items = recordItems,
         )
-        runCatching { saveMergeRecord(mergeDir, record) }
+        try {
+            saveRecord(mergeDir, record)
+        } catch (e: Exception) {
+            val rollbackErrors = rollbackAppliedFiles(applied)
+            val msg = if (rollbackErrors.isEmpty()) {
+                "写入合入记录失败（${e.message}），已自动回滚本批正式文件，草稿与清单保留，可排查后重试。"
+            } else {
+                "写入合入记录失败（${e.message}），且自动回滚出现异常：${rollbackErrors.joinToString("；")}；请从备份 $DRAFT_BRANCH_DIR/$MERGED_SUBDIR/$mergeId/$BACKUPS_SUBDIR 恢复。"
+            }
+            return MergeResult(
+                ok = false,
+                mergeId = mergeId,
+                issues = listOf(PreflightIssue(RECORD_FILE, "保存合入记录失败：${e.message}")),
+                message = msg,
+            )
+        }
 
         val mergedPathSet = prepared.map { it.entry.relativePath }.toSet()
         for (i in entries.indices) {
@@ -564,7 +593,32 @@ object NovelDraftBranchStore {
                 )
             }
         }
-        runCatching { saveManifestEntries(dir, entries) }
+        try {
+            saveManifest(dir, entries)
+        } catch (e: Exception) {
+            val rollbackErrors = rollbackAppliedFiles(applied)
+            val markedRolledBack = if (rollbackErrors.isEmpty()) {
+                runCatching {
+                    saveRecord(mergeDir, record.copy(rolledBack = true, rolledBackAt = nowMs))
+                }.isSuccess
+            } else {
+                false
+            }
+            val msg = when {
+                rollbackErrors.isEmpty() && markedRolledBack ->
+                    "更新草稿清单失败（${e.message}），已自动回滚本批正式文件并标记批次已退回，草稿保留可重试。"
+                rollbackErrors.isEmpty() ->
+                    "更新草稿清单失败（${e.message}），已自动回滚本批正式文件；合入记录 $mergeId 保留供核对，草稿可重试。"
+                else ->
+                    "更新草稿清单失败（${e.message}），且自动回滚出现异常：${rollbackErrors.joinToString("；")}；批次 $mergeId 的记录与备份已保留于 $DRAFT_BRANCH_DIR/$MERGED_SUBDIR/$mergeId。"
+            }
+            return MergeResult(
+                ok = false,
+                mergeId = mergeId,
+                issues = listOf(PreflightIssue(MANIFEST_FILE, "保存草稿清单失败：${e.message}")),
+                message = msg,
+            )
+        }
 
         return MergeResult(
             ok = true,
@@ -572,6 +626,22 @@ object NovelDraftBranchStore {
             mergedPaths = prepared.map { it.entry.relativePath },
             message = "已合入 ${prepared.size} 份文件（批次 $mergeId），可用该批次号退回。",
         )
+    }
+
+    private fun rollbackAppliedFiles(applied: List<PreparedMerge>): List<String> {
+        val rollbackErrors = mutableListOf<String>()
+        for (done in applied.asReversed()) {
+            runCatching {
+                if (done.entry.isNew) {
+                    done.formalFile.delete()
+                } else if (done.originalText != null) {
+                    NovelFileSafety.replaceText(done.formalFile, done.originalText)
+                }
+            }.onFailure { rb ->
+                rollbackErrors.add("${done.entry.relativePath}: ${rb.message}")
+            }
+        }
+        return rollbackErrors
     }
 
     /** 列出已合入的批次记录（按时间倒序）。 */

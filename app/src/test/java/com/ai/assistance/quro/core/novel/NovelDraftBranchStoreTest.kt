@@ -181,4 +181,69 @@ class NovelDraftBranchStoreTest {
         assertFalse(r2.ok)
         assertNull(NovelDraftBranchStore.readDraftText(project, "task-7", "../outside.txt"))
     }
+
+    @Test
+    fun `mergeApprovedWithHooks returns failure and rolls back when record save fails`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-rec-fail", "01_项目中枢/精修规则.md", "新规则内容", "file_write")
+        NovelDraftBranchStore.stageFile(project, "task-rec-fail", "正文/第002章：新章.txt", "新章内容", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-rec-fail", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+        NovelDraftBranchStore.setReviewStatus(project, "task-rec-fail", "正文/第002章：新章.txt", NovelDraftBranchStore.ReviewStatus.APPROVED)
+
+        val merged = NovelDraftBranchStore.mergeApprovedWithHooks(
+            projectDir = project,
+            branchId = "task-rec-fail",
+            saveRecord = { _, _ -> throw java.io.IOException("磁盘写入合入记录失败") },
+        )
+
+        assertFalse(merged.ok)
+        assertTrue(merged.message.contains("写入合入记录失败"))
+        assertEquals("旧规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+        assertFalse(File(project, "正文/第002章：新章.txt").exists())
+        // 草稿与清单仍保留可重试
+        assertEquals("新规则内容", NovelDraftBranchStore.readDraftText(project, "task-rec-fail", "01_项目中枢/精修规则.md"))
+        val branch = NovelDraftBranchStore.getBranch(project, "task-rec-fail")
+        assertTrue(branch!!.entries.all { it.status == NovelDraftBranchStore.ReviewStatus.APPROVED })
+    }
+
+    @Test
+    fun `mergeApprovedWithHooks returns failure and rolls back when manifest save fails`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-man-fail", "02_核心资料库/全书总纲.md", "新总纲内容", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-man-fail", "02_核心资料库/全书总纲.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+
+        val merged = NovelDraftBranchStore.mergeApprovedWithHooks(
+            projectDir = project,
+            branchId = "task-man-fail",
+            saveManifest = { _, _ -> throw java.io.IOException("清单保存失败") },
+        )
+
+        assertFalse(merged.ok)
+        assertTrue(merged.message.contains("更新草稿清单失败"))
+        assertEquals("旧总纲内容", File(project, "02_核心资料库/全书总纲.md").readText(Charsets.UTF_8))
+        assertEquals("新总纲内容", NovelDraftBranchStore.readDraftText(project, "task-man-fail", "02_核心资料库/全书总纲.md"))
+        val branch = NovelDraftBranchStore.getBranch(project, "task-man-fail")
+        assertEquals(NovelDraftBranchStore.ReviewStatus.APPROVED, branch!!.entries.single().status)
+    }
+
+    @Test
+    fun `selectedPaths merges only checked items and ignores unchecked or rejected`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-sel", "01_项目中枢/精修规则.md", "新规则内容", "file_write")
+        NovelDraftBranchStore.stageFile(project, "task-sel", "02_核心资料库/全书总纲.md", "新总纲内容", "file_write")
+        NovelDraftBranchStore.stageFile(project, "task-sel", "正文/第001章：初章.txt", "新第一章", "novel_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-sel", "正文/第001章：初章.txt", NovelDraftBranchStore.ReviewStatus.REJECTED)
+
+        val merged = NovelDraftBranchStore.mergeApproved(
+            projectDir = project,
+            branchId = "task-sel",
+            selectedPaths = setOf("01_项目中枢/精修规则.md", "正文/第001章：初章.txt"),
+        )
+
+        assertTrue(merged.ok)
+        assertEquals(listOf("01_项目中枢/精修规则.md"), merged.mergedPaths)
+        assertEquals("新规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+        assertEquals("旧总纲内容", File(project, "02_核心资料库/全书总纲.md").readText(Charsets.UTF_8))
+        assertEquals("正式第一章内容", File(project, "正文/第001章：初章.txt").readText(Charsets.UTF_8))
+    }
 }
