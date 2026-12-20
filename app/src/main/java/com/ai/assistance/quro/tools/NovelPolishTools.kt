@@ -257,50 +257,36 @@ object NovelPolishTools {
             )
         }
 
-        // 可逆性保证：先备份原稿，备份失败则中止（不写半截状态）。
-        val backupDir = NovelTools.resolveDir(projectDir, NovelTools.BACKUP_DIR)
-        val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
-            .format(java.time.LocalDateTime.now())
-        val backupName = "${chapter.nameWithoutExtension}_润色前_${stamp}.txt"
-        backupDir.mkdirs()
-        val backupFile = com.ai.assistance.quro.core.novel.NovelFileSafety.uniqueFile(
-            backupDir, backupName.removeSuffix(".txt"), "txt",
+        val relPath = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.relativePathInside(projectDir, chapter)
+            ?: return ToolExecutionResult(
+                "Error: 章节路径异常或位于草稿分支区内，拒绝暂存润色稿：${chapter.name}",
+                false,
+                toolTitle = toolTitle,
+            )
+        // [草稿分支区] 润色结果一律暂存到草稿分支区，正式文件在用户确认合入前保持不变。
+        val staged = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.stageFile(
+            projectDir = projectDir,
+            branchId = sessionId,
+            relativePath = relPath,
+            newContent = polished,
+            source = NAME,
         )
-        val backupOk = runCatching {
-            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(backupFile, original)
-        }.isSuccess
-        if (!backupOk) {
-            return ToolExecutionResult(
-                "Error: 原稿备份写入失败（${backupFile.absolutePath}），已中止润色，原稿未动。",
-                false,
-                toolTitle = toolTitle,
-            )
-        }
-        // [T-audit] 原子顶替：写到一半断电/被杀也不会留下半截正文。
-        val writeOk = runCatching {
-            com.ai.assistance.quro.core.novel.NovelFileSafety.replaceText(chapter, polished)
-        }.isSuccess
-        if (!writeOk) {
-            return ToolExecutionResult(
-                "Error: 润色结果写入章节失败：${chapter.name}。原稿备份在 ${NovelTools.BACKUP_DIR}/${backupFile.name}，" +
-                    "可用 novel_write action=write 将该备份写回（覆盖前先确认）。",
-                false,
-                toolTitle = toolTitle,
-            )
+        if (!staged.ok) {
+            return ToolExecutionResult("Error: ${staged.message}", false, toolTitle = toolTitle)
         }
 
         val sb = StringBuilder()
-        sb.append("【润色完成】${chapter.nameWithoutExtension}｜${NovelEnhanceSupport.countWords(original)} 字 → " +
+        sb.append("【润色已暂存】${chapter.nameWithoutExtension}｜${NovelEnhanceSupport.countWords(original)} 字 → " +
             "${NovelEnhanceSupport.countWords(polished)} 字")
         if (polished == original) {
             sb.append("｜注意：润色结果与原文一致（无变化）")
         }
         sb.append('\n')
-        sb.append("【原稿备份】${NovelTools.BACKUP_DIR}/${backupFile.name}\n")
+        sb.append("【草稿分支区】${staged.message}\n")
         sb.append("【修改说明】\n")
         sb.append(changes ?: "（content_file 未按契约带【修改说明】标记，本次无修改说明）")
         sb.append('\n')
-        // [T-novel-post-write-check] 写回后同样自动自检。
+        // [T-novel-post-write-check] 只读自检，不改正式文件。
         runCatching { NovelPostWriteCheck.report(projectDir, chapter.nameWithoutExtension, original, polished) }
             .getOrNull()?.let { sb.append(it.trimStart('\n')).append('\n') }
         return ToolExecutionResult(sb.toString(), true, toolTitle = toolTitle)

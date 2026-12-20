@@ -38,7 +38,7 @@ object WorkspaceSectionTree {
      * 只读的板块：按目录名认。`词造数据库` 是词库本体，2026-12-08 拍板「数据库板块只读」——
      * 词库只能通过 `novel_lexicon` 取用、记账，界面上要标出来，提醒用户别手改。
      */
-    private val READ_ONLY_DIR_NAMES = setOf("词造数据库")
+    private val READ_ONLY_DIR_NAMES = setOf("词造数据库", NovelDraftBranchStore.DRAFT_BRANCH_DIR)
 
     data class Node(
         /** 文件或目录名，原样显示。 */
