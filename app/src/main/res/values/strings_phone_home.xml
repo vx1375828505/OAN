@@ -49,6 +49,7 @@
     <!-- [T-codex-host-mobile-ui] Conditional startup system settings -->
     <string name="startup_perm_open_settings">Open Settings</string>
     <string name="startup_perm_not_now">Not now</string>
+    <string name="startup_perm_open_settings_failed">Could not open system settings. You can enable it later in Settings.</string>
     <string name="startup_perm_all_files_title">Workspace folder access</string>
     <string name="startup_perm_all_files_body">You have mounted novel workspace folders. Grant All Files Access so OAO can read and write manuscripts reliably.</string>
     <string name="startup_perm_exact_alarm_title">Exact schedule permission</string>

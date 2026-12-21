@@ -49,6 +49,7 @@
     <!-- [T-codex-host-mobile-ui] 按需啟動系統權限引導 -->
     <string name="startup_perm_open_settings">前往設定</string>
     <string name="startup_perm_not_now">稍後再說</string>
+    <string name="startup_perm_open_settings_failed">無法開啟系統設定頁，可稍後在系統設定中手動開啟。</string>
     <string name="startup_perm_all_files_title">補充工作區檔案存取權限</string>
     <string name="startup_perm_all_files_body">你已掛載小說工作區目錄，開啟所有檔案存取權限後可穩定讀寫正文與草稿。拒絕不影響正常進入首頁。</string>
     <string name="startup_perm_exact_alarm_title">補充精確鬧鐘權限</string>

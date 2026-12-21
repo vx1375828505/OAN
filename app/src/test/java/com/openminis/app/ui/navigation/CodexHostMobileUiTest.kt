@@ -353,6 +353,79 @@ class CodexHostMobileUiTest {
     }
 
     @Test
+    fun `startup system setting open failure does not permanently dismiss or stall on resume`() {
+        val multiQueue = listOf(
+            StartupSystemSettingKind.ALL_FILES_ACCESS,
+            StartupSystemSettingKind.BATTERY_OPTIMIZATION,
+        )
+
+        // Open failure: do NOT persist dismissed, pop from current launch queue (no immediate re-prompt / no blocking),
+        // do NOT wait for non-existent ON_RESUME, and show non-blocking user hint.
+        val failedMulti = StartupPermissionPolicy.resolveSettingOpenOutcome(
+            queue = multiQueue,
+            handled = StartupSystemSettingKind.ALL_FILES_ACCESS,
+            launched = false,
+        )
+        assertFalse(failedMulti.shouldPersistDismissed)
+        assertEquals(listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION), failedMulti.remainingQueue)
+        assertFalse(failedMulti.shouldAwaitResume)
+        assertTrue(failedMulti.showOpenFailedHint)
+
+        val failedSingle = StartupPermissionPolicy.resolveSettingOpenOutcome(
+            queue = listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION),
+            handled = StartupSystemSettingKind.BATTERY_OPTIMIZATION,
+            launched = false,
+        )
+        assertFalse(failedSingle.shouldPersistDismissed)
+        assertTrue(failedSingle.remainingQueue.isEmpty())
+        assertFalse(failedSingle.shouldAwaitResume)
+        assertTrue(failedSingle.showOpenFailedHint)
+
+        // Because open failure does NOT persist dismissal, the missing setting stays eligible on a future launch.
+        val nextLaunchEligible = StartupPermissionPolicy.computeMissingSystemSettings(
+            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+            hasMountedFolders = false,
+            hasAllFilesAccess = true,
+            hasEnabledScheduledTasks = true,
+            canScheduleExactAlarms = true,
+            isIgnoringBatteryOptimizations = false,
+            alreadyDismissed = emptySet(),
+        )
+        assertEquals(listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION), nextLaunchEligible)
+
+        // Open success with remaining items: persists dismissal, awaits ON_RESUME, no error hint.
+        val launchedMulti = StartupPermissionPolicy.resolveSettingOpenOutcome(
+            queue = multiQueue,
+            handled = StartupSystemSettingKind.ALL_FILES_ACCESS,
+            launched = true,
+        )
+        assertTrue(launchedMulti.shouldPersistDismissed)
+        assertEquals(listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION), launchedMulti.remainingQueue)
+        assertTrue(launchedMulti.shouldAwaitResume)
+        assertFalse(launchedMulti.showOpenFailedHint)
+
+        // Open success on last item: persists dismissal, no need to await ON_RESUME, no error hint.
+        val launchedLast = StartupPermissionPolicy.resolveSettingOpenOutcome(
+            queue = listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION),
+            handled = StartupSystemSettingKind.BATTERY_OPTIMIZATION,
+            launched = true,
+        )
+        assertTrue(launchedLast.shouldPersistDismissed)
+        assertTrue(launchedLast.remainingQueue.isEmpty())
+        assertFalse(launchedLast.shouldAwaitResume)
+        assertFalse(launchedLast.showOpenFailedHint)
+
+        // Source guards: honor resolveSettingOpenOutcome, localized hint, and exact Boolean return from PowerOptimizationManager.
+        val gateSrc = ProductionSources.read("ui/permissions/StartupPermissionGate.kt")
+        assertTrue(gateSrc.contains("resolveSettingOpenOutcome("))
+        assertTrue(gateSrc.contains("startup_perm_open_settings_failed"))
+        assertFalse(
+            "Battery optimization branch must not swallow Boolean return value as true",
+            gateSrc.contains("requestBatteryOptimizationExemption(activity)\n                    true"),
+        )
+    }
+
+    @Test
     fun `phone home strings exist in default, zh, and zh-rTW resources`() {
         val keys = listOf(
             "drawer_projects",
@@ -372,6 +445,7 @@ class CodexHostMobileUiTest {
             "room_insert_mention",
             "startup_perm_open_settings",
             "startup_perm_not_now",
+            "startup_perm_open_settings_failed",
             "startup_perm_all_files_title",
             "startup_perm_exact_alarm_title",
             "startup_perm_battery_title",

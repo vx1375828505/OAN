@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -46,6 +47,18 @@ enum class StartupSystemSettingKind {
     /** API 23+: Battery-optimization exemption when user has at least one enabled scheduled task. */
     BATTERY_OPTIMIZATION,
 }
+
+/**
+ * Result of attempting to open an OS settings screen from the startup permission dialog.
+ * Distinguishes a successful launch from a failed launch so open failures never permanently
+ * dismiss the setting or stall waiting for a non-existent `ON_RESUME` return.
+ */
+data class StartupSettingOpenOutcome(
+    val shouldPersistDismissed: Boolean,
+    val remainingQueue: List<StartupSystemSettingKind>,
+    val shouldAwaitResume: Boolean,
+    val showOpenFailedHint: Boolean,
+)
 
 /**
  * [T-codex-host-mobile-ui] Centralized, non-blocking startup permission & system-setting policy.
@@ -168,6 +181,38 @@ object StartupPermissionPolicy {
         remaining: List<StartupSystemSettingKind>,
         stillMissing: Set<StartupSystemSettingKind>,
     ): List<StartupSystemSettingKind> = remaining.filter { it in stillMissing }
+
+    /**
+     * Resolves state transitions after attempting to launch OS settings for [handled].
+     * - When [launched] is true: persists dismissal, pops [handled] from [queue], and awaits
+     *   `ON_RESUME` if more settings remain in [queue].
+     * - When [launched] is false: does NOT persist dismissal (distinct from explicit "Not now"),
+     *   still pops [handled] from this launch's [queue] so it neither blocks Chat home nor
+     *   immediately re-prompts on the same launch, does NOT wait for `ON_RESUME`, and signals
+     *   a non-blocking user hint.
+     */
+    fun resolveSettingOpenOutcome(
+        queue: List<StartupSystemSettingKind>,
+        handled: StartupSystemSettingKind,
+        launched: Boolean,
+    ): StartupSettingOpenOutcome {
+        val remaining = advanceAfterSettingAction(queue, handled)
+        return if (launched) {
+            StartupSettingOpenOutcome(
+                shouldPersistDismissed = true,
+                remainingQueue = remaining,
+                shouldAwaitResume = remaining.isNotEmpty(),
+                showOpenFailedHint = false,
+            )
+        } else {
+            StartupSettingOpenOutcome(
+                shouldPersistDismissed = false,
+                remainingQueue = remaining,
+                shouldAwaitResume = false,
+                showOpenFailedHint = true,
+            )
+        }
+    }
 
     fun loadAlreadyPrompted(context: Context): Set<String> =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -316,12 +361,23 @@ fun StartupPermissionHost() {
             confirmText = stringResource(R.string.startup_perm_open_settings),
             dismissText = stringResource(R.string.startup_perm_not_now),
             onConfirm = {
-                StartupPermissionPolicy.markSettingDismissed(context, settingToPrompt)
-                val remaining = StartupPermissionPolicy.advanceAfterSettingAction(pendingQueue, settingToPrompt)
-                pendingQueue = remaining
                 val launched = openStartupSystemSetting(context, settingToPrompt)
-                if (remaining.isNotEmpty() && launched) {
-                    awaitingSettingsReturn = true
+                val outcome = StartupPermissionPolicy.resolveSettingOpenOutcome(
+                    queue = pendingQueue,
+                    handled = settingToPrompt,
+                    launched = launched,
+                )
+                if (outcome.shouldPersistDismissed) {
+                    StartupPermissionPolicy.markSettingDismissed(context, settingToPrompt)
+                }
+                pendingQueue = outcome.remainingQueue
+                awaitingSettingsReturn = outcome.shouldAwaitResume
+                if (outcome.showOpenFailedHint) {
+                    Toast.makeText(
+                        context,
+                        R.string.startup_perm_open_settings_failed,
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             },
             onDismiss = {
@@ -359,7 +415,6 @@ private fun openStartupSystemSetting(context: Context, kind: StartupSystemSettin
             if (activity != null) {
                 runCatching {
                     PowerOptimizationManager.requestBatteryOptimizationExemption(activity)
-                    true
                 }.getOrDefault(false)
             } else {
                 val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
