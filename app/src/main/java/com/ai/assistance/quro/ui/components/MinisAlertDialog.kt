@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ai.assistance.quro.R
 import com.ai.assistance.quro.ui.components.MinisTextButton
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
 
 /**
  * App-wide confirmation dialog. Tighter than the Material 3 default
@@ -62,14 +65,15 @@ fun MinisAlertDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(CodexHostRadii.Panel),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = BorderStroke(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor()),
+            tonalElevation = 0.dp,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp),
                 )

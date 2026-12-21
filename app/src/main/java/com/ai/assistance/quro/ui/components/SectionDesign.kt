@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
 
 /**
  * Single source of truth for Settings section-card visual rhythm.
@@ -30,8 +34,8 @@ object SectionDesign {
     /** Outer column padding from screen edge. iOS UIKit insets.left/.right = 16. */
     val ScreenHorizontalPadding = 16.dp
 
-    /** Card corner radius. iOS UITableViewCell rounded section uses ~10pt. */
-    val CardShape = RoundedCornerShape(12.dp)
+    /** Card corner radius aligned with Codex Host mobile cards (14dp). */
+    val CardShape = RoundedCornerShape(CodexHostRadii.Lg)
 
     /** Distance from screen top → first section header. */
     val FirstSectionTopGap = 16.dp
@@ -51,8 +55,8 @@ object SectionDesign {
      *  a tight 8dp visual break. */
     val InterRowGap = 8.dp
 
-    /** Standard row height inside a card. iOS row ≈ 44pt. */
-    val RowMinHeight = 44.dp
+    /** Standard row height inside a card (48dp touch target). */
+    val RowMinHeight = CodexHostChrome.RowMinHeight
 
     /** [T-android-settings-ui-md3] #3 Single-line text-field min height. MD3
      *  text fields are 56dp; the section rows were normalized to the same 56dp
@@ -119,12 +123,12 @@ fun SectionHeader(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(
-            start = SectionDesign.ScreenHorizontalPadding,
-            end = SectionDesign.ScreenHorizontalPadding,
+            start = SectionDesign.ScreenHorizontalPadding + 4.dp,
+            end = SectionDesign.ScreenHorizontalPadding + 4.dp,
             bottom = SectionDesign.HeaderToCardGap,
         ),
     )
@@ -165,6 +169,8 @@ fun SectionCard(
     Surface(
         color = SectionDesign.cardColor(),
         shape = SectionDesign.CardShape,
+        border = BorderStroke(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor()),
+        tonalElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SectionDesign.ScreenHorizontalPadding),

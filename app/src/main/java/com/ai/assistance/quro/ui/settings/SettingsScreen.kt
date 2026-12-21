@@ -135,8 +135,8 @@ fun SettingsScreen(
     var showFeedbackSheet by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.settings_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

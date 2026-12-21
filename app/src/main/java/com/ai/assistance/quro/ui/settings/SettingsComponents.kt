@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.i18n.uppercaseForDisplay
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
+import com.ai.assistance.quro.ui.theme.CodexHostTopBar
 
 /**
  * Shared primitives for settings pages. Grouped-card layout (iOS inset-grouped style).
@@ -101,39 +104,21 @@ fun SettingsScaffold(
             enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
           ) {
-            val titleSlot: @Composable () -> Unit = {
-                Text(
-                    title,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            val navigationSlot: @Composable () -> Unit = {
-                when {
-                    navigation != null -> navigation()
-                    onBack != null -> IconButton(onClick = onBack) {
+            val navigationSlot: (@Composable () -> Unit)? = when {
+                navigation != null -> navigation
+                onBack != null -> ({
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                })
+                else -> null
             }
-            if (centerTitle) {
-                CenterAlignedTopAppBar(
-                    title = titleSlot,
-                    navigationIcon = navigationSlot,
-                    actions = { actions?.invoke() },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-            } else {
-                TopAppBar(
-                    title = titleSlot,
-                    navigationIcon = navigationSlot,
-                    actions = { actions?.invoke() },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
-                )
-            }
+            CodexHostTopBar(
+                title = title,
+                centerTitle = centerTitle,
+                navigationIcon = navigationSlot,
+                actions = actions?.let { act -> { act() } },
+            )
           }
         },
         floatingActionButton = { floatingActionButton?.invoke() },
@@ -232,19 +217,15 @@ fun SettingsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 24.dp),
+            .padding(top = 20.dp),
     ) {
         if (header != null) {
             Text(
-                text = header.uppercaseForDisplay(),
-                style = MaterialTheme.typography.labelSmall,
+                text = header,
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium,
-                letterSpacing = 0.5.sp,
-                // [T-android-settings-ui-md3] #5 header→card gap = 8dp (was 6dp,
-                // off-grid). Horizontal stays 32dp to align the header text with
-                // the inset card's content.
-                modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
         }
         // [T-android-settings-section-symmetry] The card carries NO vertical
@@ -258,14 +239,14 @@ fun SettingsSection(
         // asymmetry it cost was invisible in a tall multi-row card and glaring
         // in a single-row one ("Status / Enabled", "Voice Services", the
         // thinking-rules note).
-        val cardShape = RoundedCornerShape(16.dp)
+        val cardShape = RoundedCornerShape(CodexHostRadii.Lg)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = CodexHostChrome.CardHorizontalPadding)
                 .clip(cardShape)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), cardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor(), cardShape),
             content = content,
         )
         if (footer != null) {
@@ -335,20 +316,23 @@ fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
+                val chipShape = RoundedCornerShape(CodexHostRadii.Sm)
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .background(iconColor, RoundedCornerShape(8.dp)),
+                        .size(CodexHostChrome.IconChipSize)
+                        .clip(chipShape)
+                        .background(iconColor.copy(alpha = 0.12f))
+                        .border(CodexHostChrome.HairlineThickness, iconColor.copy(alpha = 0.22f), chipShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
+                        tint = iconColor,
+                        modifier = Modifier.size(CodexHostChrome.IconGlyphSize),
                     )
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
             }
 
             Column(

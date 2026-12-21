@@ -39,4 +39,20 @@
     <!-- [T-codex-host-mobile-ui] 横向主/子会话标签栏 -->
     <string name="session_tabs_main_label">主会话</string>
     <string name="session_tabs_sub_fallback">子会话</string>
+
+    <!-- [T-codex-host-mobile-ui] 写作群聊可展开运行过程与快捷提及 -->
+    <string name="room_run_process_count">%1$d 人执行中</string>
+    <string name="room_run_process_running">执行中</string>
+    <string name="room_run_process_open_session">查看会话</string>
+    <string name="room_insert_mention">提及成员</string>
+
+    <!-- [T-codex-host-mobile-ui] 按需启动系统权限引导 -->
+    <string name="startup_perm_open_settings">去设置</string>
+    <string name="startup_perm_not_now">暂不</string>
+    <string name="startup_perm_all_files_title">补充工作区文件访问权限</string>
+    <string name="startup_perm_all_files_body">你已挂载小说工作区目录，开启所有文件访问权限后可稳定读写正文与草稿。拒绝不影响正常进入首页。</string>
+    <string name="startup_perm_exact_alarm_title">补充精确闹钟权限</string>
+    <string name="startup_perm_exact_alarm_body">你已启用定时任务，开启精确闹钟权限后任务可按时触发。拒绝不影响正常进入首页。</string>
+    <string name="startup_perm_battery_title">补充后台电池优化白名单</string>
+    <string name="startup_perm_battery_body">你已启用定时任务，关闭电池优化可避免后台被系统回收。拒绝不影响正常进入首页。</string>
 </resources>

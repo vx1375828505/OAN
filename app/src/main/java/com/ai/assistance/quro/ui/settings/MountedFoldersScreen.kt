@@ -162,8 +162,8 @@ fun MountedFoldersScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_mount_external_folders)) },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.settings_mount_external_folders),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)

@@ -39,4 +39,20 @@
     <!-- [T-codex-host-mobile-ui] 橫向主/子會話標籤列 -->
     <string name="session_tabs_main_label">主會話</string>
     <string name="session_tabs_sub_fallback">子會話</string>
+
+    <!-- [T-codex-host-mobile-ui] 寫作群聊可展開執行過程與快捷提及 -->
+    <string name="room_run_process_count">%1$d 人執行中</string>
+    <string name="room_run_process_running">執行中</string>
+    <string name="room_run_process_open_session">檢視會話</string>
+    <string name="room_insert_mention">提及成員</string>
+
+    <!-- [T-codex-host-mobile-ui] 按需啟動系統權限引導 -->
+    <string name="startup_perm_open_settings">前往設定</string>
+    <string name="startup_perm_not_now">稍後再說</string>
+    <string name="startup_perm_all_files_title">補充工作區檔案存取權限</string>
+    <string name="startup_perm_all_files_body">你已掛載小說工作區目錄，開啟所有檔案存取權限後可穩定讀寫正文與草稿。拒絕不影響正常進入首頁。</string>
+    <string name="startup_perm_exact_alarm_title">補充精確鬧鐘權限</string>
+    <string name="startup_perm_exact_alarm_body">你已啟用排程任務，開啟精確鬧鐘權限後任務可準時觸發。拒絕不影響正常進入首頁。</string>
+    <string name="startup_perm_battery_title">補充背景電池最佳化白名單</string>
+    <string name="startup_perm_battery_body">你已啟用排程任務，關閉電池最佳化可避免背景被系統回收。拒絕不影響正常進入首頁。</string>
 </resources>

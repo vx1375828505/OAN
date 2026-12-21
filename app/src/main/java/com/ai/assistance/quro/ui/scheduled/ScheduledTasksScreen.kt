@@ -89,14 +89,8 @@ fun ScheduledTasksScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.scheduled_tasks_title),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                    )
-                },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.scheduled_tasks_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

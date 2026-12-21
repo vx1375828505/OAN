@@ -12,8 +12,11 @@ import com.ai.assistance.quro.ui.more.MoreToolsCatalog
 import com.ai.assistance.quro.ui.novel.ProjectNodeRole
 import com.ai.assistance.quro.ui.novel.ProjectWorkspaceTreeModel
 import com.ai.assistance.quro.ui.permissions.StartupPermissionPolicy
+import com.ai.assistance.quro.ui.permissions.StartupSystemSettingKind
 import com.ai.assistance.quro.ui.sessions.DrawerNavItem
 import com.ai.assistance.quro.ui.sessions.DrawerSidebarSpec
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,13 +26,39 @@ import java.nio.file.Files
 
 /**
  * [T-codex-host-mobile-ui] Unit tests covering Mainline 01, 02, and 05:
+ * - Unified Codex Host mobile chrome tokens, thin 48dp top bars, dialogs, and RoomScreen overhaul
+ * - Complete SDK-aware startup permission & conditional active-feature OS setting policy
  * - Sidebar ordering (Projects near top, More directly below Scheduled Tasks)
  * - Independent More storage page & removal of duplicate entries from Settings
  * - Projects real workspace directory tree, draft vs. formal classification, and book isolation
  * - Horizontal main/sub-session tabs (and strict exclusion of writing group chats)
- * - Centralized non-blocking startup permission check policy
  */
 class CodexHostMobileUiTest {
+
+    @Test
+    fun `codex host mobile chrome tokens and key routes stay unified`() {
+        assertEquals(48f, CodexHostChrome.TopBarHeight.value)
+        assertEquals(0.5f, CodexHostChrome.HairlineThickness.value)
+        assertEquals(22f, CodexHostRadii.Panel.value)
+        assertEquals(14f, CodexHostRadii.Lg.value)
+
+        val settingsComponents = ProductionSources.read("ui/settings/SettingsComponents.kt")
+        assertTrue(settingsComponents.contains("CodexHostTopBar("))
+        assertTrue(settingsComponents.contains("CodexHostChrome.hairlineColor()"))
+
+        val dialogSrc = ProductionSources.read("ui/components/MinisAlertDialog.kt")
+        assertTrue(dialogSrc.contains("CodexHostRadii.Panel"))
+        assertTrue(dialogSrc.contains("tonalElevation = 0.dp"))
+
+        val roomSrc = ProductionSources.read("ui/novel/room/RoomScreen.kt")
+        assertTrue(roomSrc.contains("CodexHostRunProcessBar("))
+        assertTrue(roomSrc.contains("CodexHostRoleBadge("))
+        assertTrue(roomSrc.contains("Icons.Outlined.AlternateEmail"))
+
+        val userBubbleSrc = ProductionSources.read("ui/chat/ChatUserMessageUI.kt")
+        assertTrue(userBubbleSrc.contains("this.maxWidth * 0.82f"))
+        assertTrue(userBubbleSrc.contains("CodexHostRadii.Panel"))
+    }
 
     @Test
     fun `sidebar puts Projects near top and More directly below Scheduled Tasks`() {
@@ -88,18 +117,15 @@ class CodexHostMobileUiTest {
                 ProjectWorkspaceTreeModel.classifyRole(byName.getValue(NovelDraftBranchStore.DRAFT_BRANCH_DIR)),
             )
 
-            // Collapsed initially -> only top-level rows
             val collapsed = ProjectWorkspaceTreeModel.flatten(nodes, emptySet())
             assertEquals(nodes.size, collapsed.size)
 
-            // Expand 总纲 -> child file appears right below it at depth 1
             val expandedSet = ProjectWorkspaceTreeModel.togglePath(emptySet(), "总纲")
             val expanded = ProjectWorkspaceTreeModel.flatten(nodes, expandedSet)
             val outlineChild = expanded.firstOrNull { it.node.relativePath == "总纲/主线大纲.md" }
             assertTrue("expanding 总纲 must reveal child file", outlineChild != null)
             assertEquals(1, outlineChild!!.depth)
 
-            // Toggle again -> collapses cleanly
             val reCollapsed = ProjectWorkspaceTreeModel.flatten(
                 nodes,
                 ProjectWorkspaceTreeModel.togglePath(expandedSet, "总纲"),
@@ -164,16 +190,13 @@ class CodexHostMobileUiTest {
         assertEquals("s_root", SessionTabModel.resolveRootSessionId(root))
         assertEquals("s_root", SessionTabModel.resolveRootSessionId(child1))
 
-        // Standalone chat -> empty
         assertTrue(
             SessionTabModel.buildTabs("s_root", listOf(root), isGroupRoom = false, "Main", "Sub").isEmpty(),
         )
-        // Writing group room -> empty (never split into sub-session tabs)
         assertTrue(
             SessionTabModel.buildTabs("s_root", listOf(root, child1), isGroupRoom = true, "Main", "Sub").isEmpty(),
         )
 
-        // Main + 2 sub-sessions -> 3 ordered tabs
         val tabs = SessionTabModel.buildTabs(
             currentSessionId = "s_sub1",
             familySessions = listOf(child2, root, child1),
@@ -193,16 +216,18 @@ class CodexHostMobileUiTest {
     }
 
     @Test
-    fun `startup permission policy prompts missing required permissions once and never blocks`() {
-        // Below Android 13 -> no required runtime permissions
-        assertTrue(
-            StartupPermissionPolicy.computeMissingPermissions(
-                sdkInt = Build.VERSION_CODES.S_V2,
-                grantedPermissions = emptySet(),
-                alreadyPrompted = emptySet(),
-            ).isEmpty(),
+    fun `startup permission policy audits SDK runtime permissions, skips granted or prompted, and excludes on-demand`() {
+        // Android 10 (API 29): READ + WRITE external storage
+        assertEquals(
+            listOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+            StartupPermissionPolicy.requiredRuntimePermissions(Build.VERSION_CODES.Q),
         )
-        // Android 13+ ungranted & unprompted -> POST_NOTIFICATIONS
+        // Android 11-12L (API 30-32): READ_EXTERNAL_STORAGE only
+        assertEquals(
+            listOf(Manifest.permission.READ_EXTERNAL_STORAGE),
+            StartupPermissionPolicy.requiredRuntimePermissions(Build.VERSION_CODES.S_V2),
+        )
+        // Android 13+ (API 33+): POST_NOTIFICATIONS only
         assertEquals(
             listOf(Manifest.permission.POST_NOTIFICATIONS),
             StartupPermissionPolicy.computeMissingPermissions(
@@ -227,6 +252,65 @@ class CodexHostMobileUiTest {
                 alreadyPrompted = setOf(Manifest.permission.POST_NOTIFICATIONS),
             ).isEmpty(),
         )
+        // Irrelevant/on-demand permissions must NEVER be requested at startup on any SDK
+        for (sdk in listOf(Build.VERSION_CODES.Q, Build.VERSION_CODES.R, Build.VERSION_CODES.S_V2, Build.VERSION_CODES.TIRAMISU, Build.VERSION_CODES.UPSIDE_DOWN_CAKE)) {
+            val req = StartupPermissionPolicy.requiredRuntimePermissions(sdk).toSet()
+            assertTrue(
+                "Startup must never request on-demand permissions on SDK $sdk",
+                req.intersect(StartupPermissionPolicy.ON_DEMAND_ONLY_PERMISSIONS).isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun `startup system settings only prompt when active features need them and never re-prompt after dismiss`() {
+        // Fresh user with no mounted folders and no scheduled tasks -> zero system setting prompts
+        assertTrue(
+            StartupPermissionPolicy.computeMissingSystemSettings(
+                sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+                hasMountedFolders = false,
+                hasAllFilesAccess = false,
+                hasEnabledScheduledTasks = false,
+                canScheduleExactAlarms = false,
+                isIgnoringBatteryOptimizations = false,
+                alreadyDismissed = emptySet(),
+            ).isEmpty(),
+        )
+
+        // User with mounted folders AND enabled scheduled tasks missing all 3 -> returns all 3
+        val allMissing = StartupPermissionPolicy.computeMissingSystemSettings(
+            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+            hasMountedFolders = true,
+            hasAllFilesAccess = false,
+            hasEnabledScheduledTasks = true,
+            canScheduleExactAlarms = false,
+            isIgnoringBatteryOptimizations = false,
+            alreadyDismissed = emptySet(),
+        )
+        assertEquals(
+            listOf(
+                StartupSystemSettingKind.ALL_FILES_ACCESS,
+                StartupSystemSettingKind.EXACT_ALARM,
+                StartupSystemSettingKind.BATTERY_OPTIMIZATION,
+            ),
+            allMissing,
+        )
+
+        // Dismissed once -> never prompted again
+        val afterDismiss = StartupPermissionPolicy.computeMissingSystemSettings(
+            sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+            hasMountedFolders = true,
+            hasAllFilesAccess = false,
+            hasEnabledScheduledTasks = true,
+            canScheduleExactAlarms = false,
+            isIgnoringBatteryOptimizations = false,
+            alreadyDismissed = setOf(
+                StartupSystemSettingKind.ALL_FILES_ACCESS,
+                StartupSystemSettingKind.EXACT_ALARM,
+                StartupSystemSettingKind.BATTERY_OPTIMIZATION,
+            ),
+        )
+        assertTrue(afterDismiss.isEmpty())
     }
 
     @Test
@@ -243,6 +327,15 @@ class CodexHostMobileUiTest {
             "projects_tree_formal_badge",
             "session_tabs_main_label",
             "session_tabs_sub_fallback",
+            "room_run_process_count",
+            "room_run_process_running",
+            "room_run_process_open_session",
+            "room_insert_mention",
+            "startup_perm_open_settings",
+            "startup_perm_not_now",
+            "startup_perm_all_files_title",
+            "startup_perm_exact_alarm_title",
+            "startup_perm_battery_title",
         )
         for (dir in listOf("values", "values-zh", "values-zh-rTW")) {
             val xml = File(ProductionSources.resDir, "$dir/strings_phone_home.xml").readText()

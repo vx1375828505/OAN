@@ -39,4 +39,20 @@
     <!-- [T-codex-host-mobile-ui] Horizontal main/sub-session tabs -->
     <string name="session_tabs_main_label">Main</string>
     <string name="session_tabs_sub_fallback">Sub-session</string>
+
+    <!-- [T-codex-host-mobile-ui] Writing group run process & mention -->
+    <string name="room_run_process_count">%1$d running</string>
+    <string name="room_run_process_running">Running</string>
+    <string name="room_run_process_open_session">View</string>
+    <string name="room_insert_mention">Mention member</string>
+
+    <!-- [T-codex-host-mobile-ui] Conditional startup system settings -->
+    <string name="startup_perm_open_settings">Open Settings</string>
+    <string name="startup_perm_not_now">Not now</string>
+    <string name="startup_perm_all_files_title">Workspace folder access</string>
+    <string name="startup_perm_all_files_body">You have mounted novel workspace folders. Grant All Files Access so OAO can read and write manuscripts reliably.</string>
+    <string name="startup_perm_exact_alarm_title">Exact schedule permission</string>
+    <string name="startup_perm_exact_alarm_body">You have enabled scheduled tasks. Allow exact alarms so tasks run on time.</string>
+    <string name="startup_perm_battery_title">Background battery exemption</string>
+    <string name="startup_perm_battery_body">You have enabled scheduled tasks. Allow OAO to run without battery restrictions to avoid missed runs.</string>
 </resources>
