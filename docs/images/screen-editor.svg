@@ -1,22 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650">
-<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#F7F2E9"/><stop offset="1" stop-color="#EFE6D5"/></linearGradient></defs>
-<rect width="300" height="650" rx="28" fill="#2A2118"/>
-<rect x="9" y="9" width="282" height="632" rx="22" fill="url(#p)"/>
-<rect x="128" y="22" width="44" height="6" rx="3" fill="#2A2118" opacity=".25"/>
-<text x="25" y="52" font-size="15" font-family="serif" font-weight="bold" fill="#B5402E">第012章</text>
-<line x1="25" y1="64" x2="275" y2="64" stroke="#D9CFBC"/>
-<rect x="22" y="80" width="256" height="200" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<text x="34" y="106" font-size="12" font-weight="bold" fill="#2A2118" font-family="serif">第012章 · 夜探</text>
-<line x1="34" y1="118" x2="266" y2="118" stroke="#E5DCC8"/>
-<text x="34" y="140" font-size="10" fill="#5A4A3A" font-family="sans-serif">夜半，院墙外传来三声轻响。</text>
-<text x="34" y="160" font-size="10" fill="#5A4A3A" font-family="sans-serif">林风按住剑柄，没有出声。</text>
-<text x="34" y="180" font-size="10" fill="#5A4A3A" font-family="sans-serif">门缝里伸进一张泛黄的密信…</text>
-<text x="34" y="210" font-size="10" fill="#8A7A66" font-family="sans-serif">⋯⋯</text>
-<rect x="90" y="300" width="120" height="120" rx="14" fill="#FDF6EE" stroke="#B5402E" stroke-width="3"/>
-<text x="110" y="382" font-size="46" font-weight="bold" fill="#B5402E" font-family="serif" text-anchor="middle">存</text>
-<text x="150" y="460" font-size="11" fill="#8A7A66" font-family="sans-serif" text-anchor="middle">保存成功 ·已归档旧版</text>
-<rect x="22" y="490" width="256" height="50" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<text x="34" y="520" font-size="11" fill="#2A2118" font-family="sans-serif">历史版本 · 6 个</text>
-<text x="230" y="520" font-size="11" fill="#B5402E" font-family="sans-serif">查看 →</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650" role="img" aria-label="章节编辑 毛玻璃界面示意图">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E7F0FA"/><stop offset="0.55" stop-color="#E9EEFA"/><stop offset="1" stop-color="#F0E9FA"/>
+  </linearGradient>
+  <radialGradient id="b1" cx="0.22" cy="0.3" r="0.55"><stop offset="0" stop-color="#98C4FA" stop-opacity="0.52"/><stop offset="1" stop-color="#98C4FA" stop-opacity="0"/></radialGradient>
+  <radialGradient id="b2" cx="0.78" cy="0.72" r="0.5"><stop offset="0" stop-color="#8FD9E2" stop-opacity="0.45"/><stop offset="1" stop-color="#8FD9E2" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.82"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.58"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.42" stop-color="#BACAE3" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.7"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3B7DD8"/><stop offset="1" stop-color="#5B6AE8"/>
+  </linearGradient>
+</defs>
+<rect width="300" height="650" rx="34" fill="#1E283A"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#bg)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b1)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b2)"/>
+<rect x="122" y="18" width="56" height="6" rx="3" fill="#2A3A55" opacity="0.22"/>
+<text x="24" y="54" font-size="15" font-family="sans-serif" font-weight="700" fill="#1F2C44">第012章</text>
+<line x1="24" y1="66" x2="276" y2="66" stroke="#3B7DD8" stroke-opacity="0.16"/>
+<rect x="20" y="82" width="260" height="220" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<text x="36" y="110" font-size="12.5" font-weight="700" fill="#1F2C44" font-family="sans-serif">第012章 · 夜探</text>
+<line x1="36" y1="124" x2="264" y2="124" stroke="#3B7DD8" stroke-opacity="0.18"/>
+<text x="36" y="148" font-size="10.5" fill="#3B4A63" font-family="sans-serif">夜半，院墙外传来三声轻响。</text>
+<text x="36" y="170" font-size="10.5" fill="#3B4A63" font-family="sans-serif">林风按住剑柄，没有出声。</text>
+<text x="36" y="192" font-size="10.5" fill="#3B4A63" font-family="sans-serif">门缝里伸进一张泛黄的密信…</text>
+<text x="36" y="224" font-size="10" fill="#7B8AA3" font-family="sans-serif">⋯⋯</text>
+<rect x="36" y="256" width="84" height="24" rx="12" fill="url(#accent)"/>
+<text x="78" y="272" font-size="10" fill="#FFFFFF" text-anchor="middle" font-weight="600" font-family="sans-serif">已自动留底</text>
+<rect x="20" y="324" width="260" height="58" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<text x="36" y="357" font-size="11.5" fill="#1F2C44" font-weight="600" font-family="sans-serif">历史版本 · 6 个</text>
+<text x="260" y="357" font-size="11" fill="#2E6BC6" text-anchor="end" font-weight="600" font-family="sans-serif">查看 →</text>
+<rect x="20" y="396" width="260" height="58" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<text x="36" y="429" font-size="11.5" fill="#1F2C44" font-weight="600" font-family="sans-serif">本章查找与替换</text>
+<text x="260" y="429" font-size="11" fill="#2E6BC6" text-anchor="end" font-weight="600" font-family="sans-serif">打开 →</text>
+<text x="150" y="622" font-size="9" fill="#6B7A93" text-anchor="middle" font-family="sans-serif">界面示意图 · 非真机截图</text>
 </svg>

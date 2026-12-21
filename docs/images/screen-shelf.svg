@@ -1,28 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650">
-<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#F7F2E9"/><stop offset="1" stop-color="#EFE6D5"/></linearGradient></defs>
-<rect width="300" height="650" rx="28" fill="#2A2118"/>
-<rect x="9" y="9" width="282" height="632" rx="22" fill="url(#p)"/>
-<rect x="128" y="22" width="44" height="6" rx="3" fill="#2A2118" opacity=".25"/>
-<text x="25" y="52" font-size="15" font-family="serif" font-weight="bold" fill="#B5402E">我的书架</text>
-<line x1="25" y1="64" x2="275" y2="64" stroke="#D9CFBC"/>
-<rect x="22" y="80" width="256" height="90" rx="12" fill="#fff" stroke="#D9CFBC" transform="translate(0,0)"/>
-<line x1="34" y1="104" x2="200" y2="104" stroke="#C9B99F"/>
-<line x1="34" y1="126" x2="168" y2="126" stroke="#C9B99F"/>
-<line x1="34" y1="148" x2="184" y2="148" stroke="#C9B99F"/>
-<text x="34" y="162" font-size="9" fill="#8A7A66" font-family="sans-serif">都市赘婿 · 隐忍爆发</text>
-<rect x="22" y="184" width="256" height="90" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<line x1="34" y1="208" x2="212" y2="208" stroke="#C9B99F"/>
-<line x1="34" y1="230" x2="176" y2="230" stroke="#C9B99F"/>
-<line x1="34" y1="252" x2="190" y2="252" stroke="#C9B99F"/>
-<text x="34" y="266" font-size="9" fill="#8A7A66" font-family="sans-serif">师尊别装了，我们早就是道侣</text>
-<rect x="22" y="288" width="256" height="90" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<line x1="34" y1="312" x2="198" y2="312" stroke="#C9B99F"/>
-<line x1="34" y1="334" x2="164" y2="334" stroke="#C9B99F"/>
-<line x1="34" y1="356" x2="188" y2="356" stroke="#C9B99F"/>
-<text x="34" y="370" font-size="9" fill="#8A7A66" font-family="sans-serif">玄幻签到 · 开局无敌</text>
-<rect x="22" y="404" width="256" height="74" rx="12" fill="#FDF6EE" stroke="#E5B9AC"/>
-<text x="34" y="428" font-size="11" fill="#B5402E" font-weight="bold" font-family="sans-serif">＋ 新建一本书</text>
-<text x="34" y="448" font-size="10" fill="#8A7A66" font-family="sans-serif">选个文件夹，书就放那儿</text>
-<text x="34" y="466" font-size="10" fill="#8A7A66" font-family="sans-serif">全是普通 md / txt 文件</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650" role="img" aria-label="书架 毛玻璃界面示意图">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E7F0FA"/><stop offset="0.55" stop-color="#E9EEFA"/><stop offset="1" stop-color="#F0E9FA"/>
+  </linearGradient>
+  <radialGradient id="b1" cx="0.2" cy="0.25" r="0.55"><stop offset="0" stop-color="#8FD9E2" stop-opacity="0.48"/><stop offset="1" stop-color="#8FD9E2" stop-opacity="0"/></radialGradient>
+  <radialGradient id="b2" cx="0.82" cy="0.72" r="0.52"><stop offset="0" stop-color="#A5B8FA" stop-opacity="0.52"/><stop offset="1" stop-color="#A5B8FA" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.78"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.52"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.42" stop-color="#BACAE3" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.7"/>
+  </linearGradient>
+</defs>
+<rect width="300" height="650" rx="34" fill="#1E283A"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#bg)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b1)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b2)"/>
+<rect x="122" y="18" width="56" height="6" rx="3" fill="#2A3A55" opacity="0.22"/>
+<text x="24" y="54" font-size="15" font-family="sans-serif" font-weight="700" fill="#1F2C44">我的书架</text>
+<line x1="24" y1="66" x2="276" y2="66" stroke="#3B7DD8" stroke-opacity="0.16"/>
+<rect x="20" y="82" width="260" height="90" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<rect x="34" y="98" width="44" height="58" rx="10" fill="#3B7DD8" fill-opacity="0.82"/>
+<text x="90" y="118" font-size="12" fill="#1F2C44" font-weight="700" font-family="sans-serif">示例作品 A · 悬疑</text>
+<text x="90" y="138" font-size="10" fill="#5B6B84" font-family="sans-serif">第 12 章 · 本地文件夹</text>
+<rect x="90" y="148" width="84" height="6" rx="3" fill="#3B7DD8" fill-opacity="0.2"/>
+<rect x="20" y="186" width="260" height="90" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<rect x="34" y="202" width="44" height="58" rx="10" fill="#5B6AE8" fill-opacity="0.8"/>
+<text x="90" y="222" font-size="12" fill="#1F2C44" font-weight="700" font-family="sans-serif">示例作品 B · 仙侠</text>
+<text x="90" y="242" font-size="10" fill="#5B6B84" font-family="sans-serif">第 34 章 · 自动留底</text>
+<rect x="90" y="252" width="110" height="6" rx="3" fill="#5B6AE8" fill-opacity="0.2"/>
+<rect x="20" y="290" width="260" height="90" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<rect x="34" y="306" width="44" height="58" rx="10" fill="#2E8B9B" fill-opacity="0.82"/>
+<text x="90" y="326" font-size="12" fill="#1F2C44" font-weight="700" font-family="sans-serif">示例作品 C · 都市</text>
+<text x="90" y="346" font-size="10" fill="#5B6B84" font-family="sans-serif">第 8 章 · 草稿待审</text>
+<rect x="90" y="356" width="64" height="6" rx="3" fill="#2E8B9B" fill-opacity="0.2"/>
+<rect x="20" y="402" width="260" height="78" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<text x="36" y="428" font-size="12" fill="#2E6BC6" font-weight="700" font-family="sans-serif">＋ 新建一本书</text>
+<text x="36" y="448" font-size="10" fill="#5B6B84" font-family="sans-serif">选定手机文件夹即可开始</text>
+<text x="36" y="465" font-size="9.5" fill="#6B7A93" font-family="sans-serif">全是普通 md / txt 文件</text>
+<text x="150" y="622" font-size="9" fill="#6B7A93" text-anchor="middle" font-family="sans-serif">界面示意图 · 非真机截图</text>
 </svg>

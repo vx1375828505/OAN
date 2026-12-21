@@ -1,27 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650">
-<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#F7F2E9"/><stop offset="1" stop-color="#EFE6D5"/></linearGradient></defs>
-<rect width="300" height="650" rx="28" fill="#2A2118"/>
-<rect x="9" y="9" width="282" height="632" rx="22" fill="url(#p)"/>
-<rect x="128" y="22" width="44" height="6" rx="3" fill="#2A2118" opacity=".25"/>
-<text x="25" y="52" font-size="15" font-family="serif" font-weight="bold" fill="#B5402E">协作动态</text>
-<line x1="25" y1="64" x2="275" y2="64" stroke="#D9CFBC"/>
-<rect x="22" y="80" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<circle cx="42" cy="102" r="9" fill="#4A90D9"/>
-<text x="60" y="98" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">重写第12章结尾</text>
-<text x="60" y="116" font-size="10" fill="#8A7A66" font-family="sans-serif">✍️ 写手 · 进行中</text>
-<text x="60" y="134" font-size="9" fill="#8A7A66" font-family="sans-serif">领了：023 / 019 · 写进 05_草稿</text>
-<rect x="240" y="92" width="26" height="16" rx="8" fill="#E5B9AC"/>
-<text x="248" y="104" font-size="8" fill="#B5402E" font-family="sans-serif">▶</text>
-<rect x="22" y="188" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<circle cx="42" cy="210" r="9" fill="#E5735F"/>
-<text x="60" y="206" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">核对拉扯节奏</text>
-<text x="60" y="224" font-size="10" fill="#8A7A66" font-family="sans-serif">🔎 审读 · 已完成 ✓</text>
-<text x="60" y="242" font-size="9" fill="#8A7A66" font-family="sans-serif">证据：正文/第012章.txt:87</text>
-<rect x="22" y="296" width="256" height="96" rx="12" fill="#fff" stroke="#D9CFBC"/>
-<circle cx="42" cy="318" r="9" fill="#C9A227"/>
-<text x="60" y="314" font-size="11" fill="#2A2118" font-weight="bold" font-family="sans-serif">埋新钩子</text>
-<text x="60" y="332" font-size="10" fill="#8A7A66" font-family="sans-serif">📚 伏笔 · 等你点头</text>
-<rect x="240" y="308" width="26" height="16" rx="8" fill="#B5402E"/>
-<text x="246" y="320" font-size="8" fill="#fff" font-family="sans-serif">?</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="650" viewBox="0 0 300 650" role="img" aria-label="协作动态 毛玻璃界面示意图">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#E7F0FA"/><stop offset="0.55" stop-color="#E9EEFA"/><stop offset="1" stop-color="#F0E9FA"/>
+  </linearGradient>
+  <radialGradient id="b1" cx="0.82" cy="0.22" r="0.55"><stop offset="0" stop-color="#9BC2FA" stop-opacity="0.55"/><stop offset="1" stop-color="#9BC2FA" stop-opacity="0"/></radialGradient>
+  <radialGradient id="b2" cx="0.2" cy="0.74" r="0.5"><stop offset="0" stop-color="#B9A9F6" stop-opacity="0.48"/><stop offset="1" stop-color="#B9A9F6" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.78"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.52"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.42" stop-color="#BACAE3" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.7"/>
+  </linearGradient>
+</defs>
+<rect width="300" height="650" rx="34" fill="#1E283A"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#bg)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b1)"/>
+<rect x="8" y="8" width="284" height="634" rx="28" fill="url(#b2)"/>
+<rect x="122" y="18" width="56" height="6" rx="3" fill="#2A3A55" opacity="0.22"/>
+<text x="24" y="54" font-size="15" font-family="sans-serif" font-weight="700" fill="#1F2C44">协作动态</text>
+<line x1="24" y1="66" x2="276" y2="66" stroke="#3B7DD8" stroke-opacity="0.16"/>
+<rect x="20" y="82" width="260" height="98" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<circle cx="42" cy="108" r="9" fill="#3B7DD8"/>
+<text x="60" y="106" font-size="11.5" fill="#1F2C44" font-weight="700" font-family="sans-serif">重写第12章结尾</text>
+<text x="60" y="126" font-size="10" fill="#5B6B84" font-family="sans-serif">写手 · 进行中</text>
+<text x="60" y="146" font-size="9.5" fill="#6B7A93" font-family="sans-serif">写入范围：05_草稿/</text>
+<rect x="220" y="96" width="44" height="18" rx="9" fill="#3B7DD8" fill-opacity="0.15"/>
+<text x="242" y="108" font-size="8.5" fill="#2E6BC6" text-anchor="middle" font-family="sans-serif">执行中</text>
+<rect x="20" y="194" width="260" height="98" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<circle cx="42" cy="220" r="9" fill="#2E8B78"/>
+<text x="60" y="218" font-size="11.5" fill="#1F2C44" font-weight="700" font-family="sans-serif">核对拉扯节奏</text>
+<text x="60" y="238" font-size="10" fill="#5B6B84" font-family="sans-serif">审读 · 已完成</text>
+<text x="60" y="258" font-size="9.5" fill="#6B7A93" font-family="sans-serif">证据：正文/第012章.txt:87</text>
+<rect x="220" y="208" width="44" height="18" rx="9" fill="#2E8B78" fill-opacity="0.16"/>
+<text x="242" y="220" font-size="8.5" fill="#227060" text-anchor="middle" font-family="sans-serif">完成</text>
+<rect x="20" y="306" width="260" height="98" rx="18" fill="url(#glass)" stroke="url(#edge)" stroke-width="1"/>
+<circle cx="42" cy="332" r="9" fill="#6D5DE8"/>
+<text x="60" y="330" font-size="11.5" fill="#1F2C44" font-weight="700" font-family="sans-serif">埋新伏笔线索</text>
+<text x="60" y="350" font-size="10" fill="#5B6B84" font-family="sans-serif">伏笔 · 等你确认</text>
+<text x="60" y="370" font-size="9.5" fill="#6B7A93" font-family="sans-serif">涉及联网权限需人工批准</text>
+<rect x="220" y="320" width="44" height="18" rx="9" fill="#6D5DE8" fill-opacity="0.16"/>
+<text x="242" y="332" font-size="8.5" fill="#5244C4" text-anchor="middle" font-family="sans-serif">待确认</text>
+<text x="150" y="622" font-size="9" fill="#6B7A93" text-anchor="middle" font-family="sans-serif">界面示意图 · 非真机截图</text>
 </svg>

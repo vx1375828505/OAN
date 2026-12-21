@@ -2,23 +2,23 @@
 
 **简体中文** · [English](./README.en.md)
 
-<img src="docs/images/banner.svg" alt="OAN：手机上的 AI 长篇小说写作软件" width="100%">
+<img src="docs/images/banner.svg" alt="OAO：Open Arc Office，手机上的 AI 长篇小说写作软件" width="100%">
 
-# OAN
+# OAO
 
-**OpenAnise-Novel · 面向长篇网文的安卓 AI 写作工作台**
+**Open Arc Office · 面向长篇网文的安卓 AI 写作工作台**
 
 一个 AI「总管」带一支子代理写手队：拆活、派活、验收、汇报。<br>
 书稿是你自己文件夹里的普通文件，每次改动都留底可退回。
 
-[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OAN?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=B5402E)](https://github.com/vx1375828505/OAN/releases/latest)
-[![构建](https://github.com/vx1375828505/OAN/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAN/actions/workflows/build.yml)
+[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OAO?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=3B7DD8)](https://github.com/vx1375828505/OAO/releases/latest)
+[![构建](https://github.com/vx1375828505/OAO/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)
 [![协议 GPL-3.0](https://img.shields.io/badge/%E5%8D%8F%E8%AE%AE-GPL--3.0-8A8A8A.svg)](./LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)](#下载安装)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 
-[下载](https://github.com/vx1375828505/OAN/releases/latest) · [功能特性](#功能特性) · [快速开始](#快速开始) · [架构](#架构概览) · [从源码构建](#从源码构建) · [更新记录](./PROGRESS.md)
+[下载](https://github.com/vx1375828505/OAO/releases/latest) · [功能特性](#功能特性) · [快速开始](#快速开始) · [架构](#架构概览) · [从源码构建](#从源码构建) · [更新记录](./PROGRESS.md)
 
 </div>
 
@@ -42,7 +42,7 @@
 
 ## 简介
 
-长篇网文动辄几十万到上百万字，单个 AI 对话框很难撑住：上下文一长就忘设定，改坏了找不回，写完一章还得自己查前后矛盾。OAN 换了一种组织方式：
+长篇网文动辄几十万到上百万字，单个 AI 对话框很难撑住：上下文一长就忘设定，改坏了找不回，写完一章还得自己查前后矛盾。OAO 换了一种组织方式：
 
 | 设计 | 做法 |
 |---|---|
@@ -61,9 +61,9 @@
 
 | 协作动态 | 章节编辑 |
 |:---:|:---:|
-| <img src="docs/images/screen-board.svg" alt="协作动态：每件活一张卡" width="100%"> | <img src="docs/images/screen-editor.svg" alt="编辑页：历史版本与朱砂印" width="100%"> |
+| <img src="docs/images/screen-board.svg" alt="协作动态：每件活一张毛玻璃卡片" width="100%"> | <img src="docs/images/screen-editor.svg" alt="编辑页：历史版本与保存提示" width="100%"> |
 
-<p align="center"><sub>以上为界面示意图（宣纸底 · 朱砂主色），真机截图待补。</sub></p>
+<p align="center"><sub>以上为毛玻璃风格界面示意图（非真机截图），真机截图待补。</sub></p>
 
 ## 功能特性
 
@@ -104,7 +104,7 @@
 
 ### 界面与体验
 
-- **宣纸墨韵主题**：全应用统一宣纸底色与朱砂主色，支持深色模式；书名墨迹晕开、书架错开浮现、保存盖「存」字印等动效。
+- **毛玻璃主题**：全应用采用半透明毛玻璃卡片与斜向镜面毛边描边（液态玻璃风格近似实现），支持深浅色模式；原宣纸朱砂色板代码仍保留，供后续可选主题使用。
 - **22 种界面语言**：简体中文、繁体中文、英语，以及日、韩、德、法、西、俄、葡（巴西）、意、荷、波兰、捷克、匈牙利、罗马尼亚、克罗地亚、土耳其、波斯、泰、印尼、马来、菲律宾语（非中英文为机器翻译，欢迎校对）。
 - **报错日志**：常开、只记错误、自动脱敏，可在 设置 › 日志 中查看、复制、导出。
 
@@ -117,15 +117,15 @@
 
 ## 下载安装
 
-1. 前往 [Releases](https://github.com/vx1375828505/OAN/releases/latest) 下载 `OAN-v<版本号>-build<编号>.apk`（如 `OAN-v1.20-build42.apk`）。
+1. 前往 [Releases](https://github.com/vx1375828505/OAO/releases/latest) 下载最新版本安装包（如 `OAO-v<版本号>-build<编号>.apk`）。
 2. 在手机上打开安装包；首次安装需允许「安装未知来源应用」。
 3. 系统要求：**Android 8.0（API 26）及以上**。
 
 <details>
 <summary><b>开发版（main 分支最新构建）</b></summary>
 
-1. 登录 GitHub，打开 [Actions › build](https://github.com/vx1375828505/OAN/actions/workflows/build.yml)。
-2. 选最近一次成功（✅）的 `main` 运行，在页面底部 **Artifacts** 下载 `oan-debug-apk`，解压得到安装包。
+1. 登录 GitHub，打开 [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)。
+2. 选最近一次成功（✅）的 `main` 运行，在页面底部 **Artifacts** 下载对应调试安装包产物并解压。
 3. 开发版保留 30 天，签名与正式版不同，可能需要先卸载正式版。书稿在你自己的文件夹里，卸载不受影响。
 
 </details>
@@ -167,7 +167,7 @@ flowchart TB
     S & A --> P["模型服务商<br/>分组 · 退避 · 缓存"]
 ```
 
-分层上，OAN 在 OpenMinis 基座之上增加小说领域层：
+分层上，OAO 在 OpenMinis 基座之上增加小说领域层：
 
 | 层 | 职责 | 位置 |
 |---|---|---|
@@ -203,8 +203,8 @@ flowchart TB
 > 首次构建前必须先生成 `rclone.aar`（备份功能依赖它，属构建产物，不入库；Gradle 从 `app/libs/` 读取）。
 
 ```bash
-git clone https://github.com/vx1375828505/OAN
-cd OAN
+git clone https://github.com/vx1375828505/OAO
+cd OAO
 
 # 生成 rclone.aar（与 CI 同一脚本）
 go install golang.org/x/mobile/cmd/gomobile@latest
@@ -237,7 +237,7 @@ cp deps/build/rclone/rclone.aar app/libs/
 | `app/src/main/java/com/ai/assistance/quro/ui/novel/` | 写作界面；`NovelDesign` / `NovelTheme` 统一颜色与尺寸 |
 | `app/src/main/assets/skills-novel/` | 内置技能：25 套流派、`novel-writing`（含子代理分工表）、`novel-supervisor`（总管模式）、`tomato-craft` |
 | `app/src/main/assets/novel-preset/` | 新书模板 |
-| `docs/plan-v1.1/` | 《OAN 软件改造计划书》 |
+| `docs/plan-v1.1/` | 《OAO 软件改造计划书》（原 OAN） |
 | `docs/design/` | 界面设计规范、模型组规范 |
 | `docs/progress/` | 阶段说明、交接文档、真机验收清单 |
 | [`PROGRESS.md`](./PROGRESS.md) | 唯一进度记录：需求登记、未修复事项、每次改动明细 |
@@ -267,9 +267,9 @@ cp deps/build/rclone/rclone.aar app/libs/
 ## 许可与致谢
 
 - 本项目以 **GPL-3.0** 发布，见 [`LICENSE`](./LICENSE)。
-- OAN 是 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）的衍生作品：终端、脚本引擎、工具运行时、插件、记忆与通用对话界面来自 OpenMinis，本项目在其上增加小说工作流、工具、技能、子代理与写作界面。
+- OAO 是 **[OpenMinis](https://github.com/OpenMinis/OpenMinis)**（安卓 AI Agent 基座，GPL-3.0）的衍生作品：终端、脚本引擎、工具运行时、插件、记忆与通用对话界面来自 OpenMinis，本项目在其上增加小说工作流、工具、技能、子代理与写作界面。
 - **ZorvAI**（Apache-2.0）是本项目早期（2026-11-07 前）的基座，其版权与归属声明完整保留在 [`NOTICE`](./NOTICE)。
 - [`NOTICE`](./NOTICE) 同时保留全部第三方组件（GeckoView、MIT / Apache-2.0 组件等）的归属清单。
 - 界面视觉范式参考 OpenMinis 的 iOS 实现，只取布局与数值，实现独立编写，未复制其代码或素材。
 - 领域信息架构参考 **novelIDE**（MIT），未移植其代码。
-- 项目沿革：原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 起用全称 OpenAnise-Novel，2026-12-11 起仓库与软件简称 OAN（安卓包名不变，可覆盖升级）。
+- 项目沿革：原代号 PenAi，2026-10-22 改名 Anise Write，2026-11-07 起用全称 OpenAnise-Novel，2026-12-11 起仓库与软件简称 OAN；随后仓库与软件名更新为 **OAO（Open Arc Office）**，安卓包名不变，可覆盖升级。
