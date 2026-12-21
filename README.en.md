@@ -36,6 +36,8 @@ The app is free and runs on Android 8.0 or later. AI features need an internet c
 1. **Add a model**: Settings → AI providers → Add, then enter the API address and key.
 2. **Create a book**: Works → New work. The first time, pick a folder on your phone; the app creates the book's folder layout there (see below).
 3. **Start writing**: open a chat, bind it to the book and say "write chapter one". For a strict division of labour, turn on Supervisor mode in the chat's skills.
+<p align="center"><img width="660" src="docs/images/star-trails.webp" alt="A turning page dissolves into star trails at night"></p>
+
 ## Features
 
 ### Multi-agent writing
@@ -48,6 +50,8 @@ The app is free and runs on Android 8.0 or later. AI features need an internet c
 - **Long tasks keep going**: a sub agent compresses its context automatically when it is nearly full. Unfinished work is kept across days, and the writing page offers to resume it in one tap.
 
 ### Manuscript and editing
+
+<p align="center"><img width="660" src="docs/images/paper-city.webp" alt="Dawn light passes through an arch in a city folded from manuscript pages"></p>
 
 - **Bookshelf and "continue writing"**: books sorted by most recent activity, a shortcut to the last chapter you edited, and volume, chapter and word counts.
 - **Chapter editor**: words added this session, save status, a reading-progress line, next/previous chapter at the end of the text, and a live preview for font size and line spacing.
