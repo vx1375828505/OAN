@@ -185,7 +185,7 @@ fun StartupPermissionHost() {
         }.toSet()
         val alreadyPrompted = StartupPermissionPolicy.loadAlreadyPrompted(context)
         val missingRuntime = StartupPermissionPolicy.computeMissingPermissions(
-            sdkInt = Build.VERSION_CODES.SDK_INT,
+            sdkInt = Build.VERSION.SDK_INT,
             grantedPermissions = granted,
             alreadyPrompted = alreadyPrompted,
         )
