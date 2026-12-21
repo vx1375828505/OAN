@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" width="1040" height="390" fill="#202e32" font-family="Georgia, 'Times New Roman', serif">
+  <rect width="100%" height="100%" fill="#f5f2ea"/>
+  <g transform="translate(56 86)">
+    <text font-size="178" y="145" letter-spacing="-10">OAO</text>
+    <text font-family="Arial, sans-serif" font-size="17" letter-spacing="6" x="8" y="204">OPEN ARC OFFICE</text>
+  </g>
+  <g transform="translate(576 50)">
+    <path d="M0 0H408M0 245H408" stroke="#929991"/>
+    <path d="M370 0h24v52l-12-9-12 9Z" fill="#ae422b"/>
+    <g font-family="monospace" font-size="16" fill="#59635e">
+      <text y="34" letter-spacing="2">MANUSCRIPT  /  07</text>
+      <text y="274">界面示意  ·  EDITOR STUDY</text>
+      <text x="408" y="274" text-anchor="end">07</text>
+    </g>
+    <g font-family="'Songti SC', SimSun, 'Noto Serif CJK SC', serif">
+      <text y="108" font-size="38">第七章　潮汐</text>
+      <text y="166" font-size="23">渡船靠岸时，雾还没散。</text>
+      <text y="207" font-size="23">她在船票背面写下了</text>
+      <path stroke="#ae422b" stroke-width="3" d="M211 184v28"/>
+    </g>
+  </g>
+</svg>
