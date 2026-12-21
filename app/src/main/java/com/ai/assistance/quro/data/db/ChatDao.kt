@@ -163,6 +163,16 @@ interface ChatDao {
     @Query("SELECT id FROM sessions WHERE parent_session_id = :parentId")
     suspend fun childSessionIds(parentId: String): List<String>
 
+    /** [T-codex-host-mobile-ui] Observe a main session together with its direct sub-sessions. */
+    @Query(
+        """
+        SELECT * FROM sessions
+        WHERE id = :rootId OR parent_session_id = :rootId
+        ORDER BY CASE WHEN id = :rootId THEN 0 ELSE 1 END, created_at ASC
+        """,
+    )
+    fun observeSessionFamily(rootId: String): Flow<List<ChatSessionEntity>>
+
     /** Number of sub-agent child sessions; OrphanChildSweeper logs it. */
     @Query("SELECT COUNT(*) FROM sessions WHERE parent_session_id IS NOT NULL")
     suspend fun childSessionCount(): Int

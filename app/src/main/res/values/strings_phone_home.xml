@@ -3,4 +3,40 @@
     <!-- [T-phone-home] 手机抽屉（设计参考 Codex Host） -->
     <string name="drawer_sessions">Chats</string>
     <string name="drawer_bookshelf">Bookshelf</string>
+    <string name="drawer_projects">Projects</string>
+    <string name="drawer_more">More</string>
+
+    <!-- [T-codex-host-mobile-ui] More storage page -->
+    <string name="more_tools_title">More</string>
+    <string name="more_tools_subtitle">Writing and world-building tools organized outside Settings.</string>
+    <string name="more_tools_novel_writing_title">Novel Writing</string>
+    <string name="more_tools_novel_writing_desc">Bookshelf, volumes, chapters, and manuscript editor.</string>
+    <string name="more_tools_relation_graph_title">Relationship Graph</string>
+    <string name="more_tools_relation_graph_desc">Visual character, faction, and timeline relationships.</string>
+
+    <!-- [T-codex-host-mobile-ui] Projects & workspace directory tree -->
+    <string name="projects_title">Projects</string>
+    <string name="projects_subtitle">Open a book to browse its real workspace directory tree.</string>
+    <string name="projects_empty_title">No novel projects yet</string>
+    <string name="projects_empty_desc">Mount a novel workspace folder or create a book from the Bookshelf.</string>
+    <string name="projects_open_bookshelf">Bookshelf</string>
+    <string name="projects_mount_workspace">Mount Folder</string>
+    <string name="projects_tree_title">Workspace Tree</string>
+    <string name="projects_tree_no_workspace_title">No workspace folder linked</string>
+    <string name="projects_tree_no_workspace_desc">This book is stored in the local index. Open its chapters directly or mount an external workspace folder.</string>
+    <string name="projects_tree_open_chapters">Chapters</string>
+    <string name="projects_tree_open_drafts">Draft Review</string>
+    <string name="projects_tree_pending_drafts_badge">Pending drafts (%1$d)</string>
+    <string name="projects_tree_draft_branch_badge">Draft Branch</string>
+    <string name="projects_tree_draft_badge">Draft</string>
+    <string name="projects_tree_formal_badge">Formal</string>
+    <string name="projects_tree_readonly_badge">Read-only</string>
+    <string name="projects_tree_empty_dir">This workspace folder is empty.</string>
+    <string name="projects_tree_bookshelf_shortcut">Bookshelf</string>
+    <string name="projects_tree_expand">Expand folder</string>
+    <string name="projects_tree_collapse">Collapse folder</string>
+
+    <!-- [T-codex-host-mobile-ui] Horizontal main/sub-session tabs -->
+    <string name="session_tabs_main_label">Main</string>
+    <string name="session_tabs_sub_fallback">Sub-session</string>
 </resources>

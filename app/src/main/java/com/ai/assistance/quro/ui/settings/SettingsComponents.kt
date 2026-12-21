@@ -1,6 +1,7 @@
 package com.ai.assistance.quro.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -257,11 +258,13 @@ fun SettingsSection(
         // asymmetry it cost was invisible in a tall multi-row card and glaring
         // in a single-row one ("Status / Enabled", "Voice Services", the
         // thinking-rules note).
+        val cardShape = RoundedCornerShape(16.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(cardShape)
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), cardShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
             content = content,
         )

@@ -3,4 +3,40 @@
     <!-- [T-phone-home] 手机抽屉（设计参考 Codex Host） -->
     <string name="drawer_sessions">会话</string>
     <string name="drawer_bookshelf">书架</string>
+    <string name="drawer_projects">项目</string>
+    <string name="drawer_more">更多</string>
+
+    <!-- [T-codex-host-mobile-ui] 独立「更多」收纳页 -->
+    <string name="more_tools_title">更多</string>
+    <string name="more_tools_subtitle">写作与设定工具统一收纳在此，不再堆叠在设置页中。</string>
+    <string name="more_tools_novel_writing_title">小说写作</string>
+    <string name="more_tools_novel_writing_desc">作品书架、分卷目录、章节与正文编辑器。</string>
+    <string name="more_tools_relation_graph_title">关系图</string>
+    <string name="more_tools_relation_graph_desc">人物、势力与剧情脉络可视化关系图谱。</string>
+
+    <!-- [T-codex-host-mobile-ui] 「项目」入口与真实作品工作树 -->
+    <string name="projects_title">项目</string>
+    <string name="projects_subtitle">点开作品直接查看真实工作区目录树，正式稿与草稿分支清晰区分。</string>
+    <string name="projects_empty_title">还没有小说项目</string>
+    <string name="projects_empty_desc">挂载外部写作工作区，或先在书架中新建一本作品。</string>
+    <string name="projects_open_bookshelf">书架</string>
+    <string name="projects_mount_workspace">挂载文件夹</string>
+    <string name="projects_tree_title">作品工作树</string>
+    <string name="projects_tree_no_workspace_title">未绑定工作区目录</string>
+    <string name="projects_tree_no_workspace_desc">该作品位于应用本地索引中，可直接打开章节编辑，或挂载外部工作区目录。</string>
+    <string name="projects_tree_open_chapters">章节正文</string>
+    <string name="projects_tree_open_drafts">草稿审核</string>
+    <string name="projects_tree_pending_drafts_badge">待审草稿 (%1$d)</string>
+    <string name="projects_tree_draft_branch_badge">草稿分支</string>
+    <string name="projects_tree_draft_badge">草稿</string>
+    <string name="projects_tree_formal_badge">正式稿</string>
+    <string name="projects_tree_readonly_badge">只读</string>
+    <string name="projects_tree_empty_dir">当前工作区目录为空。</string>
+    <string name="projects_tree_bookshelf_shortcut">书架</string>
+    <string name="projects_tree_expand">展开目录</string>
+    <string name="projects_tree_collapse">折叠目录</string>
+
+    <!-- [T-codex-host-mobile-ui] 横向主/子会话标签栏 -->
+    <string name="session_tabs_main_label">主会话</string>
+    <string name="session_tabs_sub_fallback">子会话</string>
 </resources>

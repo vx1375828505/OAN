@@ -1,6 +1,7 @@
 package com.ai.assistance.quro.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -260,25 +261,6 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_env_vars),
                     subtitle = stringResource(R.string.settings_env_vars_subtitle),
                     onClick = onEnvVarsClick,
-                )
-                // [T-novel-workspace] 写作域主入口：作品 → 卷 → 章节 → 正文。
-                // 与下方关系图同属写作域，放在 Agent Runtime 组末。
-                SettingsItem(
-                    icon = Icons.Outlined.Book,
-                    iconColor = Color(0xFF5856D6),
-                    title = stringResource(R.string.novel_workspace_settings_row),
-                    subtitle = stringResource(R.string.novel_workspace_settings_row_subtitle),
-                    onClick = onNovelWorkspaceClick,
-                )
-                // [T-novel-graph-v2] 写作域的关系图入口。放在 Agent Runtime
-                // 组末（该组从「智能体能做什么」排到「它由什么构成」再到「连什么」），
-                // 关系图属写作域的可见产物，不收进 Storage。
-                SettingsItem(
-                    icon = Icons.Outlined.GraphicEq,
-                    iconColor = Color(0xFF4C8DF6),
-                    title = stringResource(R.string.novel_graph_settings_row),
-                    subtitle = stringResource(R.string.novel_graph_settings_row_subtitle),
-                    onClick = onNovelGraphClick,
                     showDivider = false,
                 )
             }
@@ -599,12 +581,14 @@ private fun SettingsSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
 
-        // Section card
+        // Section card (Codex Host SettingsForm mobile card: 16dp radius + 0.5dp border)
+        val cardShape = RoundedCornerShape(16.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(cardShape)
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), cardShape)
                 .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             content()
