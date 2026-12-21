@@ -2,23 +2,23 @@
 
 [简体中文](./README.md) · **English**
 
-<img src="docs/images/banner.svg" alt="OAN: an AI long-form novel writing app for Android" width="100%">
+<img src="docs/images/banner.svg" alt="OAO (Open Arc Office): an AI long-form novel writing app for Android" width="100%">
 
-# OAN
+# OAO
 
-**OpenAnise-Novel · An AI writing workbench for long-form web novels on Android**
+**Open Arc Office · An AI writing workbench for long-form web novels on Android**
 
 One AI "supervisor" leads a team of sub-agent writers: it splits the work, hands it out, checks it and reports back.<br>
 Your manuscript stays as plain files in your own folder, and every change is versioned so it can be rolled back.
 
-[![Latest release](https://img.shields.io/github/v/release/vx1375828505/OAN?label=release&color=B5402E)](https://github.com/vx1375828505/OAN/releases/latest)
-[![Build](https://github.com/vx1375828505/OAN/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAN/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/vx1375828505/OAO?label=release&color=3B7DD8)](https://github.com/vx1375828505/OAO/releases/latest)
+[![Build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)
 [![License GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8A8A8A.svg)](./LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)](#download-and-install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 
-[Download](https://github.com/vx1375828505/OAN/releases/latest) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Change log (Chinese)](./PROGRESS.md)
+[Download](https://github.com/vx1375828505/OAO/releases/latest) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Change log (Chinese)](./PROGRESS.md)
 
 </div>
 
@@ -44,7 +44,7 @@ Your manuscript stays as plain files in your own folder, and every change is ver
 
 ## Overview
 
-A long web novel can run to hundreds of thousands or millions of characters, and a single AI chat can't carry that: it forgets the setting as the context grows, bad rewrites can't be undone, and you still have to check every chapter for contradictions. OAN organises the work differently:
+A long web novel can run to hundreds of thousands or millions of characters, and a single AI chat can't carry that: it forgets the setting as the context grows, bad rewrites can't be undone, and you still have to check every chapter for contradictions. OAO organises the work differently:
 
 | Principle | How it works |
 |---|---|
@@ -63,9 +63,9 @@ A long web novel can run to hundreds of thousands or millions of characters, and
 
 | Collaboration feed | Chapter editor |
 |:---:|:---:|
-| <img src="docs/images/screen-board.svg" alt="Collaboration feed: one card per task" width="100%"> | <img src="docs/images/screen-editor.svg" alt="Editor: version history and vermilion seal" width="100%"> |
+| <img src="docs/images/screen-board.svg" alt="Collaboration feed: one frosted-glass card per task" width="100%"> | <img src="docs/images/screen-editor.svg" alt="Editor: version history and save indicator" width="100%"> |
 
-<p align="center"><sub>These are interface mock-ups (rice-paper background, vermilion accent). Real device screenshots are still to come.</sub></p>
+<p align="center"><sub>These are frosted-glass interface mock-ups (not real device screenshots). Real device screenshots are still to come.</sub></p>
 
 ## Features
 
@@ -106,7 +106,7 @@ A long web novel can run to hundreds of thousands or millions of characters, and
 
 ### Interface
 
-- **Rice-paper theme**: a rice-paper background and vermilion accent across the whole app, with dark mode, plus small animations such as ink-spread titles, a staggered bookshelf and a vermilion "存" seal on save.
+- **Frosted-glass theme**: translucent frosted-glass cards with angled specular edge highlights (a lightweight liquid-glass approximation) across the app, with dark and light modes. The previous rice-paper / vermilion palette code is kept in the repository for a potential future optional theme.
 - **22 interface languages**: Simplified Chinese, Traditional Chinese and English, plus Japanese, Korean, German, French, Spanish, Russian, Portuguese (Brazil), Italian, Dutch, Polish, Czech, Hungarian, Romanian, Croatian, Turkish, Persian, Thai, Indonesian, Malay and Filipino. Languages other than Chinese and English are machine-translated; corrections are welcome.
 - **Error log**: always on, errors only, with secrets redacted. View, copy or export it under Settings › Logs.
 
@@ -119,15 +119,15 @@ A long web novel can run to hundreds of thousands or millions of characters, and
 
 ## Download and install
 
-1. Download `OAN-v<version>-build<code>.apk` (for example `OAN-v1.20-build42.apk`) from [Releases](https://github.com/vx1375828505/OAN/releases/latest).
+1. Download the latest APK (for example `OAO-v<version>-build<code>.apk`) from [Releases](https://github.com/vx1375828505/OAO/releases/latest).
 2. Open the file on your phone. The first time, allow installing apps from unknown sources.
 3. Requires **Android 8.0 (API 26) or newer**.
 
 <details>
 <summary><b>Development builds (latest from main)</b></summary>
 
-1. Sign in to GitHub and open [Actions › build](https://github.com/vx1375828505/OAN/actions/workflows/build.yml).
-2. Pick the latest successful (✅) run on `main` and download `oan-debug-apk` from **Artifacts** at the bottom; unzip it to get the APK.
+1. Sign in to GitHub and open [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml).
+2. Pick the latest successful (✅) run on `main` and download the debug APK artifact from **Artifacts** at the bottom; unzip it to get the APK.
 3. Development builds are kept for 30 days and are signed differently from releases, so you may need to uninstall the release build first. Your books live in your own folder and are not affected.
 
 </details>
@@ -169,7 +169,7 @@ flowchart TB
     S & A --> P["Model providers<br/>groups · backoff · caching"]
 ```
 
-OAN adds a novel layer on top of the OpenMinis base:
+OAO adds a novel layer on top of the OpenMinis base:
 
 | Layer | Responsibility | Location |
 |---|---|---|
@@ -205,8 +205,8 @@ OAN adds a novel layer on top of the OpenMinis base:
 > Build `rclone.aar` before the first build. Backup depends on it; it is a build product that is not committed, and Gradle reads it from `app/libs/`.
 
 ```bash
-git clone https://github.com/vx1375828505/OAN
-cd OAN
+git clone https://github.com/vx1375828505/OAO
+cd OAO
 
 # Produce rclone.aar (same script as CI)
 go install golang.org/x/mobile/cmd/gomobile@latest
@@ -239,7 +239,7 @@ Two flavours: `github` (default; self-update check and in-app install on) and `s
 | `app/src/main/java/com/ai/assistance/quro/ui/novel/` | Writing UI; `NovelDesign` / `NovelTheme` hold colours and sizes |
 | `app/src/main/assets/skills-novel/` | Built-in skills: 25 genres, `novel-writing` (with the sub-agent role table), `novel-supervisor` (supervisor mode), `tomato-craft` |
 | `app/src/main/assets/novel-preset/` | New-book template |
-| `docs/plan-v1.1/` | OAN refactor plan (Chinese) |
+| `docs/plan-v1.1/` | OAO refactor plan (formerly OAN, Chinese) |
 | `docs/design/` | UI design spec, model group spec |
 | `docs/progress/` | Phase notes, handoff documents, on-device acceptance checklist |
 | [`PROGRESS.md`](./PROGRESS.md) | The single progress log (Chinese): requests, open issues, details of every change |
@@ -267,9 +267,9 @@ Issues and pull requests are welcome. Please read [`AGENTS.md`](./AGENTS.md) and
 ## License and credits
 
 - Released under **GPL-3.0**; see [`LICENSE`](./LICENSE).
-- OAN is a derivative work of **[OpenMinis](https://github.com/OpenMinis/OpenMinis)** (an Android AI agent base, GPL-3.0). The terminal, script engine, tool runtime, plugins, memory and general chat UI come from OpenMinis; this project adds the novel workflow, tools, skills, sub agents and writing UI.
+- OAO is a derivative work of **[OpenMinis](https://github.com/OpenMinis/OpenMinis)** (an Android AI agent base, GPL-3.0). The terminal, script engine, tool runtime, plugins, memory and general chat UI come from OpenMinis; this project adds the novel workflow, tools, skills, sub agents and writing UI.
 - **ZorvAI** (Apache-2.0) was the project's earlier base (before 2026-11-07). Its copyright and attribution notices are kept in full in [`NOTICE`](./NOTICE).
 - [`NOTICE`](./NOTICE) also keeps the attribution list for every third-party component (GeckoView, MIT / Apache-2.0 components and others).
 - The UI's visual pattern follows OpenMinis' iOS implementation for layout and values only; the implementation is independent and copies none of its code or assets.
 - The domain information architecture draws on **novelIDE** (MIT); none of its code is ported.
-- History: code-named PenAi, renamed Anise Write on 2026-10-22, full name OpenAnise-Novel from 2026-11-07, and short name OAN for the repository and app since 2026-12-11 (the Android package name is unchanged, so updates install over older versions).
+- History: code-named PenAi, renamed Anise Write on 2026-10-22, full name OpenAnise-Novel from 2026-11-07, short name OAN from 2026-12-11, and subsequently renamed **OAO (Open Arc Office)** (the Android package name is unchanged, so updates install over older versions).

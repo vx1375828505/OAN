@@ -1,34 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="OAN 手机上的 AI 写小说软件">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="OAO · Open Arc Office 手机上的 AI 写小说软件（毛玻璃风格示意图）">
   <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FAF6EE"/>
-      <stop offset="1" stop-color="#F2EADB"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EBF2FA"/>
+      <stop offset="0.5" stop-color="#E4ECF8"/>
+      <stop offset="1" stop-color="#ECE9F8"/>
     </linearGradient>
-    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2B2622" stop-opacity="0"/>
-      <stop offset="0.12" stop-color="#2B2622" stop-opacity="0.85"/>
-      <stop offset="0.8" stop-color="#2B2622" stop-opacity="0.6"/>
-      <stop offset="1" stop-color="#2B2622" stop-opacity="0"/>
+    <radialGradient id="glow1" cx="0.2" cy="0.25" r="0.55">
+      <stop offset="0" stop-color="#9BC2FA" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9BC2FA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.82" cy="0.72" r="0.5">
+      <stop offset="0" stop-color="#B9A9F6" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#B9A9F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow3" cx="0.6" cy="0.18" r="0.4">
+      <stop offset="0" stop-color="#8FD9E2" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#8FD9E2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.44"/>
+    </linearGradient>
+    <linearGradient id="glassEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="0.42" stop-color="#B7C8E2" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B7DD8"/>
+      <stop offset="1" stop-color="#5B6AE8"/>
     </linearGradient>
   </defs>
-  <rect width="1280" height="360" rx="18" fill="url(#paper)"/>
-  <!-- 淡墨远山 -->
-  <path d="M560 360 C700 320 820 250 930 200 C990 160 1040 190 1100 150 C1160 115 1220 150 1280 130 L1280 342 Q1280 360 1262 360 Z" fill="#2B2622" opacity="0.05"/>
-  <path d="M740 360 C860 310 960 300 1030 260 C1090 228 1150 250 1280 220 L1280 342 Q1280 360 1262 360 Z" fill="#2B2622" opacity="0.06"/>
-  <!-- 朱砂印章 -->
-  <g transform="translate(110 96)">
-    <rect width="132" height="132" rx="14" fill="#B5402E"/>
-    <rect x="9" y="9" width="114" height="114" rx="9" fill="none" stroke="#FAF6EE" stroke-width="3" opacity="0.85"/>
-    <text x="66" y="92" text-anchor="middle" font-size="76" fill="#FAF6EE"
-      font-family="'Noto Serif SC','Source Han Serif SC','Songti SC','STSong','SimSun',serif" font-weight="700">书</text>
+  <rect width="1280" height="360" rx="24" fill="url(#sky)"/>
+  <rect width="1280" height="360" rx="24" fill="url(#glow1)"/>
+  <rect width="1280" height="360" rx="24" fill="url(#glow2)"/>
+  <rect width="1280" height="360" rx="24" fill="url(#glow3)"/>
+  <!-- 右侧装饰性毛玻璃层叠卡片 -->
+  <rect x="920" y="68" width="248" height="122" rx="22" fill="url(#glassCard)" stroke="url(#glassEdge)" stroke-width="1.5" opacity="0.65" transform="rotate(-6 1044 129)"/>
+  <rect x="892" y="138" width="272" height="132" rx="22" fill="url(#glassCard)" stroke="url(#glassEdge)" stroke-width="1.5" opacity="0.88"/>
+  <rect x="920" y="166" width="110" height="12" rx="6" fill="#3B7DD8" opacity="0.28"/>
+  <rect x="920" y="190" width="208" height="9" rx="4.5" fill="#4A5A75" opacity="0.16"/>
+  <rect x="920" y="210" width="176" height="9" rx="4.5" fill="#4A5A75" opacity="0.12"/>
+  <rect x="920" y="232" width="84" height="22" rx="11" fill="url(#accent)" opacity="0.85"/>
+  <!-- 左侧主玻璃面板 -->
+  <rect x="56" y="48" width="760" height="264" rx="28" fill="url(#glassCard)" stroke="url(#glassEdge)" stroke-width="1.5"/>
+  <line x1="84" y1="49" x2="788" y2="49" stroke="#FFFFFF" stroke-width="1.5" opacity="0.9"/>
+  <!-- 玻璃图标 -->
+  <g transform="translate(100 108)">
+    <rect width="132" height="132" rx="30" fill="url(#accent)"/>
+    <rect x="4" y="4" width="124" height="124" rx="26" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.5"/>
+    <text x="66" y="88" text-anchor="middle" font-size="60" fill="#FFFFFF"
+      font-family="'Inter','PingFang SC','Noto Sans SC',sans-serif" font-weight="700" letter-spacing="1">O</text>
   </g>
   <!-- 标题 -->
-  <text x="290" y="160" font-size="64" fill="#2B2622" font-weight="700"
-    font-family="'Noto Serif SC','Source Han Serif SC','Songti SC','Georgia',serif" letter-spacing="1">OAN</text>
-  <!-- 墨线 -->
-  <rect x="290" y="184" width="520" height="4" rx="2" fill="url(#ink)"/>
-  <text x="290" y="236" font-size="34" fill="#2B2622"
-    font-family="'Noto Serif SC','Source Han Serif SC','Songti SC','STSong','SimSun',serif">手机上的 AI 写小说软件</text>
-  <text x="290" y="282" font-size="24" fill="#6B5F55"
-    font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">AI 总管带几个助手分工写书 · 要紧的事你来拍板</text>
+  <text x="272" y="148" font-size="64" fill="#1A2438" font-weight="800"
+    font-family="'Inter','PingFang SC','Noto Sans SC',sans-serif" letter-spacing="2">OAO</text>
+  <text x="438" y="142" font-size="22" fill="#3B7DD8" font-weight="600"
+    font-family="'Inter','PingFang SC','Noto Sans SC',sans-serif">Open Arc Office</text>
+  <rect x="272" y="168" width="460" height="2" rx="1" fill="#3B7DD8" opacity="0.28"/>
+  <text x="272" y="216" font-size="30" fill="#24324B" font-weight="600"
+    font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">手机上的 AI 长篇小说写作工作台</text>
+  <text x="272" y="260" font-size="21" fill="#52627C"
+    font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">AI 总管带队分工 · 毛玻璃界面 · 书稿就在你自己的文件夹</text>
 </svg>
