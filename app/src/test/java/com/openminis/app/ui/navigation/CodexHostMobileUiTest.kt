@@ -58,6 +58,14 @@ class CodexHostMobileUiTest {
         val userBubbleSrc = ProductionSources.read("ui/chat/ChatUserMessageUI.kt")
         assertTrue(userBubbleSrc.contains("this.maxWidth * 0.82f"))
         assertTrue(userBubbleSrc.contains("CodexHostRadii.Panel"))
+
+        val assistantSrc = ProductionSources.read("ui/chat/ChatAssistantMessageUI.kt")
+        assertTrue(assistantSrc.contains("CodexHostRadii.Lg"))
+        assertTrue(assistantSrc.contains("CodexHostChrome.HairlineThickness"))
+
+        val composerSrc = ProductionSources.read("ui/chat/ChatComposerWidgets.kt")
+        assertTrue(composerSrc.contains("CodexHostRadii.Md"))
+        assertTrue(composerSrc.contains("CodexHostChrome.HairlineThickness"))
     }
 
     @Test
@@ -311,6 +319,37 @@ class CodexHostMobileUiTest {
             ),
         )
         assertTrue(afterDismiss.isEmpty())
+
+        // MountedFoldersStore real POSIX path check: empty or null/blank paths never trigger All Files Access
+        assertFalse(StartupPermissionPolicy.needsAllFilesAccessForMounts(emptyList()))
+        assertFalse(StartupPermissionPolicy.needsAllFilesAccessForMounts(listOf(null, "", "   ")))
+        assertTrue(
+            StartupPermissionPolicy.needsAllFilesAccessForMounts(
+                listOf(null, "/storage/emulated/0/Documents/Novel"),
+            ),
+        )
+
+        // Multi-setting sequential queue: steps through all missing settings and skips already-resolved on resume
+        var queue = allMissing
+        assertEquals(StartupSystemSettingKind.ALL_FILES_ACCESS, StartupPermissionPolicy.nextSystemSetting(queue))
+        queue = StartupPermissionPolicy.advanceAfterSettingAction(queue, StartupSystemSettingKind.ALL_FILES_ACCESS)
+        assertEquals(StartupSystemSettingKind.EXACT_ALARM, StartupPermissionPolicy.nextSystemSetting(queue))
+        // Simulate returning from OS Settings where EXACT_ALARM was granted or dismissed while BATTERY_OPTIMIZATION remains
+        queue = StartupPermissionPolicy.reconcileQueueOnResume(
+            remaining = queue,
+            stillMissing = setOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION),
+        )
+        assertEquals(listOf(StartupSystemSettingKind.BATTERY_OPTIMIZATION), queue)
+        queue = StartupPermissionPolicy.advanceAfterSettingAction(queue, StartupSystemSettingKind.BATTERY_OPTIMIZATION)
+        assertTrue(queue.isEmpty())
+
+        // Source guard: StartupPermissionHost chains OS settings in runtime permission callback,
+        // queries MountedFoldersStore, and resumes queued settings on ON_RESUME.
+        val gateSrc = ProductionSources.read("ui/permissions/StartupPermissionGate.kt")
+        assertTrue(gateSrc.contains("MountedFoldersStore(context)"))
+        assertTrue(gateSrc.contains("enqueueMissingSettingsOnce()"))
+        assertTrue(gateSrc.contains("Lifecycle.Event.ON_RESUME"))
+        assertFalse(gateSrc.contains("persistedUriPermissions"))
     }
 
     @Test

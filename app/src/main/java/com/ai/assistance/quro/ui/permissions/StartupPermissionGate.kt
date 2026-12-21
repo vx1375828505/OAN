@@ -14,15 +14,20 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.data.MountedFoldersStore
 import com.ai.assistance.quro.power.PowerOptimizationManager
 import com.ai.assistance.quro.scheduled.ScheduledTaskStore
 import com.ai.assistance.quro.ui.components.MinisAlertDialog
@@ -32,7 +37,7 @@ import com.ai.assistance.quro.ui.components.MinisAlertDialog
  * and are only surfaced at startup when the user actually uses the corresponding feature.
  */
 enum class StartupSystemSettingKind {
-    /** API 30+: MANAGE_EXTERNAL_STORAGE when user already has mounted novel workspace folders. */
+    /** API 30+: MANAGE_EXTERNAL_STORAGE when user has mounted local POSIX folders in MountedFoldersStore. */
     ALL_FILES_ACCESS,
 
     /** API 31+: SCHEDULE_EXACT_ALARM when user has at least one enabled scheduled task. */
@@ -51,15 +56,17 @@ enum class StartupSystemSettingKind {
  *    - API 30-32: READ_EXTERNAL_STORAGE (reading mounted novel workspace folders)
  *    - API <=29: READ_EXTERNAL_STORAGE + WRITE_EXTERNAL_STORAGE (reading & saving novel drafts)
  * 2. Conditional startup OS settings (non-blocking guidance dialog ONLY when feature is active):
- *    - ALL_FILES_ACCESS (API 30+, only if mounted folders exist)
+ *    - ALL_FILES_ACCESS (API 30+, only if MountedFoldersStore has a resolved local POSIX host path)
  *    - EXACT_ALARM (API 31+, only if enabled scheduled tasks exist)
  *    - BATTERY_OPTIMIZATION (API 23+, only if enabled scheduled tasks exist)
  * 3. Strictly on-demand only (NEVER requested at startup):
  *    - CAMERA, RECORD_AUDIO, READ_MEDIA_IMAGES, READ/WRITE_CALENDAR, READ/WRITE_CONTACTS,
  *      ACCESS_FINE/COARSE_LOCATION, SYSTEM_ALERT_WINDOW, Accessibility, Shizuku.
  *
- * Already-granted OR previously-prompted/dismissed items are skipped, and refusal
- * never blocks entering the Chat home screen.
+ * Same-launch chaining: when runtime permissions are requested on launch, conditional OS settings
+ * are evaluated and queued in the runtime permission callback on the same launch (never dropped).
+ * Multiple missing OS settings are presented sequentially via a queue; declining or returning
+ * from OS Settings marks the setting dismissed so it never re-prompts and never blocks Chat home.
  */
 object StartupPermissionPolicy {
 
@@ -109,6 +116,15 @@ object StartupPermissionPolicy {
         .filter { perm -> perm !in grantedPermissions && perm !in alreadyPrompted }
 
     /**
+     * All Files Access (`MANAGE_EXTERNAL_STORAGE`) is only genuinely required when
+     * [MountedFoldersStore] contains at least one entry backed by a real local POSIX
+     * host path (needed for PRoot native bind-mount access). Unrelated SAF URIs or
+     * unresolved cloud-provider entries must not trigger the prompt.
+     */
+    fun needsAllFilesAccessForMounts(resolvedHostPaths: Collection<String?>): Boolean =
+        resolvedHostPaths.any { !it.isNullOrBlank() }
+
+    /**
      * Returns missing OS-level settings that are genuinely needed by currently active
      * features and have not been dismissed by the user before.
      */
@@ -133,6 +149,25 @@ object StartupPermissionPolicy {
         }
         return missing.filter { it !in alreadyDismissed }
     }
+
+    /** Returns the head of the pending OS-setting queue, or null when finished. */
+    fun nextSystemSetting(queue: List<StartupSystemSettingKind>): StartupSystemSettingKind? =
+        queue.firstOrNull()
+
+    /** Removes [handled] from [queue] after user confirmation or dismissal. */
+    fun advanceAfterSettingAction(
+        queue: List<StartupSystemSettingKind>,
+        handled: StartupSystemSettingKind,
+    ): List<StartupSystemSettingKind> = queue.filterNot { it == handled }
+
+    /**
+     * Filters [remaining] against live [stillMissing] settings when returning from
+     * an OS settings screen so already-satisfied or dismissed items are skipped.
+     */
+    fun reconcileQueueOnResume(
+        remaining: List<StartupSystemSettingKind>,
+        stillMissing: Set<StartupSystemSettingKind>,
+    ): List<StartupSystemSettingKind> = remaining.filter { it in stillMissing }
 
     fun loadAlreadyPrompted(context: Context): Set<String> =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -161,20 +196,79 @@ object StartupPermissionPolicy {
     }
 }
 
+private fun evaluateMissingStartupSystemSettings(context: Context): List<StartupSystemSettingKind> {
+    val hasMountedFolders = runCatching {
+        StartupPermissionPolicy.needsAllFilesAccessForMounts(
+            MountedFoldersStore(context).entries.value.map { it.resolvedHostPath },
+        )
+    }.getOrDefault(false)
+    val hasAllFilesAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        runCatching { Environment.isExternalStorageManager() }.getOrDefault(true)
+    } else true
+    val hasEnabledScheduledTasks = runCatching {
+        ScheduledTaskStore(context).all().any { it.enabled }
+    }.getOrDefault(false)
+    val canScheduleExactAlarms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        am?.canScheduleExactAlarms() ?: true
+    } else true
+    val isIgnoringBattery = PowerOptimizationManager.isIgnoringBatteryOptimizations(context)
+
+    return StartupPermissionPolicy.computeMissingSystemSettings(
+        sdkInt = Build.VERSION.SDK_INT,
+        hasMountedFolders = hasMountedFolders,
+        hasAllFilesAccess = hasAllFilesAccess,
+        hasEnabledScheduledTasks = hasEnabledScheduledTasks,
+        canScheduleExactAlarms = canScheduleExactAlarms,
+        isIgnoringBatteryOptimizations = isIgnoringBattery,
+        alreadyDismissed = StartupPermissionPolicy.loadDismissedSettings(context),
+    )
+}
+
 /**
  * Mounts inside [com.ai.assistance.quro.MainActivity] alongside [com.ai.assistance.quro.ui.navigation.AppNavigation].
  * Handles runtime permissions and conditional active-feature OS settings once per launch
- * without ever blocking entry into the Chat home screen.
+ * (chaining OS settings on the same launch after runtime permissions finish, and stepping
+ * sequentially through multiple missing OS settings) without ever blocking entry into
+ * the Chat home screen.
  */
 @Composable
 fun StartupPermissionHost() {
     val context = LocalContext.current
-    var pendingSetting by remember { mutableStateOf<StartupSystemSettingKind?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var pendingQueue by remember { mutableStateOf<List<StartupSystemSettingKind>>(emptyList()) }
+    var awaitingSettingsReturn by remember { mutableStateOf(false) }
+    var settingsChainedThisLaunch by remember { mutableStateOf(false) }
+
+    fun enqueueMissingSettingsOnce() {
+        if (settingsChainedThisLaunch) return
+        settingsChainedThisLaunch = true
+        pendingQueue = evaluateMissingStartupSystemSettings(context)
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) { _ ->
-        // Non-blocking by design: whether granted or denied, user stays in Chat home.
+        // Non-blocking by design: whether granted or denied, user stays in Chat home,
+        // and any active-feature OS settings are chained cleanly on this same launch.
+        enqueueMissingSettingsOnce()
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && awaitingSettingsReturn) {
+                awaitingSettingsReturn = false
+                if (pendingQueue.isNotEmpty()) {
+                    val stillMissing = evaluateMissingStartupSystemSettings(context).toSet()
+                    pendingQueue = StartupPermissionPolicy.reconcileQueueOnResume(
+                        remaining = pendingQueue,
+                        stillMissing = stillMissing,
+                    )
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {
@@ -192,38 +286,17 @@ fun StartupPermissionHost() {
         if (missingRuntime.isNotEmpty()) {
             StartupPermissionPolicy.markPrompted(context, missingRuntime)
             launcher.launch(missingRuntime.toTypedArray())
-            return@LaunchedEffect
+        } else {
+            // 2. No runtime prompt needed — evaluate conditional OS settings immediately
+            enqueueMissingSettingsOnce()
         }
-
-        // 2. Conditional OS settings only when the corresponding feature is actively configured
-        val hasMountedFolders = runCatching {
-            context.contentResolver.persistedUriPermissions.isNotEmpty()
-        }.getOrDefault(false)
-        val hasAllFilesAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching { Environment.isExternalStorageManager() }.getOrDefault(true)
-        } else true
-        val hasEnabledScheduledTasks = runCatching {
-            ScheduledTaskStore(context).all().any { it.enabled }
-        }.getOrDefault(false)
-        val canScheduleExactAlarms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-            am?.canScheduleExactAlarms() ?: true
-        } else true
-        val isIgnoringBattery = PowerOptimizationManager.isIgnoringBatteryOptimizations(context)
-
-        val missingSettings = StartupPermissionPolicy.computeMissingSystemSettings(
-            sdkInt = Build.VERSION.SDK_INT,
-            hasMountedFolders = hasMountedFolders,
-            hasAllFilesAccess = hasAllFilesAccess,
-            hasEnabledScheduledTasks = hasEnabledScheduledTasks,
-            canScheduleExactAlarms = canScheduleExactAlarms,
-            isIgnoringBatteryOptimizations = isIgnoringBattery,
-            alreadyDismissed = StartupPermissionPolicy.loadDismissedSettings(context),
-        )
-        pendingSetting = missingSettings.firstOrNull()
     }
 
-    val settingToPrompt = pendingSetting
+    val settingToPrompt = if (awaitingSettingsReturn) {
+        null
+    } else {
+        StartupPermissionPolicy.nextSystemSetting(pendingQueue)
+    }
     if (settingToPrompt != null) {
         val (titleRes, bodyRes) = when (settingToPrompt) {
             StartupSystemSettingKind.ALL_FILES_ACCESS ->
@@ -236,7 +309,7 @@ fun StartupPermissionHost() {
         MinisAlertDialog(
             onDismissRequest = {
                 StartupPermissionPolicy.markSettingDismissed(context, settingToPrompt)
-                pendingSetting = null
+                pendingQueue = StartupPermissionPolicy.advanceAfterSettingAction(pendingQueue, settingToPrompt)
             },
             title = stringResource(titleRes),
             text = stringResource(bodyRes),
@@ -244,45 +317,54 @@ fun StartupPermissionHost() {
             dismissText = stringResource(R.string.startup_perm_not_now),
             onConfirm = {
                 StartupPermissionPolicy.markSettingDismissed(context, settingToPrompt)
-                pendingSetting = null
-                openStartupSystemSetting(context, settingToPrompt)
+                val remaining = StartupPermissionPolicy.advanceAfterSettingAction(pendingQueue, settingToPrompt)
+                pendingQueue = remaining
+                val launched = openStartupSystemSetting(context, settingToPrompt)
+                if (remaining.isNotEmpty() && launched) {
+                    awaitingSettingsReturn = true
+                }
             },
             onDismiss = {
                 StartupPermissionPolicy.markSettingDismissed(context, settingToPrompt)
-                pendingSetting = null
+                pendingQueue = StartupPermissionPolicy.advanceAfterSettingAction(pendingQueue, settingToPrompt)
             },
         )
     }
 }
 
-private fun openStartupSystemSetting(context: Context, kind: StartupSystemSettingKind) {
+private fun openStartupSystemSetting(context: Context, kind: StartupSystemSettingKind): Boolean {
     val pkgUri = Uri.parse("package:${context.packageName}")
-    when (kind) {
+    return when (kind) {
         StartupSystemSettingKind.ALL_FILES_ACCESS -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val direct = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val fallback = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(direct) }
-                    .onFailure { runCatching { context.startActivity(fallback) } }
-            }
+                runCatching { context.startActivity(direct); true }
+                    .getOrElse {
+                        runCatching { context.startActivity(fallback); true }.getOrDefault(false)
+                    }
+            } else false
         }
         StartupSystemSettingKind.EXACT_ALARM -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val direct = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkgUri)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(direct) }
-            }
+                runCatching { context.startActivity(direct); true }.getOrDefault(false)
+            } else false
         }
         StartupSystemSettingKind.BATTERY_OPTIMIZATION -> {
             val activity = context.findActivity()
             if (activity != null) {
-                PowerOptimizationManager.requestBatteryOptimizationExemption(activity)
+                runCatching {
+                    PowerOptimizationManager.requestBatteryOptimizationExemption(activity)
+                    true
+                }.getOrDefault(false)
             } else {
                 val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(intent) }
+                runCatching { context.startActivity(intent); true }.getOrDefault(false)
             }
         }
     }

@@ -277,6 +277,8 @@ import com.ai.assistance.quro.data.repository.MemoryRepository
 import com.ai.assistance.quro.data.repository.ProviderRepository
 import com.ai.assistance.quro.ui.browser.BrowserSheet
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
 import com.ai.assistance.quro.ui.DisplayBitmapLimits
 import com.ai.assistance.quro.ui.components.MinisTextButton
 import com.ai.assistance.quro.ui.components.DecorativeSpinner
@@ -293,7 +295,7 @@ internal fun AttachmentChip(
     // (a 20dp circle offset by -6dp / -6dp). The outer Box is sized 72dp
     // so the badge isn't clipped; the chip itself stays exactly 64dp,
     // padded into the Box at TopStart.
-    val chipShape = RoundedCornerShape(8.dp)
+    val chipShape = RoundedCornerShape(CodexHostRadii.Sm)
     // Outer Box gives the badge room to "spill out" past the chip's
     // top-right corner without being clipped: chip is 64dp at TopStart,
     // badge is 20dp at TopEnd, so the outer needs 64 + half(badge) ≈ 72dp
@@ -358,7 +360,7 @@ internal fun AttachmentChip(
                 .align(Alignment.TopEnd)
                 .size(20.dp)
                 .background(MaterialTheme.colorScheme.surface, CircleShape)
-                .border(0.5.dp, ChatColors.thumbnailBorder, CircleShape)
+                .border(CodexHostChrome.HairlineThickness, ChatColors.thumbnailBorder, CircleShape)
                 .clip(CircleShape)
                 .clickable(onClick = onRemove),
             contentAlignment = Alignment.Center,
@@ -384,7 +386,7 @@ internal fun InputCircleButton(
         modifier = Modifier
             .size(38.dp)
             .background(ChatColors.inputIconBg, CircleShape)
-            .border(0.5.dp, ChatColors.inputIconBorder, CircleShape)
+            .border(CodexHostChrome.HairlineThickness, ChatColors.inputIconBorder, CircleShape)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -420,7 +422,7 @@ internal fun MicButton(
         modifier = Modifier
             .size(38.dp)
             .background(bg, CircleShape)
-            .border(0.5.dp, borderColor, CircleShape)
+            .border(CodexHostChrome.HairlineThickness, borderColor, CircleShape)
             .clip(CircleShape)
             .combinedClickable(
                 onClick = onClick,
@@ -1130,9 +1132,9 @@ internal fun FloatingToolStatusBar(
                 .fillMaxWidth()
                 .height(barHeight)
                 .align(Alignment.BottomCenter)
-                .shadow(elevation = 8.dp, shape = RoundedCornerShape(10.dp), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
-                .background(ChatColors.inputBg, RoundedCornerShape(10.dp))
-                .border(0.5.dp, ChatColors.toolBorder, RoundedCornerShape(10.dp))
+                .shadow(elevation = 8.dp, shape = RoundedCornerShape(CodexHostRadii.Md), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
+                .background(ChatColors.inputBg, RoundedCornerShape(CodexHostRadii.Md))
+                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, RoundedCornerShape(CodexHostRadii.Md))
                 .padding(start = barStartPadding, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

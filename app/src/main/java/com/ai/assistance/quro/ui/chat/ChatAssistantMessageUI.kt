@@ -274,6 +274,8 @@ import com.ai.assistance.quro.data.repository.MemoryRepository
 import com.ai.assistance.quro.data.repository.ProviderRepository
 import com.ai.assistance.quro.ui.browser.BrowserSheet
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
 import com.ai.assistance.quro.ui.components.DecorativeSpinner
 import com.ai.assistance.quro.ui.components.rememberDecorativeTick
 import com.ai.assistance.quro.ui.components.decorativePhase
@@ -616,8 +618,9 @@ internal fun InlineErrorBanner(error: String, onRetry: (() -> Unit)? = null) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(CodexHostRadii.Lg))
             .background(Color(0xFFFF3B30).copy(alpha = 0.12f))
+            .border(CodexHostChrome.HairlineThickness, Color(0xFFFF3B30).copy(alpha = 0.22f), RoundedCornerShape(CodexHostRadii.Lg))
             .combinedClickable(
                 onClick = {},
                 onLongClick = {
@@ -872,7 +875,7 @@ internal fun ToolCallPill(
                     ChatColors.toolCapsuleBg,
                     CircleShape,
                 )
-                .border(0.5.dp, ChatColors.toolBorder, CircleShape)
+                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, CircleShape)
                 .clip(CircleShape)
                 .combinedClickable(
                     onClick = { onOpenDetail(block.id) },
@@ -1137,9 +1140,9 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
-            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
+            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(CodexHostRadii.Lg))
+            .border(CodexHostChrome.HairlineThickness, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(CodexHostRadii.Lg))
+            .clip(RoundedCornerShape(CodexHostRadii.Lg))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Box {
