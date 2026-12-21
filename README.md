@@ -1,70 +1,41 @@
-<div align="center">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/manuscript-mobile.svg">
+  <img src="docs/images/manuscript.svg" width="100%" alt="OAO · Open Arc Office — 章节编辑示意，非实机截图">
+</picture>
 
-**简体中文** · [English](./README.en.md)
+[**下载 Android 版 ↗**](https://github.com/vx1375828505/OAO/releases/latest)　 ·　[快速开始](#快速开始)　 ·　[English](./README.en.md)
 
-<img src="docs/images/banner.svg" alt="OAO：Open Arc Office，手机上的 AI 长篇小说写作软件" width="100%">
+# OAO · 在手机上写长篇
 
-# OAO
+**Open Arc Office** 是一款开源的 Android 小说编辑器。每本书都放在你选的文件夹里，章节是普通的 Markdown 或文本文件。换到电脑上，也能接着写。
 
-**Open Arc Office · 面向长篇网文的安卓 AI 写作工作台**
+> “对照第七章，查一查她上船时有没有带那封信。”
 
-一个 AI「总管」带一支子代理写手队：拆活、派活、验收、汇报。<br>
-书稿是你自己文件夹里的普通文件，每次改动都留底可退回。
+在主对话里提出问题，AI 总管可以把人物、伏笔和前后矛盾分给不同的子代理核对，再汇总结果。你可以在协作动态里查看过程，在历史版本里找回改写前的正文。
 
-[![最新版本](https://img.shields.io/github/v/release/vx1375828505/OAO?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=3B7DD8)](https://github.com/vx1375828505/OAO/releases/latest)
-[![构建](https://github.com/vx1375828505/OAO/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)
-[![协议 GPL-3.0](https://img.shields.io/badge/%E5%8D%8F%E8%AE%AE-GPL--3.0-8A8A8A.svg)](./LICENSE)
-[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)](#下载安装)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+软件免费，支持 Android 8.0 及以上。使用 AI 需要联网并配置自己的模型服务，费用由服务商收取。
 
-[下载](https://github.com/vx1375828505/OAO/releases/latest) · [功能特性](#功能特性) · [快速开始](#快速开始) · [架构](#架构概览) · [从源码构建](#从源码构建) · [更新记录](./PROGRESS.md)
+[功能特性](#功能特性) · [开发资料](#开发资料) · [常见问题](#常见问题) · [更新记录](./PROGRESS.md)
 
-</div>
+## 下载安装
 
----
+1. 前往 [Releases](https://github.com/vx1375828505/OAO/releases/latest) 下载最新版本安装包（在 Assets 中选择 `.apk` 文件，早期版本文件名以 OAN 开头）。
+2. 在手机上打开安装包；首次安装需允许「安装未知来源应用」。
+3. 系统要求：**Android 8.0（API 26）及以上**。
 
-## 目录
+<details>
+<summary><b>开发版（main 分支最新构建）</b></summary>
 
-- [简介](#简介)
-- [界面预览](#界面预览)
-- [功能特性](#功能特性)
-- [下载安装](#下载安装)
-- [快速开始](#快速开始)
-- [书稿目录约定](#书稿目录约定)
-- [架构概览](#架构概览)
-- [技术栈](#技术栈)
-- [从源码构建](#从源码构建)
-- [项目结构](#项目结构)
-- [常见问题](#常见问题)
-- [参与贡献](#参与贡献)
-- [许可与致谢](#许可与致谢)
+1. 登录 GitHub，打开 [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)。
+2. 选最近一次成功（✅）的 `main` 运行，在页面底部 **Artifacts** 下载对应调试安装包产物并解压。
+3. 开发版保留 30 天，签名与正式版不同，可能需要先卸载正式版。书稿在你自己的文件夹里，卸载不受影响。
 
-## 简介
+</details>
+## 快速开始
 
-长篇网文动辄几十万到上百万字，单个 AI 对话框很难撑住：上下文一长就忘设定，改坏了找不回，写完一章还得自己查前后矛盾。OAO 换了一种组织方式：
-
-| 设计 | 做法 |
-|---|---|
-| **一个总管，一支队伍** | 你只和主对话里的 AI（总管）说需求。总管按固定分工表把活派给大纲、人物、伏笔、润色、审读、查矛盾 6 类子代理，收齐结果后验收并向你汇报。 |
-| **书稿即文件夹** | 每本书放在你选定的手机文件夹里，全是 `.md` / `.txt` 文件，电脑上也能直接打开编辑；卸载软件不会删除书稿。 |
-| **默认最小权限** | 子代理默认只读，写入哪个目录、能用哪些工具都要总管逐项授权；联网类工具必须先经你同意。 |
-| **改动可追溯** | AI 覆盖正文前、你首次保存前都会自动留底，任何一次改动都能在「历史版本」里一键退回。 |
-
-> 软件本身免费开源。写作用的大模型来自你自己配置的服务商，费用按服务商价格计算，使用时需要联网。
-
-## 界面预览
-
-| 与总管对话 | 书架 |
-|:---:|:---:|
-| <img src="docs/images/screen-chat.svg" alt="总管对话：拆活、派活、验收" width="100%"> | <img src="docs/images/screen-shelf.svg" alt="书架：每本书就是一个文件夹" width="100%"> |
-
-| 协作动态 | 章节编辑 |
-|:---:|:---:|
-| <img src="docs/images/screen-board.svg" alt="协作动态：每件活一张毛玻璃卡片" width="100%"> | <img src="docs/images/screen-editor.svg" alt="编辑页：历史版本与保存提示" width="100%"> |
-
-<p align="center"><sub>以上为毛玻璃风格界面示意图（非真机截图），真机截图待补。</sub></p>
-
+1. **配置模型**：设置 → AI 服务商 → 添加，填写接口地址和密钥。
+2. **新建作品**：作品页 → 新建作品。首次需选择一个手机文件夹，软件会在其中生成新书目录（见下节）。
+3. **开始写作**：新建对话并绑定这本书，直接说「帮我写第一章」。希望严格分工时，在会话技能里打开「总管模式」。
 ## 功能特性
 
 ### 多代理写作
@@ -114,29 +85,10 @@
 - 正文保存为原子写入，中途出错不会留下半截文件。
 - 携带密钥的请求若误用公网 `http://` 地址，会在发出前被拦截；局域网与本机地址正常放行，便于接入本地模型。
 - 网页链接无法在内置终端中静默执行命令；定时任务的闹钟广播不能被其他应用伪造。
-
-## 下载安装
-
-1. 前往 [Releases](https://github.com/vx1375828505/OAO/releases/latest) 下载最新版本安装包（如 `OAO-v<版本号>-build<编号>.apk`）。
-2. 在手机上打开安装包；首次安装需允许「安装未知来源应用」。
-3. 系统要求：**Android 8.0（API 26）及以上**。
+## 开发资料
 
 <details>
-<summary><b>开发版（main 分支最新构建）</b></summary>
-
-1. 登录 GitHub，打开 [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)。
-2. 选最近一次成功（✅）的 `main` 运行，在页面底部 **Artifacts** 下载对应调试安装包产物并解压。
-3. 开发版保留 30 天，签名与正式版不同，可能需要先卸载正式版。书稿在你自己的文件夹里，卸载不受影响。
-
-</details>
-
-## 快速开始
-
-1. **配置模型**：设置 → AI 服务商 → 添加，填写接口地址和密钥。
-2. **新建作品**：作品页 → 新建作品。首次需选择一个手机文件夹，软件会在其中生成新书目录（见下节）。
-3. **开始写作**：新建对话并绑定这本书，直接说「帮我写第一章」。希望严格分工时，在会话技能里打开「总管模式」。
-
-## 书稿目录约定
+<summary><b>书稿目录约定</b></summary>
 
 新建的书自动生成 13 个文件：
 
@@ -153,7 +105,10 @@
 
 旧版目录名仍可识别，无需迁移。
 
-## 架构概览
+</details>
+
+<details>
+<summary><b>架构概览</b></summary>
 
 ```mermaid
 flowchart TB
@@ -178,7 +133,10 @@ flowchart TB
 | 模型层 | 多服务商接入、分组回退、出错策略、提示缓存 | `provider/` |
 | 基座能力 | 沙盒与终端、MCP、内置浏览器（GeckoView）、定时任务、备份（rclone） | OpenMinis |
 
-## 技术栈
+</details>
+
+<details>
+<summary><b>技术栈</b></summary>
 
 | 类别 | 选型 |
 |---|---|
@@ -191,7 +149,10 @@ flowchart TB
 | 平台 | minSdk 26 · targetSdk 35 · compileSdk 36 |
 | CI / 发布 | GitHub Actions：推送与 PR 自动编译并跑单测；推 `v*` 标签自动签名发布 |
 
-## 从源码构建
+</details>
+
+<details>
+<summary><b>从源码构建</b></summary>
 
 > 本项目约定**以 CI 为准**：编译与单元测试由 GitHub Actions 完成（[`build.yml`](.github/workflows/build.yml)），发版由 [`release.yml`](.github/workflows/release.yml) 在推送 `v*` 标签时执行。本地构建步骤供参考。
 
@@ -228,7 +189,10 @@ cp deps/build/rclone/rclone.aar app/libs/
 
 </details>
 
-## 项目结构
+</details>
+
+<details>
+<summary><b>项目结构</b></summary>
 
 | 路径 | 内容 |
 |---|---|
@@ -242,6 +206,8 @@ cp deps/build/rclone/rclone.aar app/libs/
 | `docs/progress/` | 阶段说明、交接文档、真机验收清单 |
 | [`PROGRESS.md`](./PROGRESS.md) | 唯一进度记录：需求登记、未修复事项、每次改动明细 |
 | [`PROJECT_RECORD.md`](./PROJECT_RECORD.md) | 项目总档案 |
+
+</details>
 
 ## 常见问题
 
