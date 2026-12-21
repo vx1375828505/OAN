@@ -1,72 +1,41 @@
-<div align="center">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/manuscript-mobile.svg">
+  <img src="docs/images/manuscript.svg" width="100%" alt="OAO · Open Arc Office — chapter editor concept, not a screenshot">
+</picture>
 
-[简体中文](./README.md) · **English**
+[**Download for Android ↗**](https://github.com/vx1375828505/OAO/releases/latest) · [Quick start](#quick-start) · [简体中文](./README.md)
 
-<img src="docs/images/banner.svg" alt="OAO (Open Arc Office): an AI long-form novel writing app for Android" width="100%">
+# OAO · Write a novel on your phone
 
-# OAO
+**Open Arc Office** is an open-source Android editor for long-form fiction. Each book lives in a folder you choose. Open the same Markdown or plain text chapters on your computer to keep writing.
 
-**Open Arc Office · An AI writing workbench for long-form web novels on Android**
+> “Check chapter seven. Did she have the letter when she boarded the ferry?”
 
-One AI "supervisor" leads a team of sub-agent writers: it splits the work, hands it out, checks it and reports back.<br>
-Your manuscript stays as plain files in your own folder, and every change is versioned so it can be rolled back.
+Ask in the main chat. The AI supervisor can assign character, foreshadowing and continuity checks to separate agents and bring their findings back to you. Follow the work on the collaboration board or restore earlier drafts from version history.
 
-[![Latest release](https://img.shields.io/github/v/release/vx1375828505/OAO?label=release&color=3B7DD8)](https://github.com/vx1375828505/OAO/releases/latest)
-[![Build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vx1375828505/OAO/actions/workflows/build.yml)
-[![License GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-8A8A8A.svg)](./LICENSE)
-[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84.svg?logo=android&logoColor=white)](#download-and-install)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+The app is free and runs on Android 8.0 or later. AI features need an internet connection and a model provider you configure. Provider fees may apply.
 
-[Download](https://github.com/vx1375828505/OAO/releases/latest) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Change log (Chinese)](./PROGRESS.md)
+[Features](#features) · [Developer notes](#developer-notes) · [FAQ](#faq) · [Change log (Chinese)](./PROGRESS.md)
 
-</div>
+## Download and install
 
----
+1. Download the latest APK under Assets (older filenames may start with OAN) from [Releases](https://github.com/vx1375828505/OAO/releases/latest).
+2. Open the file on your phone. The first time, allow installing apps from unknown sources.
+3. Requires **Android 8.0 (API 26) or newer**.
 
-> The built-in writing skills and genre guides are written for Chinese web novels. The app interface itself is available in 22 languages.
+<details>
+<summary><b>Development builds (latest from main)</b></summary>
 
-## Contents
+1. Sign in to GitHub and open [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml).
+2. Pick the latest successful (✅) run on `main` and download the debug APK artifact from **Artifacts** at the bottom; unzip it to get the APK.
+3. Development builds are kept for 30 days and are signed differently from releases, so you may need to uninstall the release build first. Your books live in your own folder and are not affected.
 
-- [Overview](#overview)
-- [Screenshots](#screenshots)
-- [Features](#features)
-- [Download and install](#download-and-install)
-- [Quick start](#quick-start)
-- [Book folder layout](#book-folder-layout)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Build from source](#build-from-source)
-- [Repository layout](#repository-layout)
-- [FAQ](#faq)
-- [Contributing](#contributing)
-- [License and credits](#license-and-credits)
+</details>
+## Quick start
 
-## Overview
-
-A long web novel can run to hundreds of thousands or millions of characters, and a single AI chat can't carry that: it forgets the setting as the context grows, bad rewrites can't be undone, and you still have to check every chapter for contradictions. OAO organises the work differently:
-
-| Principle | How it works |
-|---|---|
-| **One supervisor, one team** | You only talk to the AI in the main chat (the supervisor). Following a fixed role table, it hands work to six kinds of sub agents (outline, characters, foreshadowing, polishing, review, consistency), then checks the results and reports to you. |
-| **A book is a folder** | Each book lives in a phone folder you choose, as plain `.md` / `.txt` files that you can also open and edit on a computer. Uninstalling the app does not delete them. |
-| **Least privilege by default** | Sub agents are read-only by default. Each writable folder and each tool must be granted by the supervisor, and anything that goes online needs your approval first. |
-| **Every change is traceable** | Before the AI overwrites body text, and before your first save, the old version is kept automatically. Any change can be rolled back from Version history. |
-
-> The app is free and open source. The language models come from a provider you configure, billed at that provider's prices, so writing needs an internet connection.
-
-## Screenshots
-
-| Talking to the supervisor | Bookshelf |
-|:---:|:---:|
-| <img src="docs/images/screen-chat.svg" alt="Supervisor chat: splitting, handing out and checking work" width="100%"> | <img src="docs/images/screen-shelf.svg" alt="Bookshelf: each book is a folder" width="100%"> |
-
-| Collaboration feed | Chapter editor |
-|:---:|:---:|
-| <img src="docs/images/screen-board.svg" alt="Collaboration feed: one frosted-glass card per task" width="100%"> | <img src="docs/images/screen-editor.svg" alt="Editor: version history and save indicator" width="100%"> |
-
-<p align="center"><sub>These are frosted-glass interface mock-ups (not real device screenshots). Real device screenshots are still to come.</sub></p>
-
+1. **Add a model**: Settings → AI providers → Add, then enter the API address and key.
+2. **Create a book**: Works → New work. The first time, pick a folder on your phone; the app creates the book's folder layout there (see below).
+3. **Start writing**: open a chat, bind it to the book and say "write chapter one". For a strict division of labour, turn on Supervisor mode in the chat's skills.
 ## Features
 
 ### Multi-agent writing
@@ -116,29 +85,10 @@ A long web novel can run to hundreds of thousands or millions of characters, and
 - Saves are atomic, so an error halfway through never leaves half a chapter.
 - A request carrying an API key to a public `http://` address is blocked before it is sent. LAN and localhost addresses still work, for local models.
 - Links on web pages can't silently run commands in the built-in terminal, and scheduled-task alarms can't be spoofed by other apps.
-
-## Download and install
-
-1. Download the latest APK (for example `OAO-v<version>-build<code>.apk`) from [Releases](https://github.com/vx1375828505/OAO/releases/latest).
-2. Open the file on your phone. The first time, allow installing apps from unknown sources.
-3. Requires **Android 8.0 (API 26) or newer**.
+## Developer notes
 
 <details>
-<summary><b>Development builds (latest from main)</b></summary>
-
-1. Sign in to GitHub and open [Actions › build](https://github.com/vx1375828505/OAO/actions/workflows/build.yml).
-2. Pick the latest successful (✅) run on `main` and download the debug APK artifact from **Artifacts** at the bottom; unzip it to get the APK.
-3. Development builds are kept for 30 days and are signed differently from releases, so you may need to uninstall the release build first. Your books live in your own folder and are not affected.
-
-</details>
-
-## Quick start
-
-1. **Add a model**: Settings → AI providers → Add, then enter the API address and key.
-2. **Create a book**: Works → New work. The first time, pick a folder on your phone; the app creates the book's folder layout there (see below).
-3. **Start writing**: open a chat, bind it to the book and say "write chapter one". For a strict division of labour, turn on Supervisor mode in the chat's skills.
-
-## Book folder layout
+<summary><b>Book folder layout</b></summary>
 
 A new book starts with 13 files:
 
@@ -155,7 +105,10 @@ A new book starts with 13 files:
 
 Books using older folder names are still recognised; no migration is needed.
 
-## Architecture
+</details>
+
+<details>
+<summary><b>Architecture</b></summary>
 
 ```mermaid
 flowchart TB
@@ -180,7 +133,10 @@ OAO adds a novel layer on top of the OpenMinis base:
 | Models | Provider clients, group fallback, error policy, prompt caching | `provider/` |
 | Base | Sandbox and terminal, MCP, built-in browser (GeckoView), scheduled tasks, backup (rclone) | OpenMinis |
 
-## Tech stack
+</details>
+
+<details>
+<summary><b>Tech stack</b></summary>
 
 | Area | Choice |
 |---|---|
@@ -193,7 +149,10 @@ OAO adds a novel layer on top of the OpenMinis base:
 | Platform | minSdk 26 · targetSdk 35 · compileSdk 36 |
 | CI / release | GitHub Actions: every push and PR is compiled and unit-tested; a `v*` tag builds and publishes a signed release |
 
-## Build from source
+</details>
+
+<details>
+<summary><b>Build from source</b></summary>
 
 > This project treats **CI as the source of truth**: compilation and unit tests run on GitHub Actions ([`build.yml`](.github/workflows/build.yml)), and releases are built by [`release.yml`](.github/workflows/release.yml) when a `v*` tag is pushed. The local steps below are for reference.
 
@@ -230,7 +189,10 @@ Two flavours: `github` (default; self-update check and in-app install on) and `s
 
 </details>
 
-## Repository layout
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 | Path | Contents |
 |---|---|
@@ -244,6 +206,8 @@ Two flavours: `github` (default; self-update check and in-app install on) and `s
 | `docs/progress/` | Phase notes, handoff documents, on-device acceptance checklist |
 | [`PROGRESS.md`](./PROGRESS.md) | The single progress log (Chinese): requests, open issues, details of every change |
 | [`PROJECT_RECORD.md`](./PROJECT_RECORD.md) | Overall project record |
+
+</details>
 
 ## FAQ
 
