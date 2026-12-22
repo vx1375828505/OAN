@@ -1,0 +1,50 @@
+package com.ai.assistance.quro.config.plan
+
+import com.ai.assistance.quro.ProductionSources
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * [T-config-child-no-write] [T-config-apply-atomic] Source guards on the two
+ * places the confirmed-write path is wired: the CLI handler refuses child
+ * sessions before anything is queued, and the bridge applies the approved
+ * rows through the all-or-nothing runner instead of swallowing failures.
+ */
+class ConfigWriteGuardSourceTest {
+
+    private val handler = ProductionSources.read("sandbox/offload/ConfigOffloadHandler.kt")
+    private val bridge = ProductionSources.read("config/ConfigBridge.kt")
+
+    @Test
+    fun `every write subcommand is gated on the sandbox session, not the --session flag`() {
+        assertTrue(handler.contains("""val WRITE_SUBCOMMANDS = setOf("set", "add", "set-batch", "audit-revert")"""))
+        assertTrue(handler.contains("ConfigWriteAuthority.denialFor(request.sessionId, ExecutionCoordinator::mountedSessionIdFor)"))
+        val gate = handler.indexOf("if (sub in WRITE_SUBCOMMANDS)")
+        val dispatch = handler.indexOf("\"set\" -> cmdSet(args)")
+        assertTrue("gate must run before dispatch", gate in 0 until dispatch)
+    }
+
+    @Test
+    fun `approved rows are applied through the atomic runner`() {
+        val approved = bridge.substring(
+            bridge.indexOf("is ConfirmOutcome.Approved ->"),
+            bridge.indexOf("}.let { (response, warnings) ->"),
+        )
+        assertTrue(approved.contains("AtomicConfigApply.run(steps)"))
+        assertTrue(approved.contains("rolledBackEnvelope(result)"))
+        assertFalse("failures must not be swallowed per row", approved.contains("catch (e: Throwable)"))
+        assertFalse(approved.contains("earlyError"))
+    }
+
+    @Test
+    fun `audit rows for a set are written only after the whole set landed`() {
+        val approved = bridge.substring(
+            bridge.indexOf("is ConfirmOutcome.Approved ->"),
+            bridge.indexOf("}.let { (response, warnings) ->"),
+        )
+        val run = approved.indexOf("AtomicConfigApply.run(steps)")
+        val firstAppliedAudit = approved.indexOf("auditIds.put(auditApplied(w))")
+        assertTrue(firstAppliedAudit > run)
+    }
+}
