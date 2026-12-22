@@ -9,6 +9,7 @@ import com.ai.assistance.quro.data.db.ChatSessionEntity
 import com.ai.assistance.quro.ui.chat.SessionTabModel
 import com.ai.assistance.quro.ui.more.MoreToolEntry
 import com.ai.assistance.quro.ui.more.MoreToolsCatalog
+import com.ai.assistance.quro.ui.novel.ProjectNodeAction
 import com.ai.assistance.quro.ui.novel.ProjectNodeRole
 import com.ai.assistance.quro.ui.novel.ProjectWorkspaceTreeModel
 import com.ai.assistance.quro.ui.permissions.StartupPermissionPolicy
@@ -163,6 +164,79 @@ class CodexHostMobileUiTest {
             assertFalse(treeA.any { it.node.name == "B_only.md" })
             assertTrue(treeB.any { it.node.name == "B_only.md" })
             assertFalse(treeB.any { it.node.name == "A_only.md" })
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `project workspace tree routes formal chapters, draft branch review, nested dirs, and binary files safely`() {
+        val tempRoot = Files.createTempDirectory("oao_proj_actions_test").toFile()
+        try {
+            val bookDir = File(tempRoot, "BookGamma").apply { mkdirs() }
+            File(bookDir, "正文").mkdirs()
+            File(bookDir, "正文/第001章.md").writeText("formal chapter")
+            File(bookDir, "总纲/分卷").mkdirs()
+            File(bookDir, "总纲/分卷/第一卷.md").writeText("vol 1")
+            File(bookDir, "总纲/封面.png").writeBytes(byteArrayOf(1, 2, 3))
+            File(bookDir, "写作提示").mkdirs()
+            File(bookDir, "写作提示/文风.md").writeText("style")
+            File(bookDir, "草稿").mkdirs()
+            File(bookDir, "草稿/灵感.md").writeText("draft")
+            File(bookDir, NovelDraftBranchStore.DRAFT_BRANCH_DIR).mkdirs()
+            File(bookDir, "${NovelDraftBranchStore.DRAFT_BRANCH_DIR}/b1/正文.md").apply {
+                parentFile?.mkdirs()
+                writeText("branch draft")
+            }
+
+            val nodes = WorkspaceSectionTree.build(bookDir)
+            val defaults = ProjectWorkspaceTreeModel.defaultExpandedPaths(nodes)
+            assertFalse("defaultExpandedPaths must skip formal manuscript pointer dir", "正文" in defaults)
+            assertFalse("defaultExpandedPaths must skip draft branch dir", NovelDraftBranchStore.DRAFT_BRANCH_DIR in defaults)
+            assertTrue("defaultExpandedPaths should expand real folders", "总纲" in defaults)
+
+            val level1 = ProjectWorkspaceTreeModel.flatten(nodes, setOf("总纲", "正文", NovelDraftBranchStore.DRAFT_BRANCH_DIR))
+            val formalRow = level1.first { it.node.name == "正文" }
+            val branchRow = level1.first { it.node.name == NovelDraftBranchStore.DRAFT_BRANCH_DIR }
+            val outlineRow = level1.first { it.node.name == "总纲" }
+            val nestedDirRow = level1.first { it.node.relativePath == "总纲/分卷" }
+            val binaryFileRow = level1.first { it.node.relativePath == "总纲/封面.png" }
+
+            assertFalse("正文 pointer dir must not mark expanded", formalRow.isExpanded)
+            assertFalse("草稿分支 dir must not mark expanded", branchRow.isExpanded)
+            assertEquals(ProjectNodeAction.OPEN_CHAPTERS, ProjectWorkspaceTreeModel.resolveRowAction(formalRow))
+            assertEquals(ProjectNodeAction.OPEN_DRAFT_REVIEW, ProjectWorkspaceTreeModel.resolveRowAction(branchRow))
+            assertEquals(ProjectNodeAction.TOGGLE_DIR, ProjectWorkspaceTreeModel.resolveRowAction(outlineRow))
+            assertEquals(ProjectNodeAction.TOGGLE_DIR, ProjectWorkspaceTreeModel.resolveRowAction(nestedDirRow))
+            assertEquals(ProjectNodeAction.NONE, ProjectWorkspaceTreeModel.resolveRowAction(binaryFileRow))
+
+            // Multi-level expansion reveals depth-2 viewable file, collapsing parent hides it
+            val level2 = ProjectWorkspaceTreeModel.flatten(nodes, setOf("总纲", "总纲/分卷"))
+            val nestedFileRow = level2.firstOrNull { it.node.relativePath == "总纲/分卷/第一卷.md" }
+            assertTrue("nested depth-2 file must appear when both ancestors expanded", nestedFileRow != null)
+            assertEquals(2, nestedFileRow!!.depth)
+            assertEquals(ProjectNodeAction.OPEN_FILE, ProjectWorkspaceTreeModel.resolveRowAction(nestedFileRow))
+
+            val collapsedParent = ProjectWorkspaceTreeModel.flatten(nodes, setOf("总纲/分卷"))
+            assertFalse(
+                "collapsing parent must hide nested child even if child path remained in set",
+                collapsedParent.any { it.node.relativePath == "总纲/分卷/第一卷.md" },
+            )
+
+            // Source guards: no chat composer, strict workId isolation, real draft review & file viewer
+            val projSrc = ProductionSources.read("ui/novel/NovelProjectsScreen.kt")
+            assertFalse("Projects screen must not embed a chat composer", projSrc.contains("ChatComposer"))
+            assertTrue(projSrc.contains("ProjectWorkspaceTreeModel.resolveRowAction(row)"))
+            assertTrue(projSrc.contains("remember(workId)"))
+            assertTrue(projSrc.contains("NovelDraftReviewScreen("))
+
+            val reviewSrc = ProductionSources.read("ui/novel/NovelDraftReviewScreen.kt")
+            assertTrue(reviewSrc.contains("val selected = remember(workId)"))
+            assertTrue(reviewSrc.contains("val diffs = remember(workId)"))
+            assertTrue(reviewSrc.contains("NovelDraftBranchStore.mergeApproved("))
+
+            val sectionsSrc = ProductionSources.read("ui/novel/NovelWorkspaceSectionsScreen.kt")
+            assertTrue(sectionsSrc.contains("var text by remember(workId, relativePath)"))
         } finally {
             tempRoot.deleteRecursively()
         }

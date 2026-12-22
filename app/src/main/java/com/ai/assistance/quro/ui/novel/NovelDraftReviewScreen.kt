@@ -57,18 +57,18 @@ fun NovelDraftReviewScreen(
     val repository = remember(context) { NovelRepository.fromContext(context) }
     val scope = rememberCoroutineScope()
 
-    var projectDir by remember { mutableStateOf<File?>(null) }
-    var branches by remember { mutableStateOf<List<NovelDraftBranchStore.DraftBranch>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var isBusy by remember { mutableStateOf(false) }
+    var projectDir by remember(workId) { mutableStateOf<File?>(null) }
+    var branches by remember(workId) { mutableStateOf<List<NovelDraftBranchStore.DraftBranch>>(emptyList()) }
+    var isLoading by remember(workId) { mutableStateOf(true) }
+    var isBusy by remember(workId) { mutableStateOf(false) }
 
-    val selected = remember { mutableStateMapOf<String, Boolean>() }
-    val diffs = remember { mutableStateMapOf<String, NovelDraftBranchStore.FileDiff>() }
-    val expandedDiffs = remember { mutableStateMapOf<String, Boolean>() }
+    val selected = remember(workId) { mutableStateMapOf<String, Boolean>() }
+    val diffs = remember(workId) { mutableStateMapOf<String, NovelDraftBranchStore.FileDiff>() }
+    val expandedDiffs = remember(workId) { mutableStateMapOf<String, Boolean>() }
 
-    var pendingMergeBranch by remember { mutableStateOf<Pair<String, Set<String>>?>(null) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var pendingMergeBranch by remember(workId) { mutableStateOf<Pair<String, Set<String>>?>(null) }
+    var statusMessage by remember(workId) { mutableStateOf<String?>(null) }
+    var errorMessage by remember(workId) { mutableStateOf<String?>(null) }
 
     fun entryKey(branchId: String, path: String) = "$branchId::$path"
 

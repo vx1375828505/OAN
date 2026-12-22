@@ -75,6 +75,14 @@ enum class ProjectNodeRole {
     NORMAL,
 }
 
+enum class ProjectNodeAction {
+    OPEN_DRAFT_REVIEW,
+    OPEN_CHAPTERS,
+    TOGGLE_DIR,
+    OPEN_FILE,
+    NONE,
+}
+
 data class FlattenedTreeRow(
     val node: WorkspaceSectionTree.Node,
     val depth: Int,
@@ -104,6 +112,22 @@ object ProjectWorkspaceTreeModel {
         }
     }
 
+    fun resolveRowAction(row: FlattenedTreeRow): ProjectNodeAction {
+        val node = row.node
+        return when {
+            row.role == ProjectNodeRole.DRAFT_BRANCH && node.isDirectory ->
+                ProjectNodeAction.OPEN_DRAFT_REVIEW
+            node.isTextDir && node.isDirectory ->
+                ProjectNodeAction.OPEN_CHAPTERS
+            node.isDirectory ->
+                ProjectNodeAction.TOGGLE_DIR
+            node.viewable ->
+                ProjectNodeAction.OPEN_FILE
+            else ->
+                ProjectNodeAction.NONE
+        }
+    }
+
     /**
      * Flattens [roots] according to [expandedPaths] while strictly respecting each node's
      * real workspace hierarchy.
@@ -115,11 +139,15 @@ object ProjectWorkspaceTreeModel {
         val result = mutableListOf<FlattenedTreeRow>()
         fun walk(nodes: List<WorkspaceSectionTree.Node>, depth: Int) {
             for (node in nodes) {
-                val expanded = node.isDirectory && node.relativePath in expandedPaths
+                val role = classifyRole(node)
+                val expandable = node.isDirectory &&
+                    !node.isTextDir &&
+                    role != ProjectNodeRole.DRAFT_BRANCH
+                val expanded = expandable && node.relativePath in expandedPaths
                 result += FlattenedTreeRow(
                     node = node,
                     depth = depth,
-                    role = classifyRole(node),
+                    role = role,
                     isExpanded = expanded,
                 )
                 if (expanded && node.children.isNotEmpty()) {
@@ -139,11 +167,11 @@ object ProjectWorkspaceTreeModel {
 
     /**
      * Default expanded top-level directories when entering a book's workspace tree.
-     * Expands formal manuscript / outline / prompt folders on entry, keeping draft-branch
-     * areas clearly visible.
+     * Expands real browsable folders (e.g. outline / prompt / draft dirs) on entry,
+     * skipping read-only dirs and the formal-manuscript pointer directory.
      */
     fun defaultExpandedPaths(roots: List<WorkspaceSectionTree.Node>): Set<String> =
-        roots.filter { it.isDirectory && !it.readOnly }
+        roots.filter { it.isDirectory && !it.readOnly && !it.isTextDir }
             .take(3)
             .map { it.relativePath }
             .toSet()
@@ -602,36 +630,50 @@ private fun WorkspaceTreeRow(
     val scheme = MaterialTheme.colorScheme
     val node = row.node
     val indent = (12 + row.depth * 18).dp
+    val action = ProjectWorkspaceTreeModel.resolveRowAction(row)
 
-    val onClick: () -> Unit = when {
-        row.role == ProjectNodeRole.DRAFT_BRANCH && node.isDirectory -> onOpenDraftReview
-        node.isDirectory -> onToggleDir
-        else -> onOpenFile
+    val rowClickModifier = if (action != ProjectNodeAction.NONE) {
+        Modifier.clickable {
+            when (action) {
+                ProjectNodeAction.OPEN_DRAFT_REVIEW -> onOpenDraftReview()
+                ProjectNodeAction.OPEN_CHAPTERS -> onOpenChapters()
+                ProjectNodeAction.TOGGLE_DIR -> onToggleDir()
+                ProjectNodeAction.OPEN_FILE -> onOpenFile()
+                ProjectNodeAction.NONE -> Unit
+            }
+        }
+    } else {
+        Modifier
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(rowClickModifier)
             .padding(start = indent, end = 12.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (node.isDirectory) {
+            val isToggleableDir = action == ProjectNodeAction.TOGGLE_DIR
             Icon(
-                imageVector = if (row.isExpanded) {
+                imageVector = if (isToggleableDir && row.isExpanded) {
                     Icons.Outlined.KeyboardArrowDown
                 } else {
                     Icons.AutoMirrored.Filled.KeyboardArrowRight
                 },
-                contentDescription = stringResource(
-                    if (row.isExpanded) R.string.projects_tree_collapse else R.string.projects_tree_expand,
-                ),
+                contentDescription = if (isToggleableDir) {
+                    stringResource(
+                        if (row.isExpanded) R.string.projects_tree_collapse else R.string.projects_tree_expand,
+                    )
+                } else {
+                    null
+                },
                 modifier = Modifier.size(18.dp),
                 tint = scheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(4.dp))
             Icon(
-                imageVector = if (row.isExpanded) Icons.Outlined.FolderOpen else Icons.Outlined.Folder,
+                imageVector = if (isToggleableDir && row.isExpanded) Icons.Outlined.FolderOpen else Icons.Outlined.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = when (row.role) {
@@ -646,7 +688,11 @@ private fun WorkspaceTreeRow(
                 imageVector = Icons.Outlined.Description,
                 contentDescription = null,
                 modifier = Modifier.size(17.dp),
-                tint = scheme.onSurfaceVariant,
+                tint = if (action == ProjectNodeAction.NONE) {
+                    scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                } else {
+                    scheme.onSurfaceVariant
+                },
             )
         }
 
@@ -656,7 +702,11 @@ private fun WorkspaceTreeRow(
             text = node.name,
             fontSize = 14.sp,
             fontWeight = if (node.isDirectory) FontWeight.Medium else FontWeight.Normal,
-            color = scheme.onSurface,
+            color = if (action == ProjectNodeAction.NONE) {
+                scheme.onSurfaceVariant.copy(alpha = 0.65f)
+            } else {
+                scheme.onSurface
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
