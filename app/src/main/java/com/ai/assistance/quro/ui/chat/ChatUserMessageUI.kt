@@ -323,10 +323,8 @@ internal fun UserMessageBubble(
             // user.bottom(4) + spacedBy(2) + AssistantHeader.top(10) = 16.
             .padding(top = if (precededByUser) 14.dp else 10.dp, bottom = 4.dp),
     ) {
-        // Cap the bubble at 80% of the LazyColumn's available width (mirrors iOS
-        // proportional sizing; prevents single-line messages from spanning the
-        // full row and losing their "trailing bubble" shape).
-        val bubbleMaxWidth = this.maxWidth * 0.8f
+        // Cap the bubble at 82% of available width (Codex Host MessageItem.module.css).
+        val bubbleMaxWidth = this.maxWidth * 0.82f
     Row(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -387,7 +385,7 @@ internal fun UserMessageBubble(
                     ) {
                         val textColor = if (isQueued) secondaryTextColor else MaterialTheme.colorScheme.onSurface
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
-                        val shape = RoundedCornerShape(18.dp)
+                        val shape = RoundedCornerShape(com.ai.assistance.quro.ui.theme.CodexHostRadii.Panel)
                         val dashedStroke = if (isQueued) {
                             Modifier.drawBehind {
                                 val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
@@ -396,7 +394,7 @@ internal fun UserMessageBubble(
                                         floatArrayOf(6.dp.toPx(), 4.dp.toPx()), 0f
                                     ),
                                 )
-                                val r = 18.dp.toPx()
+                                val r = com.ai.assistance.quro.ui.theme.CodexHostRadii.Panel.toPx()
                                 drawRoundRect(
                                     color = secondaryTextColor.copy(alpha = 0.5f),
                                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
@@ -438,12 +436,12 @@ internal fun UserMessageBubble(
                                     // [T-in-chat-search] matches painted in place
                                     text = com.ai.assistance.quro.ui.chat.search.rememberChatSearchHighlighted(message.content, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY),
                                     color = textColor,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.5.sp),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.5.sp),
                                     modifier = bubbleModifier
                                         .background(bubbleBg, shape)
                                         .clip(shape)
                                         .then(dashedStroke)
-                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
                                 )
                             }
                         }

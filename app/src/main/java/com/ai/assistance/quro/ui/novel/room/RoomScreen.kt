@@ -3,10 +3,6 @@ package com.ai.assistance.quro.ui.novel.room
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +37,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -89,7 +85,12 @@ import com.ai.assistance.quro.ui.components.GlassIconButton
 import com.ai.assistance.quro.ui.components.glassDroplet
 import com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer
 import com.ai.assistance.quro.ui.theme.ChatColors
+import com.ai.assistance.quro.ui.theme.CodexHostChrome
+import com.ai.assistance.quro.ui.theme.CodexHostRadii
+import com.ai.assistance.quro.ui.theme.CodexHostRoleBadge
+import com.ai.assistance.quro.ui.theme.CodexHostRunProcessBar
 import com.ai.assistance.quro.ui.theme.GlassHazeStyles
+import com.ai.assistance.quro.ui.theme.RunProcessEntry
 import com.ai.assistance.quro.ui.theme.rememberGlassBlurEnabled
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.hazeEffect
@@ -99,9 +100,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * [T-novel-room-ui] 写作群聊页（布局参考 Codex Host 手机群聊：顶上薄纱标题栏 + 成员按钮，
- * 中间消息流——人话靠右、角色靠左带名字、系统提示居中小字，底部「谁在想」呼吸点 +
- * @ 补全 + 输入框）。点会话列表里的「群聊 · 标题」打开的就是这一页。
+ * [T-novel-room-ui] / [T-codex-host-mobile-ui] 写作群聊页：
+ * - 顶栏：Codex Host 风格 48dp 薄纱顶栏 + 成员数/运行态副标题 + 成员管理按钮
+ * - 消息流：用户气泡 22dp 圆角，成员气泡带头像 + 名字 + 发言角色标签（member.note）+ 群主标识，点头像/名字直达成员独立会话
+ * - 可展开运行过程：基于 Codex Host TurnProcessNodeView 的可折叠执行过程条，展示正在运行的成员与分工并可一键跳进该成员会话
+ * - 底部输入区：快捷 @ 提及按钮 + 带分工提示的 @ 候选条 + Codex Host 风格圆角输入框
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,11 +129,11 @@ fun RoomScreen(
     val busyIds = busyMap[roomId].orEmpty()
 
     var showMembers by rememberSaveable { mutableStateOf(false) }
+    var runProcessExpanded by rememberSaveable(roomId) { mutableStateOf(false) }
     var draft by rememberSaveable(roomId) { mutableStateOf("") }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.lastOrNull()?.seq) { if (messages.isNotEmpty()) listState.animateScrollToItem(0) }
 
-    // [T-motion-polish] 打开房间时记下分界线，之后来的新消息才浮入。
     val loaded = room?.id == roomId
     var revealBaseline by remember(roomId) { mutableStateOf<Long?>(null) }
     LaunchedEffect(roomId, loaded) {
@@ -138,7 +141,6 @@ fun RoomScreen(
     }
     val revealed = remember(roomId) { HashSet<String>() }
 
-    // [T-motion-polish] 列表一直铺到顶栏底下，顶栏背后真模糊（Android 12+，跟着「玻璃效果」设置走）。
     val blurOn = rememberGlassBlurEnabled()
     val haze = rememberHazeState(blurEnabled = blurOn)
     val dark = ChatColors.isDark
@@ -157,7 +159,7 @@ fun RoomScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = 14.dp,
                     end = 14.dp,
-                    top = topInset + 52.dp + 10.dp,
+                    top = topInset + CodexHostChrome.TopBarHeight + 10.dp,
                     bottom = 10.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -180,19 +182,51 @@ fun RoomScreen(
                             animate = animate,
                             onDone = { revealed += m.id },
                             modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
-                        ) { MessageRow(room, m) }
+                        ) { MessageRow(room, m, onOpenSession) }
                     }
                 }
             }
+
+            // Expandable run process bar (Codex Host TurnProcessNodeView pattern)
             AnimatedVisibility(visible = busyIds.isNotEmpty() && room != null, enter = fadeIn(), exit = fadeOut()) {
-                val names = room?.members?.filter { it.id in busyIds }?.joinToString("、") { it.displayName }.orEmpty()
-                ThinkingRow(names)
+                val activeMembers = room?.members?.filter { it.id in busyIds }.orEmpty()
+                val names = activeMembers.joinToString("、") { it.displayName }
+                val statusLabel = stringResource(R.string.room_run_process_running)
+                val entries = activeMembers.map { member ->
+                    val role = member.note.trim().ifBlank {
+                        if (room?.leaderMemberId == member.id) stringResource(R.string.room_leader) else null
+                    }
+                    RunProcessEntry(
+                        id = member.id,
+                        title = member.displayName,
+                        roleLabel = role,
+                        statusText = statusLabel,
+                        onOpenDetail = { onOpenSession(member.sessionId) },
+                    )
+                }
+                CodexHostRunProcessBar(
+                    summaryText = stringResource(R.string.room_thinking, names),
+                    countBadge = stringResource(R.string.room_run_process_count, activeMembers.size),
+                    expanded = runProcessExpanded,
+                    onToggle = { runProcessExpanded = !runProcessExpanded },
+                    entries = entries,
+                    openActionLabel = stringResource(R.string.room_run_process_open_session),
+                )
             }
+
             if (room != null) {
                 MentionChips(room, draft) { draft = it }
                 InputBar(
                     text = draft,
                     onText = { draft = it },
+                    onInsertMention = {
+                        draft = when {
+                            draft.isEmpty() -> "@"
+                            draft.endsWith("@") || draft.endsWith("＠") -> draft
+                            draft.endsWith(" ") -> "$draft@"
+                            else -> "$draft @"
+                        }
+                    },
                     onSend = {
                         val t = draft.trim()
                         if (t.isNotEmpty()) {
@@ -204,7 +238,7 @@ fun RoomScreen(
             }
         }
 
-        // 顶栏：和对话页同一套薄纱 + 水滴按钮。
+        // Thin 48dp Codex Host translucent top bar
         Row(
             Modifier
                 .fillMaxWidth()
@@ -216,7 +250,7 @@ fun RoomScreen(
                     } else Modifier,
                 )
                 .drawBehind {
-                    val extra = 32.dp.toPx()
+                    val extra = 28.dp.toPx()
                     drawRect(
                         Brush.verticalGradient(
                             0f to bg.copy(alpha = 0.78f),
@@ -230,7 +264,7 @@ fun RoomScreen(
                     )
                 }
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(52.dp)
+                .height(CodexHostChrome.TopBarHeight)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -257,10 +291,21 @@ fun RoomScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (room != null) {
+                    val memberText = stringResource(
+                        R.string.room_members_count,
+                        room.members.count { it.status != MemberStatus.REMOVED },
+                    )
+                    val subtitle = if (busyIds.isNotEmpty()) {
+                        "$memberText · ${stringResource(R.string.room_run_process_count, busyIds.size)}"
+                    } else {
+                        memberText
+                    }
                     Text(
-                        stringResource(R.string.room_members_count, room.members.count { it.status != MemberStatus.REMOVED }),
-                        fontSize = 12.sp,
+                        subtitle,
+                        fontSize = 11.sp,
                         color = ChatColors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -286,7 +331,7 @@ fun RoomScreen(
 
 private const val MESSAGE_WINDOW = 400
 
-/** 新消息浮入：透明 0→1、往上浮 3dp，约 0.2 秒（Codex Host runningReveal）。不用浮的直接显示。 */
+/** 新消息浮入：透明 0→1、往上浮 3dp，约 0.2 秒（Codex Host runningReveal）。 */
 @Composable
 private fun RevealOnArrive(
     animate: Boolean,
@@ -311,7 +356,11 @@ private fun RevealOnArrive(
 }
 
 @Composable
-private fun MessageRow(room: Room, m: RoomMessage) {
+private fun MessageRow(
+    room: Room,
+    m: RoomMessage,
+    onOpenSession: (String) -> Unit,
+) {
     when (m.kind) {
         AuthorKind.SYSTEM -> Text(
             m.text,
@@ -327,42 +376,67 @@ private fun MessageRow(room: Room, m: RoomMessage) {
                     fontSize = 15.sp,
                     color = ChatColors.primaryText,
                     modifier = Modifier
-                        .widthIn(max = 300.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .widthIn(max = 310.dp)
+                        .clip(RoundedCornerShape(CodexHostRadii.Panel))
                         .background(ChatColors.userBubble)
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
         }
         AuthorKind.AGENT -> {
             val member = room.member(m.memberId)
             val name = member?.displayName ?: "?"
+            val roleNote = member?.note?.trim().orEmpty()
+            val canOpenSession = member != null
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Avatar(name)
+                Box(
+                    modifier = if (canOpenSession) {
+                        Modifier.clickable { onOpenSession(member!!.sessionId) }
+                    } else Modifier,
+                ) {
+                    Avatar(name)
+                }
                 Spacer(Modifier.size(8.dp))
                 Column(Modifier.weight(1f, fill = false)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ChatColors.secondaryText)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = if (canOpenSession) {
+                            Modifier.clickable { onOpenSession(member!!.sessionId) }
+                        } else Modifier,
+                    ) {
+                        Text(
+                            name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = ChatColors.secondaryText,
+                        )
                         if (member != null && room.leaderMemberId == member.id) {
-                            Text(
-                                " · " + stringResource(R.string.room_leader),
-                                fontSize = 12.sp,
-                                color = ChatColors.tertiaryText,
+                            CodexHostRoleBadge(
+                                text = stringResource(R.string.room_leader),
+                                accent = true,
                             )
                         }
+                        if (roleNote.isNotEmpty()) {
+                            CodexHostRoleBadge(text = roleNote)
+                        }
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     SelectionContainer {
                         Text(
                             highlightMentions(m.text, room),
                             fontSize = 15.sp,
                             color = ChatColors.primaryText,
                             modifier = Modifier
-                                .widthIn(max = 300.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .widthIn(max = 310.dp)
+                                .clip(RoundedCornerShape(CodexHostRadii.Xl))
                                 .background(ChatColors.secondaryBg)
-                                .border(0.5.dp, ChatColors.separator, RoundedCornerShape(18.dp))
-                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                                .border(
+                                    CodexHostChrome.HairlineThickness,
+                                    ChatColors.separator,
+                                    RoundedCornerShape(CodexHostRadii.Xl),
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     }
                 }
@@ -410,51 +484,14 @@ private fun highlightMentions(text: String, room: Room) = buildAnnotatedString {
     }
 }
 
-/** 「某某 在想…」+ 三个呼吸点（节奏照 Codex Host 的 typing 指示）。 */
-@Composable
-private fun ThinkingRow(names: String) {
-    val t = rememberInfiniteTransition(label = "roomThinking")
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(3) { i ->
-            val a by t.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    tween(600, delayMillis = i * 180, easing = FastOutSlowInEasing),
-                    RepeatMode.Reverse,
-                ),
-                label = "dot$i",
-            )
-            Box(
-                Modifier
-                    .padding(end = 4.dp)
-                    .size(6.dp)
-                    .alpha(a)
-                    .clip(CircleShape)
-                    .background(ChatColors.secondaryText),
-            )
-        }
-        Spacer(Modifier.size(4.dp))
-        Text(
-            stringResource(R.string.room_thinking, names),
-            fontSize = 12.sp,
-            color = ChatColors.secondaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** 输入框末尾正在打 @ 名字时，给出成员候选；点一下补全。 */
+/** 输入框末尾正在打 @ 名字时，给出带角色分工的成员候选；点一下补全。 */
 @Composable
 private fun MentionChips(room: Room, draft: String, onPick: (String) -> Unit) {
     val q = RoomMentionDraft.pendingQuery(draft) ?: return
     val candidates = RoomMentionDraft.candidates(room, q)
     if (candidates.isEmpty()) return
     val dark = ChatColors.isDark
+    val memberByName = remember(room.members) { room.members.associateBy { it.displayName } }
     Row(
         Modifier
             .fillMaxWidth()
@@ -463,21 +500,41 @@ private fun MentionChips(room: Room, draft: String, onPick: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (name in candidates) {
-            Text(
-                "@$name",
-                fontSize = 14.sp,
-                color = ChatColors.primaryText,
+            val role = memberByName[name]?.note?.trim().orEmpty()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .glassDroplet(dark, RoundedCornerShape(50))
                     .clickable { onPick(RoomMentionDraft.complete(draft, name)) }
                     .padding(horizontal = 12.dp, vertical = 7.dp),
-            )
+            ) {
+                Text(
+                    "@$name",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ChatColors.primaryText,
+                )
+                if (role.isNotEmpty()) {
+                    Text(
+                        role,
+                        fontSize = 11.sp,
+                        color = ChatColors.tertiaryText,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun InputBar(text: String, onText: (String) -> Unit, onSend: () -> Unit) {
+private fun InputBar(
+    text: String,
+    onText: (String) -> Unit,
+    onInsertMention: () -> Unit,
+    onSend: () -> Unit,
+) {
     val dark = ChatColors.isDark
     Row(
         Modifier
@@ -485,9 +542,20 @@ private fun InputBar(text: String, onText: (String) -> Unit, onSend: () -> Unit)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
             .glassDroplet(dark, RoundedCornerShape(24.dp))
-            .padding(start = 4.dp, end = 4.dp),
+            .padding(start = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconButton(
+            onClick = onInsertMention,
+            modifier = Modifier.size(38.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AlternateEmail,
+                contentDescription = stringResource(R.string.room_insert_mention),
+                tint = ChatColors.secondaryText,
+                modifier = Modifier.size(19.dp),
+            )
+        }
         TextField(
             value = text,
             onValueChange = onText,

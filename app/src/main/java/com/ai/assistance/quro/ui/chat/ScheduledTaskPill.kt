@@ -130,6 +130,9 @@ internal fun ScheduledTaskPill(currentSessionId: () -> String) {
     // and the task-list change that follows recomposes this with the real id.
     val sessionId = currentSessionId()
 
+    // [T-codex-host-mobile-ui] Horizontal main/sub-session tabs right under the chat title bar.
+    ActiveSessionTabStrip(currentSessionId = sessionId)
+
     val jobs = ScheduledPillModel.jobs(sessionId, tasks, running.keys, now) {
         ScheduledSessionHold.upstreamUnfinished(it, tasks, running.keys, agentJobs, now)
     }

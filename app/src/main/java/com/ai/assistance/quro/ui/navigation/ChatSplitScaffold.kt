@@ -944,6 +944,13 @@ fun ChatSplitScaffoldRoute(
             }
         },
         listPane = { selectedSessionId, draftPlaceholderId, onSessionSelected ->
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.ai.assistance.quro.ui.sessions.LocalDrawerExtraActions provides
+                    com.ai.assistance.quro.ui.sessions.DrawerExtraActions(
+                        onProjects = { navController.safeNavigate(Routes.NOVEL_PROJECTS) },
+                        onMore = { navController.safeNavigate(Routes.MORE_TOOLS) },
+                    ),
+            ) {
             com.ai.assistance.quro.ui.sessions.SessionListScreen(
                 chatRepository = chatRepository,
                 providerRepository = providerRepository,
@@ -978,6 +985,7 @@ fun ChatSplitScaffoldRoute(
                 // never persisted — see the listPane param docs.
                 draftPlaceholderId = draftPlaceholderId,
             )
+            }
         },
         detailPane = { sessionId, onBackInPane, onNewChatInPane, onMoveToInPane,
             onToggleSidebar, sidebarCollapsed ->
@@ -994,6 +1002,16 @@ fun ChatSplitScaffoldRoute(
                     onOpenSession = { memberSessionId -> onMoveToInPane(memberSessionId) },
                 )
             } else
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.ai.assistance.quro.ui.chat.LocalSessionTabBridge provides
+                    com.ai.assistance.quro.ui.chat.SessionTabBridge(
+                        chatRepository = chatRepository,
+                        onSelectSession = onMoveToInPane,
+                        isGroupRoomAnchor = { rootId ->
+                            com.ai.assistance.quro.core.novel.room.RoomRuntime.roomIdForSession(roomContext, rootId) != null
+                        },
+                    ),
+            ) {
             com.ai.assistance.quro.ui.chat.ChatScreen(
                 // The pane navigator's contentKey IS the session id, so a
                 // draft ("__new__…") flows through unchanged and ChatScreen's
@@ -1057,6 +1075,7 @@ fun ChatSplitScaffoldRoute(
                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
                 onEditProviderClick = { id -> navController.safeNavigate(Routes.providerDetail(id)) },
             )
+            }
         },
     )
 }
