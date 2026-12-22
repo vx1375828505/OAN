@@ -602,6 +602,16 @@ class MinisApp : Application(), ImageLoaderFactory {
         runCatching {
             com.ai.assistance.quro.agent.runtime.AgentDirectory.syncFromDefinitions(providerRepository.subAgents)
         }.onFailure { AppLogger.warning("MinisApp", "agent roster sync skipped: ${it.message}") }
+        // [T-agent-presets] One-shot seed of the six writing roles, off the main thread.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val added = com.ai.assistance.quro.data.repository.WritingAgentPresetSeeder
+                    .ensureSeeded(this@MinisApp, providerRepository)
+                if (added.isNotEmpty()) {
+                    com.ai.assistance.quro.agent.runtime.AgentDirectory.syncFromDefinitions(providerRepository.subAgents)
+                }
+            }.onFailure { AppLogger.warning("MinisApp", "writing preset seed skipped: ${it.message}") }
+        }
         // [T-provider-quota] Upstream balance / quota cache; refreshes only while
         // the app is in the foreground.
         com.ai.assistance.quro.quota.QuotaStore.start(this, providerRepository)

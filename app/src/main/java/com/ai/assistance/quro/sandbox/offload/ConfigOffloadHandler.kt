@@ -1,7 +1,9 @@
 package com.ai.assistance.quro.sandbox.offload
 
 import com.ai.assistance.quro.config.ConfigBridge
+import com.ai.assistance.quro.config.plan.ConfigWriteAuthority
 import com.ai.assistance.quro.logging.AppLogger
+import com.ai.assistance.quro.sandbox.ExecutionCoordinator
 import com.ai.assistance.quro.sandbox.NativeOffloadHandler
 import com.ai.assistance.quro.sandbox.NativeOffloadRequest
 import com.ai.assistance.quro.sandbox.NativeOffloadResult
@@ -44,6 +46,9 @@ class ConfigOffloadHandler : NativeOffloadHandler {
         const val EXIT_TIMEOUT = 124
         const val EXIT_USER_REJECTED = 125
         const val EXIT_PERMISSION_DENIED = 126
+
+        /** Subcommands that queue a settings change. */
+        val WRITE_SUBCOMMANDS = setOf("set", "add", "set-batch", "audit-revert")
 
         const val HELP_TEXT =
             "minis-config - read or change Minis app settings (logged + revertable)\n" +
@@ -139,6 +144,17 @@ class ConfigOffloadHandler : NativeOffloadHandler {
         }
 
         val sub = args.positional.firstOrNull() ?: return cmdListTopics(args)
+        // [T-config-child-no-write] Writes are queued for confirmation only
+        // from the main conversation; a child session is refused up front.
+        if (sub in WRITE_SUBCOMMANDS) {
+            ConfigWriteAuthority.denialFor(request.sessionId, ExecutionCoordinator::mountedSessionIdFor)?.let { reason ->
+                return envelopeResult(args, JSONObject().apply {
+                    put("ok", false)
+                    put("error", "permission_denied")
+                    put("reason", reason)
+                })
+            }
+        }
         return try {
             when (sub) {
                 "list-topics" -> cmdListTopics(args)
