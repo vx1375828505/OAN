@@ -159,8 +159,8 @@ fun ModelGroupsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.model_groups_model_groups)) },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.model_groups_model_groups),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.model_group_detail_back))

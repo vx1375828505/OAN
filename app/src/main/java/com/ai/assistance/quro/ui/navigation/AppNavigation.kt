@@ -244,6 +244,12 @@ object Routes {
     fun novelSections(workId: String) = "novel_sections/${android.net.Uri.encode(workId)}"
     fun novelSectionFile(workId: String, path: String) =
         "novel_section_file/${android.net.Uri.encode(workId)}?path=${android.net.Uri.encode(path)}"
+
+    // [T-codex-host-mobile-ui] 独立「更多」收纳页 & 「项目」两级工作树路由。
+    const val MORE_TOOLS = "more_tools"
+    const val NOVEL_PROJECTS = "novel_projects"
+    const val NOVEL_PROJECT_TREE = "novel_project_tree/{workId}"
+    fun novelProjectTree(workId: String) = "novel_project_tree/${android.net.Uri.encode(workId)}"
     fun novelEditor(workId: String, chapterId: String) =
         "novel_editor/${android.net.Uri.encode(workId)}/${android.net.Uri.encode(chapterId)}"
 
@@ -1557,6 +1563,45 @@ fun AppNavigation(
                     },
                 )
             }
+        }
+
+        composable(Routes.MORE_TOOLS) {
+            com.ai.assistance.quro.ui.more.MoreToolsScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenNovelWriting = { navController.safeNavigate(Routes.NOVEL_WORKS) },
+                onOpenRelationGraph = { navController.safeNavigate(Routes.NOVEL_GRAPH) },
+            )
+        }
+
+        composable(Routes.NOVEL_PROJECTS) {
+            com.ai.assistance.quro.ui.novel.NovelProjectsScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenProjectTree = { workId ->
+                    navController.safeNavigate(Routes.novelProjectTree(workId))
+                },
+                onOpenBookshelf = { navController.safeNavigate(Routes.NOVEL_WORKS) },
+                onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
+            )
+        }
+
+        composable(
+            route = Routes.NOVEL_PROJECT_TREE,
+            arguments = listOf(
+                navArgument("workId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val workId = backStackEntry.arguments?.getString("workId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.novel.NovelProjectTreeScreen(
+                workId = workId,
+                onBack = { navController.safePopBackStack() },
+                onOpenChapters = { navController.safeNavigate(Routes.novelChapters(workId)) },
+                onOpenFile = { path ->
+                    navController.safeNavigate(Routes.novelSectionFile(workId, path))
+                },
+                onOpenBookshelf = { navController.safeNavigate(Routes.NOVEL_WORKS) },
+                onOpenMountSettings = { navController.safeNavigate(Routes.MOUNTED_FOLDERS) },
+            )
         }
 
         composable(

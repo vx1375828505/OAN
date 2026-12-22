@@ -109,8 +109,8 @@ fun SystemPermissionsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.system_permissions_title)) },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.system_permissions_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))

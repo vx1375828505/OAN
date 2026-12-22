@@ -143,8 +143,8 @@ fun BackgroundSettingsScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.bg_section_header)) },
+            com.ai.assistance.quro.ui.theme.CodexHostTopBar(
+                title = stringResource(R.string.bg_section_header),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)

@@ -3,4 +3,57 @@
     <!-- [T-phone-home] 手机抽屉（设计参考 Codex Host） -->
     <string name="drawer_sessions">會話</string>
     <string name="drawer_bookshelf">書架</string>
+    <string name="drawer_projects">專案</string>
+    <string name="drawer_more">更多</string>
+
+    <!-- [T-codex-host-mobile-ui] 獨立「更多」收納頁 -->
+    <string name="more_tools_title">更多</string>
+    <string name="more_tools_subtitle">寫作與設定工具統一收納於此，不再重複出現在設定頁中。</string>
+    <string name="more_tools_novel_writing_title">小說寫作</string>
+    <string name="more_tools_novel_writing_desc">作品書架、分卷目錄、章節與正文編輯器。</string>
+    <string name="more_tools_relation_graph_title">關係圖</string>
+    <string name="more_tools_relation_graph_desc">人物、勢力與劇情脈絡視覺化關係圖譜。</string>
+
+    <!-- [T-codex-host-mobile-ui] 「專案」入口與真實作品工作樹 -->
+    <string name="projects_title">專案</string>
+    <string name="projects_subtitle">點開作品直接檢視真實工作區目錄樹，正式稿與草稿分支清楚區分。</string>
+    <string name="projects_empty_title">尚未建立小說專案</string>
+    <string name="projects_empty_desc">掛載外部寫作工作區，或先在書架中新建一本作品。</string>
+    <string name="projects_open_bookshelf">書架</string>
+    <string name="projects_mount_workspace">掛載資料夾</string>
+    <string name="projects_tree_title">作品工作樹</string>
+    <string name="projects_tree_no_workspace_title">未綁定工作區目錄</string>
+    <string name="projects_tree_no_workspace_desc">此作品位於應用程式本地索引中，可直接開啟章節編輯，或掛載外部工作區目錄。</string>
+    <string name="projects_tree_open_chapters">章節正文</string>
+    <string name="projects_tree_open_drafts">草稿審核</string>
+    <string name="projects_tree_pending_drafts_badge">待審草稿 (%1$d)</string>
+    <string name="projects_tree_draft_branch_badge">草稿分支</string>
+    <string name="projects_tree_draft_badge">草稿</string>
+    <string name="projects_tree_formal_badge">正式稿</string>
+    <string name="projects_tree_readonly_badge">唯讀</string>
+    <string name="projects_tree_empty_dir">目前工作區目錄為空。</string>
+    <string name="projects_tree_bookshelf_shortcut">書架</string>
+    <string name="projects_tree_expand">展開目錄</string>
+    <string name="projects_tree_collapse">折疊目錄</string>
+
+    <!-- [T-codex-host-mobile-ui] 橫向主/子會話標籤列 -->
+    <string name="session_tabs_main_label">主會話</string>
+    <string name="session_tabs_sub_fallback">子會話</string>
+
+    <!-- [T-codex-host-mobile-ui] 寫作群聊可展開執行過程與快捷提及 -->
+    <string name="room_run_process_count">%1$d 人執行中</string>
+    <string name="room_run_process_running">執行中</string>
+    <string name="room_run_process_open_session">檢視會話</string>
+    <string name="room_insert_mention">提及成員</string>
+
+    <!-- [T-codex-host-mobile-ui] 按需啟動系統權限引導 -->
+    <string name="startup_perm_open_settings">前往設定</string>
+    <string name="startup_perm_not_now">稍後再說</string>
+    <string name="startup_perm_open_settings_failed">無法開啟系統設定頁，可稍後在系統設定中手動開啟。</string>
+    <string name="startup_perm_all_files_title">補充工作區檔案存取權限</string>
+    <string name="startup_perm_all_files_body">你已掛載小說工作區目錄，開啟所有檔案存取權限後可穩定讀寫正文與草稿。拒絕不影響正常進入首頁。</string>
+    <string name="startup_perm_exact_alarm_title">補充精確鬧鐘權限</string>
+    <string name="startup_perm_exact_alarm_body">你已啟用排程任務，開啟精確鬧鐘權限後任務可準時觸發。拒絕不影響正常進入首頁。</string>
+    <string name="startup_perm_battery_title">補充背景電池最佳化白名單</string>
+    <string name="startup_perm_battery_body">你已啟用排程任務，關閉電池最佳化可避免背景被系統回收。拒絕不影響正常進入首頁。</string>
 </resources>

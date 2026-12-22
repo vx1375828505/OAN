@@ -622,6 +622,9 @@ class MainActivity : ComponentActivity() {
                 // a floating banner over every screen (iOS ContentView).
                 com.ai.assistance.quro.ui.settings.NetworkAlertBannerHost(navController)
 
+                // [T-codex-host-mobile-ui] Centralized, non-blocking startup permission check.
+                com.ai.assistance.quro.ui.permissions.StartupPermissionHost()
+
                 // [T-oan-self-update] A newer OAN release: ask once a day.
                 com.ai.assistance.quro.ui.settings.UpdateLaunchPrompt()
             }

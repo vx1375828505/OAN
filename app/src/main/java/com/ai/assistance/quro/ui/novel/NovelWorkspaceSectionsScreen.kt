@@ -501,9 +501,9 @@ fun NovelWorkspaceFileScreen(
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
 
-    var text by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
+    var text by remember(workId, relativePath) { mutableStateOf<String?>(null) }
+    var error by remember(workId, relativePath) { mutableStateOf<String?>(null) }
+    var isLoading by remember(workId, relativePath) { mutableStateOf(true) }
     val tooBig = stringResource(R.string.novel_sections_file_too_big)
     val missing = stringResource(R.string.novel_sections_file_missing)
 
