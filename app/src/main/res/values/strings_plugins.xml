@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">Plugins</string>
+    <string name="plugins_import_cd">Import local plugin</string>
+    <string name="plugins_market_action">Plugin Market</string>
+    <string name="plugins_market_tbd_hint">The third-party plugin community source is not decided yet. No fixed address is bound.</string>
+    <string name="plugins_empty_title">No plugins yet</string>
+    <string name="plugins_empty_subtitle">Tap + in the top-left corner to import a local .oaoplugin package, or open Plugin Market in the top-right corner.</string>
+    <string name="plugins_section_pending">Pending</string>
+    <string name="plugins_section_installed">Installed</string>
+    <string name="plugins_status_not_installed">Not installed</string>
+    <string name="plugins_status_installed">Installed</string>
+    <string name="plugins_action_ai_check_install">AI Check &amp; Install</string>
+    <string name="plugins_action_checking">Checking…</string>
+    <string name="plugins_action_uninstall">Uninstall</string>
+    <string name="plugins_dialog_title_available">Plugin Available</string>
+    <string name="plugins_dialog_title_unavailable">Plugin Unavailable</string>
+    <string name="plugins_dialog_close_cd">Close</string>
+    <string name="plugins_dialog_reason_prefix">Incompatibility reason: %1$s</string>
+    <string name="plugins_dialog_install_question">Install this plugin?</string>
+    <string name="plugins_dialog_yes">Yes</string>
+    <string name="plugins_dialog_no">No</string>
+    <string name="plugins_import_unsupported_format">Only .oaoplugin packages are supported.</string>
+    <string name="plugins_import_failed">Could not import the plugin package.</string>
+    <string name="plugins_import_added">Added to pending list (not installed).</string>
+    <string name="plugins_install_success">Plugin installed.</string>
+    <string name="plugins_install_failed">Could not install the plugin: %1$s</string>
+    <string name="plugins_uninstall_success">Plugin uninstalled.</string>
+    <string name="plugins_uninstall_failed">Could not uninstall the plugin.</string>
+    <string name="plugins_version_format">v%1$s</string>
+    <string name="plugins_more_section_title">Installed Plugins</string>
+    <string name="plugins_feature_missing_entry">This plugin has no displayable page.</string>
+    <string name="plugins_feature_uninstalled">This plugin has been stopped or uninstalled.</string>
+    <string name="plugins_feature_load_error">Could not load the plugin page.</string>
+    <string name="plugins_no_summary">No description provided.</string>
+</resources>
