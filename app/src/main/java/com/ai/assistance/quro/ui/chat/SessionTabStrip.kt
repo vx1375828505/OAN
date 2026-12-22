@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import com.ai.assistance.quro.data.repository.ChatRepository
 data class SessionTabBridge(
     val chatRepository: ChatRepository,
     val onSelectSession: (String) -> Unit,
+    val isGroupRoomAnchor: (String) -> Boolean = { false },
 )
 
 internal val LocalSessionTabBridge = staticCompositionLocalOf<SessionTabBridge?> { null }
@@ -66,6 +68,11 @@ object SessionTabModel {
         val parent = currentSession.parentSessionId?.trim().orEmpty()
         return if (parent.isNotEmpty()) parent else currentSession.id
     }
+
+    fun isGroupRoomRoot(
+        rootSessionId: String?,
+        isGroupRoomAnchor: (String) -> Boolean,
+    ): Boolean = !rootSessionId.isNullOrBlank() && isGroupRoomAnchor(rootSessionId)
 
     fun buildTabs(
         currentSessionId: String,
@@ -117,12 +124,16 @@ internal fun ActiveSessionTabStrip(
         val current = bridge.chatRepository.getSession(currentSessionId)
         value = SessionTabModel.resolveRootSessionId(current)
     }
+    val isGroupRoom = remember(rootId, bridge) {
+        SessionTabModel.isGroupRoomRoot(rootId, bridge.isGroupRoomAnchor)
+    }
     val familySessions by produceState<List<ChatSessionEntity>>(
         initialValue = emptyList(),
         key1 = rootId,
+        key2 = isGroupRoom,
     ) {
         val root = rootId
-        if (root.isNullOrBlank()) {
+        if (root.isNullOrBlank() || isGroupRoom) {
             value = emptyList()
         } else {
             bridge.chatRepository.observeSessionFamily(root).collect { value = it }
@@ -132,7 +143,7 @@ internal fun ActiveSessionTabStrip(
     SessionTabStripHost(
         currentSessionId = currentSessionId,
         familySessions = familySessions,
-        isGroupRoom = false,
+        isGroupRoom = isGroupRoom,
         onSelectSession = bridge.onSelectSession,
         modifier = modifier,
     )

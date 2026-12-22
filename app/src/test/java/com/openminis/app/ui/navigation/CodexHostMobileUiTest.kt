@@ -224,6 +224,101 @@ class CodexHostMobileUiTest {
     }
 
     @Test
+    fun `group room member sessions suppress session tab strip while preserving entry and normal switching`() {
+        val anchor = ChatSessionEntity(
+            id = "room_anchor_1",
+            title = "写作群聊",
+            modelId = "m1",
+            createdAt = 100L,
+            updatedAt = 200L,
+            parentSessionId = null,
+        )
+        val member1 = ChatSessionEntity(
+            id = "room_member_1",
+            title = "总编",
+            modelId = "m1",
+            createdAt = 110L,
+            updatedAt = 210L,
+            parentSessionId = anchor.id,
+        )
+        val member2 = ChatSessionEntity(
+            id = "room_member_2",
+            title = "设定师",
+            modelId = "m1",
+            createdAt = 120L,
+            updatedAt = 220L,
+            parentSessionId = anchor.id,
+        )
+        val isGroupAnchor: (String) -> Boolean = { it == anchor.id }
+
+        // Group member opened via avatar or run bar resolves root to room anchor and suppresses tabs
+        val memberRoot = SessionTabModel.resolveRootSessionId(member1)
+        assertEquals(anchor.id, memberRoot)
+        assertEquals(anchor.id, member1.parentSessionId)
+        assertTrue(SessionTabModel.isGroupRoomRoot(memberRoot, isGroupAnchor))
+        assertTrue(
+            SessionTabModel.buildTabs(
+                currentSessionId = member1.id,
+                familySessions = listOf(anchor, member1, member2),
+                isGroupRoom = SessionTabModel.isGroupRoomRoot(memberRoot, isGroupAnchor),
+                mainFallbackLabel = "Main",
+                subFallbackLabel = "Sub",
+            ).isEmpty(),
+        )
+
+        // Normal main/sub-session family is unaffected and switches cleanly
+        val normalRoot = ChatSessionEntity(
+            id = "normal_root",
+            title = "普通对话",
+            modelId = "m1",
+            createdAt = 300L,
+            updatedAt = 400L,
+            parentSessionId = null,
+        )
+        val normalSub = ChatSessionEntity(
+            id = "normal_sub",
+            title = "子代理",
+            modelId = "m1",
+            createdAt = 310L,
+            updatedAt = 410L,
+            parentSessionId = normalRoot.id,
+        )
+        val normalRootId = SessionTabModel.resolveRootSessionId(normalSub)
+        assertEquals(normalRoot.id, normalRootId)
+        assertFalse(SessionTabModel.isGroupRoomRoot(normalRootId, isGroupAnchor))
+        val normalTabs = SessionTabModel.buildTabs(
+            currentSessionId = normalSub.id,
+            familySessions = listOf(normalRoot, normalSub),
+            isGroupRoom = SessionTabModel.isGroupRoomRoot(normalRootId, isGroupAnchor),
+            mainFallbackLabel = "Main",
+            subFallbackLabel = "Sub",
+        )
+        assertEquals(listOf(normalRoot.id, normalSub.id), normalTabs.map { it.sessionId })
+        assertTrue(normalTabs[1].isSelected)
+        assertFalse(SessionTabModel.isGroupRoomRoot(null, isGroupAnchor))
+        assertFalse(SessionTabModel.isGroupRoomRoot("   ", isGroupAnchor))
+
+        // Source guards: no hardcoded isGroupRoom = false, real RoomRuntime wiring, member entry & back preserved
+        val tabStripSrc = ProductionSources.read("ui/chat/SessionTabStrip.kt")
+        assertFalse(
+            "ActiveSessionTabStrip must not hardcode isGroupRoom = false",
+            tabStripSrc.contains("isGroupRoom = false"),
+        )
+        assertTrue(tabStripSrc.contains("SessionTabModel.isGroupRoomRoot(rootId, bridge.isGroupRoomAnchor)"))
+        assertTrue(tabStripSrc.contains("if (root.isNullOrBlank() || isGroupRoom)"))
+
+        val scaffoldSrc = ProductionSources.read("ui/navigation/ChatSplitScaffold.kt")
+        assertTrue(scaffoldSrc.contains("isGroupRoomAnchor = { rootId ->"))
+        assertTrue(scaffoldSrc.contains("RoomRuntime.roomIdForSession(roomContext, rootId) != null"))
+        assertTrue(scaffoldSrc.contains("onOpenSession = { memberSessionId -> onMoveToInPane(memberSessionId) }"))
+        assertTrue(scaffoldSrc.contains("onBack = onBackInPane"))
+
+        val roomSrc = ProductionSources.read("ui/novel/room/RoomScreen.kt")
+        assertTrue(roomSrc.contains("onOpenDetail = { onOpenSession(member.sessionId) }"))
+        assertTrue(roomSrc.contains("Modifier.clickable { onOpenSession(member!!.sessionId) }"))
+    }
+
+    @Test
     fun `startup permission policy audits SDK runtime permissions, skips granted or prompted, and excludes on-demand`() {
         // Android 10 (API 29): READ + WRITE external storage
         assertEquals(

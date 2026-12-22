@@ -1007,6 +1007,9 @@ fun ChatSplitScaffoldRoute(
                     com.ai.assistance.quro.ui.chat.SessionTabBridge(
                         chatRepository = chatRepository,
                         onSelectSession = onMoveToInPane,
+                        isGroupRoomAnchor = { rootId ->
+                            com.ai.assistance.quro.core.novel.room.RoomRuntime.roomIdForSession(roomContext, rootId) != null
+                        },
                     ),
             ) {
             com.ai.assistance.quro.ui.chat.ChatScreen(
