@@ -254,6 +254,14 @@ object ConfigReadableStrings {
         "Password provided (value hidden)" to R.string.cfgr_password_provided_value_hidden,
         "Delete proxy “%@”; routes that used it connect directly" to R.string.cfgr_delete_proxy_x_routes_that_used_it_connect_directly,
         "Proxy “%1\$@” – %2\$@" to R.string.cfgr_proxy_x_x,
+        "Skill “%1\$@” – %2\$@" to R.string.cfgr_skill_x_x,
+        "MCP server “%1\$@” – %2\$@" to R.string.cfgr_mcp_server_x_x,
+        "MCP servers" to R.string.cfgr_mcp_servers,
+        "Skills" to R.string.cfgr_skills,
+        "URL" to R.string.cfgr_url,
+        "Command" to R.string.cfgr_command,
+        "Add MCP server “%@”" to R.string.cfgr_add_mcp_server_x,
+        "Remove MCP server “%@”" to R.string.cfgr_remove_mcp_server_x,
     )
 
     /** The format for [key] in [context]'s language, or null for an unknown key. */

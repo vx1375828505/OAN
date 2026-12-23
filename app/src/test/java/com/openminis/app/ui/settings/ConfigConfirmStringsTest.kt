@@ -102,6 +102,7 @@ class ConfigConfirmStringsTest {
         // (Text(item.verb.uppercased()) / Text(item.displayName)).
         assertTrue(dialog.contains("text = verb.uppercase()"))
         assertTrue(dialog.contains("text = item.displayName"))
-        assertTrue(dialog.contains(".alpha(if (item.isApproved) 1f else 0.45f)"))
+        assertTrue(dialog.contains("config_confirm_impact_header"))
+        assertTrue(!dialog.contains("SettingsSwitch"))
     }
 }

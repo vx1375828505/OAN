@@ -147,7 +147,17 @@ class ConfigOffloadHandler : NativeOffloadHandler {
         // [T-config-child-no-write] Writes are queued for confirmation only
         // from the main conversation; a child session is refused up front.
         if (sub in WRITE_SUBCOMMANDS) {
-            ConfigWriteAuthority.denialFor(request.sessionId, ExecutionCoordinator::mountedSessionIdFor)?.let { reason ->
+            val bound = com.ai.assistance.quro.sandbox.OffloadSessionBinder.resolve(request.peerPid)
+            val terminal = bound is com.ai.assistance.quro.sandbox.OffloadSessionBinder.Bound.Terminal
+            val sessionId = when (bound) {
+                is com.ai.assistance.quro.sandbox.OffloadSessionBinder.Bound.Session -> bound.sessionId
+                else -> null
+            }
+            ConfigWriteAuthority.denialFor(
+                sessionId,
+                ExecutionCoordinator::mountedSessionIdFor,
+                terminal = terminal,
+            )?.let { reason ->
                 return envelopeResult(args, JSONObject().apply {
                     put("ok", false)
                     put("error", "permission_denied")

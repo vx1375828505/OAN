@@ -79,10 +79,12 @@ internal class FreshProcessShell(
         // call frame and would otherwise be unreachable, so tapping Stop
         // would leave the command running with no way to cancel it.
         live = process
+        OffloadSessionBinder.bindSession(OffloadSessionBinder.pidOf(process), sessionId)
         if (stopped) {
             // Stop arrived between the check and the spawn. Honour it rather
             // than running a command the user already cancelled.
             runCatching { process.destroyForcibly() }
+            OffloadSessionBinder.unbind(OffloadSessionBinder.pidOf(process))
             live = null
             return@withContext Pair("[Cancelled]", CANCELLED_EXIT)
         }
@@ -221,6 +223,7 @@ internal class FreshProcessShell(
         }
 
         live = null
+        OffloadSessionBinder.unbind(OffloadSessionBinder.pidOf(process))
         statusHandle = null
         runCatching { statusFile.delete() }
         runCatching { File(statusFile.path + ".pid").delete() }

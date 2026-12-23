@@ -18,9 +18,10 @@ class ConfigWriteAuthorityTest {
     }
 
     @Test
-    fun `an interactive terminal with no chat may write`() {
-        assertNull(ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null))
-        assertNull(ConfigWriteAuthority.denialFor("", noMounts, isChildSession = null))
+    fun `a missing session id is refused unless the host marked the caller as the terminal`() {
+        assertEquals(ConfigWriteAuthority.DENIAL_REASON, ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null))
+        assertEquals(ConfigWriteAuthority.DENIAL_REASON, ConfigWriteAuthority.denialFor("", noMounts, isChildSession = null))
+        assertNull(ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null, terminal = true))
     }
 
     @Test

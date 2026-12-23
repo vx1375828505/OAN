@@ -2238,8 +2238,8 @@
     <string name="agent_tools_browser_footer">Browse the web in the in-app browser: open pages, read them, click and type. Stable and on by default. When off, the tool is removed from every conversation — the model does not see it at all.</string>
     <string name="agent_tools_agents">Agents</string>
     <string name="agent_tools_agents_footer">Hand self-contained sub-tasks to sub agents that work in their own hidden sessions and report back. The same tool also lets the assistant check on or stop what it started. Configure the roster under Settings › Agents › Sub Agents.</string>
-    <string name="settings_agents">Sub Agents</string>
-    <string name="settings_agents_subtitle">Named agents the assistant can delegate to</string>
+    <string name="settings_agents">Agent</string>
+    <string name="settings_agents_subtitle">Writing roles the assistant can delegate to</string>
     <string name="agent_settings_allow">Allow agents</string>
     <string name="agent_settings_allow_footer">Delegate self-contained sub-tasks to a sub agent that works in its own hidden session and reports back. The same tool also lets the assistant check on or stop what it started. Several agents can run at once, so a large fan-out uses correspondingly more of your quota. On by default; when off, it is not offered to the model at all.</string>
     <string name="agent_settings_sub_model">Model for simple tasks</string>
@@ -2289,10 +2289,11 @@
     <string name="agent_detail_escalation_value">The agent asked for a stronger model</string>
     <string name="agent_detail_delivery">Delivery</string>
     <string name="agent_detail_delivery_value">Result posted as a new message</string>
-    <string name="sub_agents_title">Sub Agents</string>
-    <string name="sub_agents_add">Add Sub Agent</string>
-    <string name="sub_agents_list_header">Sub Agents</string>
-    <string name="sub_agents_list_footer">The assistant picks a sub agent by its description, so write the description as \u201cwhen to use this\u201d. Order is the order it sees them in.</string>
+    <string name="sub_agents_title">Agents</string>
+    <string name="sub_agents_add">Add Agent</string>
+    <string name="sub_agents_list_header">Agents</string>
+    <string name="sub_agents_list_footer">The assistant picks an agent by its description, so write the description as \u201cwhen to use this\u201d. Order is the order it sees them in. A single task request is not written back into the preset.</string>
+    <string name="sub_agent_restore_default">Restore default</string>
     <string name="sub_agent_name">Name</string>
     <string name="sub_agent_description">When to use it</string>
     <string name="sub_agent_description_footer">The main model reads this to decide what to delegate here. Keep it short and concrete — it costs tokens on every request.</string>

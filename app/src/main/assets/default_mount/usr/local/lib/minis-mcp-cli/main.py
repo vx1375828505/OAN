@@ -31,6 +31,7 @@ stay pure-local (servers.json only) and never touch the daemon.
 import json
 import os
 import socket
+import subprocess
 import sys
 import time
 
@@ -542,7 +543,11 @@ def cmd_add(args, pretty):
         _fail("OAuth flags require --oauth-client-id, --oauth-auth-endpoint and "
               "--oauth-token-endpoint", "PARSE_ERROR", name, pretty)
 
-    config.upsert_server(name, server)
+    # Global MCP writes go through minis-config so the user confirms
+    # before servers.json changes. A child session is refused there.
+    payload = dict(server)
+    payload["id"] = name
+    _minis_config(["add", "mcp", json.dumps(payload, ensure_ascii=False)], pretty)
     out = {"added": name, "config": server}
     if wants_oauth:
         out["oauth_note"] = (
@@ -554,12 +559,28 @@ def cmd_add(args, pretty):
     _emit(out, pretty)
 
 
+def _minis_config(args, pretty):
+    """Queue a confirmed MCP settings change. Does not write servers.json itself."""
+    try:
+        proc = subprocess.run(
+            ["minis-config"] + args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=180,
+            universal_newlines=True,
+        )
+    except Exception as exc:  # noqa: BLE001
+        _fail("minis-config failed: %s" % exc, "MCP_ERROR", None, pretty)
+    if proc.returncode != 0:
+        detail = (proc.stdout or proc.stderr or "minis-config refused the change").strip()
+        _fail(detail, "NOT_ALLOWED" if proc.returncode == 126 else "MCP_ERROR", None, pretty)
+
+
 def cmd_remove(args, pretty):
     name = args[0] if args else None
     if not name:
         _fail("usage: remove <server>", "PARSE_ERROR", None, pretty)
-    if not config.remove_server(name):
-        _fail("server not found: %s" % name, "NOT_FOUND", name, pretty)
+    _minis_config(["set", "mcp.remove", json.dumps(name)], pretty)
     _emit({"removed": name}, pretty)
 
 
@@ -567,8 +588,7 @@ def cmd_set_enabled(args, pretty, enabled):
     name = args[0] if args else None
     if not name:
         _fail("usage: %s <server>" % ("enable" if enabled else "disable"), "PARSE_ERROR", None, pretty)
-    if not config.set_enabled(name, enabled):
-        _fail("server not found: %s" % name, "NOT_FOUND", name, pretty)
+    _minis_config(["set", "mcp.%s.enabled" % name, "true" if enabled else "false"], pretty)
     _emit({"server": name, "enabled": enabled}, pretty)
 
 

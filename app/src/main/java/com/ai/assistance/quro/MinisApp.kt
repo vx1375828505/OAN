@@ -679,6 +679,17 @@ class MinisApp : Application(), ImageLoaderFactory {
         com.ai.assistance.quro.config.ConfigRegistry.init(
             this, providerRepository, envVarRepository, chatRepository,
         )
+        com.ai.assistance.quro.config.ConfigRegistry.get().also { registry ->
+            registry.register(com.ai.assistance.quro.config.collections.SkillsCollection(skillRepository))
+            registry.register(com.ai.assistance.quro.config.collections.SkillsCollection.summaryField(skillRepository))
+            registry.register(com.ai.assistance.quro.config.collections.McpCollection(mcpRepository))
+            registry.register(com.ai.assistance.quro.config.collections.McpCollection.summaryField(mcpRepository))
+        }
+        com.ai.assistance.quro.config.plan.ConfigWriteAuthority.childSessionProbe = { sid ->
+            kotlinx.coroutines.runBlocking {
+                chatRepository.getSession(sid)?.isChild == true
+            }
+        }
 
         // Initialize models.dev registry (loads from bundled asset, refreshes in background)
         ModelsDevApi.init(this)

@@ -76,7 +76,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     // detail screen must be visible on the way back, and the roster is bounded
     // at 10 so re-normalising is free.
     var generation by remember { mutableStateOf(0) }
-    val roster = remember(generation) { repo.subAgents }
+    val roster = remember(generation) { repo.subAgents.filter { !it.isBuiltIn } }
 
     // [T-android-subagent-settings-parity] This page OWNS the agents switch,
     // matching iOS HelperSettingsView: one place to look, no cross-reference to
@@ -167,8 +167,8 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     // can neither move nor be displaced by the row below it.
                     if (roster.size > 1 && !def.isBuiltIn) {
                         IconButton(
-                            onClick = { move(repo, roster, i, i - 1); generation++ },
-                            enabled = i > 1,
+                            onClick = { move(repo, repo.subAgents, repo.subAgents.indexOfFirst { it.id == def.id }, repo.subAgents.indexOfFirst { it.id == def.id } - 1); generation++ },
+                            enabled = i > 0,
                         ) {
                             Icon(
                                 Icons.Default.KeyboardArrowUp,
@@ -176,7 +176,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                             )
                         }
                         IconButton(
-                            onClick = { move(repo, roster, i, i + 1); generation++ },
+                            onClick = { move(repo, repo.subAgents, repo.subAgents.indexOfFirst { it.id == def.id }, repo.subAgents.indexOfFirst { it.id == def.id } + 1); generation++ },
                             enabled = i < roster.lastIndex,
                         ) {
                             Icon(
@@ -188,7 +188,7 @@ fun SubAgentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
             }
         }
-        if (roster.size < SubAgentLimits.MAX_COUNT) {
+        if (repo.subAgents.size < SubAgentLimits.MAX_COUNT) {
             SettingsSection {
                 SettingsValueRow(
                     title = stringResource(R.string.sub_agents_add),
@@ -570,6 +570,24 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+        }
+
+        if (com.ai.assistance.quro.data.model.WritingAgentPresets.preset(original.presetKey) != null && !isDraft) {
+            SettingsSection {
+                SettingsValueRow(
+                    title = stringResource(R.string.sub_agent_restore_default),
+                    value = "",
+                    onClick = {
+                        com.ai.assistance.quro.data.model.WritingAgentPresets.restoreDefault(original)?.let { restored ->
+                            repo.upsertSubAgent(restored)
+                            name = restored.name
+                            description = restored.description
+                            instructions = restored.instructions
+                        }
+                    },
+                    showDivider = false,
+                )
             }
         }
 

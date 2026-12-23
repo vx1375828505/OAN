@@ -19,7 +19,9 @@ class ConfigWriteGuardSourceTest {
     @Test
     fun `every write subcommand is gated on the sandbox session, not the --session flag`() {
         assertTrue(handler.contains("""val WRITE_SUBCOMMANDS = setOf("set", "add", "set-batch", "audit-revert")"""))
-        assertTrue(handler.contains("ConfigWriteAuthority.denialFor(request.sessionId, ExecutionCoordinator::mountedSessionIdFor)"))
+        assertTrue(handler.contains("OffloadSessionBinder.resolve(request.peerPid)"))
+        assertTrue(handler.contains("ConfigWriteAuthority.denialFor("))
+        assertFalse("write gate must not trust the guest env session id", handler.contains("denialFor(request.sessionId"))
         val gate = handler.indexOf("if (sub in WRITE_SUBCOMMANDS)")
         val dispatch = handler.indexOf("\"set\" -> cmdSet(args)")
         assertTrue("gate must run before dispatch", gate in 0 until dispatch)

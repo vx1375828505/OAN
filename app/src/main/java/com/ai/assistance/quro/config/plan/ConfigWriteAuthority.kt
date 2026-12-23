@@ -33,8 +33,12 @@ object ConfigWriteAuthority {
         dispatchSessionId: String?,
         mountedFor: (String) -> String,
         isChildSession: ((String) -> Boolean)? = childSessionProbe,
+        terminal: Boolean = false,
     ): String? {
-        if (dispatchSessionId.isNullOrEmpty()) return null
+        if (terminal) return null
+        // A missing id used to mean "interactive terminal". The guest can
+        // unset MINIS_CHAT_SESSION_ID, so an unbound caller is refused.
+        if (dispatchSessionId.isNullOrEmpty()) return DENIAL_REASON
         if (mountedFor(dispatchSessionId) != dispatchSessionId) return DENIAL_REASON
         if (isChildSession?.invoke(dispatchSessionId) == true) return DENIAL_REASON
         return null

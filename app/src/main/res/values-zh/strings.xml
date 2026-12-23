@@ -2040,8 +2040,8 @@
     <string name="agent_tools_browser_footer">在应用内浏览器中访问网页：打开页面、阅读内容、点击和输入。功能已稳定，默认开启。关闭后该工具会从所有对话中移除，模型完全看不到它。</string>
     <string name="agent_tools_agents">代理任务</string>
     <string name="agent_tools_agents_footer">把独立的子任务交给子代理，在其各自的隐藏会话中完成并回报结果。同一个工具也让助手查看或停止已经派出的子代理。名册在“设置 › 代理任务 › 子代理”中配置。</string>
-    <string name="settings_agents">子代理任务</string>
-    <string name="settings_agents_subtitle">助手可以委派任务的具名子代理</string>
+    <string name="settings_agents">Agent 智能体</string>
+    <string name="settings_agents_subtitle">助手可以委派任务的写作角色</string>
     <string name="agent_settings_allow">允许代理任务</string>
     <string name="agent_settings_allow_footer">把独立的子任务委派给子代理，在其独立的隐藏会话中完成并回报结果。同一个工具也让助手查看或停止已经派出的子代理。多个子代理可以同时运行，因此大规模并行会相应消耗更多配额。默认开启；关闭后，模型完全看不到这个工具。</string>
     <string name="agent_settings_sub_model">简单任务使用的模型</string>
@@ -2091,10 +2091,11 @@
     <string name="agent_detail_escalation_value">代理任务请求更强的模型</string>
     <string name="agent_detail_delivery">交付方式</string>
     <string name="agent_detail_delivery_value">结果以新消息送达</string>
-    <string name="sub_agents_title">子代理</string>
-    <string name="sub_agents_add">添加子代理</string>
-    <string name="sub_agents_list_header">子代理</string>
-    <string name="sub_agents_list_footer">助手按描述来挑选子代理，所以描述要写成“什么时候该用它”。列表顺序就是它看到的顺序。</string>
+    <string name="sub_agents_title">Agent 智能体</string>
+    <string name="sub_agents_add">添加智能体</string>
+    <string name="sub_agents_list_header">Agent 智能体</string>
+    <string name="sub_agents_list_footer">助手按描述挑选智能体，所以描述要写成“什么时候该用它”。列表顺序就是它看到的顺序。单次任务的要求不会写回长期预设。</string>
+    <string name="sub_agent_restore_default">恢复默认</string>
     <string name="sub_agent_name">名称</string>
     <string name="sub_agent_description">何时使用</string>
     <string name="sub_agent_description_footer">主模型据此判断该把什么任务交给它。请简短具体——每次请求都会消耗 token。</string>

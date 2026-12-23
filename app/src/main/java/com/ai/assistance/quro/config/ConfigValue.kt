@@ -62,6 +62,16 @@ sealed class ConfigValue {
                 if (k in SECRET_KEYS && v is Str &&
                     !v.value.startsWith("\$\$") && v.value.isNotEmpty()) {
                     out[k] = Str("••• (hidden)")
+                } else if ((k == "headers" || k == "env") && v is Obj) {
+                    val masked = LinkedHashMap<String, ConfigValue>(v.value.size)
+                    for ((hk, hv) in v.value) {
+                        masked[hk] = if (hv is Str && hv.value.isNotEmpty() && !hv.value.startsWith("\$\$")) {
+                            Str("••• (hidden)")
+                        } else {
+                            hv.redactingSecrets()
+                        }
+                    }
+                    out[k] = Obj(masked)
                 } else {
                     out[k] = v.redactingSecrets()
                 }

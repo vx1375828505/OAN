@@ -10,4 +10,13 @@
     <string name="config_confirm_reject_all">全部拒绝</string>
     <string name="config_confirm_risk_destructive">此操作可能影响后续工具调用。</string>
     <string name="config_confirm_risk_sensitive">可撤销，但建议快速确认一下。</string>
+    <string name="config_confirm_impact_header">这项更改会影响</string>
+    <string name="config_confirm_impact_network">联网</string>
+    <string name="config_confirm_impact_credentials">凭据</string>
+    <string name="config_confirm_impact_tools">工具与智能体</string>
+    <string name="config_confirm_impact_permissions">权限</string>
+    <string name="config_confirm_impact_models">模型</string>
+    <string name="config_confirm_impact_environment">环境变量</string>
+    <string name="config_confirm_impact_memory">记忆</string>
+    <string name="config_confirm_impact_appearance">外观</string>
 </resources>

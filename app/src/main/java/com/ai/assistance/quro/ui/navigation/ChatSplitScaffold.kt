@@ -1052,8 +1052,10 @@ fun ChatSplitScaffoldRoute(
                 },
                 // [T-agent-transcript-page] Full-screen push on the OUTER host,
                 // like the terminal — it must not swap the detail pane.
+                // [T-agent-session-tabs] Open the child as its own session tab
+                // with a composer, instead of the read-only transcript page.
                 onOpenAgentTranscript = { childId ->
-                    navController.safeNavigate(Routes.agentTranscript(childId))
+                    onMoveToInPane(childId)
                 },
                 // Move-to targets another chat, which is still inside the
                 // list/detail pair — so it swaps the detail pane rather than
