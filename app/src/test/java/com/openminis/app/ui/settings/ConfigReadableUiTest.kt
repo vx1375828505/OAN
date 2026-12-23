@@ -57,7 +57,7 @@ class ConfigReadableUiTest {
     fun `the hairline is drawn only together with a sentence, and records open their details`() {
         val dialog = ProductionSources.read("ui/settings/ConfigConfirmDialog.kt")
         assertTrue(Regex("""if \(readable\.isNotEmpty\(\)\) \{\s*ConfigReadableDivider\(\)""").containsMatchIn(dialog))
-        assertTrue(dialog.contains("if (workingItems.size > 1) configSummaryLines(workingItems, localize)"))
+        assertTrue(dialog.contains("if (items.size > 1) configSummaryLines(items, localize)"))
         val list = ProductionSources.read("ui/settings/ConfigAuditScreen.kt")
         assertTrue(Regex("""if \(readable\.isNotEmpty\(\)\) \{\s*ConfigReadableDivider\(\)""").containsMatchIn(list))
         assertTrue(list.contains(".clickable(onClick = onOpen)"))

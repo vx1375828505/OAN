@@ -1916,6 +1916,7 @@
     <string name="sub_agent_reasoning_override">Remplacer la réflexion</string>
     <string name="sub_agent_reasoning_footer_off">Désactivé : les exécutions utilisent le niveau de réflexion du groupe de modèles ci-dessus, ou celui de la conversation qui a délégué si le modèle est Automatique.</string>
     <string name="sub_agent_reasoning_footer_on">Chaque exécution de ce sous-agent utilise ce niveau, à la place de la valeur par défaut du groupe de modèles. Les modèles qui ne peuvent pas réfléchir autant sont limités à leur propre maximum.</string>
+    <string name="sub_agent_restore_default">Rétablir les valeurs par défaut</string>
     <string name="sub_agent_delete">Supprimer le sous-agent</string>
     <string name="sub_agents_limit_reached">Vous pouvez avoir au maximum %1$d sous-agents.</string>
     <string name="sub_agent_name_required">Un nom est requis.</string>

@@ -2105,6 +2105,7 @@
     <string name="sub_agent_reasoning_override">Zaobiđi zaključivanje</string>
     <string name="sub_agent_reasoning_footer_off">Isključeno: izvođenja koriste razinu zaključivanja gornje grupe modela ili razgovora koji je delegirao kad je model Automatski.</string>
     <string name="sub_agent_reasoning_footer_on">Svako izvođenje ovog podagenta koristi ovu razinu, nadjačavajući zadanu vrijednost grupe modela. Modeli koji ne mogu zaključivati tako duboko ograničeni su na vlastiti maksimum.</string>
+    <string name="sub_agent_restore_default">Vrati zadano</string>
     <string name="sub_agent_delete">Izbriši podagenta</string>
     <string name="sub_agent_builtin_note">Naziv i opis ugrađenog podagenta su fiksni. Model i upute i dalje možete mijenjati.</string>
     <string name="sub_agents_limit_reached">Možete imati najviše %1$d podagenata.</string>

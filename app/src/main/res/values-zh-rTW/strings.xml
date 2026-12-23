@@ -2146,6 +2146,7 @@
     <string name="sub_agent_model">模型</string>
     <string name="sub_agent_model_auto">自動</string>
     <string name="sub_agent_model_footer">自動模式由委派方模型選擇，預設沿用目前對話的模型。綁定群組則一律使用該群組。</string>
+    <string name="sub_agent_restore_default">恢復預設</string>
     <string name="sub_agent_delete">刪除子代理</string>
     <string name="sub_agents_limit_reached">最多只能有 %1$d 個子代理。</string>
     <string name="sub_agent_name_required">名稱不能為空。</string>

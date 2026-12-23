@@ -1916,6 +1916,7 @@
     <string name="sub_agent_reasoning_override">Denkstufe überschreiben</string>
     <string name="sub_agent_reasoning_footer_off">Aus: Läufe verwenden die Denkstufe der Modellgruppe oben – bei „Automatisch“ die der delegierenden Unterhaltung.</string>
     <string name="sub_agent_reasoning_footer_on">Jeder Lauf dieses Subagenten verwendet diese Stufe und überschreibt die Voreinstellung der Modellgruppe. Modelle, die nicht so stark denken können, werden auf ihr eigenes Maximum begrenzt.</string>
+    <string name="sub_agent_restore_default">Standard wiederherstellen</string>
     <string name="sub_agent_delete">Subagent löschen</string>
     <string name="sub_agents_limit_reached">Sie können höchstens %1$d Subagenten haben.</string>
     <string name="sub_agent_name_required">Ein Name ist erforderlich.</string>

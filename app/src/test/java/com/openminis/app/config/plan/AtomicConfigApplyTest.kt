@@ -21,7 +21,7 @@ class AtomicConfigApplyTest {
                 values[key] = value
                 log += "set $key"
                 val undo: () -> Unit = {
-                    if (failUndo) throw IllegalStateException("cannot undo $key")
+                    if (!undoable || failUndo) throw IllegalStateException("cannot undo $key")
                     values[key] = old
                     log += "undo $key"
                 }

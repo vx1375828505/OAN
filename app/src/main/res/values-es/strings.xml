@@ -1916,6 +1916,7 @@
     <string name="sub_agent_reasoning_override">Anular razonamiento</string>
     <string name="sub_agent_reasoning_footer_off">Desactivado: las ejecuciones usan el nivel de razonamiento del grupo de modelos de arriba o, si el modelo es Automático, el de la conversación que delegó.</string>
     <string name="sub_agent_reasoning_footer_on">Cada ejecución de este subagente usa este nivel, por encima del predeterminado del grupo de modelos. Los modelos que no alcanzan ese nivel se limitan a su propio máximo.</string>
+    <string name="sub_agent_restore_default">Restaurar valor predeterminado</string>
     <string name="sub_agent_delete">Eliminar subagente</string>
     <string name="sub_agents_limit_reached">Puedes tener como máximo %1$d subagentes.</string>
     <string name="sub_agent_name_required">El nombre es obligatorio.</string>
