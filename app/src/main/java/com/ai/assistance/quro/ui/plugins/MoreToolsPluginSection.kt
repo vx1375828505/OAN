@@ -1,7 +1,16 @@
 package com.ai.assistance.quro.ui.plugins
 
 import android.annotation.SuppressLint
+import android.net.Uri
+import android.os.Message
+import android.webkit.GeolocationPermissions
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.MimeTypeMap
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -61,6 +70,7 @@ import com.ai.assistance.quro.plugin.InstalledPluginItem
 import com.ai.assistance.quro.plugin.PluginEntryKind
 import com.ai.assistance.quro.plugin.PluginManager
 import com.ai.assistance.quro.plugin.PluginPackageReader
+import com.ai.assistance.quro.ui.webview.WebViewRenderProcess
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -177,8 +187,10 @@ private fun pluginIconForKey(key: String): ImageVector = when (key.lowercase()) 
  * [T-oao-plugin-system] Feature viewer page for an installed UI plugin.
  *
  * HTML/graphics plugins are served strictly from the plugin's own install directory
- * via a synthetic origin (`https://oao-plugin.local/`) with network loads blocked and
- * file/content access disabled. Uninstalling stops and destroys the view immediately.
+ * via a synthetic origin (`https://oao-plugin.local/`) where every request is intercepted
+ * (never falling through to external network), protected by strict CSP and WebChromeClient
+ * permission/dialog blocks, and file/content access disabled. Uninstalling stops and destroys
+ * the view immediately.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -266,12 +278,16 @@ fun PluginFeatureScreen(
                     val normalizedEntry = remember(plugin) {
                         PluginPackageReader.normalizeEntryPath(plugin.entry.path)
                     }
-                    if (entryFile == null || normalizedEntry == null) {
+                    var rendererGone by remember(plugin.pluginId, plugin.installedAtMs) {
+                        mutableStateOf(false)
+                    }
+                    if (entryFile == null || normalizedEntry == null || rendererGone) {
                         CenteredPluginStatus(stringResource(R.string.plugins_feature_load_error))
                     } else {
                         SandboxedPluginWebView(
                             pluginDir = plugin.installDir,
                             entryRelPath = normalizedEntry,
+                            onRendererGone = { rendererGone = true },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -298,21 +314,117 @@ private fun CenteredPluginStatus(message: String) {
     }
 }
 
-private const val SANDBOX_ORIGIN_HOST = "oao-plugin.local"
-private const val SANDBOX_ORIGIN_PREFIX = "https://$SANDBOX_ORIGIN_HOST/"
+/**
+ * [T-oao-plugin-system] Pure resource-resolution and security-header helper for
+ * the sandboxed plugin WebView, kept unit-testable on JVM.
+ */
+internal object PluginSandboxResourceResolver {
+    const val SANDBOX_ORIGIN_HOST = "oao-plugin.local"
+    const val SANDBOX_ORIGIN_PREFIX = "https://$SANDBOX_ORIGIN_HOST/"
+
+    const val SANDBOX_CSP =
+        "default-src 'self' data: blob:; " +
+            "script-src 'self' 'unsafe-inline'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob:; " +
+            "font-src 'self' data:; " +
+            "connect-src 'self'; " +
+            "object-src 'none'; " +
+            "frame-ancestors 'none'; " +
+            "base-uri 'self'; " +
+            "form-action 'none'"
+
+    val SANDBOX_RESPONSE_HEADERS: Map<String, String> = mapOf(
+        "Content-Security-Policy" to SANDBOX_CSP,
+        "X-Content-Type-Options" to "nosniff",
+        "Referrer-Policy" to "no-referrer",
+        "Cache-Control" to "no-store",
+    )
+
+    private val TEXT_MIME_TYPES = setOf(
+        "application/javascript",
+        "text/javascript",
+        "application/json",
+        "application/xml",
+        "application/xhtml+xml",
+        "image/svg+xml",
+    )
+
+    fun isAllowedSandboxOrigin(
+        scheme: String?,
+        host: String?,
+        port: Int = -1,
+        userInfo: String? = null,
+    ): Boolean =
+        scheme.equals("https", ignoreCase = true) &&
+            host.equals(SANDBOX_ORIGIN_HOST, ignoreCase = true) &&
+            port == -1 &&
+            userInfo.isNullOrEmpty()
+
+    fun isAllowedMethod(method: String?): Boolean =
+        method.isNullOrBlank() || method.equals("GET", ignoreCase = true)
+
+    fun resolveSafeLocalFile(rootDir: File, rawUrlPath: String?): File? {
+        val relPath = rawUrlPath?.trimStart('/').orEmpty()
+        val normalized = PluginPackageReader.normalizeEntryPath(relPath) ?: return null
+        return runCatching {
+            val canonicalRoot = rootDir.canonicalFile
+            val rootPrefix = canonicalRoot.path + File.separator
+            val target = File(canonicalRoot, normalized).canonicalFile
+            if (!target.path.startsWith(rootPrefix) || !target.isFile) {
+                null
+            } else {
+                target
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Returns (mimeType, charsetOrNull). Binary assets MUST pass null encoding so
+     * WebView does not corrupt PNG/JPEG/WOFF2/WASM streams as UTF-8 text.
+     */
+    fun resolveMimeAndEncoding(
+        extension: String,
+        systemMime: String? = null,
+    ): Pair<String, String?> {
+        val ext = extension.lowercase()
+        val mime = when (ext) {
+            "html", "htm" -> "text/html"
+            "js", "mjs" -> "application/javascript"
+            "css" -> "text/css"
+            "svg" -> "image/svg+xml"
+            "json" -> "application/json"
+            "txt", "md" -> "text/plain"
+            "xml" -> "application/xml"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "ico" -> "image/x-icon"
+            "woff" -> "font/woff"
+            "woff2" -> "font/woff2"
+            "ttf" -> "font/ttf"
+            "otf" -> "font/otf"
+            "wasm" -> "application/wasm"
+            else -> systemMime?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+        }
+        val encoding = if (mime.startsWith("text/") || mime in TEXT_MIME_TYPES) "UTF-8" else null
+        return mime to encoding
+    }
+}
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SandboxedPluginWebView(
     pluginDir: File,
     entryRelPath: String,
+    onRendererGone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val rootDir = remember(pluginDir) { pluginDir.canonicalFile }
-    val rootPrefix = remember(rootDir) { rootDir.path + File.separator }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(rootDir, entryRelPath) {
         onDispose {
             webViewRef?.apply {
                 stopLoading()
@@ -334,47 +446,164 @@ private fun SandboxedPluginWebView(
                     allowFileAccessFromFileURLs = false
                     @Suppress("DEPRECATION")
                     allowUniversalAccessFromFileURLs = false
-                    blockNetworkLoads = true
+                    // Keep blockNetworkLoads = false so Chromium routes synthetic
+                    // https://oao-plugin.local/ loads into shouldInterceptRequest instead of
+                    // failing with a blank screen. External network access is unconditionally
+                    // blocked because shouldInterceptRequest NEVER returns null and every
+                    // response carries a strict self-only Content-Security-Policy.
+                    blockNetworkLoads = false
                     cacheMode = WebSettings.LOAD_NO_CACHE
                     domStorageEnabled = false
                     databaseEnabled = false
+                    useWideViewPort = true
+                    loadWithOverviewMode = true
+                    javaScriptCanOpenWindowsAutomatically = false
+                    setSupportMultipleWindows(false)
+                    @Suppress("DEPRECATION")
+                    setGeolocationEnabled(false)
+                    mediaPlaybackRequiresUserGesture = true
+                }
+                webChromeClient = object : WebChromeClient() {
+                    override fun onPermissionRequest(request: PermissionRequest?) {
+                        request?.deny()
+                    }
+
+                    override fun onGeolocationPermissionsShowPrompt(
+                        origin: String?,
+                        callback: GeolocationPermissions.Callback?,
+                    ) {
+                        callback?.invoke(origin, false, false)
+                    }
+
+                    override fun onJsAlert(
+                        view: WebView?,
+                        url: String?,
+                        message: String?,
+                        result: JsResult?,
+                    ): Boolean {
+                        result?.cancel()
+                        return true
+                    }
+
+                    override fun onJsConfirm(
+                        view: WebView?,
+                        url: String?,
+                        message: String?,
+                        result: JsResult?,
+                    ): Boolean {
+                        result?.cancel()
+                        return true
+                    }
+
+                    override fun onJsPrompt(
+                        view: WebView?,
+                        url: String?,
+                        message: String?,
+                        defaultValue: String?,
+                        result: JsPromptResult?,
+                    ): Boolean {
+                        result?.cancel()
+                        return true
+                    }
+
+                    override fun onJsBeforeUnload(
+                        view: WebView?,
+                        url: String?,
+                        message: String?,
+                        result: JsResult?,
+                    ): Boolean {
+                        result?.cancel()
+                        return true
+                    }
+
+                    override fun onCreateWindow(
+                        view: WebView?,
+                        isDialog: Boolean,
+                        isUserGesture: Boolean,
+                        resultMsg: Message?,
+                    ): Boolean = false
+
+                    override fun onShowFileChooser(
+                        webView: WebView?,
+                        filePathCallback: ValueCallback<Array<Uri>>?,
+                        fileChooserParams: FileChooserParams?,
+                    ): Boolean {
+                        filePathCallback?.onReceiveValue(null)
+                        return true
+                    }
                 }
                 webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): Boolean {
                         val url = request?.url ?: return true
-                        return url.host != SANDBOX_ORIGIN_HOST || url.scheme != "https"
+                        if (!PluginSandboxResourceResolver.isAllowedSandboxOrigin(
+                                scheme = url.scheme,
+                                host = url.host,
+                                port = url.port,
+                                userInfo = url.userInfo,
+                            )
+                        ) {
+                            return true
+                        }
+                        return PluginSandboxResourceResolver.resolveSafeLocalFile(rootDir, url.path) == null
                     }
 
                     override fun shouldInterceptRequest(
                         view: WebView?,
                         request: WebResourceRequest?,
-                    ): WebResourceResponse? {
-                        val url = request?.url ?: return emptyNotFound()
-                        if (url.scheme != "https" || url.host != SANDBOX_ORIGIN_HOST) {
-                            return emptyNotFound()
+                    ): WebResourceResponse {
+                        val url = request?.url ?: return emptyForbidden()
+                        if (!PluginSandboxResourceResolver.isAllowedMethod(request.method)) {
+                            return emptyForbidden()
                         }
-                        val relPath = url.path?.trimStart('/').orEmpty()
-                        val normalized = PluginPackageReader.normalizeEntryPath(relPath)
+                        if (!PluginSandboxResourceResolver.isAllowedSandboxOrigin(
+                                scheme = url.scheme,
+                                host = url.host,
+                                port = url.port,
+                                userInfo = url.userInfo,
+                            )
+                        ) {
+                            return emptyForbidden()
+                        }
+                        val target = PluginSandboxResourceResolver.resolveSafeLocalFile(rootDir, url.path)
                             ?: return emptyNotFound()
-                        val target = File(rootDir, normalized).canonicalFile
-                        if (!target.path.startsWith(rootPrefix) || !target.isFile) {
-                            return emptyNotFound()
-                        }
+                        val stream = runCatching { FileInputStream(target) }.getOrNull()
+                            ?: return emptyNotFound()
                         val ext = target.extension.lowercase()
-                        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-                            ?: when (ext) {
-                                "html", "htm" -> "text/html"
-                                "js", "mjs" -> "application/javascript"
-                                "css" -> "text/css"
-                                "svg" -> "image/svg+xml"
-                                "json" -> "application/json"
-                                else -> "application/octet-stream"
-                            }
-                        return WebResourceResponse(mime, "UTF-8", FileInputStream(target))
+                        val systemMime = runCatching {
+                            MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                        }.getOrNull()
+                        val (mime, encoding) = PluginSandboxResourceResolver.resolveMimeAndEncoding(
+                            extension = ext,
+                            systemMime = systemMime,
+                        )
+                        return WebResourceResponse(
+                            mime,
+                            encoding,
+                            200,
+                            "OK",
+                            PluginSandboxResourceResolver.SANDBOX_RESPONSE_HEADERS,
+                            stream,
+                        )
+                    }
+
+                    override fun onRenderProcessGone(
+                        view: WebView?,
+                        detail: RenderProcessGoneDetail?,
+                    ): Boolean {
+                        val handled = WebViewRenderProcess.handle("MoreToolsPluginSection.sandbox", detail)
+                        if (view != null && view === webViewRef) {
+                            webViewRef = null
+                        }
+                        onRendererGone()
+                        return handled
                     }
                 }
                 webViewRef = this
-                loadUrl("$SANDBOX_ORIGIN_PREFIX$entryRelPath")
+                val targetUrl = "${PluginSandboxResourceResolver.SANDBOX_ORIGIN_PREFIX}$entryRelPath"
+                post { loadUrl(targetUrl) }
             }
         },
     )
@@ -385,6 +614,15 @@ private fun emptyNotFound(): WebResourceResponse = WebResourceResponse(
     "UTF-8",
     404,
     "Not Found",
-    emptyMap(),
+    PluginSandboxResourceResolver.SANDBOX_RESPONSE_HEADERS,
+    ByteArrayInputStream(ByteArray(0)),
+)
+
+private fun emptyForbidden(): WebResourceResponse = WebResourceResponse(
+    "text/plain",
+    "UTF-8",
+    403,
+    "Forbidden",
+    PluginSandboxResourceResolver.SANDBOX_RESPONSE_HEADERS,
     ByteArrayInputStream(ByteArray(0)),
 )

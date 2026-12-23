@@ -65,6 +65,9 @@ object PluginPackageReader {
         }
 
         val entryPaths = LinkedHashSet<String>()
+        val seenFiles = HashSet<String>()
+        val seenDirs = HashSet<String>()
+        val explicitDirs = HashSet<String>()
         var manifestJson: String? = null
         var entryCount = 0
         var totalUncompressed = 0L
@@ -88,6 +91,20 @@ object PluginPackageReader {
                             reasonCode = "unsafe_path",
                             reasonDetail = "Plugin archive contains an unsafe entry path: ${entry.name}",
                         )
+                    val pathIssue = trackEntryPathCollision(
+                        normalized = normalized,
+                        isDirectory = entry.isDirectory,
+                        seenFiles = seenFiles,
+                        seenDirs = seenDirs,
+                        explicitDirs = explicitDirs,
+                    )
+                    if (pathIssue != null) {
+                        return PackageInspection.Invalid(
+                            fallbackName = fallbackName,
+                            reasonCode = pathIssue.first,
+                            reasonDetail = pathIssue.second,
+                        )
+                    }
                     if (!entry.isDirectory) {
                         entryPaths += normalized
                         val isManifest = normalized == PluginFormat.MANIFEST_FILE
@@ -166,7 +183,7 @@ object PluginPackageReader {
 
     /**
      * Extract a previously validated `.oaoplugin` archive into [targetDir].
-     * Enforces canonical path containment to prevent Zip-Slip.
+     * Enforces canonical path containment, duplicate-entry rejection, and file/dir collision checks.
      */
     fun extractValidatedPackage(packageFile: File, targetDir: File) {
         if (targetDir.exists()) targetDir.deleteRecursively()
@@ -174,6 +191,9 @@ object PluginPackageReader {
 
         val targetRoot = targetDir.canonicalFile
         val targetPrefix = targetRoot.path + File.separator
+        val seenFiles = HashSet<String>()
+        val seenDirs = HashSet<String>()
+        val explicitDirs = HashSet<String>()
         var totalWritten = 0L
         var entryCount = 0
         val buffer = ByteArray(8 * 1024)
@@ -186,13 +206,29 @@ object PluginPackageReader {
                     require(entryCount <= PluginFormat.MAX_ZIP_ENTRIES) { "Too many archive entries" }
                     val normalized = normalizeEntryPath(entry.name)
                         ?: throw SecurityException("Unsafe path in plugin package: ${entry.name}")
+                    val pathIssue = trackEntryPathCollision(
+                        normalized = normalized,
+                        isDirectory = entry.isDirectory,
+                        seenFiles = seenFiles,
+                        seenDirs = seenDirs,
+                        explicitDirs = explicitDirs,
+                    )
+                    if (pathIssue != null) {
+                        throw SecurityException("${pathIssue.first}: ${pathIssue.second}")
+                    }
                     val outFile = File(targetRoot, normalized).canonicalFile
                     if (outFile.path != targetRoot.path && !outFile.path.startsWith(targetPrefix)) {
                         throw SecurityException("Zip-Slip blocked: ${entry.name}")
                     }
                     if (entry.isDirectory) {
+                        if (outFile.isFile) {
+                            throw SecurityException("Directory entry collides with file: $normalized")
+                        }
                         outFile.mkdirs()
                     } else {
+                        if (outFile.isDirectory) {
+                            throw SecurityException("File entry collides with directory: $normalized")
+                        }
                         outFile.parentFile?.mkdirs()
                         FileOutputStream(outFile).use { fos ->
                             while (true) {
@@ -213,6 +249,48 @@ object PluginPackageReader {
         } catch (t: Throwable) {
             targetDir.deleteRecursively()
             throw t
+        }
+    }
+
+    private fun trackEntryPathCollision(
+        normalized: String,
+        isDirectory: Boolean,
+        seenFiles: MutableSet<String>,
+        seenDirs: MutableSet<String>,
+        explicitDirs: MutableSet<String>,
+    ): Pair<String, String>? {
+        val parts = normalized.split('/')
+        // Every parent prefix must not collide with an existing regular file.
+        if (parts.size > 1) {
+            val prefixBuilder = StringBuilder()
+            for (i in 0 until parts.size - 1) {
+                if (i > 0) prefixBuilder.append('/')
+                prefixBuilder.append(parts[i])
+                val ancestor = prefixBuilder.toString()
+                if (ancestor in seenFiles) {
+                    return "path_conflict" to "Plugin archive has file/directory collision at '$ancestor'"
+                }
+                seenDirs += ancestor
+            }
+        }
+
+        return if (isDirectory) {
+            if (normalized in seenFiles) {
+                "path_conflict" to "Plugin archive directory entry collides with file '$normalized'"
+            } else if (!explicitDirs.add(normalized)) {
+                "duplicate_entry" to "Plugin archive contains duplicate directory entry '$normalized'"
+            } else {
+                seenDirs += normalized
+                null
+            }
+        } else {
+            if (normalized in seenDirs) {
+                "path_conflict" to "Plugin archive file entry collides with directory '$normalized'"
+            } else if (!seenFiles.add(normalized)) {
+                "duplicate_entry" to "Plugin archive contains duplicate entry '$normalized'"
+            } else {
+                null
+            }
         }
     }
 

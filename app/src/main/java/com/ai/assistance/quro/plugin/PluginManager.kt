@@ -117,6 +117,7 @@ class PluginManager(
         pendingDir.mkdirs()
         installedDir.mkdirs()
         synchronized(lock) {
+            cleanupStaleUpgradeDirsLocked()
             loadRegistryLocked()
             scanPendingDirectoryLocked()
             publishStateLocked()
@@ -199,27 +200,39 @@ class PluginManager(
             found
         }
 
-        val inspection = PluginPackageReader.inspectPackage(pending.packageFile)
-        val verdict = PluginCompatibilityChecker.evaluate(inspection, host, aiInspector)
-        val dialog = ActivePluginCheckDialog(pendingId = pendingId, verdict = verdict)
+        var completedNormally = false
+        try {
+            val inspection = PluginPackageReader.inspectPackage(pending.packageFile)
+            val verdict = PluginCompatibilityChecker.evaluate(inspection, host, aiInspector)
+            val dialog = ActivePluginCheckDialog(pendingId = pendingId, verdict = verdict)
 
-        synchronized(lock) {
-            if (verdict.available && inspection is PluginPackageReader.PackageInspection.Valid) {
-                approvedChecks[pendingId] = ApprovedCheck(
-                    pendingId = pendingId,
-                    sha256 = inspection.sha256,
-                    verdict = verdict,
-                    inspection = inspection,
+            synchronized(lock) {
+                if (verdict.available && inspection is PluginPackageReader.PackageInspection.Valid) {
+                    approvedChecks[pendingId] = ApprovedCheck(
+                        pendingId = pendingId,
+                        sha256 = inspection.sha256,
+                        verdict = verdict,
+                        inspection = inspection,
+                    )
+                } else {
+                    approvedChecks.remove(pendingId)
+                }
+                _state.value = _state.value.copy(
+                    activeDialog = dialog,
+                    checkingPendingId = null,
                 )
-            } else {
-                approvedChecks.remove(pendingId)
             }
-            _state.value = _state.value.copy(
-                activeDialog = dialog,
-                checkingPendingId = null,
-            )
+            completedNormally = true
+            return dialog
+        } finally {
+            if (!completedNormally) {
+                synchronized(lock) {
+                    if (_state.value.checkingPendingId == pendingId) {
+                        _state.value = _state.value.copy(checkingPendingId = null)
+                    }
+                }
+            }
         }
-        return dialog
     }
 
     /** Dismiss result dialog (user tapped "No" or top-left "×"). Leaves plugin uninstalled. */
@@ -236,6 +249,7 @@ class PluginManager(
     /**
      * Install a pending plugin ONLY after a passing compatibility check (user tapped "Yes").
      * Preserves strict FIFO installation order via monotonically increasing `installSequence`.
+     * Uses staging extraction + backup swap so failed upgrades never corrupt an existing install.
      */
     fun confirmInstall(pendingId: String): InstalledPluginItem = synchronized(lock) {
         val pending = pendingItems.firstOrNull { it.pendingId == pendingId }
@@ -252,9 +266,47 @@ class PluginManager(
 
         installedDir.mkdirs()
         val targetDir = File(installedDir, manifest.id)
-        PluginPackageReader.extractValidatedPackage(pending.packageFile, targetDir)
+        val stagingDir = File(installedDir, ".staging-${manifest.id}-${UUID.randomUUID()}")
+        val backupDir = File(installedDir, ".backup-${manifest.id}-${UUID.randomUUID()}")
 
+        // 1) Extract into isolated staging directory first; failures leave any existing install intact.
+        try {
+            PluginPackageReader.extractValidatedPackage(pending.packageFile, stagingDir)
+        } catch (t: Throwable) {
+            stagingDir.deleteRecursively()
+            throw t
+        }
+
+        // 2) Stop any running instance of the existing plugin before swapping directories.
         val existing = installedItems.firstOrNull { it.pluginId == manifest.id }
+        if (existing != null || targetDir.exists()) {
+            runCatching { runtimeStopper.onStopPlugin(manifest.id) }
+        }
+
+        // 3) Atomically move old install aside, promote staging into targetDir, rollback on failure.
+        var hadBackup = false
+        try {
+            if (targetDir.exists()) {
+                check(moveDirectory(targetDir, backupDir)) {
+                    "Failed to back up existing plugin directory before upgrade: ${manifest.id}"
+                }
+                hadBackup = true
+            }
+            check(moveDirectory(stagingDir, targetDir)) {
+                "Failed to move staged plugin directory into place: ${manifest.id}"
+            }
+        } catch (t: Throwable) {
+            stagingDir.deleteRecursively()
+            if (hadBackup) {
+                targetDir.deleteRecursively()
+                runCatching { moveDirectory(backupDir, targetDir) }
+            }
+            throw t
+        }
+        if (hadBackup) {
+            runCatching { backupDir.deleteRecursively() }
+        }
+
         val sequence = existing?.installSequence ?: nextSequence++
         val installed = InstalledPluginItem(
             pluginId = manifest.id,
@@ -273,7 +325,7 @@ class PluginManager(
 
         pendingItems.removeAll { it.pendingId == pendingId }
         approvedChecks.remove(pendingId)
-        pending.packageFile.delete()
+        deletePendingFileSafely(pending.packageFile)
 
         persistRegistryLocked()
         _state.value = PluginRegistrySnapshot(
@@ -406,17 +458,23 @@ class PluginManager(
         val obj = runCatching { JSONObject(registryFile.readText(Charsets.UTF_8)) }.getOrNull() ?: return
         nextSequence = obj.optLong("nextSequence", 1L).coerceAtLeast(1L)
 
+        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull()
+        val pendingPrefix = pendingRoot?.let { it.path + File.separator }
         val pendingArr = obj.optJSONArray("pending") ?: JSONArray()
         for (i in 0 until pendingArr.length()) {
             val row = pendingArr.optJSONObject(i) ?: continue
             val path = row.optString("packagePath", "").trim()
             val file = if (path.isNotEmpty()) File(path) else continue
-            if (!file.isFile) continue
+            val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: continue
+            if (pendingPrefix == null || !canonicalFile.path.startsWith(pendingPrefix) || !canonicalFile.isFile) {
+                continue
+            }
+            if (!PluginFormat.isSupportedFileName(canonicalFile.name)) continue
             pendingItems += PendingPluginItem(
                 pendingId = row.optString("pendingId", ""),
-                fileName = row.optString("fileName", file.name),
-                packageFile = file,
-                displayName = row.optString("displayName", PluginPackageReader.fallbackDisplayName(file.name)),
+                fileName = row.optString("fileName", canonicalFile.name),
+                packageFile = canonicalFile,
+                displayName = row.optString("displayName", PluginPackageReader.fallbackDisplayName(canonicalFile.name)),
                 version = row.optString("version", "").takeIf { it.isNotBlank() },
                 summary = row.optString("summary", ""),
                 sha256 = row.optString("sha256", "").takeIf { it.isNotBlank() },
@@ -446,6 +504,39 @@ class PluginManager(
             )
         }
         installedItems.sortBy { it.installSequence }
+    }
+
+    private fun deletePendingFileSafely(file: File) {
+        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull() ?: return
+        val pendingPrefix = pendingRoot.path + File.separator
+        val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: return
+        if (canonicalFile.path.startsWith(pendingPrefix) && canonicalFile.isFile) {
+            canonicalFile.delete()
+        }
+    }
+
+    private fun moveDirectory(src: File, dst: File): Boolean {
+        if (src.renameTo(dst)) return true
+        return try {
+            if (!src.copyRecursively(dst, overwrite = true)) {
+                dst.deleteRecursively()
+                false
+            } else {
+                src.deleteRecursively()
+                true
+            }
+        } catch (_: Exception) {
+            dst.deleteRecursively()
+            false
+        }
+    }
+
+    private fun cleanupStaleUpgradeDirsLocked() {
+        installedDir.listFiles()?.forEach { child ->
+            if (child.isDirectory && (child.name.startsWith(".staging-") || child.name.startsWith(".backup-"))) {
+                runCatching { child.deleteRecursively() }
+            }
+        }
     }
 
     private fun persistRegistryLocked() {

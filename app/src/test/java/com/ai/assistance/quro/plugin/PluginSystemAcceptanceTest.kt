@@ -1,14 +1,19 @@
 package com.ai.assistance.quro.plugin
 
 import com.ai.assistance.quro.browser.BrowserTabPool
+import com.ai.assistance.quro.ui.plugins.PluginSandboxResourceResolver
 import com.ai.assistance.quro.ui.plugins.PluginUiMapper
 import com.ai.assistance.quro.ui.plugins.PluginUiStrings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -341,5 +346,246 @@ class PluginSystemAcceptanceTest {
         val manager = PluginManager(File(folder.root, "plugins-ext"))
         assertNull(manager.importFromFile(fake))
         assertTrue(manager.state.value.pending.isEmpty())
+    }
+
+    @Test
+    fun `duplicate zip entries and file-dir collisions are rejected`() {
+        // ZIP Shadowing: manifest.json and ./manifest.json normalize to the same path
+        val shadowZip = File(folder.root, "shadow.oaoplugin")
+        ZipOutputStream(FileOutputStream(shadowZip)).use { zos ->
+            zos.putNextEntry(ZipEntry("manifest.json"))
+            zos.write(compatibleGraphicsManifest(id = "shadow-pkg").toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("./manifest.json"))
+            zos.write(compatibleGraphicsManifest(id = "shadow-evil").toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("ui/index.html"))
+            zos.write("<html/>".toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+        val shadowInspection = PluginPackageReader.inspectPackage(shadowZip)
+        assertTrue(shadowInspection is PluginPackageReader.PackageInspection.Invalid)
+        assertEquals(
+            "duplicate_entry",
+            (shadowInspection as PluginPackageReader.PackageInspection.Invalid).reasonCode,
+        )
+        assertTrue(
+            runCatching {
+                PluginPackageReader.extractValidatedPackage(shadowZip, File(folder.root, "out-shadow"))
+            }.isFailure,
+        )
+
+        // File/directory collision: file `ui` followed by `ui/index.html`
+        val collisionZip = File(folder.root, "collision.oaoplugin")
+        ZipOutputStream(FileOutputStream(collisionZip)).use { zos ->
+            zos.putNextEntry(ZipEntry("manifest.json"))
+            zos.write(compatibleGraphicsManifest(id = "collision-pkg").toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("ui"))
+            zos.write("not a dir".toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("ui/index.html"))
+            zos.write("<html/>".toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+        val collisionInspection = PluginPackageReader.inspectPackage(collisionZip)
+        assertTrue(collisionInspection is PluginPackageReader.PackageInspection.Invalid)
+        assertEquals(
+            "path_conflict",
+            (collisionInspection as PluginPackageReader.PackageInspection.Invalid).reasonCode,
+        )
+        assertTrue(
+            runCatching {
+                PluginPackageReader.extractValidatedPackage(collisionZip, File(folder.root, "out-collision"))
+            }.isFailure,
+        )
+    }
+
+    @Test
+    fun `overwrite install stops existing runtime, preserves order, and keeps old install intact on failure`() = runTest {
+        val stoppedIds = mutableListOf<String>()
+        val manager = PluginManager(
+            baseDir = File(folder.root, "plugins-upgrade"),
+            runtimeStopper = { stoppedIds += it },
+        )
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        // Install v1 and a second plugin so we can verify installSequence stays unchanged
+        val v1Pkg = createPluginZip(
+            "graph-v1.oaoplugin",
+            compatibleGraphicsManifest(id = "graph-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>v1-body</html>"),
+        )
+        val p1 = manager.importFromFile(v1Pkg)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        val installedV1 = manager.confirmInstall(p1.pendingId)
+
+        val otherPkg = createPluginZip(
+            "other.oaoplugin",
+            compatibleGraphicsManifest(id = "other-plugin", name = "Other"),
+            mapOf("ui/index.html" to "<html>other</html>"),
+        )
+        val pOther = manager.importFromFile(otherPkg)!!
+        manager.checkCompatibility(pOther.pendingId, defaultHost, okInspector)
+        manager.confirmInstall(pOther.pendingId)
+
+        // Attempt a corrupted upgrade: tamper pending file after check so confirmInstall fails
+        val badUpgradePkg = createPluginZip(
+            "graph-bad.oaoplugin",
+            compatibleGraphicsManifest(id = "graph-demo", version = "1.5.0"),
+            mapOf("ui/index.html" to "<html>bad</html>"),
+        )
+        val pBad = manager.importFromFile(badUpgradePkg)!!
+        manager.checkCompatibility(pBad.pendingId, defaultHost, okInspector)
+        pBad.packageFile.writeBytes("corrupted-bytes".toByteArray(Charsets.UTF_8))
+        assertTrue(runCatching { manager.confirmInstall(pBad.pendingId) }.isFailure)
+        assertTrue("Failed pre-swap upgrade must not stop existing plugin", stoppedIds.isEmpty())
+        assertEquals("<html>v1-body</html>", installedV1.resolveEntryFile()!!.readText(Charsets.UTF_8))
+
+        // Now perform a valid v2 upgrade: old runtime MUST be stopped and sequence preserved
+        val v2Pkg = createPluginZip(
+            "graph-v2.oaoplugin",
+            compatibleGraphicsManifest(id = "graph-demo", version = "2.0.0"),
+            mapOf("ui/index.html" to "<html>v2-body</html>"),
+        )
+        val p2 = manager.importFromFile(v2Pkg)!!
+        manager.checkCompatibility(p2.pendingId, defaultHost, okInspector)
+        val installedV2 = manager.confirmInstall(p2.pendingId)
+        assertEquals(listOf("graph-demo"), stoppedIds)
+        assertEquals(installedV1.installSequence, installedV2.installSequence)
+        assertEquals("2.0.0", installedV2.version)
+        assertEquals("<html>v2-body</html>", installedV2.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertEquals(listOf("graph-demo", "other-plugin"), manager.moreToolsPlugins().map { it.pluginId })
+    }
+
+    @Test
+    fun `coroutine cancellation propagates and resets checkingPendingId without error dialog`() = runTest {
+        val sample = createPluginZip(
+            "cancel-check.oaoplugin",
+            compatibleGraphicsManifest(id = "cancel-demo"),
+            mapOf("ui/index.html" to "<html/>"),
+        )
+        val manager = PluginManager(File(folder.root, "plugins-cancel"))
+        val pending = manager.importFromFile(sample)!!
+
+        val cancellingInspector = PluginAiInspector { _, _ ->
+            throw CancellationException("user left screen")
+        }
+
+        try {
+            manager.checkCompatibility(pending.pendingId, defaultHost, cancellingInspector)
+            fail("Expected CancellationException to propagate")
+        } catch (_: CancellationException) {
+            // Expected
+        }
+
+        assertNull("checkingPendingId must be reset in finally", manager.state.value.checkingPendingId)
+        assertNull("cancellation must not pop an unavailable error dialog", manager.state.value.activeDialog)
+    }
+
+    @Test
+    fun `registry load ignores tampered pending packagePath outside pendingDir`() {
+        val baseDir = File(folder.root, "plugins-tamper").apply { mkdirs() }
+        val outsideFile = File(folder.root, "novel/secret.oaoplugin").apply {
+            parentFile?.mkdirs()
+            writeText("precious-user-file", Charsets.UTF_8)
+        }
+
+        val tamperedRegistry = JSONObject().apply {
+            put("nextSequence", 1)
+            put(
+                "pending",
+                JSONArray().put(
+                    JSONObject().apply {
+                        put("pendingId", "pending_evil")
+                        put("fileName", outsideFile.name)
+                        put("packagePath", outsideFile.absolutePath)
+                        put("displayName", "Evil Escape")
+                        put("summary", "should be ignored")
+                        put("source", "local_picker")
+                        put("addedAtMs", 1L)
+                    },
+                ),
+            )
+            put("installed", JSONArray())
+        }
+        File(baseDir, "registry.json").writeText(tamperedRegistry.toString(2), Charsets.UTF_8)
+
+        val manager = PluginManager(baseDir)
+        assertTrue(manager.state.value.pending.isEmpty())
+        assertTrue("External file must remain untouched", outsideFile.isFile)
+        assertEquals("precious-user-file", outsideFile.readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `browser download bridge retries when destination is initially null and deduplicates after success`() {
+        val sample = createPluginZip(
+            "bridge-retry.oaoplugin",
+            compatibleGraphicsManifest(id = "bridge-retry"),
+            mapOf("ui/index.html" to "<html/>"),
+        )
+        val manager = PluginManager(File(folder.root, "plugins-bridge-retry"))
+        val bridge = PluginBrowserDownloadBridge(manager)
+
+        val notReadyEntry = BrowserTabPool.DownloadEntry(
+            id = 99L,
+            filename = sample.name,
+            destination = null,
+            bytesDone = sample.length(),
+            totalBytes = sample.length(),
+            state = BrowserTabPool.DownloadState.COMPLETED,
+            startedAt = 1_000L,
+        )
+        assertTrue(bridge.onDownloadEntriesUpdated(listOf(notReadyEntry)).isEmpty())
+
+        val readyEntry = notReadyEntry.copy(destination = sample)
+        val ingested = bridge.onDownloadEntriesUpdated(listOf(readyEntry))
+        assertEquals(1, ingested.size)
+        assertEquals(PluginImportSource.BROWSER_DOWNLOAD, ingested.single().source)
+
+        // Subsequent updates for the same already-ingested download id are deduplicated
+        assertTrue(bridge.onDownloadEntriesUpdated(listOf(readyEntry)).isEmpty())
+    }
+
+    @Test
+    fun `sandbox resource resolver enforces origin, method, containment, csp, and binary encoding`() {
+        val pluginRoot = File(folder.root, "sandbox-root").apply { mkdirs() }
+        val htmlFile = File(pluginRoot, "ui/index.html").apply {
+            parentFile?.mkdirs()
+            writeText("<html>ok</html>", Charsets.UTF_8)
+        }
+        val outside = File(folder.root, "outside.txt").apply { writeText("secret", Charsets.UTF_8) }
+
+        assertTrue(PluginSandboxResourceResolver.isAllowedSandboxOrigin("https", "oao-plugin.local", -1, null))
+        assertFalse(PluginSandboxResourceResolver.isAllowedSandboxOrigin("http", "oao-plugin.local", -1, null))
+        assertFalse(PluginSandboxResourceResolver.isAllowedSandboxOrigin("https", "evil.example", -1, null))
+        assertFalse(PluginSandboxResourceResolver.isAllowedSandboxOrigin("https", "oao-plugin.local", 8443, null))
+        assertFalse(PluginSandboxResourceResolver.isAllowedSandboxOrigin("https", "oao-plugin.local", -1, "user"))
+
+        assertTrue(PluginSandboxResourceResolver.isAllowedMethod("GET"))
+        assertTrue(PluginSandboxResourceResolver.isAllowedMethod(null))
+        assertFalse(PluginSandboxResourceResolver.isAllowedMethod("POST"))
+        assertFalse(PluginSandboxResourceResolver.isAllowedMethod("PUT"))
+
+        assertEquals(
+            htmlFile.canonicalFile,
+            PluginSandboxResourceResolver.resolveSafeLocalFile(pluginRoot, "/ui/index.html"),
+        )
+        assertNull(PluginSandboxResourceResolver.resolveSafeLocalFile(pluginRoot, "/../${outside.name}"))
+        assertNull(PluginSandboxResourceResolver.resolveSafeLocalFile(pluginRoot, "/ui/missing.js"))
+
+        // Text types get UTF-8; binary assets MUST get null encoding
+        assertEquals("text/html" to "UTF-8", PluginSandboxResourceResolver.resolveMimeAndEncoding("html"))
+        assertEquals("application/javascript" to "UTF-8", PluginSandboxResourceResolver.resolveMimeAndEncoding("js"))
+        assertEquals("image/svg+xml" to "UTF-8", PluginSandboxResourceResolver.resolveMimeAndEncoding("svg"))
+        assertEquals("image/png" to null, PluginSandboxResourceResolver.resolveMimeAndEncoding("png"))
+        assertEquals("font/woff2" to null, PluginSandboxResourceResolver.resolveMimeAndEncoding("woff2"))
+        assertEquals("application/wasm" to null, PluginSandboxResourceResolver.resolveMimeAndEncoding("wasm"))
+        assertEquals("application/octet-stream" to null, PluginSandboxResourceResolver.resolveMimeAndEncoding("bin"))
+
+        val headers = PluginSandboxResourceResolver.SANDBOX_RESPONSE_HEADERS
+        assertTrue(headers["Content-Security-Policy"]!!.contains("default-src 'self'"))
+        assertEquals("nosniff", headers["X-Content-Type-Options"])
+        assertEquals("no-referrer", headers["Referrer-Policy"])
     }
 }

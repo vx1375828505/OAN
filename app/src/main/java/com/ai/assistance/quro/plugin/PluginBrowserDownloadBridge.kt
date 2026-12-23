@@ -26,15 +26,24 @@ class PluginBrowserDownloadBridge(
         return pluginManager.ingestBrowserDownload(file)
     }
 
-    /** Process a snapshot from [BrowserTabPool.downloads], deduplicating by entry id. */
+    /** Process a snapshot from [BrowserTabPool.downloads], deduplicating by entry id only after successful intake. */
     fun onDownloadEntriesUpdated(entries: List<BrowserTabPool.DownloadEntry>): List<PendingPluginItem> {
         val ingested = mutableListOf<PendingPluginItem>()
         for (entry in entries) {
             if (entry.state != BrowserTabPool.DownloadState.COMPLETED) continue
             if (!PluginFormat.isSupportedFileName(entry.filename)) continue
-            if (!handledDownloadIds.add(entry.id)) continue
+            if (entry.id in handledDownloadIds) continue
             val dest = entry.destination ?: continue
-            val item = pluginManager.ingestBrowserDownload(dest)
+            if (!dest.isFile) continue
+            val item = synchronized(handledDownloadIds) {
+                if (entry.id in handledDownloadIds) {
+                    null
+                } else {
+                    pluginManager.ingestBrowserDownload(dest)?.also {
+                        handledDownloadIds.add(entry.id)
+                    }
+                }
+            }
             if (item != null) {
                 ingested += item
             }

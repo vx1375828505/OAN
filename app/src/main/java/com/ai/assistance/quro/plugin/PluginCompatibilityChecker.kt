@@ -146,6 +146,8 @@ object PluginCompatibilityChecker {
 
                 val outcome = try {
                     aiInspector.inspect(manifest, host)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     AiInspectionOutcome.Uncertain(
                         "Unable to confirm compatibility via main AI: ${e.message ?: e.javaClass.simpleName}",

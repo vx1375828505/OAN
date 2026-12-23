@@ -79,5 +79,20 @@ class LlmPluginAiInspectorTest {
         // Dialog shows bottom install area ONLY when available
         assertTrue(dialogSrc.contains("if (model.isAvailable && model.installQuestion != null"))
         assertTrue(dialogSrc.contains("Icons.Default.Close"))
+
+        // Sandboxed plugin WebView hardening guards
+        assertTrue(moreSrc.contains("override fun onRenderProcessGone"))
+        assertTrue(moreSrc.contains("WebViewRenderProcess.handle("))
+        assertTrue(moreSrc.contains("object : WebChromeClient()"))
+        assertTrue(moreSrc.contains("override fun onPermissionRequest("))
+        assertTrue(moreSrc.contains("override fun onJsAlert("))
+        assertTrue(moreSrc.contains("blockNetworkLoads = false"))
+        assertTrue(moreSrc.contains("Content-Security-Policy"))
+
+        // Coroutine cancellation must not be swallowed as Uncertain
+        val inspectorSrc = ProductionSources.read("plugin/LlmPluginAiInspector.kt")
+        val checkerSrc = ProductionSources.read("plugin/PluginCompatibilityChecker.kt")
+        assertTrue(inspectorSrc.contains("catch (e: kotlinx.coroutines.CancellationException)"))
+        assertTrue(checkerSrc.contains("catch (e: kotlinx.coroutines.CancellationException)"))
     }
 }

@@ -37,6 +37,8 @@ class LlmPluginAiInspector(
                 sessionId = ProviderFactory.oneOffSessionId(),
                 overrides = candidate.overrides,
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             return AiInspectionOutcome.Uncertain("Could not initialize main AI client: ${e.message ?: e.javaClass.simpleName}")
         }
@@ -55,6 +57,8 @@ class LlmPluginAiInspector(
                 temperature = null,
                 thinkingLevel = ThinkingLevel.OFF,
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             return AiInspectionOutcome.Uncertain("Main AI inspection request failed: ${e.message ?: e.javaClass.simpleName}")
         }
