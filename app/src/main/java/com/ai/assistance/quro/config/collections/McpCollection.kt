@@ -1,6 +1,5 @@
 package com.ai.assistance.quro.config.collections
 
-import com.ai.assistance.quro.config.ConfigAccess
 import com.ai.assistance.quro.config.ConfigCollection
 import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
@@ -43,7 +42,6 @@ class McpCollection(
                 displayName = "Name",
                 description = "Server id.",
                 valueSchema = ConfigSchema.Str(),
-                readable = ConfigReadable.notWritable,
                 reader = { ConfigValue.Str(forId) },
             ),
             stringField(forId, "note", "Note", "Optional note.") { it.note.orEmpty() },
@@ -53,7 +51,7 @@ class McpCollection(
                 description = "Whether this MCP server is on.",
                 valueSchema = ConfigSchema.Bool,
                 risk = ConfigRisk.SENSITIVE,
-                readable = ConfigReadable(ConfigValueFormatter.Bool),
+                readable = ConfigReadable(ConfigValueFormatter.Bool()),
                 reader = { ConfigValue.Bool(server(forId)?.enabled ?: false) },
                 writer = { v ->
                     val on = (v as? ConfigValue.Bool)?.value ?: throw ConfigError.TypeMismatch("boolean")
@@ -171,8 +169,6 @@ class McpCollection(
             displayName = "MCP servers",
             description = "Read-only list of MCP servers (id, enabled, url or command). Secrets are omitted.",
             valueSchema = ConfigSchema.Json,
-            access = ConfigAccess.READONLY,
-            readable = ConfigReadable.notWritable,
             reader = {
                 ConfigValue.Arr(
                     repo.servers.value.map { s ->

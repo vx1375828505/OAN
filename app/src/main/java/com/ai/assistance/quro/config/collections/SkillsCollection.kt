@@ -1,6 +1,5 @@
 package com.ai.assistance.quro.config.collections
 
-import com.ai.assistance.quro.config.ConfigAccess
 import com.ai.assistance.quro.config.ConfigCollection
 import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
@@ -42,7 +41,6 @@ class SkillsCollection(
                 displayName = "Name",
                 description = "Skill name.",
                 valueSchema = ConfigSchema.Str(),
-                readable = ConfigReadable.notWritable,
                 reader = { ConfigValue.Str(skill(forId)?.name ?: skill.name) },
             ),
             ReadOnlyField(
@@ -50,7 +48,6 @@ class SkillsCollection(
                 displayName = "Description",
                 description = "Skill description.",
                 valueSchema = ConfigSchema.Str(),
-                readable = ConfigReadable.notWritable,
                 reader = { ConfigValue.Str(skill(forId)?.description ?: skill.description) },
             ),
             ClosureField(
@@ -59,7 +56,7 @@ class SkillsCollection(
                 description = "Whether this skill is on for new sessions. Session sheets can still override it.",
                 valueSchema = ConfigSchema.Bool,
                 risk = ConfigRisk.SENSITIVE,
-                readable = ConfigReadable(ConfigValueFormatter.Bool),
+                readable = ConfigReadable(ConfigValueFormatter.Bool()),
                 reader = { ConfigValue.Bool(skill(forId)?.isEnabled ?: false) },
                 writer = { v ->
                     val on = (v as? ConfigValue.Bool)?.value
@@ -95,8 +92,6 @@ class SkillsCollection(
             displayName = "Skills",
             description = "Read-only list of installed skills (id, name, enabled).",
             valueSchema = ConfigSchema.Json,
-            access = ConfigAccess.READONLY,
-            readable = ConfigReadable.notWritable,
             reader = {
                 ConfigValue.Arr(
                     repo.skills.value.map { s ->
