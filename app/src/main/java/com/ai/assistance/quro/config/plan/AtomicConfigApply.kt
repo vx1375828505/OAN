@@ -32,6 +32,7 @@ object AtomicConfigApply {
             val cause: Throwable,
             val undone: Int,
             val undoFailures: List<String>,
+            val undoFailureIndices: List<Int> = emptyList(),
         ) : Outcome() {
             val rollbackComplete: Boolean get() = undoFailures.isEmpty()
         }
@@ -42,24 +43,28 @@ object AtomicConfigApply {
         steps.filter { it.undoable } + steps.filterNot { it.undoable }
 
     fun run(steps: List<ConfigApplyStep>): Outcome {
-        val landed = ArrayList<Pair<String, () -> Unit>>(steps.size)
-        for (step in order(steps)) {
+        // Keep the approved order. Moving irreversible steps to the end can
+        // turn "remove then add the same id" into an add that collides.
+        val landed = ArrayList<Triple<Int, String, () -> Unit>>(steps.size)
+        for ((index, step) in steps.withIndex()) {
             val undo = try {
                 step.apply()
             } catch (t: Throwable) {
                 var undone = 0
                 val failures = ArrayList<String>()
-                for ((label, u) in landed.asReversed()) {
+                val failureIndices = ArrayList<Int>()
+                for ((landedIndex, label, u) in landed.asReversed()) {
                     try {
                         u()
                         undone++
                     } catch (_: Throwable) {
                         failures.add(label)
+                        failureIndices.add(landedIndex)
                     }
                 }
-                return Outcome.RolledBack(step.label, t, undone, failures)
+                return Outcome.RolledBack(step.label, t, undone, failures, failureIndices)
             }
-            landed.add(step.label to undo)
+            landed.add(Triple(index, step.label, undo))
         }
         return Outcome.Applied(landed.size)
     }

@@ -40,6 +40,17 @@ class ConfigWriteGuardSourceTest {
     }
 
     @Test
+    fun `cancel and timeout audit rows mask secrets`() {
+        assertTrue(bridge.contains("r.newValue.redactingSecrets()"))
+        assertFalse(
+            "timeout and reject must not persist the raw secret",
+            bridge.contains("status = ConfigAuditStatus.TIMEOUT") &&
+                bridge.substring(bridge.indexOf("is ConfirmOutcome.TimedOut"), bridge.indexOf("is ConfirmOutcome.Rejected"))
+                    .contains("r.newValue.jsonString()"),
+        )
+    }
+
+    @Test
     fun `audit rows for a set are written only after the whole set landed`() {
         val approved = bridge.substring(
             bridge.indexOf("is ConfirmOutcome.Approved ->"),

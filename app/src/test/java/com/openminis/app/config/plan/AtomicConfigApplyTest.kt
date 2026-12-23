@@ -76,13 +76,15 @@ class AtomicConfigApplyTest {
     }
 
     @Test
-    fun `a failure before an irreversible step leaves it untouched`() {
+    fun `run keeps the approved order, including an irreversible step first`() {
         val s = Store()
         val out = AtomicConfigApply.run(listOf(s.set("a", "1", undoable = false), s.failing("b")))
         out as AtomicConfigApply.Outcome.RolledBack
-        assertTrue(out.rollbackComplete)
-        assertEquals("0", s.values["a"])
-        assertFalse(s.log.contains("set a"))
+        assertFalse(out.rollbackComplete)
+        assertEquals(listOf("a"), out.undoFailures)
+        assertEquals(listOf(0), out.undoFailureIndices)
+        assertEquals("1", s.values["a"])
+        assertTrue(s.log.contains("set a"))
     }
 
     @Test

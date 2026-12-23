@@ -19,6 +19,7 @@ object WritingAgentPresetSeeder {
     private const val PREFS = "writing_agent_presets"
 
     /** Returns the preset keys that were added; empty when already seeded or nothing fit. */
+    @Synchronized
     fun ensureSeeded(context: Context, repo: ProviderRepository): List<String> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(WritingAgentPresets.SEEDED_PREF_KEY, false)) return emptyList()

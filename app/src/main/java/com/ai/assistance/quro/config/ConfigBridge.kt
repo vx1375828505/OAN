@@ -335,7 +335,11 @@ object ConfigBridge {
         // response (applied[], errors, user_message stay as they were).
         val readables = ArrayList<ReadableSummary>(items.length())
         for (i in 0 until items.length()) {
-            val raw = items.optJSONObject(i) ?: continue
+            val raw = items.optJSONObject(i) ?: return JSONObject().apply {
+                put("ok", false)
+                put("error", "invalid_args")
+                put("reason", "Batch item $i is not an object.")
+            }
             val rawPath = raw.optString("path", "")
             val valueJSON = raw.optString("value_json", "null")
 
@@ -603,8 +607,8 @@ object ConfigBridge {
                             id = UUID.randomUUID().toString(),
                             at = now, actor = actor, sessionId = sessionId,
                             scope = r.scope, key = r.rawPath,
-                            oldValueJSON = r.oldValue.jsonString(),
-                            newValueJSON = r.newValue.jsonString(),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
                             confirmedAt = null, status = ConfigAuditStatus.TIMEOUT,
                             revertOf = null, caption = caption,
                             readable = readables.getOrNull(i),
@@ -626,8 +630,8 @@ object ConfigBridge {
                             id = UUID.randomUUID().toString(),
                             at = now, actor = actor, sessionId = sessionId,
                             scope = r.scope, key = r.rawPath,
-                            oldValueJSON = r.oldValue.jsonString(),
-                            newValueJSON = r.newValue.jsonString(),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
                             confirmedAt = now, status = ConfigAuditStatus.REJECTED,
                             revertOf = null, caption = caption,
                             readable = readables.getOrNull(i),
@@ -673,8 +677,8 @@ object ConfigBridge {
                             id = UUID.randomUUID().toString(), at = now, actor = actor, sessionId = sessionId,
                             scope = r.scope, key = r.rawPath,
                             readable = readables.getOrNull(idx),
-                            oldValueJSON = r.oldValue.jsonString(),
-                            newValueJSON = r.newValue.jsonString(),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
                             confirmedAt = now, status = ConfigAuditStatus.REJECTED,
                             revertOf = null, caption = caption,
                         )
@@ -688,6 +692,7 @@ object ConfigBridge {
                     val r = resolved[idx]
                     val undoable = when {
                         r.collection != null && r.collectionVerb == CollectionVerb.REMOVE -> false
+                        r.collection != null && r.collectionVerb == CollectionVerb.APPEND -> r.collection.removable
                         r.field != null -> r.oldReadable && r.field.revertable
                         else -> true
                     }
@@ -794,7 +799,7 @@ object ConfigBridge {
                             // Writes that could not be undone are still in effect:
                             // audit them as applied so Logs shows what changed.
                             for (w in landed) {
-                                if (resolved[w.index].rawPath in result.undoFailures) auditApplied(w)
+                                if (w.index in result.undoFailureIndices) auditApplied(w)
                             }
                             rolledBackEnvelope(result)
                         }

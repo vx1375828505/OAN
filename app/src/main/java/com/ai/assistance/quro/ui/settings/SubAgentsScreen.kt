@@ -580,10 +580,17 @@ fun SubAgentDetailScreen(agentId: String, onBack: () -> Unit) {
                     value = "",
                     onClick = {
                         com.ai.assistance.quro.data.model.WritingAgentPresets.restoreDefault(original)?.let { restored ->
-                            repo.upsertSubAgent(restored)
-                            name = restored.name
-                            description = restored.description
-                            instructions = restored.instructions
+                            val clash = repo.subAgents.any {
+                                it.id != original.id &&
+                                    com.ai.assistance.quro.data.model.SubAgentRoster.nameKey(it.name) ==
+                                    com.ai.assistance.quro.data.model.SubAgentRoster.nameKey(restored.name)
+                            }
+                            if (!clash) {
+                                repo.upsertSubAgent(restored)
+                                name = restored.name
+                                description = restored.description
+                                instructions = restored.instructions
+                            }
                         }
                     },
                     showDivider = false,
