@@ -4,6 +4,7 @@ import com.ai.assistance.quro.config.audit.ConfigAuditActor
 import com.ai.assistance.quro.config.audit.ConfigAuditEntry
 import com.ai.assistance.quro.config.audit.ConfigAuditLog
 import com.ai.assistance.quro.config.audit.ConfigAuditStatus
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,7 +35,11 @@ class ConfigAuditRedactionRuntimeTest {
         val masked = raw.redactingSecrets().jsonString()
         assertFalse(masked.contains(secret))
         assertFalse(masked.contains(header))
-        assertTrue(masked.contains("https://example.invalid/mcp"))
+        // Android org.json escapes '/' as '\/', so compare the decoded value.
+        val decoded = ConfigValue.decode(masked) as? ConfigValue.Obj
+            ?: error("masked audit JSON did not decode: $masked")
+        assertEquals(ConfigValue.Str("https://example.invalid/mcp"), decoded.value["url"])
+        assertEquals(ConfigValue.Str("••• (hidden)"), decoded.value["apiKey"])
 
         val log = ConfigAuditLog.init(RuntimeEnvironment.getApplication())
         val id = "audit-redaction-runtime"
