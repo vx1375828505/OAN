@@ -480,7 +480,7 @@ fun NetworkSettingsScreen(
             onDismissRequest = { showHostname = false },
             title = { Text(stringResource(R.string.network_device_name)) },
             text = {
-                DialogTextField(value = draft, onValueChange = { draft = it }, placeholder = "minis-android")
+                DialogTextField(value = draft, onValueChange = { draft = it }, placeholder = "oao-android")
             },
             confirmButton = {
                 MinisTextButton(onClick = {
