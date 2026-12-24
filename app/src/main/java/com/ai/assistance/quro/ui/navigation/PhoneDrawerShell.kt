@@ -237,7 +237,7 @@ internal fun PhoneDrawerShell(
                 if (sessionId != null) {
                     AnimatedContent(
                         targetState = sessionId,
-                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        transitionSpec = { fadeIn(tween(if (reduceMotion) 0 else 190)) togetherWith fadeOut(tween(if (reduceMotion) 0 else 130)) },
                         label = "phoneHomeChat",
                     ) { id ->
                         detailPane(id, openDrawer, newChatInPane, moveToInPane, toggleDrawer, !drawerOpen)

@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.settings
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -234,8 +235,8 @@ fun ModelGroupsScreen(
                     ReorderableItem(
                         state = reorderState,
                         key = "group:${group.id}",
-                    ) { _ ->
-                        Column {
+                    ) { dragging ->
+                        Column(modifier = Modifier.dragLift(dragging)) {
                             if (index != 0) SectionDividerInsetCard()
                             Box(
                                 modifier = Modifier.cardRow(
@@ -594,7 +595,7 @@ private fun LazyListScope.agentLoopModelsSectionItems(
             ReorderableItem(
                 state = reorderState,
                 key = "agent_group:${group.id}",
-            ) { _ ->
+            ) { dragging ->
                 val resolvedCount = group.memberEntryIds.count { mid ->
                     config.modelEntries.any { it.id == mid }
                 }
@@ -603,7 +604,7 @@ private fun LazyListScope.agentLoopModelsSectionItems(
                 } else {
                     stringResource(R.string.agent_loop_models_model_count_plural, resolvedCount)
                 }
-                Column {
+                Column(modifier = Modifier.dragLift(dragging)) {
                     if (index != 0) SectionDividerInsetCard()
                     Box(
                         modifier = Modifier.cardRow(
@@ -631,12 +632,12 @@ private fun LazyListScope.agentLoopModelsSectionItems(
             ReorderableItem(
                 state = reorderState,
                 key = "agent_entry:${entry.id}",
-            ) { _ ->
+            ) { dragging ->
                 val instanceLabel = config.instances
                     .find { it.id == entry.providerInstanceId }
                     ?.label
                 val absIndex = pinnedGroups.size + index
-                Column {
+                Column(modifier = Modifier.dragLift(dragging)) {
                     if (absIndex != 0) SectionDividerInsetCard()
                     Box(
                         modifier = Modifier.cardRow(
@@ -1032,5 +1033,19 @@ private fun GroupRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun Modifier.dragLift(dragging: Boolean): Modifier {
+    val lift = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (dragging) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(130),
+        label = "reorder-lift",
+    )
+    return graphicsLayer {
+        scaleX = 1f - 0.025f * lift.value
+        scaleY = scaleX
+        shadowElevation = 6.dp.toPx() * lift.value
     }
 }
