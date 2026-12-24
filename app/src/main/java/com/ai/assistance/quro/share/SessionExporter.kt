@@ -96,7 +96,7 @@ object SessionExporter {
             val title = single.title?.take(60)?.replace("/", "-")?.replace(":", "-")
             if (!title.isNullOrBlank()) return title
         }
-        return "minis-sessions-${sessions.size}"
+        return "oao-sessions-${sessions.size}"
     }
 
     suspend fun exportToZip(
@@ -321,7 +321,7 @@ object SessionExporter {
                 }
                 val body = lines.joinToString("\n")
                 if (body.isNotEmpty()) {
-                    val role = if (row.role == "user") "User" else "OAN"
+                    val role = if (row.role == "user") "User" else "OAO"
                     out.write("\n[$role] ${timeFmt.format(Date(row.createdAt))}\n$body\n---\n")
                     summary = summary.countMessage(row.createdAt)
                 }

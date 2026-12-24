@@ -130,7 +130,7 @@ class ErrorLogTest {
     @Test fun exportHasHeaderAndEntries() {
         ErrorLog.record("SubAgent", "child=abcd1234 ended: model_error")
         val out = ErrorLog.exportText()
-        assertTrue(out, out.startsWith("OAN error log"))
+        assertTrue(out, out.startsWith("OAO error log"))
         assertTrue(out, out.contains("ended: model_error"))
     }
 
