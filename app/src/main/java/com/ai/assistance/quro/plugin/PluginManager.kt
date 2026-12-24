@@ -164,7 +164,9 @@ class PluginManager(
         installedDir.mkdirs()
         synchronized(lock) {
             loadRegistryLocked()
-            recoverInstallTransactionsLocked()
+            if (recoverInstallTransactionsLocked()) {
+                loadRegistryLocked()
+            }
             scanPendingDirectoryLocked()
             publishStateLocked()
         }
@@ -665,10 +667,11 @@ class PluginManager(
      * - Never deletes `.backup-*` directories unconditionally; if restore fails or a
      *   backup is orphaned without a live `targetDir`, preserves it and keeps the journal.
      */
-    private fun recoverInstallTransactionsLocked() {
+    private fun recoverInstallTransactionsLocked(): Boolean {
         var preserveBackups = false
         var activeStagingName: String? = null
         var activeBackupName: String? = null
+        var restoredDiskState = false
 
         if (txJournalFile.exists()) {
             val journal = runCatching {
@@ -708,8 +711,11 @@ class PluginManager(
                     !targetExists && backupExists && backupDir != null -> {
                         // Interrupted after moving old plugin to backup and before promoting staging.
                         val restored = moveDirectoryAtomic(backupDir, targetDir)
-                        if (restored && stagingDir.exists()) {
-                            runCatching { stagingDir.deleteRecursively() }
+                        if (restored) {
+                            restoredDiskState = true
+                            if (stagingDir.exists()) {
+                                runCatching { stagingDir.deleteRecursively() }
+                            }
                         }
                         restored
                     }
@@ -726,6 +732,7 @@ class PluginManager(
                         } else {
                             val restored = moveDirectoryAtomic(backupDir, targetDir)
                             if (restored) {
+                                restoredDiskState = true
                                 runCatching { stagingDir.deleteRecursively() }
                             }
                             restored
@@ -766,8 +773,9 @@ class PluginManager(
         }
         // Keep compiler happy about activeBackupName (retained intentionally for clarity/future hooks).
         if (preserveBackups && activeBackupName != null) {
-            return
+            return restoredDiskState
         }
+        return restoredDiskState
     }
 
     private fun persistRegistryLocked() {
