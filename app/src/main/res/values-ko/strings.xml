@@ -304,7 +304,7 @@
     <string name="settings_feedback">피드백</string>
     <string name="settings_submit_github_issues">GitHub Issue 제출</string>
     <string name="settings_feedback_telegram">피드백 (Telegram)</string>
-    <string name="settings_feedback_email">피드백 (이메일)</string>
+    <string name="settings_feedback_email">피드백 (GitHub)</string>
     <string name="about_title">정보</string>
     <string name="about_minis_tagline">Minis는 기기에서 동작하는 AI Agent입니다. 키와 파일은 기기에 남고, 대화는 사용자가 선택한 AI 제공업체에만 전송됩니다.</string>
     <string name="about_links">링크</string>

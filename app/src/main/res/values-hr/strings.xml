@@ -342,7 +342,7 @@
     <string name="settings_feedback">Povratne informacije</string>
     <string name="settings_submit_github_issues">Prijavi problem na GitHubu</string>
     <string name="settings_feedback_telegram">Povratne informacije (Telegram)</string>
-    <string name="settings_feedback_email">Povratne informacije (e-pošta)</string>
+    <string name="settings_feedback_email">Povratne informacije (GitHub)</string>
     <string name="about_title">O aplikaciji</string>
     <string name="about_minis_tagline">OAO je AI agent koji živi na vašem uređaju. Vaši ključevi i datoteke ostaju ovdje; razgovori se šalju samo AI pružatelju kojeg odaberete.</string>
     <string name="about_links">Poveznice</string>

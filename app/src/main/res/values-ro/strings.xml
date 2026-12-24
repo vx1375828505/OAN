@@ -304,7 +304,7 @@
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Trimite o problemă pe GitHub</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>
-    <string name="settings_feedback_email">Feedback (e-mail)</string>
+    <string name="settings_feedback_email">Feedback (GitHub)</string>
     <string name="about_title">Despre</string>
     <string name="about_minis_tagline">OAO este un agent AI care trăiește pe dispozitivul tău. Cheile și fișierele tale rămân aici; conversațiile ajung doar la furnizorul de AI pe care îl alegi.</string>
     <string name="about_links">Linkuri</string>

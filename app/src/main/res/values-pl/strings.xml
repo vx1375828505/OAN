@@ -305,7 +305,7 @@
     <string name="settings_feedback">Opinie</string>
     <string name="settings_submit_github_issues">Zgłoś problem w GitHub</string>
     <string name="settings_feedback_telegram">Opinie (Telegram)</string>
-    <string name="settings_feedback_email">Opinie (e-mail)</string>
+    <string name="settings_feedback_email">Opinie (GitHub)</string>
     <string name="about_title">Informacje</string>
     <string name="about_minis_tagline">OAO to agent AI, który działa na Twoim urządzeniu. Twoje klucze i pliki zostają tutaj; rozmowy trafiają tylko do wybranego przez Ciebie dostawcy AI.</string>
     <string name="about_links">Odnośniki</string>

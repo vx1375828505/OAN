@@ -303,7 +303,7 @@
     <string name="settings_feedback">Maklum Balas</string>
     <string name="settings_submit_github_issues">Hantar GitHub Issue</string>
     <string name="settings_feedback_telegram">Maklum Balas (Telegram)</string>
-    <string name="settings_feedback_email">Maklum Balas (E-mel)</string>
+    <string name="settings_feedback_email">Maklum Balas (GitHub)</string>
     <string name="about_title">Perihal</string>
     <string name="about_minis_tagline">OAO ialah ejen AI yang tinggal di peranti anda. Kunci dan fail anda kekal di sini; perbualan anda hanya dihantar kepada penyedia AI yang anda pilih.</string>
     <string name="about_links">Pautan</string>

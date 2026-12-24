@@ -316,7 +316,7 @@
     <string name="settings_feedback">بازخورد</string>
     <string name="settings_submit_github_issues">ثبت مشکل در GitHub</string>
     <string name="settings_feedback_telegram">بازخورد (Telegram)</string>
-    <string name="settings_feedback_email">بازخورد (ایمیل)</string>
+    <string name="settings_feedback_email">بازخورد (GitHub)</string>
     <string name="about_title">درباره</string>
     <string name="about_minis_tagline">\u200FMinis یک عامل هوش مصنوعی است که روی دستگاه شما زندگی می‌کند. کلیدها و فایل‌های شما همین‌جا می‌مانند؛ گفتگوهایتان فقط به ارائه‌دهندهٔ هوش مصنوعی که انتخاب می‌کنید فرستاده می‌شود.</string>
     <string name="about_links">پیوندها</string>

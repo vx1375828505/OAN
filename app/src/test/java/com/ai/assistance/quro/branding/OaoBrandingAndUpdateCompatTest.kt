@@ -106,4 +106,20 @@ class OaoBrandingAndUpdateCompatTest {
         assertTrue(readme.contains("OpenMinis"))
         assertTrue(readme.contains("GPL"))
     }
+
+    @Test
+    fun `settings feedback entry uses OAO repository link instead of legacy email`() {
+        val settingsScreen = ProductionSources.read("ui/settings/SettingsScreen.kt")
+        assertFalse(settingsScreen.contains("dev@openminis.app"))
+        assertFalse(settingsScreen.contains("Minis Feedback"))
+        assertTrue(settingsScreen.contains("buildRepoFeedbackUrl()"))
+        assertTrue(settingsScreen.contains("https://github.com/\${com.ai.assistance.quro.BuildConfig.RELEASE_REPO}/issues/new"))
+
+        val feedbackItemRegex = Regex("""<string\s+name="settings_feedback_email"[^>]*>([^<]*)</string>""")
+        for (loc in locales) {
+            val xml = File(ProductionSources.resDir, "$loc/strings.xml").readText(Charsets.UTF_8)
+            val label = feedbackItemRegex.find(xml)?.groupValues?.get(1)
+            assertTrue("$loc settings_feedback_email must point to GitHub", label != null && label.contains("GitHub"))
+        }
+    }
 }

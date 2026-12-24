@@ -304,7 +304,7 @@
     <string name="settings_feedback">ข้อเสนอแนะ</string>
     <string name="settings_submit_github_issues">ส่ง GitHub Issue</string>
     <string name="settings_feedback_telegram">ข้อเสนอแนะ (Telegram)</string>
-    <string name="settings_feedback_email">ข้อเสนอแนะ (อีเมล)</string>
+    <string name="settings_feedback_email">ข้อเสนอแนะ (GitHub)</string>
     <string name="about_title">เกี่ยวกับ</string>
     <string name="about_minis_tagline">OAO คือ AI Agent ที่อยู่บนอุปกรณ์ของคุณ คีย์และไฟล์ของคุณอยู่ที่นี่ ส่วนบทสนทนาจะถูกส่งไปยังผู้ให้บริการ AI ที่คุณเลือกเท่านั้น</string>
     <string name="about_links">ลิงก์</string>

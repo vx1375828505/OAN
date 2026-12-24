@@ -303,7 +303,7 @@
     <string name="settings_feedback">Geri Bildirim</string>
     <string name="settings_submit_github_issues">GitHub Issue Gönder</string>
     <string name="settings_feedback_telegram">Geri Bildirim (Telegram)</string>
-    <string name="settings_feedback_email">Geri Bildirim (E-posta)</string>
+    <string name="settings_feedback_email">Geri Bildirim (GitHub)</string>
     <string name="about_title">Hakkında</string>
     <string name="about_minis_tagline">OAO, cihazınızda yaşayan bir yapay zekâ ajanıdır. Anahtarlarınız ve dosyalarınız burada kalır; konuşmalarınız yalnızca seçtiğiniz yapay zekâ sağlayıcısına gider.</string>
     <string name="about_links">Bağlantılar</string>

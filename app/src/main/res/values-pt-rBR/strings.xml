@@ -303,7 +303,7 @@
     <string name="settings_feedback">Feedback</string>
     <string name="settings_submit_github_issues">Enviar issue no GitHub</string>
     <string name="settings_feedback_telegram">Feedback (Telegram)</string>
-    <string name="settings_feedback_email">Feedback (e-mail)</string>
+    <string name="settings_feedback_email">Feedback (GitHub)</string>
     <string name="about_title">Sobre</string>
     <string name="about_minis_tagline">O OAO é um agente de IA que vive no seu aparelho. Suas chaves e arquivos ficam aqui; suas conversas vão apenas para o provedor de IA que você escolher.</string>
     <string name="about_links">Links</string>

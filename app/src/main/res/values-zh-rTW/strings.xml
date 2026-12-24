@@ -314,7 +314,7 @@
     <string name="settings_feedback">意見回饋</string>
     <string name="settings_submit_github_issues">回報 GitHub Issues</string>
     <string name="settings_feedback_telegram">意見回饋（Telegram）</string>
-    <string name="settings_feedback_email">意見回饋（電子郵件）</string>
+    <string name="settings_feedback_email">意見回饋（GitHub）</string>
     <string name="about_title">關於</string>
     <string name="about_minis_tagline">OAO 是住在你裝置上的 AI Agent。你的金鑰和檔案留在本機；對話只會傳送給你選擇的 AI 服務商。</string>
     <string name="about_links">連結</string>

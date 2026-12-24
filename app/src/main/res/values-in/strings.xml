@@ -308,7 +308,7 @@
     <string name="settings_feedback">Masukan</string>
     <string name="settings_submit_github_issues">Kirim GitHub Issue</string>
     <string name="settings_feedback_telegram">Masukan (Telegram)</string>
-    <string name="settings_feedback_email">Masukan (Email)</string>
+    <string name="settings_feedback_email">Masukan (GitHub)</string>
     <string name="about_title">Tentang</string>
     <string name="about_minis_tagline">OAO adalah agen AI yang tinggal di perangkat Anda. Kunci dan file Anda tetap di sini; percakapan hanya dikirim ke penyedia AI yang Anda pilih.</string>
     <string name="about_links">Tautan</string>

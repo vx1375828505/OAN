@@ -318,7 +318,7 @@
     <string name="settings_feedback">Zpětná vazba</string>
     <string name="settings_submit_github_issues">Nahlásit problém na GitHubu</string>
     <string name="settings_feedback_telegram">Zpětná vazba (Telegram)</string>
-    <string name="settings_feedback_email">Zpětná vazba (e-mail)</string>
+    <string name="settings_feedback_email">Zpětná vazba (GitHub)</string>
     <string name="about_title">Informace</string>
     <string name="about_minis_tagline">OAO je AI agent, který žije v tvém zařízení. Tvoje klíče a soubory zůstávají tady; konverzace jdou jen k poskytovateli AI, kterého si vybereš.</string>
     <string name="about_links">Odkazy</string>

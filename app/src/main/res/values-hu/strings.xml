@@ -316,7 +316,7 @@
     <string name="settings_feedback">Visszajelzés</string>
     <string name="settings_submit_github_issues">GitHub-hibajegy beküldése</string>
     <string name="settings_feedback_telegram">Visszajelzés (Telegram)</string>
-    <string name="settings_feedback_email">Visszajelzés (e-mail)</string>
+    <string name="settings_feedback_email">Visszajelzés (GitHub)</string>
     <string name="about_title">Névjegy</string>
     <string name="about_minis_tagline">Az OAO egy MI-ügynök, amely az eszközödön él. A kulcsaid és fájljaid itt maradnak; a beszélgetéseid csak az általad választott MI-szolgáltatóhoz jutnak el.</string>
     <string name="about_links">Hivatkozások</string>
