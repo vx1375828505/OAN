@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicReference
 class ConfigBridgeRuntimeTest {
 
     private val secret = "fictional-mcp-header-not-a-real-credential"
+    private val fixtureId = "runtime-mcp-fixture"
+    private lateinit var mcpRepo: MCPRepository
 
     @Before
     fun setUp() {
@@ -52,16 +54,19 @@ class ConfigBridgeRuntimeTest {
                 ChatRepository(AppDatabase.getInstance(app).chatDao()),
             )
         }
-        if (registry.collection("mcp") == null) {
-            registry.register(McpCollection(MCPRepository(app)))
-            registry.register(McpCollection.summaryField(MCPRepository(app)))
-        }
+        // ConfigRegistry and the MCP collection survive across Robolectric
+        // test methods, but each method gets a new Application and filesDir.
+        // Rebind the collection to this method's store before the bridge writes.
+        mcpRepo = MCPRepository(app)
+        registry.register(McpCollection(mcpRepo))
+        registry.register(McpCollection.summaryField(mcpRepo))
         drainGate()
         ConfigConfirmationGate.timeoutMsForTest = null
     }
 
     @After
     fun tearDown() {
+        runCatching { mcpRepo.delete(fixtureId) }
         ConfigConfirmationGate.timeoutMsForTest = null
         ConfigConfirmationGate.pending.value?.let { ConfigConfirmationGate.userReject() }
         shadowOf(Looper.getMainLooper()).idle()
@@ -105,9 +110,8 @@ class ConfigBridgeRuntimeTest {
 
     @Test
     fun `removing an MCP server keeps the fictional header out of audit and cannot be reverted`() {
-        val id = "runtime-mcp-fixture"
         val payload = JSONObject()
-            .put("id", id)
+            .put("id", fixtureId)
             .put("url", "https://example.invalid/mcp")
             .put("headers", JSONObject().put("Authorization", secret))
         val encoded = payload.toString()
@@ -115,19 +119,23 @@ class ConfigBridgeRuntimeTest {
         val added = decide(batch("mcp.append", encoded), Decision.APPLY)
         assertTrue("mcp collection missing", ConfigRegistry.get().collection("mcp") != null)
         if (!added.optBoolean("ok")) {
-            println("MCP_ADD_RESPONSE $added")
-            org.junit.Assert.fail("MCP add refused: $added")
+            System.err.println(
+                "MCP_ADD_RESPONSE error=${added.optString("error")} failed=${added.optString("failed_path")}",
+            )
+            org.junit.Assert.fail("MCP add refused")
         }
         assertFalse(added.toString().contains(secret))
-        assertTrue(servers().any { it.id == id && it.headers["Authorization"] == secret })
+        requireStoredHeader("live", mcpRepo.servers.value)
+        requireStoredHeader("disk", diskServers())
 
         val addAudit = added.getJSONArray("audit_ids").getString(0)
         assertAuditClean(addAudit)
 
-        val removed = decide(batch("mcp.remove", JSONObject.quote(id)), Decision.APPLY)
+        val removed = decide(batch("mcp.remove", JSONObject.quote(fixtureId)), Decision.APPLY)
         assertTrue(removed.toString(), removed.optBoolean("ok"))
         assertFalse(removed.toString().contains(secret))
-        assertTrue(servers().none { it.id == id })
+        assertTrue(mcpRepo.servers.value.none { it.id == fixtureId })
+        assertTrue(diskServers().none { it.id == fixtureId })
 
         val removeAudit = removed.getJSONArray("audit_ids").getString(0)
         assertAuditClean(removeAudit)
@@ -137,7 +145,7 @@ class ConfigBridgeRuntimeTest {
 
         val reverted = ConfigBridge.auditRevert(removeAudit, "agent", "main-runtime", skipConfirmation = true)
         assertEquals("not_revertable", reverted.getString("error"))
-        assertTrue(servers().none { it.id == id })
+        assertTrue(diskServers().none { it.id == fixtureId })
         assertFalse(reverted.toString().contains(secret))
     }
 
@@ -161,7 +169,21 @@ class ConfigBridgeRuntimeTest {
         assertEquals(ConfigAuditStatus.REVERTED, ConfigAuditLog.get().get(auditId)?.status)
     }
 
-    private fun servers() = MCPRepository(RuntimeEnvironment.getApplication()).servers.value
+    private fun diskServers() = MCPRepository(RuntimeEnvironment.getApplication()).servers.value
+
+    private fun requireStoredHeader(where: String, servers: List<MCPRepository.MCPServerConfig>) {
+        val hit = servers.firstOrNull { it.id == fixtureId }
+        val matches = hit?.headers?.get("Authorization") == secret
+        if (!matches) {
+            // Gradle keeps assertion text out of the CI log. Stderr is stored
+            // on the test report, and this line names ids only.
+            System.err.println(
+                "MCP_STORE $where ids=${servers.map { it.id }} present=${hit != null} " +
+                    "headerKey=${hit?.headers?.containsKey("Authorization") == true} headerMatches=$matches",
+            )
+            org.junit.Assert.fail("MCP server missing from $where store")
+        }
+    }
 
     private fun theme(): String {
         val read = ConfigRegistry.get().resolveField("appearance.theme")?.read() as? ConfigValue.Str
