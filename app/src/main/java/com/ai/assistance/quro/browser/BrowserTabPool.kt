@@ -156,6 +156,84 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
         }
 
         /**
+         * [P0-2] A download file name is page-controlled input: the blob
+         * bridge takes it from page JS and the URL path derives it from
+         * Content-Disposition, so it must never be trusted as a path.
+         * Returns [name] unchanged when it is a plain basename that is safe
+         * to create inside the download directory, or null when the download
+         * must be refused outright (never silently rewritten to some other
+         * location). Legitimate names — spaces, non-ASCII, several dots,
+         * `.oaoplugin` — pass through untouched. Note
+         * [normalizeDownloadedFileName] may still hand back a name that
+         * fails here; validation always runs after it, on both paths.
+         */
+        internal fun validatedDownloadFileName(name: String): String? {
+            if (name.isBlank()) return null
+            // Leading/trailing whitespace or a trailing dot is stripped by
+            // some filesystems and tools, which would make the file on disk
+            // differ from the name that was validated.
+            if (name != name.trim() || name.endsWith('.')) return null
+            // Basename only: any separator (POSIX or Windows) or a drive
+            // prefix is a path, not a name. This also rejects absolute
+            // paths and every parent-directory component.
+            if (name.any { it == '/' || it == '\\' }) return null
+            if (name.length >= 2 && name[1] == ':' && name[0].isLetter()) return null
+            // Control characters (including NUL) have no place in a file
+            // name and can corrupt logs and downstream parsers.
+            if (name.any { it.isISOControl() }) return null
+            // ".", "..", "..." name a directory, not a file.
+            if (name.all { it == '.' }) return null
+            // Windows device names stay reserved even with an extension;
+            // refusing them keeps a downloaded file portable and unambiguous.
+            val stem = name.substringBefore('.').uppercase()
+            if (stem in RESERVED_DOWNLOAD_NAMES) return null
+            return name
+        }
+
+        private val RESERVED_DOWNLOAD_NAMES = setOf(
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        )
+
+        /**
+         * [P0-2] Resolve [name] to the file it may be downloaded to inside
+         * [dir], or null when the name is invalid or the resolved file would
+         * not sit directly inside [dir]. The canonical-parent comparison is
+         * defense in depth behind [validatedDownloadFileName]: even a name
+         * that slipped past validation cannot escape the download directory,
+         * and a pre-existing symlink inside [dir] pointing elsewhere is
+         * refused rather than followed.
+         */
+        internal fun resolveDownloadDest(dir: File, name: String): File? {
+            val validName = validatedDownloadFileName(name) ?: return null
+            val canonicalDir = runCatching { dir.canonicalFile }.getOrNull() ?: return null
+            val dest = runCatching { File(canonicalDir, validName).canonicalFile }.getOrNull()
+                ?: return null
+            return if (dest.parentFile == canonicalDir) dest else null
+        }
+
+        /**
+         * [P0-2] name.ext, then name-1.ext, name-2.ext, and so on until
+         * unused — every candidate goes through [resolveDownloadDest], so a
+         * uniquified variant is contained exactly like the first choice.
+         * Null when the name itself must be refused.
+         */
+        internal fun uniqueDownloadFile(dir: File, name: String): File? {
+            val first = resolveDownloadDest(dir, name) ?: return null
+            if (!first.exists()) return first
+            val base = name.substringBeforeLast('.', name)
+            val ext = name.substringAfterLast('.', "")
+            var i = 1
+            while (true) {
+                val variant = if (ext.isEmpty()) "$base-$i" else "$base-$i.$ext"
+                val candidate = resolveDownloadDest(dir, variant) ?: return null
+                if (!candidate.exists()) return candidate
+                i++
+            }
+        }
+
+        /**
          * [T-browser-implicit-tab-inuse-until-load-android] Grace window a tab
          * stays `inUse` after an implicit-tab (tab_id-less) action completes.
          * `navigate` already suspends until onPageFinished / its 30s timeout, so
@@ -570,18 +648,15 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
             .apply { mkdirs() }
     }
 
-    /** name.ext → name-1.ext → name-2.ext … until unused. */
-    private fun uniqueFile(dir: File, name: String): File {
-        var f = File(dir, name)
-        if (!f.exists()) return f
-        val base = name.substringBeforeLast('.', name)
-        val ext = name.substringAfterLast('.', "")
-        var i = 1
-        while (f.exists()) {
-            f = File(dir, if (ext.isEmpty()) "$base-$i" else "$base-$i.$ext")
-            i++
-        }
-        return f
+    /**
+     * [P0-2] Refuse a download whose page-supplied name is not a plain
+     * basename: log it (control characters stripped so the name cannot
+     * forge log lines) and tell the chat, without writing anything.
+     */
+    private fun rejectDownloadName(name: String) {
+        val shown = name.take(120).filter { !it.isISOControl() }
+        Log.w(TAG, "download rejected: invalid file name '$shown'")
+        onDownloadEvent?.invoke("Download failed: invalid file name")
     }
 
     /** Stream an http/https download into the session workspace with progress. */
@@ -598,7 +673,12 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
         }
         val rawGuessedName = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
         val name = normalizeDownloadedFileName(rawGuessedName, url, contentDisposition)
-        val dest = uniqueFile(dir, name)
+        // [P0-2] A guessed name can still carry separators from
+        // Content-Disposition; only a contained basename may be written.
+        val dest = uniqueDownloadFile(dir, name) ?: run {
+            rejectDownloadName(name)
+            return
+        }
         onDownloadEvent?.invoke("Downloading ${middleTruncated(dest.name)}…")
         val id = registerDownload(dest, contentLength)
         val job = downloadScope.launch {
@@ -656,6 +736,14 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
             Log.w(TAG, "blob download rejected: no session bound to pool")
             return
         }
+        // [P0-2] The bridge hands us a page-supplied name. Validate it
+        // before the MIME refinement below can mangle it (an empty name
+        // would otherwise become ".pdf"); uniqueDownloadFile then validates
+        // and contains the refined name again before anything is written.
+        if (validatedDownloadFileName(filename) == null) {
+            rejectDownloadName(filename)
+            return
+        }
         // guessFileName on a blob: URL yields "downloadfile.bin" — refine the
         // extension from the blob's actual MIME type when we have one.
         var name = filename
@@ -664,7 +752,10 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
                 name = name.substringBeforeLast('.') + "." + ext
             }
         }
-        val dest = uniqueFile(dir, name)
+        val dest = uniqueDownloadFile(dir, name) ?: run {
+            rejectDownloadName(name)
+            return
+        }
         val id = registerDownload(dest, data.size.toLong())
         val job = downloadScope.launch {
             try {
