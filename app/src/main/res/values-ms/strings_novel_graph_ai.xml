@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">Keluarga</string>
+    <string name="novel_graph_kind_love">Cinta</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Kawan</string>
+    <string name="novel_graph_kind_ally">Sekutu</string>
+    <string name="novel_graph_kind_superior">Hierarki</string>
+    <string name="novel_graph_kind_rival">Saingan</string>
+    <string name="novel_graph_kind_enemy">Musuh</string>
+    <string name="novel_graph_kind_other">Lain-lain</string>
+    <string name="novel_graph_role_protagonist">Protagonis</string>
+    <string name="novel_graph_role_major">Utama</string>
+    <string name="novel_graph_role_supporting">Sokongan</string>
+    <string name="novel_graph_role_minor">Kecil</string>
+    <string name="novel_graph_generate">Biar AI binakan</string>
+    <string name="novel_graph_regenerate">Bina semula dengan AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Bina semula graf?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI membaca semula seluruh buku dan menggantikan graf semasa menggunakan model lalai anda. Buku yang panjang mengambil masa beberapa minit.</string>
+    <string name="novel_graph_regenerate_confirm">Bina semula</string>
+    <string name="novel_graph_cancel">Batal</string>
+    <string name="novel_graph_running">AI sedang membaca buku dan memetakan hubungan…</string>
+    <string name="novel_graph_running_hint">Anda boleh tinggalkan halaman ini. Graf akan dikemas kini sendiri apabila selesai.</string>
+    <string name="novel_graph_done">Selesai</string>
+    <string name="novel_graph_failed">Tidak dapat diselesaikan: %1$s</string>
+    <string name="novel_graph_retry">Cuba lagi</string>
+    <string name="novel_graph_no_model">Belum ada model. Tambah satu dalam Tetapan dahulu.</string>
+    <string name="novel_graph_empty_title">Belum ada hubungan</string>
+    <string name="novel_graph_empty_body">Biar AI membaca seluruh buku dan memetakan wataknya. Selepas itu, AI mengemas kini graf setiap kali menulis bab.</string>
+    <string name="novel_graph_fit">Muat skrin</string>
+    <string name="novel_graph_search">Cari</string>
+    <string name="novel_graph_close">Tutup</string>
+    <string name="novel_graph_relations_count">%1$d hubungan</string>
+    <string name="novel_graph_aka">Juga %1$s</string>
+    <string name="novel_graph_strength">Kekuatan %1$d</string>
+    <string name="novel_graph_evidence">Sumber: %1$s</string>
+    <string name="novel_graph_canvas_desc">Graf hubungan watak</string>
+    <string name="novel_graph_filter_clear">Semua</string>
+
+</resources>

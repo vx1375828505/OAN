@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">ครอบครัว</string>
+    <string name="novel_graph_kind_love">ความรัก</string>
+    <string name="novel_graph_kind_mentor">อาจารย์</string>
+    <string name="novel_graph_kind_friend">เพื่อน</string>
+    <string name="novel_graph_kind_ally">พันธมิตร</string>
+    <string name="novel_graph_kind_superior">สายบังคับบัญชา</string>
+    <string name="novel_graph_kind_rival">คู่แข่ง</string>
+    <string name="novel_graph_kind_enemy">ศัตรู</string>
+    <string name="novel_graph_kind_other">อื่นๆ</string>
+    <string name="novel_graph_role_protagonist">ตัวเอก</string>
+    <string name="novel_graph_role_major">หลัก</string>
+    <string name="novel_graph_role_supporting">ตัวประกอบ</string>
+    <string name="novel_graph_role_minor">รอง</string>
+    <string name="novel_graph_generate">ให้ AI สร้าง</string>
+    <string name="novel_graph_regenerate">สร้างใหม่ด้วย AI</string>
+    <string name="novel_graph_regenerate_confirm_title">สร้างแผนผังใหม่ไหม</string>
+    <string name="novel_graph_regenerate_confirm_body">AI จะอ่านหนังสือทั้งเล่มอีกครั้งและแทนที่แผนผังปัจจุบันด้วยโมเดลเริ่มต้นของคุณ หนังสือยาวใช้เวลาไม่กี่นาที</string>
+    <string name="novel_graph_regenerate_confirm">สร้างใหม่</string>
+    <string name="novel_graph_cancel">ยกเลิก</string>
+    <string name="novel_graph_running">AI กำลังอ่านหนังสือและจัดความสัมพันธ์…</string>
+    <string name="novel_graph_running_hint">ออกจากหน้านี้ได้เลย แผนผังจะอัปเดตเองเมื่อเสร็จ</string>
+    <string name="novel_graph_done">เสร็จแล้ว</string>
+    <string name="novel_graph_failed">ทำไม่สำเร็จ: %1$s</string>
+    <string name="novel_graph_retry">ลองอีกครั้ง</string>
+    <string name="novel_graph_no_model">ยังไม่มีโมเดล เพิ่มในการตั้งค่าก่อน</string>
+    <string name="novel_graph_empty_title">ยังไม่มีความสัมพันธ์</string>
+    <string name="novel_graph_empty_body">ให้ AI อ่านหนังสือทั้งเล่มและจัดแผนผังตัวละคร หลังจากนั้นจะอัปเดตแผนผังทุกครั้งที่เขียนบทใหม่</string>
+    <string name="novel_graph_fit">พอดีหน้าจอ</string>
+    <string name="novel_graph_search">ค้นหา</string>
+    <string name="novel_graph_close">ปิด</string>
+    <string name="novel_graph_relations_count">%1$d ความสัมพันธ์</string>
+    <string name="novel_graph_aka">อีกชื่อ %1$s</string>
+    <string name="novel_graph_strength">ความแน่น %1$d</string>
+    <string name="novel_graph_evidence">ที่มา: %1$s</string>
+    <string name="novel_graph_canvas_desc">แผนผังความสัมพันธ์ตัวละคร</string>
+    <string name="novel_graph_filter_clear">ทั้งหมด</string>
+
+</resources>

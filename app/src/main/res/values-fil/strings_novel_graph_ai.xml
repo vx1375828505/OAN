@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- [T-novel-graph-ai] AI 生成关系图新增文案（机器翻译，未人工校对） -->
+    <string name="novel_graph_kind_family">Pamilya</string>
+    <string name="novel_graph_kind_love">Pag-ibig</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Magkaibigan</string>
+    <string name="novel_graph_kind_ally">Magkakampi</string>
+    <string name="novel_graph_kind_superior">Hierarkiya</string>
+    <string name="novel_graph_kind_rival">Magkaribal</string>
+    <string name="novel_graph_kind_enemy">Magkaaway</string>
+    <string name="novel_graph_kind_other">Iba pa</string>
+    <string name="novel_graph_role_protagonist">Bida</string>
+    <string name="novel_graph_role_major">Pangunahin</string>
+    <string name="novel_graph_role_supporting">Pansuporta</string>
+    <string name="novel_graph_role_minor">Maliit</string>
+    <string name="novel_graph_generate">Hayaang gawin ng AI</string>
+    <string name="novel_graph_regenerate">Gawing muli gamit ang AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Gawing muli ang mapa?</string>
+    <string name="novel_graph_regenerate_confirm_body">Babasahin muli ng AI ang buong aklat at papalitan ang kasalukuyang mapa gamit ang default mong model. Ilang minuto ang aabutin ng mahabang aklat.</string>
+    <string name="novel_graph_regenerate_confirm">Gawing muli</string>
+    <string name="novel_graph_cancel">Kanselahin</string>
+    <string name="novel_graph_running">Binabasa ng AI ang aklat at inaayos ang mga ugnayan…</string>
+    <string name="novel_graph_running_hint">Puwede mong iwan ang pahinang ito. Kusang mag-a-update ang mapa kapag tapos na.</string>
+    <string name="novel_graph_done">Tapos na</string>
+    <string name="novel_graph_failed">Hindi natapos: %1$s</string>
+    <string name="novel_graph_retry">Subukang muli</string>
+    <string name="novel_graph_no_model">Wala pang model. Magdagdag muna sa Settings.</string>
+    <string name="novel_graph_empty_title">Wala pang ugnayan</string>
+    <string name="novel_graph_empty_body">Hayaang basahin ng AI ang buong aklat at imapa ang mga tauhan. Pagkatapos, ia-update nito ang mapa tuwing magsusulat ito ng kabanata.</string>
+    <string name="novel_graph_fit">Ikasya sa screen</string>
+    <string name="novel_graph_search">Maghanap</string>
+    <string name="novel_graph_close">Isara</string>
+    <string name="novel_graph_relations_count">%1$d ugnayan</string>
+    <string name="novel_graph_aka">Kilala rin bilang %1$s</string>
+    <string name="novel_graph_strength">Lakas %1$d</string>
+    <string name="novel_graph_evidence">Pinagmulan: %1$s</string>
+    <string name="novel_graph_canvas_desc">Mapa ng ugnayan ng mga tauhan</string>
+    <string name="novel_graph_filter_clear">Lahat</string>
+
+</resources>
