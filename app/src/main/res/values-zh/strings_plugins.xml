@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugins_title">插件</string>
+    <string name="plugins_settings_subtitle">导入插件包、AI 兼容检测、安装与卸载管理</string>
     <string name="plugins_import_cd">导入本地插件</string>
     <string name="plugins_market_action">插件市场</string>
     <string name="plugins_market_tbd_hint">第三方插件社区来源待定，暂未绑定固定地址。</string>

@@ -9,10 +9,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.ai.assistance.quro.deeplink.DeepLinkAction
@@ -247,6 +250,10 @@ object Routes {
 
     // [T-codex-host-mobile-ui] 独立「更多」收纳页 & 「项目」两级工作树路由。
     const val MORE_TOOLS = "more_tools"
+    // [T-oao-plugin-system] Settings -> Plugins management & installed plugin feature screen.
+    const val PLUGINS = "plugins"
+    const val PLUGIN_FEATURE = "plugin_feature/{pluginId}"
+    fun pluginFeature(pluginId: String) = "plugin_feature/${android.net.Uri.encode(pluginId)}"
     const val NOVEL_PROJECTS = "novel_projects"
     const val NOVEL_PROJECT_TREE = "novel_project_tree/{workId}"
     fun novelProjectTree(workId: String) = "novel_project_tree/${android.net.Uri.encode(workId)}"
@@ -299,6 +306,17 @@ fun AppNavigation(
     initialDeepLink: DeepLinkAction? = null,
 ) {
     val context = LocalContext.current
+
+    // [T-oao-plugin-system] Shared application-scoped plugin manager and main-AI inspector.
+    val pluginManager = remember(context) {
+        com.ai.assistance.quro.plugin.PluginManager.forContext(context)
+    }
+    val pluginAiInspector = remember(context, providerRepository) {
+        com.ai.assistance.quro.plugin.LlmPluginAiInspector(
+            context = context.applicationContext,
+            providerRepository = providerRepository,
+        )
+    }
 
     // T219-5: use the application-scoped singleton from MinisApp so UI
     // add/remove shares state with PRootKernel and the lifecycle re-probe
@@ -712,6 +730,7 @@ fun AppNavigation(
                 onAgentsClick = { navController.safeNavigate(Routes.AGENTS) },
                 onAgentToolsClick = { navController.safeNavigate(Routes.AGENT_TOOLS) },
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
+                onPluginsClick = { navController.safeNavigate(Routes.PLUGINS) },
                 onSoulClick = { navController.safeNavigate(Routes.SOUL) },
                 onPermissionsClick = { navController.safeNavigate(Routes.PERMISSIONS) },
                 onUsageClick = { navController.safeNavigate(Routes.USAGE_STATS) },
@@ -1570,6 +1589,60 @@ fun AppNavigation(
                 onBack = { navController.safePopBackStack() },
                 onOpenNovelWriting = { navController.safeNavigate(Routes.NOVEL_WORKS) },
                 onOpenRelationGraph = { navController.safeNavigate(Routes.NOVEL_GRAPH) },
+                pluginManager = pluginManager,
+                onOpenPlugin = { pluginId ->
+                    navController.safeNavigate(Routes.pluginFeature(pluginId))
+                },
+            )
+        }
+
+        composable(Routes.PLUGINS) {
+            var pendingMarketBrowserUrl by remember { mutableStateOf<String?>(null) }
+            var marketBrowserPool by remember {
+                mutableStateOf<com.ai.assistance.quro.browser.BrowserTabPool?>(null)
+            }
+            DisposableEffect(Unit) {
+                onDispose {
+                    marketBrowserPool?.destroyAllTabs()
+                    marketBrowserPool = null
+                }
+            }
+            com.ai.assistance.quro.ui.plugins.PluginsSettingsScreen(
+                pluginManager = pluginManager,
+                aiInspector = pluginAiInspector,
+                onBack = { navController.safePopBackStack() },
+                marketCommunityUrl = null,
+                onOpenInBuiltInBrowser = { url ->
+                    val pool = marketBrowserPool ?: com.ai.assistance.quro.browser.BrowserTabPool(
+                        context.applicationContext,
+                    ).also {
+                        it.setSession("plugin-market")
+                        marketBrowserPool = it
+                    }
+                    pool.ensureTabForUI().manager.loadURL(url)
+                    pendingMarketBrowserUrl = url
+                },
+            )
+            if (pendingMarketBrowserUrl != null && marketBrowserPool != null) {
+                com.ai.assistance.quro.ui.browser.BrowserSheet(
+                    tabPool = marketBrowserPool!!,
+                    onDismiss = { pendingMarketBrowserUrl = null },
+                )
+            }
+        }
+
+        composable(
+            route = Routes.PLUGIN_FEATURE,
+            arguments = listOf(
+                navArgument("pluginId") { type = NavType.StringType },
+            ),
+        ) { backStackEntry ->
+            val pluginId = backStackEntry.arguments?.getString("pluginId")
+                ?.let { android.net.Uri.decode(it) } ?: return@composable
+            com.ai.assistance.quro.ui.plugins.PluginFeatureScreen(
+                pluginId = pluginId,
+                pluginManager = pluginManager,
+                onBack = { navController.safePopBackStack() },
             )
         }
 

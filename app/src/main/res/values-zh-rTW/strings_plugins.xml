@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="plugins_title">外掛</string>
+    <string name="plugins_settings_subtitle">匯入外掛包、AI 相容檢測、安裝與解除安裝管理</string>
     <string name="plugins_import_cd">匯入本機外掛</string>
     <string name="plugins_market_action">外掛市場</string>
     <string name="plugins_market_tbd_hint">第三方外掛社群來源待定，暫未綁定固定網址。</string>
