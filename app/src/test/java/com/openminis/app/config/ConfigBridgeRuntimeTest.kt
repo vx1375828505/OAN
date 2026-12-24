@@ -54,7 +54,9 @@ class ConfigBridgeRuntimeTest {
         }
         if (registry.collection("mcp") == null) {
             registry.register(McpCollection(MCPRepository(app)))
+            registry.register(McpCollection.summaryField(MCPRepository(app)))
         }
+        drainGate()
         ConfigConfirmationGate.timeoutMsForTest = null
     }
 
@@ -109,7 +111,8 @@ class ConfigBridgeRuntimeTest {
             .put("url", "https://example.invalid/mcp")
             .put("headers", JSONObject().put("Authorization", secret))
         val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
-        assertTrue(added.toString(), added.optBoolean("ok"))
+        assertTrue("mcp collection missing", ConfigRegistry.get().collection("mcp") != null)
+        assertEquals(added.toString(), true, added.optBoolean("ok"))
         assertFalse(added.toString().contains(secret))
         assertTrue(servers().any { it.id == id && it.headers["Authorization"] == secret })
 
@@ -194,13 +197,24 @@ class ConfigBridgeRuntimeTest {
                 shadowOf(Looper.getMainLooper()).idle()
             }
             if (decision == Decision.WAIT) {
-                shadowOf(Looper.getMainLooper()).idle()
+                // Robolectric pauses the main clock, so the gate's delay only
+                // elapses when the looper is advanced.
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
             }
             Thread.sleep(20)
         }
         worker.join(2_000)
         error.get()?.let { throw it }
         return result.get() ?: error("write did not finish; pending=${ConfigConfirmationGate.pending.value}")
+    }
+
+    private fun drainGate() {
+        val deadline = System.currentTimeMillis() + 2_000
+        while (ConfigConfirmationGate.pending.value != null && System.currentTimeMillis() < deadline) {
+            ConfigConfirmationGate.userReject()
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
     }
 
     private fun assertAuditClean(id: String) {
