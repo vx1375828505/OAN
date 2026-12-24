@@ -25,7 +25,7 @@ class SkillsCollection(
     override val basePath: String get() = "skills"
     override val displayName: String get() = "Skills"
     override val description: String get() =
-        "Installed skills (Settings › Skills). minis-config can enable or disable a skill; import stays in Settings."
+        "Installed skills (Settings › Skills, minis://settings/skills). The steward may enable or disable an installed skill after confirmation. Importing a skill pack stays in Settings; the user does that themselves."
     override val addable: Boolean get() = false
     override val removable: Boolean get() = false
     override val risk: ConfigRisk get() = ConfigRisk.SENSITIVE
@@ -69,7 +69,10 @@ class SkillsCollection(
     }
 
     override fun add(payload: ConfigValue): String {
-        throw ConfigError.PermissionDenied("Import skills in Settings › Skills; minis-config cannot add a skill pack.")
+        throw ConfigError.PermissionDenied(
+            "Import skills yourself in Settings › Skills (minis://settings/skills). " +
+                "The steward can point you there and, after confirmation, enable or disable a skill that is already installed.",
+        )
     }
 
     override fun remove(id: String) {

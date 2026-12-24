@@ -724,7 +724,10 @@ object ConfigBridge {
                                         )
                                     // Snapshot the entry pre-removal so audit-revert
                                     // can re-add it verbatim.
-                                    val snapshot = snapshotCollectionChild(r.collection, entryId)
+                                    // Redact before the snapshot reaches the audit row or the
+                                    // CLI response. A field the collection refuses
+                                    // to read is already stored as null.
+                                    val snapshot = snapshotCollectionChild(r.collection, entryId).redactingSecrets()
                                     r.collection.remove(entryId)
                                     oldJSON = snapshot.jsonString()
                                     oldDisplay = snapshot.displayString
@@ -928,9 +931,10 @@ object ConfigBridge {
      * Build a JSON snapshot of a collection child by walking its
      * exposed fields. Used by the .remove path so audit-revert can
      * reconstruct the original entry. Only includes scalar / array
-     * fields the collection actually surfaces — derived fields go
-     * along for the ride but the collection.add() input contract
-     * decides what's honored on replay.
+     * fields the collection actually surfaces. The caller redacts the
+     * result before it is stored or returned. Collections whose exposed
+     * fields cannot rebuild the entry (MCP headers and env, proxy
+     * passwords, environment values) are not restored from this snapshot.
      */
     private fun snapshotCollectionChild(coll: ConfigCollection, childId: String): ConfigValue {
         val out = LinkedHashMap<String, ConfigValue>()
@@ -941,6 +945,23 @@ object ConfigBridge {
             out[leaf] = v
         }
         return ConfigValue.Obj(out)
+    }
+
+    /**
+     * Replay payload for reverting a collection remove. Only models can be
+     * rebuilt from the fields the snapshot is allowed to keep. Every other
+     * collection either holds a secret the snapshot must not store, or its
+     * add() needs fields the snapshot does not contain. Returning null means
+     * the delete stays deleted.
+     */
+    private fun removeRevertPayload(basePath: String, oldVal: Map<String, ConfigValue>): ConfigValue.Obj? {
+        if (basePath != "models") return null
+        val replay = LinkedHashMap<String, ConfigValue>()
+        oldVal["providerInstanceId"]?.let { replay["instance_id"] = it }
+        oldVal["modelId"]?.let { replay["model_id"] = it }
+        oldVal["displayName"]?.let { replay["display_name"] = it }
+        if (replay["instance_id"] !is ConfigValue.Str || replay["model_id"] !is ConfigValue.Str) return null
+        return ConfigValue.Obj(replay)
     }
 
     // -- audit --
@@ -1050,25 +1071,30 @@ object ConfigBridge {
                     put("value_json", ConfigValue.Str(entryId).jsonString())
                 })
             } else {
-                // Inverse of remove = append. Replay the snapshot we
-                // captured at delete time, but strip volatile keys the
-                // collection.add() schema may reject (entry_id, etc.).
+                // Inverse of remove = append, and only when the snapshot
+                // can rebuild the entry without a secret. MCP, proxies,
+                // env vars and the other collections cannot: their
+                // credentials or hidden values were never stored, so a
+                // replay would recreate a stripped entry and look restored.
                 val oldVal = (ConfigValue.decode(entry.oldValueJSON) as? ConfigValue.Obj)?.value
                     ?: return JSONObject().apply {
                         put("ok", false)
                         put("error", "not_revertable")
                         put("reason", "Audit entry missing old-value snapshot; cannot reverse the remove.")
                     }
-                // Translate the snapshot's leaf field names back into
-                // collection.add() payload keys. For ModelsCollection
-                // we need provider_id + model_id + display_name.
-                val replay = LinkedHashMap<String, ConfigValue>()
-                oldVal["providerInstanceId"]?.let { replay["instance_id"] = it }
-                oldVal["modelId"]?.let { replay["model_id"] = it }
-                oldVal["displayName"]?.let { replay["display_name"] = it }
+                val replay = removeRevertPayload(coll.basePath, oldVal)
+                    ?: return JSONObject().apply {
+                        put("ok", false)
+                        put("error", "not_revertable")
+                        put(
+                            "reason",
+                            "Removing '${coll.basePath}' cannot be undone from the audit log. " +
+                                "The snapshot keeps no credential and cannot rebuild the entry. Add it again if you still need it.",
+                        )
+                    }
                 JSONArray().put(JSONObject().apply {
                     put("path", "${coll.basePath}.append")
-                    put("value_json", ConfigValue.Obj(replay).jsonString())
+                    put("value_json", replay.jsonString())
                 })
             }
         } else {

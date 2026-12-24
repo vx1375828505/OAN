@@ -17,6 +17,10 @@ class ChildSessionRestoreSourceTest {
         val card = screen.substringAfter("HelperToolBlock(").substringBefore("onStop =")
         assertTrue(card.contains("childSessionIdFrom(item.block.content)"))
         assertTrue(card.contains("onOpenAgentTranscript(childId)"))
+        assertTrue("historical helper cards stay in the parent transcript", screen.contains("HelperToolBlock("))
+        val scaffold = ProductionSources.read("ui/navigation/ChatSplitScaffold.kt")
+        assertTrue(scaffold.contains("onOpenAgentTranscript = { childId ->"))
+        assertTrue(scaffold.contains("onMoveToInPane(childId)"))
         assertFalse(
             "the card must not open only the tool sheet when the child id is known",
             card.contains("onOpenDetail = { viewModel.openToolDetail(it) }"),
@@ -49,5 +53,10 @@ class ChildSessionRestoreSourceTest {
         assertTrue("client secret must be written only after the confirmed add", secretWrite > configCall)
         assertTrue(cli.contains("_minis_config([\"set\", \"mcp.remove\""))
         assertTrue(cli.contains("mcp.%s.enabled"))
+        val skills = ProductionSources.read("config/collections/SkillsCollection.kt")
+        assertTrue(skills.contains("minis://settings/skills"))
+        assertTrue(skills.contains("Importing a skill pack stays in Settings"))
+        val mcp = ProductionSources.read("config/collections/McpCollection.kt")
+        assertTrue(mcp.contains("Browser sign-in stays in Settings"))
     }
 }

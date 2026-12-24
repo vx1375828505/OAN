@@ -1,0 +1,212 @@
+package com.ai.assistance.quro.config
+
+import android.os.Looper
+import com.ai.assistance.quro.config.audit.ConfigAuditLog
+import com.ai.assistance.quro.config.audit.ConfigAuditStatus
+import com.ai.assistance.quro.config.collections.McpCollection
+import com.ai.assistance.quro.config.confirm.ConfigConfirmationGate
+import com.ai.assistance.quro.data.db.AppDatabase
+import com.ai.assistance.quro.data.repository.ChatRepository
+import com.ai.assistance.quro.data.repository.EnvVarRepository
+import com.ai.assistance.quro.data.repository.MCPRepository
+import com.ai.assistance.quro.data.repository.ProviderRepository
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Drives apply, cancel, reject, timeout, remove and revert through
+ * [ConfigBridge.writeFields] and [ConfigBridge.auditRevert]. Credentials in
+ * this test are fictional and must not appear in the audit log or the CLI
+ * response.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ConfigBridgeRuntimeTest {
+
+    private val secret = "fictional-mcp-header-not-a-real-credential"
+
+    @Before
+    fun setUp() {
+        val app = RuntimeEnvironment.getApplication()
+        MinisConfigPermissionStore.init(app)
+        MinisConfigPermissionStore.setEnabled(true)
+        ConfigAuditLog.init(app)
+        val registry = runCatching { ConfigRegistry.get() }.getOrElse {
+            ConfigRegistry.init(
+                app,
+                ProviderRepository(app),
+                EnvVarRepository(app),
+                ChatRepository(AppDatabase.getInstance(app).chatDao()),
+            )
+        }
+        if (registry.collection("mcp") == null) {
+            registry.register(McpCollection(MCPRepository(app)))
+        }
+        ConfigConfirmationGate.timeoutMsForTest = null
+    }
+
+    @After
+    fun tearDown() {
+        ConfigConfirmationGate.timeoutMsForTest = null
+        ConfigConfirmationGate.pending.value?.let { ConfigConfirmationGate.userReject() }
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `apply writes the confirmed theme and cancel leaves it`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+
+        val cancelled = decide(themeWrite(target), Decision.CANCEL)
+        assertEquals("user_rejected", cancelled.getString("error"))
+        assertEquals(before, theme())
+
+        val applied = decide(themeWrite(target), Decision.APPLY)
+        assertTrue(applied.toString(), applied.optBoolean("ok"))
+        assertEquals(target, theme())
+        decide(themeWrite(before), Decision.APPLY)
+    }
+
+    @Test
+    fun `rejecting every row writes nothing`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        val rejected = decide(themeWrite(target), Decision.REJECT_ROWS)
+        assertEquals("all_rejected", rejected.getString("error"))
+        assertEquals(before, theme())
+    }
+
+    @Test
+    fun `an unanswered confirmation times out and writes nothing`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        ConfigConfirmationGate.timeoutMsForTest = 250L
+        val timed = decide(themeWrite(target), Decision.WAIT)
+        assertEquals("timeout", timed.getString("error"))
+        assertEquals(before, theme())
+        val row = ConfigAuditLog.get().recent(20).first { it.key == "appearance.theme" }
+        assertEquals(ConfigAuditStatus.TIMEOUT, row.status)
+    }
+
+    @Test
+    fun `removing an MCP server keeps the fictional header out of audit and cannot be reverted`() {
+        val id = "runtime-mcp-fixture"
+        val payload = JSONObject()
+            .put("id", id)
+            .put("url", "https://example.invalid/mcp")
+            .put("headers", JSONObject().put("Authorization", secret))
+        val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
+        assertTrue(added.toString(), added.optBoolean("ok"))
+        assertFalse(added.toString().contains(secret))
+        assertTrue(servers().any { it.id == id && it.headers["Authorization"] == secret })
+
+        val addAudit = added.getJSONArray("audit_ids").getString(0)
+        assertAuditClean(addAudit)
+
+        val removed = decide(batch("mcp.remove", JSONObject.quote(id)), Decision.APPLY)
+        assertTrue(removed.toString(), removed.optBoolean("ok"))
+        assertFalse(removed.toString().contains(secret))
+        assertTrue(servers().none { it.id == id })
+
+        val removeAudit = removed.getJSONArray("audit_ids").getString(0)
+        assertAuditClean(removeAudit)
+        val stored = ConfigAuditLog.get().get(removeAudit) ?: error("remove audit missing")
+        assertFalse(stored.oldValueJSON.contains(secret))
+        assertFalse(stored.newValueJSON.contains(secret))
+
+        val reverted = ConfigBridge.auditRevert(removeAudit, "agent", "main-runtime", skipConfirmation = true)
+        assertEquals("not_revertable", reverted.getString("error"))
+        assertTrue(servers().none { it.id == id })
+        assertFalse(reverted.toString().contains(secret))
+    }
+
+    @Test
+    fun `reverting a confirmed theme change restores the previous value`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        val applied = decide(themeWrite(target), Decision.APPLY)
+        assertTrue(applied.toString(), applied.optBoolean("ok"))
+        val auditId = applied.getJSONArray("audit_ids").getString(0)
+
+        val pending = AtomicReference<JSONObject>()
+        val worker = Thread {
+            pending.set(ConfigBridge.auditRevert(auditId, "user", "main-runtime", skipConfirmation = true))
+        }
+        worker.start()
+        worker.join(10_000)
+        val reverted = pending.get() ?: error("revert did not finish")
+        assertTrue(reverted.toString(), reverted.optBoolean("ok"))
+        assertEquals(before, theme())
+        assertEquals(ConfigAuditStatus.REVERTED, ConfigAuditLog.get().get(auditId)?.status)
+    }
+
+    private fun servers() = MCPRepository(RuntimeEnvironment.getApplication()).servers.value
+
+    private fun theme(): String {
+        val read = ConfigRegistry.get().resolveField("appearance.theme")?.read() as? ConfigValue.Str
+        return read?.value ?: "system"
+    }
+
+    private fun themeWrite(value: String): JSONArray = batch("appearance.theme", JSONObject.quote(value))
+
+    private fun batch(path: String, valueJson: String): JSONArray =
+        JSONArray().put(JSONObject().put("path", path).put("value_json", valueJson))
+
+    private enum class Decision { APPLY, CANCEL, REJECT_ROWS, WAIT }
+
+    private fun decide(items: JSONArray, decision: Decision): JSONObject {
+        val result = AtomicReference<JSONObject>()
+        val error = AtomicReference<Throwable>()
+        val worker = Thread {
+            try {
+                result.set(ConfigBridge.writeFields(items, "runtime-test", "agent", "main-runtime"))
+            } catch (t: Throwable) {
+                error.set(t)
+            }
+        }
+        worker.start()
+        val deadline = System.currentTimeMillis() + 8_000
+        while (worker.isAlive && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            val pending = ConfigConfirmationGate.pending.value
+            if (pending != null && decision != Decision.WAIT) {
+                when (decision) {
+                    Decision.APPLY -> ConfigConfirmationGate.userApprove(pending.items)
+                    Decision.CANCEL -> ConfigConfirmationGate.userReject()
+                    Decision.REJECT_ROWS -> ConfigConfirmationGate.userApprove(
+                        pending.items.map { it.copy(isApproved = false) },
+                    )
+                    Decision.WAIT -> Unit
+                }
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            if (decision == Decision.WAIT) {
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            Thread.sleep(20)
+        }
+        worker.join(2_000)
+        error.get()?.let { throw it }
+        return result.get() ?: error("write did not finish; pending=${ConfigConfirmationGate.pending.value}")
+    }
+
+    private fun assertAuditClean(id: String) {
+        val got = ConfigBridge.auditGet(id)
+        assertTrue(got.toString(), got.optBoolean("ok"))
+        assertFalse(got.toString().contains(secret))
+        assertNull(got.optJSONObject("entry")?.opt("readable"))
+    }
+}

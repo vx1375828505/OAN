@@ -27,7 +27,7 @@ class McpCollection(
     override val basePath: String get() = "mcp"
     override val displayName: String get() = "MCP servers"
     override val description: String get() =
-        "MCP servers (Settings › MCP). Add with url or command; header and env values are hidden."
+        "MCP servers (Settings › MCP). Add with url or command after confirmation; header and env values are hidden. Browser sign-in stays in Settings › MCP; the steward cannot complete it and should send the user there."
     override val addable: Boolean get() = true
     override val removable: Boolean get() = true
     override val risk: ConfigRisk get() = ConfigRisk.SENSITIVE
