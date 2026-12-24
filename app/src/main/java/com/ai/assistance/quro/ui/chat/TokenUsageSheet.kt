@@ -163,12 +163,14 @@ private fun StatRow(label: String, value: String) {
         )
         Spacer(modifier = Modifier.width(12.dp))
         Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = value,
-            fontSize = 14.sp,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        com.ai.assistance.quro.ui.novel.CountRoll(value) { count ->
+            Text(
+                text = count,
+                fontSize = 14.sp,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     HorizontalDivider(
         thickness = 0.5.dp,

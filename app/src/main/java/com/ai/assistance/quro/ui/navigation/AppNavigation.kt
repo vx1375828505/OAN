@@ -654,26 +654,26 @@ fun AppNavigation(
         enterTransition = {
             slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(300, easing = EmphasizedDecelerate),
-            ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+                animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Page, easing = EmphasizedDecelerate),
+            ) + fadeIn(animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Page, easing = EmphasizedDecelerate))
         },
         exitTransition = {
             slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(200, easing = EmphasizedAccelerate),
-            ) + fadeOut(animationSpec = tween(200, easing = EmphasizedAccelerate))
+                animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Enter, easing = EmphasizedAccelerate),
+            ) + fadeOut(animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Enter, easing = EmphasizedAccelerate))
         },
         popEnterTransition = {
             slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(300, easing = EmphasizedDecelerate),
-            ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+                animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Page, easing = EmphasizedDecelerate),
+            ) + fadeIn(animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Page, easing = EmphasizedDecelerate))
         },
         popExitTransition = {
             slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(200, easing = EmphasizedAccelerate),
-            ) + fadeOut(animationSpec = tween(200, easing = EmphasizedAccelerate))
+                animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Enter, easing = EmphasizedAccelerate),
+            ) + fadeOut(animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Enter, easing = EmphasizedAccelerate))
         },
     ) {
         // [T-android-tablet-split] SESSION_LIST and CHAT both render the same
@@ -1732,7 +1732,7 @@ fun AppNavigation(
                 androidx.compose.animation.scaleIn(
                     initialScale = 0.9f,
                     animationSpec = tween(360, easing = EmphasizedDecelerate),
-                ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+                ) + fadeIn(animationSpec = tween(com.ai.assistance.quro.ui.novel.InteractionTiming.Page, easing = EmphasizedDecelerate))
             },
             popExitTransition = {
                 androidx.compose.animation.scaleOut(

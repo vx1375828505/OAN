@@ -1,5 +1,9 @@
 package com.ai.assistance.quro.ui.components
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
+import com.ai.assistance.quro.ui.novel.InteractionTiming
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,16 +48,17 @@ fun MinisButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = MinisButtonHeight),
+        modifier = modifier.pressFeedback(source, enabled).heightIn(min = MinisButtonHeight),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
 }
@@ -71,16 +76,17 @@ fun MinisOutlinedButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = MinisButtonHeight),
+        modifier = modifier.pressFeedback(source, enabled).heightIn(min = MinisButtonHeight),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
 }
@@ -98,16 +104,17 @@ fun MinisTextButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     TextButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = MinisButtonHeight),
+        modifier = modifier.pressFeedback(source, enabled).heightIn(min = MinisButtonHeight),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
 }
@@ -128,9 +135,10 @@ fun MinisSmallButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.pressFeedback(source, enabled)
             .heightIn(min = MinisSmallButtonHeight)
             .defaultMinSize(minHeight = MinisSmallButtonHeight),
         enabled = enabled,
@@ -139,7 +147,7 @@ fun MinisSmallButton(
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
 }
@@ -157,9 +165,10 @@ fun MinisSmallOutlinedButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.pressFeedback(source, enabled)
             .heightIn(min = MinisSmallButtonHeight)
             .defaultMinSize(minHeight = MinisSmallButtonHeight),
         enabled = enabled,
@@ -168,7 +177,7 @@ fun MinisSmallOutlinedButton(
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
 }
@@ -186,9 +195,10 @@ fun MinisSmallTextButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     TextButton(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.pressFeedback(source, enabled)
             .heightIn(min = MinisSmallButtonHeight)
             .defaultMinSize(minHeight = MinisSmallButtonHeight),
         enabled = enabled,
@@ -197,7 +207,18 @@ fun MinisSmallTextButton(
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,
-        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
+        interactionSource = source,
         content = content,
     )
+}
+
+@Composable
+private fun Modifier.pressFeedback(source: MutableInteractionSource, enabled: Boolean): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val scale = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (enabled && pressed) 0.975f else 1f,
+        animationSpec = androidx.compose.animation.core.tween(if (pressed) InteractionTiming.Press else InteractionTiming.Exit),
+        label = "button-press",
+    )
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
 }

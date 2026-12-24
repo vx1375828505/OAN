@@ -1,5 +1,7 @@
 package com.ai.assistance.quro.ui.chat.search
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -85,7 +87,11 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
     val q = controller.query
     val hasQuery = ChatSearchMatcher.normalizedQuery(q).isNotEmpty()
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        controller.notice?.let { n ->
+        androidx.compose.animation.AnimatedContent(
+            targetState = controller.notice,
+            label = "search-wrap",
+        ) { n ->
+            if (n != null)
             Text(
                 text = stringResource(
                     if (n == ChatSearchController.Notice.WRAPPED_TO_FIRST) R.string.chat_search_wrapped_first
@@ -94,6 +100,7 @@ internal fun ChatSearchBar(controller: ChatSearchController, modifier: Modifier 
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(bottom = 6.dp)
                     .background(ChatColors.toolCapsuleBg, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp),

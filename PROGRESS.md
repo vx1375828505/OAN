@@ -1,5 +1,7 @@
 # 📌 项目进度 · PROGRESS
 
+> [T-motion] 原生交互第一批 · ai/codex/oao-native-motion-ui · 基线 4ba89c3。项目及章节检索、保存和完成通知、计数、卡片、导航、拖动反馈及日历日期回显。CI 和设备对照待验，不改数据接口。
+
 > ## 📍 主线 03（2026-12-23，分支 `ai/grok-build/agent-session-config`，Draft PR #65）
 >
 > 第二阶段收口：确认框只留「应用 / 取消」并列出影响范围；设置「子代理」改为「Agent 智能体」，列表隐藏内置通用代理，预设详情可恢复默认；子会话打开改为会话标签续聊；`skills` / `mcp` 进入 minis-config，MCP CLI 的增删改走确认；配置写门禁改认 proot 进程绑定的会话，不再只信可被清掉的 `MINIS_CHAT_SESSION_ID`。未合并、未发版。真机由思程自验。
