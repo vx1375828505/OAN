@@ -41,6 +41,8 @@ object NovelWorkspaceZipImport {
         /** 被跳过的条目（隐藏项、草稿分支区），原样列明给作者看。 */
         val skipped: List<String>,
         val totalBytes: Long,
+        /** inspect 时判定的包装层前缀，解压时原样沿用，避免两次判定不一致。 */
+        val stripPrefix: String? = null,
     ) {
         val conflicts: List<PlannedEntry> get() = entries.filter { it.conflictsWithExisting }
         val fileCount: Int get() = entries.count { !it.isDirectory }
@@ -74,7 +76,7 @@ object NovelWorkspaceZipImport {
                 validateEntryName(name)
                 name to entry
             }
-            val stripPrefix = commonWrapperPrefix(normalized.map { it.first })
+            val stripPrefix = commonWrapperPrefix(normalized.map { it.first }, projectDir)
             val planned = mutableListOf<PlannedEntry>()
             val skipped = mutableListOf<String>()
             val seen = mutableSetOf<String>()
@@ -118,7 +120,12 @@ object NovelWorkspaceZipImport {
             if (planned.none { !it.isDirectory }) {
                 throw IOException("ZIP 里没有可导入的文件")
             }
-            return ImportPlan(entries = planned, skipped = skipped, totalBytes = total)
+            return ImportPlan(
+                entries = planned,
+                skipped = skipped,
+                totalBytes = total,
+                stripPrefix = stripPrefix,
+            )
         }
     }
 
@@ -204,7 +211,7 @@ object NovelWorkspaceZipImport {
         val plannedByPath = plan.entries.associateBy { it.relativePath }
         ZipFile(zipFile, Charsets.UTF_8).use { zip ->
             val rawEntries = zip.entries().toList()
-            val stripPrefix = commonWrapperPrefix(rawEntries.map { it.name.replace('\\', '/') })
+            val stripPrefix = plan.stripPrefix
             var done = 0
             val buffer = ByteArray(COPY_BUFFER_BYTES)
             for (entry in rawEntries) {
@@ -265,13 +272,18 @@ object NovelWorkspaceZipImport {
     /**
      * 若全部条目都包在同一个顶层目录里（且根下没有文件），返回该目录前缀以便剥掉；
      * 本软件导出的项目 ZIP 无包装层，返回 null。
+     *
+     * 但顶层目录若已是项目里现有的目录（如「正文」），它就不是包装层而是
+     * 目标板块本身：剥掉会把「正文/第1章.txt」落到项目根、绕过与正式稿的
+     * 冲突确认。此时不剥，条目按原路径导入并照常走冲突判定。
      */
-    private fun commonWrapperPrefix(names: List<String>): String? {
+    private fun commonWrapperPrefix(names: List<String>, projectDir: File): String? {
         val cleaned = names.filter { it.isNotEmpty() }
         if (cleaned.isEmpty()) return null
         if (cleaned.any { !it.trimEnd('/').contains('/') }) return null
         val first = cleaned.first().substringBefore('/')
         if (first.isEmpty() || first.startsWith(".")) return null
+        if (File(projectDir, first).exists()) return null
         return if (cleaned.all { it.startsWith("$first/") }) "$first/" else null
     }
 

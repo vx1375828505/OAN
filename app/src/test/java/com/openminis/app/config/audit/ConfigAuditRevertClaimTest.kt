@@ -51,7 +51,10 @@ class ConfigAuditRevertClaimTest {
             st.executeQuery().use { rs ->
                 assertTrue(rs.next())
                 val claimed = rs.getLong(2)
-                rs.getString(1) to if (rs.wasNull()) null else claimed
+                // wasNull() reports on the LAST column read, so capture
+                // it before getString(1) overwrites it.
+                val claimedWasNull = rs.wasNull()
+                rs.getString(1) to if (claimedWasNull) null else claimed
             }
         }
 

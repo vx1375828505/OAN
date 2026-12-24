@@ -242,17 +242,22 @@ sealed class ConfigValue {
             out = BEARER_REGEX.replace(out) { m -> "${m.groupValues[1]} •••" }
             out = FLAG_VALUE_REGEX.replace(out) { m ->
                 val raw = m.groupValues[3].trim('"', '\'')
-                if (isEnvReference(raw)) m.value
+                // Already masked by redactUrl above: the value group
+                // runs to the next whitespace, so it also spans the
+                // `&transport=sse` after `?token=•••`. Re-masking would
+                // swallow those readable parameters; leave it alone.
+                if (isEnvReference(raw) || raw.startsWith("•••")) m.value
                 else "${m.groupValues[1]}${m.groupValues[2]}•••"
             }
             out = ASSIGNMENT_REGEX.replace(out) { m ->
                 val raw = m.groupValues[3].trim('"', '\'')
-                if (isEnvReference(raw)) m.value
+                if (isEnvReference(raw) || raw.startsWith("•••")) m.value
                 else "${m.groupValues[1]}${m.groupValues[2]}•••"
             }
             out = IS_ASSIGNMENT_REGEX.replace(out) { m ->
                 val raw = m.groupValues[2].trim('"', '\'')
-                if (isEnvReference(raw)) m.value else "${m.groupValues[1]} is •••"
+                if (isEnvReference(raw) || raw.startsWith("•••")) m.value
+                else "${m.groupValues[1]} is •••"
             }
             out = KNOWN_TOKEN_REGEX.replace(out, "•••")
             return out
@@ -333,7 +338,13 @@ sealed class ConfigValue {
         fun sanitizeCaption(text: String, maxLength: kotlin.Int = 120): String {
             var flat = redactSensitiveText(text).replace(Regex("\\s+"), " ").trim()
             flat = CAPTION_ASSIGNMENT_REGEX.replace(flat) { m ->
-                if (isEnvReference(m.groupValues[2])) m.value else "${m.groupValues[1]} •••"
+                if (isEnvReference(m.groupValues[2]) ||
+                    m.groupValues[2].startsWith("•••")
+                ) {
+                    m.value
+                } else {
+                    "${m.groupValues[1]} •••"
+                }
             }
             flat = flat.split(' ').joinToString(" ") { token ->
                 if (looksLikeSecretToken(token)) "•••" else token

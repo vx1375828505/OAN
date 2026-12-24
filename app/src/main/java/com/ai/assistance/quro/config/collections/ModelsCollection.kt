@@ -150,8 +150,15 @@ class ModelsCollection(
             userModifiedAt = System.currentTimeMillis(),
         )
         repo.addEntry(entry)
-        // Used verbatim as a path id ([T-config-path-dotted-id]).
-        return entry.id
+        // Persistence canonicalizes the entry uuid to the composite
+        // "<instanceId>/<modelId>" form, so the random uuid minted
+        // above is not the stored id: returning it would hand back a
+        // path id that resolves to nothing (and that planned-state
+        // checks never match). Return the stored entry's id, used
+        // verbatim as a path id ([T-config-path-dotted-id]).
+        return repo.config.value.modelEntries.firstOrNull {
+            it.providerInstanceId == instanceId && it.baseModel.id == modelIdStr
+        }?.id ?: entry.id
     }
 
     /**

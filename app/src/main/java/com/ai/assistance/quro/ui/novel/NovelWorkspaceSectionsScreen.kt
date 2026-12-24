@@ -48,6 +48,7 @@ import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWorkspaceZipExport
 import com.ai.assistance.quro.core.novel.NovelWorkspaceZipImport
 import com.ai.assistance.quro.core.novel.WorkspaceSectionTree
+import com.ai.assistance.quro.ui.components.safeLaunchPicker
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -290,7 +291,11 @@ fun NovelWorkspaceSectionsScreen(
                         }
                         OutlinedButton(
                             onClick = {
-                                importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed"))
+                                importLauncher.safeLaunchPicker(
+                                    arrayOf("application/zip", "application/x-zip-compressed"),
+                                    context,
+                                    "NovelWorkspaceSections",
+                                )
                             },
                             enabled = !isExporting && !isImporting,
                             modifier = Modifier.fillMaxWidth(),
