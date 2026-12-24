@@ -207,6 +207,19 @@ class BrowserUseManager(
      */
     var onBlobDownloadData: ((data: ByteArray, filename: String, mimeType: String?) -> Unit)? = null
 
+    /**
+     * One-time nonce arming the blob-download bridge. Only the injected
+     * FileReader round-trip started by a real download-listener event knows
+     * the nonce; a page calling `__minis__.saveBlobDownload` on its own is
+     * rejected, so arbitrary pages cannot write files into the workspace or
+     * drop packages into plugin pending without a download actually starting.
+     */
+    @Volatile
+    private var armedBlobDownloadNonce: String? = null
+
+    @Volatile
+    private var armedBlobDownloadExpiresAtMs: Long = 0L
+
     /** Deferred for awaiting navigation completion. */
     private var navigationDeferred: CompletableDeferred<Unit>? = null
 
@@ -236,7 +249,20 @@ class BrowserUseManager(
          * I/O downstream is fine, but don't touch the WebView from here.
          */
         @JavascriptInterface
-        fun saveBlobDownload(dataUrl: String, filename: String) {
+        fun saveBlobDownload(dataUrl: String, filename: String, nonce: String?) {
+            val armed = armedBlobDownloadNonce
+            armedBlobDownloadNonce = null
+            if (armed == null || nonce == null || nonce != armed ||
+                System.currentTimeMillis() > armedBlobDownloadExpiresAtMs
+            ) {
+                Log.w(TAG, "blob download: rejected unarmed bridge call")
+                return
+            }
+            saveBlobDownloadNative(dataUrl, filename)
+        }
+
+        /** Native entry for data: downloads from the download listener itself. */
+        fun saveBlobDownloadNative(dataUrl: String, filename: String) {
             val comma = dataUrl.indexOf(',')
             if (comma < 0 || !dataUrl.startsWith("data:")) {
                 Log.w(TAG, "blob download: malformed data URL (len=${dataUrl.length})")
@@ -283,7 +309,7 @@ class BrowserUseManager(
                 // (java.net.URL can't fetch them in the pool's downloader).
                 url.startsWith("data:") -> {
                     val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype)
-                    jsBridge.saveBlobDownload(url, name)
+                    jsBridge.saveBlobDownloadNative(url, name)
                 }
                 else -> onDownloadStart?.invoke(url, userAgent, contentDisposition, mimetype, contentLength)
             }
@@ -315,6 +341,9 @@ class BrowserUseManager(
      */
     private fun fetchBlobDownload(blobUrl: String, contentDisposition: String?, mimeType: String?) {
         val guessedName = android.webkit.URLUtil.guessFileName(blobUrl, contentDisposition, mimeType)
+        val nonce = java.util.UUID.randomUUID().toString()
+        armedBlobDownloadNonce = nonce
+        armedBlobDownloadExpiresAtMs = System.currentTimeMillis() + 60_000L
         val js = """
             (function() {
                 fetch(${JSONObject.quote(blobUrl)})
@@ -322,7 +351,7 @@ class BrowserUseManager(
                     .then(function(blob) {
                         var reader = new FileReader();
                         reader.onloadend = function() {
-                            __minis__.saveBlobDownload(reader.result, ${JSONObject.quote(guessedName)});
+                            __minis__.saveBlobDownload(reader.result, ${JSONObject.quote(guessedName)}, ${JSONObject.quote(nonce)});
                         };
                         reader.onerror = function() { __minis__.blobDownloadError('FileReader error'); };
                         reader.readAsDataURL(blob);

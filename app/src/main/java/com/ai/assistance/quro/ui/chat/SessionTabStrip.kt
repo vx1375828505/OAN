@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,12 +60,46 @@ data class SessionTabItem(
     val isSelected: Boolean,
 )
 
+/**
+ * Family state resolved for exactly one [forSessionId]. Keying the whole state
+ * by the session it was resolved for lets the strip refuse to render it for any
+ * other session, so switching sessions can never flash the previous tabs while
+ * the new family loads asynchronously.
+ */
+data class SessionTabStripState(
+    val forSessionId: String,
+    val isGroupRoom: Boolean = false,
+    val familySessions: List<ChatSessionEntity> = emptyList(),
+)
+
 object SessionTabModel {
 
-    fun resolveRootSessionId(currentSession: ChatSessionEntity?): String? {
-        if (currentSession == null) return null
-        val parent = currentSession.parentSessionId?.trim().orEmpty()
-        return if (parent.isNotEmpty()) parent else currentSession.id
+    /** Upper bound on ancestor hops when resolving a session's root. */
+    const val MAX_ANCESTOR_DEPTH = 32
+
+    /**
+     * Walks the full ancestor chain via [lookup] so a grandchild (e.g. a child
+     * spawned by a writing-group member) resolves to the true root / group
+     * anchor, not just its direct parent. Cycle-safe (a corrupt parent link
+     * stops at the highest session reached), depth-capped, and a dangling
+     * parent id (row already gone) is treated as the root, matching the
+     * previous direct-parent behavior for orphaned children.
+     */
+    suspend fun resolveRootSessionId(
+        currentSession: ChatSessionEntity?,
+        lookup: suspend (String) -> ChatSessionEntity?,
+    ): String? {
+        var current = currentSession ?: return null
+        val seen = mutableSetOf(current.id)
+        var depth = 0
+        while (depth < MAX_ANCESTOR_DEPTH) {
+            val parentId = current.parentSessionId?.trim().orEmpty()
+            if (parentId.isEmpty()) return current.id
+            if (!seen.add(parentId)) return current.id
+            current = lookup(parentId) ?: return parentId
+            depth++
+        }
+        return current.id
     }
 
     fun isGroupRoomRoot(
@@ -110,6 +143,27 @@ object SessionTabModel {
         }
         return tabs
     }
+
+    /**
+     * Tabs to render for [currentSessionId] from asynchronously loaded [state].
+     * State resolved for a different (previous) session renders nothing, so a
+     * session switch never shows stale, clickable tabs from the prior family.
+     */
+    fun visibleTabs(
+        currentSessionId: String,
+        state: SessionTabStripState,
+        mainFallbackLabel: String,
+        subFallbackLabel: String,
+    ): List<SessionTabItem> {
+        if (state.forSessionId != currentSessionId) return emptyList()
+        return buildTabs(
+            currentSessionId = currentSessionId,
+            familySessions = state.familySessions,
+            isGroupRoom = state.isGroupRoom,
+            mainFallbackLabel = mainFallbackLabel,
+            subFallbackLabel = subFallbackLabel,
+        )
+    }
 }
 
 @Composable
@@ -120,30 +174,40 @@ internal fun ActiveSessionTabStrip(
     val bridge = LocalSessionTabBridge.current ?: return
     if (currentSessionId.isBlank() || currentSessionId.startsWith("__new__")) return
 
-    val rootId by produceState<String?>(initialValue = null, key1 = currentSessionId) {
-        val current = bridge.chatRepository.getSession(currentSessionId)
-        value = SessionTabModel.resolveRootSessionId(current)
-    }
-    val isGroupRoom = remember(rootId, bridge) {
-        SessionTabModel.isGroupRoomRoot(rootId, bridge.isGroupRoomAnchor)
-    }
-    val familySessions by produceState<List<ChatSessionEntity>>(
-        initialValue = emptyList(),
-        key1 = rootId,
-        key2 = isGroupRoom,
+    // One state value keyed by session: produceState keeps the previous value
+    // across key changes until the producer writes, so root/group/family are
+    // carried together with the session they belong to and visibleTabs
+    // refuses to render state from the previous session. Keyed by session
+    // only: the bridge instance is recreated on scaffold recomposition.
+    val state by produceState(
+        initialValue = SessionTabStripState(forSessionId = ""),
+        key1 = currentSessionId,
     ) {
-        val root = rootId
-        if (root.isNullOrBlank() || isGroupRoom) {
-            value = emptyList()
+        value = SessionTabStripState(forSessionId = currentSessionId)
+        val current = bridge.chatRepository.getSession(currentSessionId)
+        val rootId = SessionTabModel.resolveRootSessionId(current) { ancestorId ->
+            bridge.chatRepository.getSession(ancestorId)
+        }
+        val isGroupRoom = SessionTabModel.isGroupRoomRoot(rootId, bridge.isGroupRoomAnchor)
+        if (rootId.isNullOrBlank() || isGroupRoom) {
+            value = SessionTabStripState(
+                forSessionId = currentSessionId,
+                isGroupRoom = isGroupRoom,
+            )
         } else {
-            bridge.chatRepository.observeSessionFamily(root).collect { value = it }
+            bridge.chatRepository.observeSessionFamily(rootId).collect { family ->
+                value = SessionTabStripState(
+                    forSessionId = currentSessionId,
+                    isGroupRoom = isGroupRoom,
+                    familySessions = family,
+                )
+            }
         }
     }
 
     SessionTabStripHost(
         currentSessionId = currentSessionId,
-        familySessions = familySessions,
-        isGroupRoom = isGroupRoom,
+        state = state,
         onSelectSession = bridge.onSelectSession,
         modifier = modifier,
     )
@@ -218,17 +282,15 @@ internal fun SessionTabStrip(
 @Composable
 internal fun SessionTabStripHost(
     currentSessionId: String,
-    familySessions: List<ChatSessionEntity>,
-    isGroupRoom: Boolean,
+    state: SessionTabStripState,
     onSelectSession: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mainFallback = stringResource(R.string.session_tabs_main_label)
     val subFallback = stringResource(R.string.session_tabs_sub_fallback)
-    val tabs = SessionTabModel.buildTabs(
+    val tabs = SessionTabModel.visibleTabs(
         currentSessionId = currentSessionId,
-        familySessions = familySessions,
-        isGroupRoom = isGroupRoom,
+        state = state,
         mainFallbackLabel = mainFallback,
         subFallbackLabel = subFallback,
     )

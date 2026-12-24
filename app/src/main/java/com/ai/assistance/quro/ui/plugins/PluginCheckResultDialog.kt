@@ -100,6 +100,17 @@ fun PluginCheckResultDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                     )
+                    if (model.detailLines.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        model.detailLines.forEach { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                        }
+                    }
                 }
 
                 if (model.isAvailable && model.installQuestion != null && model.yesLabel != null && model.noLabel != null) {
@@ -122,12 +133,14 @@ fun PluginCheckResultDialog(
                         ) {
                             OutlinedButton(
                                 onClick = onCloseOrDecline,
+                                enabled = !model.isInstalling,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(model.noLabel)
                             }
                             Button(
                                 onClick = onConfirmInstall,
+                                enabled = !model.isInstalling,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(model.yesLabel)

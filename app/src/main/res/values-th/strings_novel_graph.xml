@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">เฉพาะตัวละครนี้</string>
     <string name="novel_graph_focus_exit">แสดงความสัมพันธ์ทั้งหมด</string>
     <string name="novel_graph_hidden_more">ซ่อนตัวละครรอง %1$d ตัว · แสดงทั้งหมด</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">ครอบครัว</string>
+    <string name="novel_graph_kind_love">ความรัก</string>
+    <string name="novel_graph_kind_mentor">อาจารย์กับศิษย์</string>
+    <string name="novel_graph_kind_friend">เพื่อน</string>
+    <string name="novel_graph_kind_ally">พันธมิตร</string>
+    <string name="novel_graph_kind_superior">ลำดับชั้น</string>
+    <string name="novel_graph_kind_rival">คู่แข่ง</string>
+    <string name="novel_graph_kind_enemy">ศัตรู</string>
+    <string name="novel_graph_kind_other">อื่น ๆ</string>
+    <string name="novel_graph_role_protagonist">ตัวเอก</string>
+    <string name="novel_graph_role_major">ตัวละครสำคัญ</string>
+    <string name="novel_graph_role_supporting">ตัวละครรอง</string>
+    <string name="novel_graph_role_minor">ตัวละครเล็ก</string>
+    <string name="novel_graph_generate">ให้ AI สร้าง</string>
+    <string name="novel_graph_regenerate">สร้างใหม่ด้วย AI</string>
+    <string name="novel_graph_regenerate_confirm_title">สร้างแผนผังใหม่?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI จะอ่านหนังสือทั้งเล่มอีกครั้งและแทนที่แผนผังปัจจุบัน โดยใช้โมเดลเริ่มต้นของคุณ หนังสือยาวใช้เวลาหลายนาที</string>
+    <string name="novel_graph_regenerate_confirm">สร้างใหม่</string>
+    <string name="novel_graph_cancel">ยกเลิก</string>
+    <string name="novel_graph_running">AI กำลังอ่านหนังสือและทำแผนผังความสัมพันธ์…</string>
+    <string name="novel_graph_running_hint">ออกจากหน้านี้ได้ แผนผังจะอัปเดตเองเมื่อเสร็จ</string>
+    <string name="novel_graph_done">เสร็จแล้ว</string>
+    <string name="novel_graph_failed">ทำไม่เสร็จ: %1$s</string>
+    <string name="novel_graph_retry">ลองอีกครั้ง</string>
+    <string name="novel_graph_no_model">ยังไม่มีโมเดล เพิ่มก่อนในการตั้งค่า</string>
+    <string name="novel_graph_empty_title">ยังไม่มีความสัมพันธ์</string>
+    <string name="novel_graph_empty_body">ให้ AI อ่านหนังสือทั้งเล่มและทำแผนผังตัวละคร จากนั้นมันจะอัปเดตแผนผังทุกครั้งที่เขียนบท</string>
+    <string name="novel_graph_fit">พอดีหน้าจอ</string>
+    <string name="novel_graph_search">ค้นหา</string>
+    <string name="novel_graph_close">ปิด</string>
+    <string name="novel_graph_relations_count">%1$d ความสัมพันธ์</string>
+    <string name="novel_graph_aka">อีกชื่อ %1$s</string>
+    <string name="novel_graph_strength">ความเข้ม %1$d</string>
+    <string name="novel_graph_evidence">แหล่งที่มา: %1$s</string>
+    <string name="novel_graph_canvas_desc">แผนผังความสัมพันธ์ของตัวละคร</string>
+    <string name="novel_graph_filter_clear">ทั้งหมด</string>
 </resources>

@@ -4,6 +4,7 @@ import com.ai.assistance.quro.plugin.ActivePluginCheckDialog
 import com.ai.assistance.quro.plugin.InstalledPluginItem
 import com.ai.assistance.quro.plugin.PendingPluginItem
 import com.ai.assistance.quro.plugin.PluginCheckVerdict
+import com.ai.assistance.quro.plugin.PluginImportSource
 import com.ai.assistance.quro.plugin.PluginRegistrySnapshot
 
 /**
@@ -22,6 +23,18 @@ data class PluginUiStrings(
     val dialogNo: String,
     val noSummaryFallback: String,
     val reasonPrefixFormat: (String) -> String,
+    val deleteLabel: String = "Delete",
+    val detailIdFormat: (String) -> String = { "Plugin ID: $it" },
+    val detailVersionFormat: (String) -> String = { "Version: $it" },
+    val detailVersionReplaceFormat: (String, String) -> String = { old, new -> "Version: $old → $new" },
+    val detailSourceFormat: (String) -> String = { "Source: $it" },
+    val detailShaFormat: (String) -> String = { "Package SHA-256: $it" },
+    val detailCapabilitiesFormat: (String) -> String = { "Required capabilities: $it" },
+    val detailEntryFormat: (String) -> String = { "Entry: $it" },
+    val replaceWarning: String = "This will replace the currently installed plugin with the same ID. " +
+        "There is no publisher signature check, so only continue if you trust this package.",
+    val downgradeWarning: String = "Warning: this is a downgrade to an older version.",
+    val sourceLabel: (PluginImportSource) -> String = { it.wireName },
 )
 
 data class PendingPluginRowUi(
@@ -30,6 +43,8 @@ data class PendingPluginRowUi(
     val statusLabel: String,
     val actionLabel: String,
     val isChecking: Boolean,
+    val deleteLabel: String = "Delete",
+    val isActionEnabled: Boolean = true,
 )
 
 data class InstalledPluginRowUi(
@@ -50,6 +65,8 @@ data class PluginDialogUiModel(
     val installQuestion: String?,
     val yesLabel: String?,
     val noLabel: String?,
+    val detailLines: List<String> = emptyList(),
+    val isInstalling: Boolean = false,
 )
 
 data class PluginsScreenUiModel(
@@ -57,6 +74,7 @@ data class PluginsScreenUiModel(
     val pendingRows: List<PendingPluginRowUi>,
     val installedRows: List<InstalledPluginRowUi>,
     val dialog: PluginDialogUiModel?,
+    val installRecoveryBlocked: Boolean = false,
 )
 
 data class MorePluginTileUi(
@@ -71,9 +89,30 @@ object PluginUiMapper {
     fun toDialogUiModel(
         activeDialog: ActivePluginCheckDialog,
         strings: PluginUiStrings,
+        isInstalling: Boolean = false,
     ): PluginDialogUiModel {
         val verdict: PluginCheckVerdict = activeDialog.verdict
         val baseSummary = verdict.summary.trim().ifEmpty { strings.noSummaryFallback }
+        val detailLines = buildList {
+            verdict.pluginId?.takeIf { it.isNotBlank() }?.let { add(strings.detailIdFormat(it)) }
+            val newVersion = verdict.pluginVersion?.takeIf { it.isNotBlank() }
+            val oldVersion = activeDialog.existingVersion?.takeIf { it.isNotBlank() }
+            when {
+                oldVersion != null && newVersion != null ->
+                    add(strings.detailVersionReplaceFormat(oldVersion, newVersion))
+                newVersion != null -> add(strings.detailVersionFormat(newVersion))
+            }
+            activeDialog.source?.let { add(strings.detailSourceFormat(strings.sourceLabel(it))) }
+            activeDialog.packageSha256?.takeIf { it.isNotBlank() }
+                ?.let { add(strings.detailShaFormat(it)) }
+            if (activeDialog.requiredCapabilities.isNotEmpty()) {
+                add(strings.detailCapabilitiesFormat(activeDialog.requiredCapabilities.joinToString(", ")))
+            }
+            activeDialog.entryDescription?.takeIf { it.isNotBlank() }
+                ?.let { add(strings.detailEntryFormat(it)) }
+            if (activeDialog.isReplacement) add(strings.replaceWarning)
+            if (activeDialog.isDowngrade) add(strings.downgradeWarning)
+        }
         return if (verdict.available) {
             PluginDialogUiModel(
                 pendingId = activeDialog.pendingId,
@@ -84,6 +123,8 @@ object PluginUiMapper {
                 installQuestion = strings.dialogInstallQuestion,
                 yesLabel = strings.dialogYes,
                 noLabel = strings.dialogNo,
+                detailLines = detailLines,
+                isInstalling = isInstalling,
             )
         } else {
             val reasonsText = verdict.incompatibilityReasons
@@ -103,6 +144,8 @@ object PluginUiMapper {
                 installQuestion = null,
                 yesLabel = null,
                 noLabel = null,
+                detailLines = detailLines,
+                isInstalling = isInstalling,
             )
         }
     }
@@ -118,6 +161,9 @@ object PluginUiMapper {
                 statusLabel = strings.notInstalledLabel,
                 actionLabel = strings.aiCheckInstallLabel,
                 isChecking = snapshot.checkingPendingId == item.pendingId,
+                deleteLabel = strings.deleteLabel,
+                isActionEnabled = snapshot.checkingPendingId == null &&
+                    snapshot.installingPendingId == null,
             )
         }
         val installedRows = snapshot.installed
@@ -136,7 +182,14 @@ object PluginUiMapper {
             isEmpty = pendingRows.isEmpty() && installedRows.isEmpty(),
             pendingRows = pendingRows,
             installedRows = installedRows,
-            dialog = snapshot.activeDialog?.let { toDialogUiModel(it, strings) },
+            dialog = snapshot.activeDialog?.let {
+                toDialogUiModel(
+                    it,
+                    strings,
+                    isInstalling = snapshot.installingPendingId == it.pendingId,
+                )
+            },
+            installRecoveryBlocked = snapshot.installRecoveryBlocked,
         )
     }
 

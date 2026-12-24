@@ -5,7 +5,9 @@ import com.ai.assistance.quro.agent.jobs.AgentJobRegistry
 import com.ai.assistance.quro.logging.AppLogger
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -42,6 +44,12 @@ data class BusEnvelope(
  * - **At-least-once**: an envelope is persisted as `pending` before the first
  *   delivery attempt. A crash between attempts leaves it recoverable via
  *   [resumePending]; retries stop only on acceptance or [MAX_ATTEMPTS].
+ * - **Delivered means accepted**: a row becomes `delivered` (and its inbox
+ *   claim is written) only after the consumer reports acceptance — for a
+ *   child result, the parent session actually took the callback prompt
+ *   (running or queued). Merely dispatching towards the parent leaves the
+ *   row `pending`; a deleted parent or a refused prompt retries and then
+ *   dead-letters instead of masquerading as delivered.
  * - **Idempotent consumers**: every successful delivery also writes
  *   (`msg_id`, consumer) into `agent_bus_inbox`. A redelivered envelope whose
  *   ledger row already exists is marked delivered without running the side
@@ -52,11 +60,13 @@ data class BusEnvelope(
  * ## Threading
  *
  * [publishChildResult] is called from the main thread inside
- * `AgentJobRegistry.finish`; it returns immediately and hands the row to one
- * dedicated thread, so all bus rows are written and retried in order. Parent →
- * child steering still answers synchronously ([publishParentMessage] returns
- * the first attempt's result) because the `steer` tool contract is
- * "was this delivered now?"; a failed attempt is then retried off-thread.
+ * `AgentJobRegistry.finish`; it enqueues onto one dedicated thread, so all
+ * bus rows are written and retried in order, and returns a [Deferred] that
+ * completes `true` only once the outbox row is durable. The caller awaits it
+ * off-thread and runs its direct fallback on `false`, so a failed persist is
+ * never reported as published. Parent → child steering still answers
+ * synchronously ([publishParentMessage]) because the `steer` tool contract
+ * is "was this delivered now?"; a failed attempt is then retried off-thread.
  *
  * With no DAO installed (unit tests, or before app startup finishes) the bus
  * falls back to the direct dispatcher so behaviour is unchanged.
@@ -89,19 +99,32 @@ object AgentBus {
         this.dao = dao
     }
 
+    /** Test hook: install a fake DAO, or null to restore the no-bus path. */
+    internal fun installForTest(dao: AgentRuntimeDao?) {
+        this.dao = dao
+    }
+
     val isInstalled: Boolean get() = dao != null
 
     /**
-     * Child → parent completion. Returns false when the bus is not installed;
-     * the caller then keeps its legacy direct-dispatch path (unit tests).
+     * Child → parent completion.
+     *
+     * The returned [Deferred] completes `true` only AFTER the envelope is
+     * durable in the outbox; delivery then proceeds on the bus thread whether
+     * or not anyone is still awaiting. It completes `false` when the bus is
+     * not installed or the persist fails — in both cases nothing was queued,
+     * so the caller must run its direct-dispatch fallback instead of assuming
+     * the callback is on its way. (Previously this returned `true` as soon as
+     * the async write was launched, so a write failure or a process kill in
+     * that window lost the callback with no fallback and no record.)
      */
     fun publishChildResult(
         parentSessionId: String,
         jobId: String,
         correlationId: String,
         callback: AgentCallback,
-    ): Boolean {
-        val target = dao ?: return false
+    ): Deferred<Boolean> {
+        val target = dao ?: return CompletableDeferred(false)
         val envelope = BusEnvelope(
             msgId = UUID.randomUUID().toString(),
             correlationId = correlationId,
@@ -111,24 +134,29 @@ object AgentBus {
             kind = KIND_CHILD_RESULT,
             payloadJson = childResultPayload(callback),
         )
+        val persisted = CompletableDeferred<Boolean>()
         scope.launch {
-            runCatching {
+            val ok = runCatching {
                 target.upsertBusOutbox(envelope.toRow(STATE_PENDING, 0, null, envelope.createdAt, null))
-                deliverWithRetry(target, envelope)
-            }.onFailure { AppLogger.warning(TAG, "child result ${jobId.take(8)} not persisted: ${it.message}") }
+            }.onFailure {
+                AppLogger.warning(TAG, "child result ${jobId.take(8)} not persisted: ${it.message}")
+            }.isSuccess
+            persisted.complete(ok)
+            if (ok) deliverWithRetry(target, envelope)
         }
-        return true
+        return persisted
     }
 
     /**
      * Parent → child steering.
      *
-     * With the bus installed the message is persisted BEFORE the caller gets an
-     * answer: `true` means "accepted by the durable bus", not "the child already
-     * saw it". Delivery then runs on the bus thread, retries on failure, and
-     * dead-letters after [MAX_ATTEMPTS] — the `steer` tool can no longer lose a
-     * message to a process kill between the call and the child's turn.
-     * Without a DAO (unit tests) the direct hook is used as before.
+     * With the bus installed, `true` means "queued for the durable bus", not
+     * "the child already saw it": the persist and delivery run on the bus
+     * thread, retry on failure, and dead-letter after [MAX_ATTEMPTS]. Unlike
+     * [publishChildResult] this contract is synchronous (the `steer` tool and
+     * UI answer immediately), so `true` does not yet prove the row is durable
+     * — a process kill before the bus thread writes it can still lose the
+     * steer. Without a DAO (unit tests) the direct hook is used as before.
      */
     fun publishParentMessage(
         fromSessionId: String,
@@ -158,9 +186,10 @@ object AgentBus {
     }
 
     /**
-     * S5 peer message on a work topic. Persisted before returning, delivered
-     * asynchronously with the same at-least-once / dedup semantics as the other
-     * two kinds. Null means the bus is not installed.
+     * S5 peer message on a work topic. Queued for persist + asynchronous
+     * delivery with the same at-least-once / dedup semantics as the other two
+     * kinds; like [publishParentMessage] the returned id does not yet prove
+     * the row is durable. Null means the bus is not installed.
      */
     fun publishPeerMessage(
         fromAgent: String,
@@ -267,13 +296,13 @@ object AgentBus {
         if (target.busInboxCount(envelope.msgId, consumer) > 0) return true
         val ok = when (envelope.kind) {
             KIND_CHILD_RESULT -> {
-                val dispatcher = AgentJobRegistry.followUpDispatcher
                 val xml = renderChildResult(envelope.payloadJson)
-                if (dispatcher == null || xml == null) {
+                // Await the parent session's real outcome: delivered only
+                // when it accepted the callback, never on mere dispatch.
+                if (xml == null) {
                     false
                 } else {
-                    dispatcher(envelope.toAgent, xml, envelope.taskId ?: envelope.msgId)
-                    true
+                    AgentJobRegistry.deliverFollowUp(envelope.toAgent, xml, envelope.taskId ?: envelope.msgId)
                 }
             }
             KIND_PARENT_MESSAGE -> {
@@ -288,13 +317,11 @@ object AgentBus {
                 val o = JSONObject(envelope.payloadJson)
                 val text = o.optString("text", "")
                 val toSession = o.optString("to_session", envelope.toAgent)
-                val dispatcher = AgentJobRegistry.followUpDispatcher
-                if (text.isEmpty() || toSession.isEmpty() || dispatcher == null) {
+                if (text.isEmpty() || toSession.isEmpty()) {
                     false
                 } else {
                     val prefix = "[Peer message · ${o.optString("topic", "")}]"
-                    dispatcher(toSession, "$prefix\n$text", envelope.msgId)
-                    true
+                    AgentJobRegistry.deliverFollowUp(toSession, "$prefix\n$text", envelope.msgId)
                 }
             }
             else -> false

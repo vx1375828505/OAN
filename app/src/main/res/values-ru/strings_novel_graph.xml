@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Только этот персонаж</string>
     <string name="novel_graph_focus_exit">Показать все связи</string>
     <string name="novel_graph_hidden_more">Скрыто второстепенных персонажей: %1$d · показать всех</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Семья</string>
+    <string name="novel_graph_kind_love">Любовь</string>
+    <string name="novel_graph_kind_mentor">Наставник</string>
+    <string name="novel_graph_kind_friend">Друзья</string>
+    <string name="novel_graph_kind_ally">Союзники</string>
+    <string name="novel_graph_kind_superior">Иерархия</string>
+    <string name="novel_graph_kind_rival">Соперники</string>
+    <string name="novel_graph_kind_enemy">Враги</string>
+    <string name="novel_graph_kind_other">Другое</string>
+    <string name="novel_graph_role_protagonist">Главный герой</string>
+    <string name="novel_graph_role_major">Важный персонаж</string>
+    <string name="novel_graph_role_supporting">Второстепенный персонаж</string>
+    <string name="novel_graph_role_minor">Эпизодический персонаж</string>
+    <string name="novel_graph_generate">Пусть создаст ИИ</string>
+    <string name="novel_graph_regenerate">Пересоздать с ИИ</string>
+    <string name="novel_graph_regenerate_confirm_title">Пересоздать граф?</string>
+    <string name="novel_graph_regenerate_confirm_body">ИИ перечитает всю книгу и заменит текущий граф, используя вашу модель по умолчанию. Длинная книга займёт несколько минут.</string>
+    <string name="novel_graph_regenerate_confirm">Пересоздать</string>
+    <string name="novel_graph_cancel">Отмена</string>
+    <string name="novel_graph_running">ИИ читает книгу и составляет карту связей…</string>
+    <string name="novel_graph_running_hint">Можно покинуть эту страницу. Граф обновится сам, когда будет готов.</string>
+    <string name="novel_graph_done">Готово</string>
+    <string name="novel_graph_failed">Не удалось завершить: %1$s</string>
+    <string name="novel_graph_retry">Повторить</string>
+    <string name="novel_graph_no_model">Модели пока нет. Сначала добавьте её в Настройках.</string>
+    <string name="novel_graph_empty_title">Связей пока нет</string>
+    <string name="novel_graph_empty_body">Пусть ИИ прочитает всю книгу и составит карту персонажей. Затем он будет обновлять граф при написании каждой главы.</string>
+    <string name="novel_graph_fit">Вписать в экран</string>
+    <string name="novel_graph_search">Поиск</string>
+    <string name="novel_graph_close">Закрыть</string>
+    <string name="novel_graph_relations_count">Связей: %1$d</string>
+    <string name="novel_graph_aka">Также %1$s</string>
+    <string name="novel_graph_strength">Сила %1$d</string>
+    <string name="novel_graph_evidence">Источник: %1$s</string>
+    <string name="novel_graph_canvas_desc">Граф связей персонажей</string>
+    <string name="novel_graph_filter_clear">Все</string>
 </resources>

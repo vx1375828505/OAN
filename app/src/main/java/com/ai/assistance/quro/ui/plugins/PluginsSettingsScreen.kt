@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -55,6 +56,7 @@ import com.ai.assistance.quro.R
 import com.ai.assistance.quro.plugin.OaoHostEnvironment
 import com.ai.assistance.quro.plugin.PluginAiInspector
 import com.ai.assistance.quro.plugin.PluginFormat
+import com.ai.assistance.quro.plugin.PluginImportSource
 import com.ai.assistance.quro.plugin.PluginManager
 import com.ai.assistance.quro.ui.components.safeLaunchPicker
 import kotlinx.coroutines.Dispatchers
@@ -106,6 +108,19 @@ fun PluginsSettingsScreen(
     val dialogNo = stringResource(R.string.plugins_dialog_no)
     val noSummaryFallback = stringResource(R.string.plugins_no_summary)
     val reasonTemplate = stringResource(R.string.plugins_dialog_reason_prefix)
+    val deleteLabel = stringResource(R.string.plugins_action_delete)
+    val detailIdTemplate = stringResource(R.string.plugins_dialog_detail_id)
+    val detailVersionTemplate = stringResource(R.string.plugins_dialog_detail_version)
+    val detailVersionReplaceTemplate = stringResource(R.string.plugins_dialog_detail_version_replace)
+    val detailSourceTemplate = stringResource(R.string.plugins_dialog_detail_source)
+    val detailShaTemplate = stringResource(R.string.plugins_dialog_detail_sha)
+    val detailCapabilitiesTemplate = stringResource(R.string.plugins_dialog_detail_capabilities)
+    val detailEntryTemplate = stringResource(R.string.plugins_dialog_detail_entry)
+    val replaceWarning = stringResource(R.string.plugins_dialog_replace_warning)
+    val downgradeWarning = stringResource(R.string.plugins_dialog_downgrade_warning)
+    val sourceLocalPicker = stringResource(R.string.plugins_source_local_picker)
+    val sourceBrowserDownload = stringResource(R.string.plugins_source_browser_download)
+    val sourcePendingDirScan = stringResource(R.string.plugins_source_pending_dir_scan)
 
     val uiStrings = remember(
         notInstalledLabel,
@@ -119,6 +134,19 @@ fun PluginsSettingsScreen(
         dialogNo,
         noSummaryFallback,
         reasonTemplate,
+        deleteLabel,
+        detailIdTemplate,
+        detailVersionTemplate,
+        detailVersionReplaceTemplate,
+        detailSourceTemplate,
+        detailShaTemplate,
+        detailCapabilitiesTemplate,
+        detailEntryTemplate,
+        replaceWarning,
+        downgradeWarning,
+        sourceLocalPicker,
+        sourceBrowserDownload,
+        sourcePendingDirScan,
     ) {
         PluginUiStrings(
             notInstalledLabel = notInstalledLabel,
@@ -132,12 +160,32 @@ fun PluginsSettingsScreen(
             dialogNo = dialogNo,
             noSummaryFallback = noSummaryFallback,
             reasonPrefixFormat = { reason -> String.format(reasonTemplate, reason) },
+            deleteLabel = deleteLabel,
+            detailIdFormat = { String.format(detailIdTemplate, it) },
+            detailVersionFormat = { String.format(detailVersionTemplate, it) },
+            detailVersionReplaceFormat = { old, new ->
+                String.format(detailVersionReplaceTemplate, old, new)
+            },
+            detailSourceFormat = { String.format(detailSourceTemplate, it) },
+            detailShaFormat = { String.format(detailShaTemplate, it) },
+            detailCapabilitiesFormat = { String.format(detailCapabilitiesTemplate, it) },
+            detailEntryFormat = { String.format(detailEntryTemplate, it) },
+            replaceWarning = replaceWarning,
+            downgradeWarning = downgradeWarning,
+            sourceLabel = { source ->
+                when (source) {
+                    PluginImportSource.LOCAL_PICKER -> sourceLocalPicker
+                    PluginImportSource.BROWSER_DOWNLOAD -> sourceBrowserDownload
+                    PluginImportSource.PENDING_DIR_SCAN -> sourcePendingDirScan
+                }
+            },
         )
     }
 
     val uiModel = remember(snapshot, uiStrings) {
         PluginUiMapper.toScreenUiModel(snapshot, uiStrings)
     }
+    var uninstallCandidate by remember { mutableStateOf<InstalledPluginRowUi?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -219,6 +267,41 @@ fun PluginsSettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (uiModel.installRecoveryBlocked) {
+                RecoveryBlockedCard(
+                    onRetry = {
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                pluginManager.retryInstallRecovery()
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(
+                                    if (ok) R.string.plugins_recovery_done
+                                    else R.string.plugins_recovery_failed,
+                                ),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    },
+                    onRepair = {
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                pluginManager.repairCorruptInstallJournal() ||
+                                    pluginManager.retryInstallRecovery()
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(
+                                    if (ok) R.string.plugins_recovery_done
+                                    else R.string.plugins_recovery_failed,
+                                ),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    },
+                )
+            }
             if (uiModel.isEmpty) {
                 EmptyPluginsPlaceholder()
             } else {
@@ -235,13 +318,37 @@ fun PluginsSettingsScreen(
                             checkingLabel = checkingLabel,
                             onCheckClick = {
                                 scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        pluginManager.checkCompatibility(
-                                            pendingId = row.pendingId,
-                                            host = OaoHostEnvironment.fromRuntime(),
-                                            aiInspector = aiInspector,
-                                        )
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            pluginManager.checkCompatibility(
+                                                pendingId = row.pendingId,
+                                                host = OaoHostEnvironment.fromRuntime(),
+                                                aiInspector = aiInspector,
+                                            )
+                                        }
                                     }
+                                    result.onFailure { err ->
+                                        Toast.makeText(
+                                            context,
+                                            err.message ?: err.javaClass.simpleName,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                }
+                            },
+                            onDeleteClick = {
+                                scope.launch {
+                                    val removed = withContext(Dispatchers.IO) {
+                                        pluginManager.deletePending(row.pendingId)
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(
+                                            if (removed) R.string.plugins_pending_delete_success
+                                            else R.string.plugins_pending_delete_failed,
+                                        ),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 }
                             },
                         )
@@ -259,25 +366,56 @@ fun PluginsSettingsScreen(
                     uiModel.installedRows.forEach { row ->
                         InstalledPluginCard(
                             row = row,
-                            onUninstallClick = {
-                                scope.launch {
-                                    val removed = withContext(Dispatchers.IO) {
-                                        pluginManager.uninstall(row.pluginId)
-                                    }
-                                    val msgRes = if (removed) {
-                                        R.string.plugins_uninstall_success
-                                    } else {
-                                        R.string.plugins_uninstall_failed
-                                    }
-                                    Toast.makeText(context, context.getString(msgRes), Toast.LENGTH_SHORT).show()
-                                }
-                            },
+                            onUninstallClick = { uninstallCandidate = row },
                         )
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    uninstallCandidate?.let { candidate ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { uninstallCandidate = null },
+            title = { Text(stringResource(R.string.plugins_uninstall_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.plugins_uninstall_confirm_body,
+                        candidate.displayName,
+                        candidate.version,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uninstallCandidate = null
+                        scope.launch {
+                            val removed = withContext(Dispatchers.IO) {
+                                pluginManager.uninstall(candidate.pluginId)
+                            }
+                            Toast.makeText(
+                                context,
+                                context.getString(
+                                    if (removed) R.string.plugins_uninstall_success
+                                    else R.string.plugins_uninstall_failed,
+                                ),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                ) {
+                    Text(uninstallLabel, color = scheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { uninstallCandidate = null }) {
+                    Text(stringResource(R.string.plugins_action_cancel))
+                }
+            },
+        )
     }
 
     val dialogModel = uiModel.dialog
@@ -354,6 +492,7 @@ private fun PendingPluginCard(
     row: PendingPluginRowUi,
     checkingLabel: String,
     onCheckClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -385,9 +524,16 @@ private fun PendingPluginCard(
                 )
             }
             Spacer(Modifier.width(12.dp))
+            OutlinedButton(
+                onClick = onDeleteClick,
+                enabled = row.isActionEnabled,
+            ) {
+                Text(row.deleteLabel, color = scheme.error)
+            }
+            Spacer(Modifier.width(8.dp))
             Button(
                 onClick = onCheckClick,
-                enabled = !row.isChecking,
+                enabled = row.isActionEnabled && !row.isChecking,
             ) {
                 if (row.isChecking) {
                     CircularProgressIndicator(
@@ -491,4 +637,40 @@ private fun resolveDisplayName(context: Context, uri: Uri): String {
         }
     }
     return uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty()
+}
+
+
+@Composable
+private fun RecoveryBlockedCard(onRetry: () -> Unit, onRepair: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.errorContainer,
+        border = BorderStroke(0.5.dp, scheme.error),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = stringResource(R.string.plugins_recovery_blocked_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onErrorContainer,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.plugins_recovery_blocked_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onErrorContainer,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onRetry) {
+                    Text(stringResource(R.string.plugins_recovery_retry))
+                }
+                Button(onClick = onRepair) {
+                    Text(stringResource(R.string.plugins_recovery_repair))
+                }
+            }
+        }
+    }
 }

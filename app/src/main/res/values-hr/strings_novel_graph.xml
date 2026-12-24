@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Samo ovaj lik</string>
     <string name="novel_graph_focus_exit">Prikaži sve odnose</string>
     <string name="novel_graph_hidden_more">Skriveno sporednih likova: %1$d · prikaži sve</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Obitelj</string>
+    <string name="novel_graph_kind_love">Ljubav</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Prijatelji</string>
+    <string name="novel_graph_kind_ally">Saveznici</string>
+    <string name="novel_graph_kind_superior">Hijerarhija</string>
+    <string name="novel_graph_kind_rival">Suparnici</string>
+    <string name="novel_graph_kind_enemy">Neprijatelji</string>
+    <string name="novel_graph_kind_other">Ostalo</string>
+    <string name="novel_graph_role_protagonist">Glavni lik</string>
+    <string name="novel_graph_role_major">Važan lik</string>
+    <string name="novel_graph_role_supporting">Sporedni lik</string>
+    <string name="novel_graph_role_minor">Manji lik</string>
+    <string name="novel_graph_generate">Neka AI izradi</string>
+    <string name="novel_graph_regenerate">Izradi ponovno pomoću AI-ja</string>
+    <string name="novel_graph_regenerate_confirm_title">Izraditi mapu ponovno?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI će ponovno pročitati cijelu knjigu i zamijeniti trenutačnu mapu, koristeći vaš zadani model. Duga knjiga traje nekoliko minuta.</string>
+    <string name="novel_graph_regenerate_confirm">Izradi ponovno</string>
+    <string name="novel_graph_cancel">Odustani</string>
+    <string name="novel_graph_running">AI čita knjigu i mapira odnose…</string>
+    <string name="novel_graph_running_hint">Možete napustiti ovu stranicu. Mapa će se sama ažurirati kad bude gotova.</string>
+    <string name="novel_graph_done">Gotovo</string>
+    <string name="novel_graph_failed">Nije dovršeno: %1$s</string>
+    <string name="novel_graph_retry">Pokušaj ponovno</string>
+    <string name="novel_graph_no_model">Još nema modela. Prvo dodajte jedan u Postavkama.</string>
+    <string name="novel_graph_empty_title">Još nema odnosa</string>
+    <string name="novel_graph_empty_body">Neka AI pročita cijelu knjigu i mapira likove. Nakon toga ažurirat će mapu pri pisanju svakog poglavlja.</string>
+    <string name="novel_graph_fit">Prilagodi zaslonu</string>
+    <string name="novel_graph_search">Traži</string>
+    <string name="novel_graph_close">Zatvori</string>
+    <string name="novel_graph_relations_count">Odnosa: %1$d</string>
+    <string name="novel_graph_aka">Također %1$s</string>
+    <string name="novel_graph_strength">Snaga %1$d</string>
+    <string name="novel_graph_evidence">Izvor: %1$s</string>
+    <string name="novel_graph_canvas_desc">Mapa odnosa likova</string>
+    <string name="novel_graph_filter_clear">Sve</string>
 </resources>

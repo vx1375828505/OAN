@@ -83,4 +83,28 @@ class WorkspaceSectionTreeTest {
     fun `missing project dir gives an empty tree`() {
         assertTrue(WorkspaceSectionTree.build(File("/no/such/dir/for/test")).isEmpty())
     }
+
+    @Test
+    fun `symlinked directory is skipped without exposing outside metadata`() {
+        val dir = book()
+        val outside = Files.createTempDirectory("outside").toFile().apply { deleteOnExit() }
+        File(outside, "机密设定.md").writeText("书外内容")
+        val link = File(dir, "外链目录")
+        val created = runCatching { Files.createSymbolicLink(link.toPath(), outside.toPath()) }.isSuccess
+        if (!created) return
+        val names = WorkspaceSectionTree.build(dir).map { it.name }
+        assertFalse(names.contains("外链目录"))
+    }
+
+    @Test
+    fun `root level truncation is indicated instead of looking complete`() {
+        val dir = Files.createTempDirectory("many").toFile().apply { deleteOnExit() }
+        File(dir, "正文").mkdirs()
+        repeat(WorkspaceSectionTree.MAX_CHILDREN + 5) { i ->
+            File(dir, "文件%04d.md".format(i)).writeText("x")
+        }
+        val tree = WorkspaceSectionTree.build(dir)
+        assertTrue(tree.last().truncated)
+        assertTrue(tree.last().name.contains("未显示"))
+    }
 }

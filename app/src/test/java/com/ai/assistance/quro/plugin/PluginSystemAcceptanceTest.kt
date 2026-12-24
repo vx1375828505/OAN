@@ -310,8 +310,8 @@ class PluginSystemAcceptanceTest {
         installPkg("a.oaoplugin", compatibleGraphicsManifest(id = "plugin-a", name = "Alpha Graph"))
         installPkg(
             "h.oaoplugin",
-            compatibleGraphicsManifest(id = "plugin-h", name = "Headless Helper", entryKind = "headless", entryPath = ""),
-            entryPath = null,
+            compatibleGraphicsManifest(id = "plugin-h", name = "Headless Helper", entryKind = "headless", entryPath = "worker.js"),
+            entryPath = "worker.js",
         )
         installPkg("b.oaoplugin", compatibleGraphicsManifest(id = "plugin-b", name = "Beta Chart"))
         installPkg("c.oaoplugin", compatibleGraphicsManifest(id = "plugin-c", name = "Gamma Palette"))

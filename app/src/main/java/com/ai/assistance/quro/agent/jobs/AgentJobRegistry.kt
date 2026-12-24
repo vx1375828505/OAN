@@ -263,6 +263,35 @@ object AgentJobRegistry {
     var followUpDispatcher: ((parentSessionId: String, text: String, jobId: String) -> Unit)? = null
 
     /**
+     * Outcome-reporting form of [followUpDispatcher], installed by MinisApp:
+     * suspends until the parent session's real outcome is known and returns
+     * true only when the parent accepted the prompt (started a turn or queued
+     * behind one). A deleted parent, a refused prompt, or a submit failure
+     * returns false. The bus awaits this before marking a row delivered, so
+     * `delivered` never means merely "dispatched towards the parent".
+     */
+    @Volatile
+    var followUpDeliverer: (suspend (parentSessionId: String, text: String, jobId: String) -> Boolean)? = null
+
+    /** True when some follow-up path (outcome-reporting or legacy) exists. */
+    internal val hasFollowUpPath: Boolean
+        get() = followUpDeliverer != null || followUpDispatcher != null
+
+    /**
+     * Deliver a follow-up prompt and report whether the parent accepted it.
+     * Prefers [followUpDeliverer]; the legacy [followUpDispatcher] cannot
+     * report an outcome, so handing the prompt to it is the best available
+     * answer (unit tests / no outcome hook installed). False when neither
+     * path is installed.
+     */
+    suspend fun deliverFollowUp(parentSessionId: String, text: String, jobId: String): Boolean {
+        followUpDeliverer?.let { return it(parentSessionId, text, jobId) }
+        val dispatcher = followUpDispatcher ?: return false
+        dispatcher(parentSessionId, text, jobId)
+        return true
+    }
+
+    /**
      * S0 persistent runtime mirror. Installed by
      * [AgentTaskPersistence.install] during app start; null in unit tests and
      * before the database is open. The registry stays the authoritative
@@ -950,7 +979,8 @@ object AgentJobRegistry {
     internal fun resetForTest() {
         _jobs.value = emptyMap(); cancelHooks.clear(); completionHooks.clear()
         AppLogger.info(TAG, "[stop-diag] mute CLEAR-ALL (test reset) set=${mutedSnapshot()}")
-        followUpDispatcher = null; mutedParents.clear(); sessionCorrelations.clear()
+        followUpDispatcher = null; followUpDeliverer = null
+        mutedParents.clear(); sessionCorrelations.clear()
         // 插话相关的三张表也要清：漏读续派是一次性回调，留着会让下一个测试看到上一个的插话。
         missedSteers.clear(); missedSteerDrains.clear(); missedSteerContinues.clear()
         taskGraph.clear()
@@ -990,18 +1020,34 @@ object AgentJobRegistry {
         // S1 child → parent link: the default completion envelope travels as a
         // durable bus event and <agent_callback> is its rendering. A custom
         // template is not a callback, so it keeps the direct path.
-        if (then.template.isNullOrEmpty() && followUpDispatcher != null) {
+        if (then.template.isNullOrEmpty() && hasFollowUpPath && AgentBus.isInstalled) {
             val callback = completionCallback(job, result)
-            if (AgentBus.publishChildResult(
-                    parentSessionId = parent,
-                    jobId = job.id,
-                    correlationId = job.correlationId ?: job.id,
-                    callback = callback,
-                )
-            ) {
-                AppLogger.info(TAG, "then.FollowUpParent ${job.id.take(8)} queued on bus → parent ${parent.take(8)} state=${job.state.wire}")
-                return
+            // Enqueued synchronously here so bus rows keep finish order; the
+            // deferred completes true only once the row is durable. A failed
+            // persist must not skip the direct fallback — that was the silent
+            // callback loss this ordering exists to prevent.
+            val persisted = AgentBus.publishChildResult(
+                parentSessionId = parent,
+                jobId = job.id,
+                correlationId = job.correlationId ?: job.id,
+                callback = callback,
+            )
+            registryScope.launch {
+                if (persisted.await()) {
+                    AppLogger.info(TAG, "then.FollowUpParent ${job.id.take(8)} queued on bus → parent ${parent.take(8)} state=${job.state.wire}")
+                } else {
+                    AppLogger.warning(TAG, "then.FollowUpParent ${job.id.take(8)} bus persist failed — direct dispatch → parent ${parent.take(8)}")
+                    dispatchFollowUpDirect(job, parent, text)
+                }
             }
+            return
+        }
+        if (followUpDeliverer != null) {
+            // Direct path with an outcome-reporting deliverer (custom
+            // template, or no bus installed): it suspends, so run it off the
+            // caller's thread and record a refusal as a failed delivery.
+            registryScope.launch { dispatchFollowUpDirect(job, parent, text) }
+            return
         }
         val dispatcher = followUpDispatcher
         if (dispatcher == null) {
@@ -1015,6 +1061,27 @@ object AgentJobRegistry {
                 AppLogger.warning(TAG, "then.FollowUpParent ${job.id.take(8)} failed: ${it.message}")
                 terminations.setDeliveryForJob(job.id, SubAgentTermination.Delivery.FAILED, it.message ?: "delivery threw")
             }
+    }
+
+    /**
+     * Direct (non-bus) follow-up through [deliverFollowUp], awaited so a
+     * parent that no longer exists or refuses the prompt is recorded as a
+     * failed delivery instead of a silent drop. The deliverer records its
+     * own specific outcome on the termination record; only fill in a generic
+     * failure when it left the record still pending.
+     */
+    private suspend fun dispatchFollowUpDirect(job: AgentJob, parent: String, text: String) {
+        val terminations = SubAgentTerminationStore.shared
+        AppLogger.info(TAG, "then.FollowUpParent ${job.id.take(8)} → parent ${parent.take(8)} state=${job.state.wire}")
+        val accepted = runCatching { deliverFollowUp(parent, text, job.id) }
+            .onFailure {
+                AppLogger.warning(TAG, "then.FollowUpParent ${job.id.take(8)} failed: ${it.message}")
+                terminations.setDeliveryForJob(job.id, SubAgentTermination.Delivery.FAILED, it.message ?: "delivery threw")
+            }
+            .getOrDefault(false)
+        if (!accepted && terminations.terminalForJob(job.id)?.delivery == SubAgentTermination.Delivery.PENDING) {
+            terminations.setDeliveryForJob(job.id, SubAgentTermination.Delivery.FAILED, "parent session did not accept the callback")
+        }
     }
 
     /** The finished-envelope for [job] — iOS AgentJobRegistry.completionCallback. */

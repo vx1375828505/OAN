@@ -21,12 +21,14 @@ object PluginFormat {
     const val MAX_MANIFEST_BYTES = 256 * 1024
     const val MAX_PACKAGE_BYTES = 32L * 1024L * 1024L
 
+    // Only capabilities that actually exist. storage.plugin_sandbox is NOT
+    // listed: the WebView sandbox disables DOM storage and no storage bridge
+    // is implemented, so claiming it would install plugins that cannot work.
     val DEFAULT_HOST_CAPABILITIES: Set<String> = setOf(
         "ui.html",
         "ui.markdown",
         "ui.canvas2d",
         "ui.svg",
-        "storage.plugin_sandbox",
     )
 
     fun isSupportedFileName(fileName: String): Boolean {

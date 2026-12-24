@@ -1,7 +1,24 @@
 package com.ai.assistance.quro.agent.runtime
 
 import com.ai.assistance.quro.agent.jobs.AgentCallback
+import com.ai.assistance.quro.agent.jobs.AgentJobOrigin
+import com.ai.assistance.quro.agent.jobs.AgentJobRegistry
+import com.ai.assistance.quro.agent.jobs.AgentJobState
+import com.ai.assistance.quro.agent.jobs.AgentJobTarget
+import com.ai.assistance.quro.agent.jobs.AgentJobThen
+import com.ai.assistance.quro.agent.jobs.AgentJobTrigger
+import java.lang.reflect.Proxy
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -10,6 +27,16 @@ import org.junit.Test
  * process restart would reach the parent with fields dropped.
  */
 class AgentBusTest {
+
+    @Before fun resetBus() {
+        AgentBus.installForTest(null)
+        AgentJobRegistry.resetForTest()
+    }
+
+    @After fun clearBus() {
+        AgentBus.installForTest(null)
+        AgentJobRegistry.resetForTest()
+    }
 
     @Test
     fun `finished child result renders the identical agent_callback`() {
@@ -48,5 +75,166 @@ class AgentBusTest {
             body = "still working",
         )
         assertEquals(cb.xml, AgentBus.renderChildResult(AgentBus.childResultPayload(cb)))
+    }
+
+    // ── delivery receipts ───────────────────────────────────────────────
+
+    /** In-memory outbox/inbox behind a dynamic proxy, like other DAO fakes. */
+    private class FakeDao {
+        val rows = CopyOnWriteArrayList<AgentBusOutboxEntity>()
+        val inbox = CopyOnWriteArrayList<AgentBusInboxEntity>()
+        @Volatile var failUpsert = false
+
+        val dao: AgentRuntimeDao = Proxy.newProxyInstance(
+            AgentRuntimeDao::class.java.classLoader, arrayOf(AgentRuntimeDao::class.java),
+        ) { _, method, args ->
+            when (method.name) {
+                "upsertBusOutbox" -> {
+                    if (failUpsert) throw IllegalStateException("disk full")
+                    val row = args[0] as AgentBusOutboxEntity
+                    rows.removeAll { it.msgId == row.msgId }
+                    rows += row
+                    Unit
+                }
+                "updateBusState" -> {
+                    val msgId = args[0] as String
+                    val i = rows.indexOfFirst { it.msgId == msgId }
+                    if (i >= 0) {
+                        rows[i] = rows[i].copy(
+                            state = args[1] as String,
+                            attempts = args[2] as Int,
+                            lastError = args[3] as String?,
+                            updatedAt = args[4] as Long,
+                            deliveredAt = args[5] as Long?,
+                        )
+                    }
+                    Unit
+                }
+                "claimBusInbox" -> {
+                    val row = args[0] as AgentBusInboxEntity
+                    if (inbox.any { it.msgId == row.msgId && it.consumer == row.consumer }) {
+                        -1L
+                    } else {
+                        inbox += row
+                        1L
+                    }
+                }
+                "busInboxCount" -> inbox.count { it.msgId == args[0] && it.consumer == args[1] }
+                "pendingBusOutbox" -> rows.filter { it.state == AgentBus.STATE_PENDING }
+                "deadLetterBus" -> rows.filter { it.state == AgentBus.STATE_DEAD }
+                "toString" -> "FakeDao"
+                "hashCode" -> 0
+                "equals" -> false
+                else -> throw AssertionError("unexpected DAO call ${method.name}")
+            }
+        } as AgentRuntimeDao
+    }
+
+    private fun callback(jobId: String = "job-1") = AgentCallback(
+        kind = AgentCallback.Kind.FINISHED,
+        jobId = jobId,
+        childSessionId = "child-1",
+        title = "Fix the parser",
+        status = "done",
+        body = "result body",
+    )
+
+    private fun awaitCondition(description: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!condition()) {
+            if (System.currentTimeMillis() > deadline) fail("timed out waiting for: $description")
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun `publish reports failure when the outbox write fails`() = runBlocking {
+        val fake = FakeDao().apply { failUpsert = true }
+        AgentBus.installForTest(fake.dao)
+        // The old contract returned true here and the caller skipped its
+        // direct fallback, losing the callback silently.
+        assertFalse(AgentBus.publishChildResult("parent", "job-1", "corr", callback()).await())
+        assertTrue(fake.rows.isEmpty())
+    }
+
+    @Test
+    fun `publish completes true with a durable row, delivered only after parent acceptance`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        val gate = CompletableDeferred<Boolean>()
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> gate.await() }
+
+        assertTrue(AgentBus.publishChildResult("parent", "job-1", "corr", callback()).await())
+        // Persisted, but the parent has not accepted yet: still pending,
+        // no inbox claim, no delivered stamp.
+        assertEquals(1, fake.rows.size)
+        assertEquals(AgentBus.STATE_PENDING, fake.rows[0].state)
+        assertTrue(fake.inbox.isEmpty())
+        assertNull(fake.rows[0].deliveredAt)
+
+        gate.complete(true)
+        awaitCondition("row delivered") { fake.rows[0].state == AgentBus.STATE_DELIVERED }
+        assertEquals(1, fake.inbox.size)
+        assertNotNull(fake.rows[0].deliveredAt)
+    }
+
+    @Test
+    fun `a parent that does not accept is not marked delivered and writes no inbox claim`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        val accept = java.util.concurrent.atomic.AtomicBoolean(false)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> accept.get() }
+
+        assertTrue(AgentBus.publishChildResult("parent", "job-1", "corr", callback()).await())
+        awaitCondition("first failed attempt recorded") {
+            fake.rows[0].attempts >= 1 && fake.rows[0].state == AgentBus.STATE_PENDING
+        }
+        assertTrue("no claim without acceptance", fake.inbox.isEmpty())
+        assertNull(fake.rows[0].deliveredAt)
+
+        // The retry is a real second chance, not a formality: once the
+        // parent accepts, the same row delivers and claims exactly once.
+        accept.set(true)
+        awaitCondition("row delivered on retry") { fake.rows[0].state == AgentBus.STATE_DELIVERED }
+        assertEquals(1, fake.inbox.size)
+    }
+
+    @Test
+    fun `registry falls back to direct dispatch when the bus persist fails`() {
+        val fake = FakeDao().apply { failUpsert = true }
+        AgentBus.installForTest(fake.dao)
+        val dispatched = CopyOnWriteArrayList<Triple<String, String, String>>()
+        AgentJobRegistry.followUpDispatcher = { p, t, id -> dispatched += Triple(p, t, id) }
+        val job = AgentJobRegistry.register(
+            title = "t", origin = AgentJobOrigin.TOOL, trigger = AgentJobTrigger.Immediate,
+            target = AgentJobTarget.ChildOfCurrent("parent", "tu"), prompt = "do",
+            then = AgentJobThen.FollowUpParent(null),
+        )
+        AgentJobRegistry.markRunning(job.id, "child-1")
+        AgentJobRegistry.finish(job.id, AgentJobState.DONE, "result body")
+
+        awaitCondition("direct fallback dispatch") { dispatched.size == 1 }
+        assertEquals("parent", dispatched[0].first)
+        assertEquals(job.id, dispatched[0].third)
+        assertTrue(dispatched[0].second.contains("result body"))
+    }
+
+    @Test
+    fun `deliverFollowUp reports the deliverer outcome and falls back to the legacy hook`() = runBlocking {
+        assertFalse(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+
+        var legacyCalls = 0
+        AgentJobRegistry.followUpDispatcher = { _, _, _ -> legacyCalls++ }
+        assertTrue(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        assertEquals(1, legacyCalls)
+
+        // The outcome-reporting deliverer wins over the legacy hook: its
+        // refusal is the answer, not a dispatch that merely happened.
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> false }
+        assertFalse(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        assertEquals(1, legacyCalls)
+
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> true }
+        assertTrue(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
     }
 }

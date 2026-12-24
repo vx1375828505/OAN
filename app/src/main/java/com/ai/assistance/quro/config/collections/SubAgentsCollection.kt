@@ -6,6 +6,7 @@ import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
 import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.ConfigSchema
+import com.ai.assistance.quro.config.ConfigValidationContext
 import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.fields.ClosureField
 import com.ai.assistance.quro.config.fields.ReadOnlyField
@@ -133,6 +134,64 @@ class SubAgentsCollection(
         return created.id
     }
 
+    /**
+     * The semantic half of [add], checked before the confirmation
+     * dialog: name/description/instructions limits and uniqueness, the
+     * thinking token, the model group resolving, and the roster count
+     * limit — judged against the planned count, so removing one agent
+     * earlier in the batch makes room, and several adds in one batch
+     * cannot each pass against the same last slot. A name freed by an
+     * earlier remove in the batch may be reused.
+     */
+    override fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext,
+    ): String? {
+        val obj = (payload as? ConfigValue.Obj)?.value
+            ?: throw ConfigError.InvalidValue("Expected a JSON object")
+        val removedIds = context.plannedChildIds?.let { planned ->
+            repo.subAgents.map { it.id }.filter { pathSegment(it) !in planned }.toSet()
+        } ?: emptySet()
+        checkedName(
+            (obj["name"] as? ConfigValue.Str)?.value
+                ?: throw ConfigError.InvalidValue("`name` is required"),
+            excluding = null,
+            excludingIds = removedIds,
+        )
+        checkedDescription(
+            (obj["description"] as? ConfigValue.Str)?.value
+                ?: throw ConfigError.InvalidValue(
+                    "`description` is required — it is what the assistant reads to decide when to use this sub agent",
+                ),
+        )
+        (obj["instructions"] as? ConfigValue.Str)?.value?.let(::checkedInstructions)
+        (obj["model_group"] as? ConfigValue.Str)?.value?.trim()
+            ?.takeIf { it.isNotEmpty() }?.let(::resolveGroupId)
+        (obj["thinking"] as? ConfigValue.Str)?.value?.let(::parseThinking)
+        val plannedCount = context.plannedChildCount ?: repo.subAgents.size
+        if (plannedCount >= SubAgentLimits.MAX_COUNT) {
+            throw ConfigError.InvalidValue(
+                "You can define at most ${SubAgentLimits.MAX_COUNT} sub agents (including the built-in one). Remove one first.",
+            )
+        }
+        return null
+    }
+
+    override fun validateRemove(id: String, context: ConfigValidationContext) {
+        val real = realId(id)
+        val d = def(real)
+        if (d == null) {
+            // Added earlier in this batch: nothing current to judge.
+            if (context.plannedChildIds?.contains(id) == true) return
+            throw ConfigError.UnknownPath("subagents.$id")
+        }
+        if (d.isBuiltIn) {
+            throw ConfigError.PermissionDenied(
+                "The built-in sub agent is the target of every delegation that names no agent, so it cannot be deleted. You can change its model and instructions instead.",
+            )
+        }
+    }
+
     override fun remove(id: String) {
         val real = realId(id)
         val d = def(real) ?: throw ConfigError.UnknownPath("subagents.$id")
@@ -174,14 +233,22 @@ class SubAgentsCollection(
 
     // -- Validation shared by add and the field writers --
 
-    private fun checkedName(raw: String, excluding: String?): String {
+    private fun checkedName(
+        raw: String,
+        excluding: String?,
+        excludingIds: Set<String> = emptySet(),
+    ): String {
         val name = raw.trim()
         if (name.isEmpty()) throw ConfigError.InvalidValue("`name` must not be empty")
         if (name.length > SubAgentLimits.NAME_MAX_LENGTH) {
             throw ConfigError.InvalidValue("`name` must be at most ${SubAgentLimits.NAME_MAX_LENGTH} characters")
         }
         val key = SubAgentRoster.nameKey(name)
-        if (repo.subAgents.any { it.id != excluding && SubAgentRoster.nameKey(it.name) == key }) {
+        if (repo.subAgents.any {
+                it.id != excluding && it.id !in excludingIds &&
+                    SubAgentRoster.nameKey(it.name) == key
+            }
+        ) {
             throw ConfigError.InvalidValue(
                 "Another sub agent is already called '$name'. Names are how the model addresses an agent, so they must be unique.",
             )

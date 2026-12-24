@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Nur diese Figur</string>
     <string name="novel_graph_focus_exit">Alle Beziehungen zeigen</string>
     <string name="novel_graph_hidden_more">+%1$d Nebenfiguren ausgeblendet · alle zeigen</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Familie</string>
+    <string name="novel_graph_kind_love">Liebe</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Freunde</string>
+    <string name="novel_graph_kind_ally">Verbündete</string>
+    <string name="novel_graph_kind_superior">Rangordnung</string>
+    <string name="novel_graph_kind_rival">Rivalen</string>
+    <string name="novel_graph_kind_enemy">Feinde</string>
+    <string name="novel_graph_kind_other">Andere</string>
+    <string name="novel_graph_role_protagonist">Hauptfigur</string>
+    <string name="novel_graph_role_major">Wichtige Figur</string>
+    <string name="novel_graph_role_supporting">Nebenfigur</string>
+    <string name="novel_graph_role_minor">Randfigur</string>
+    <string name="novel_graph_generate">Von der KI erstellen lassen</string>
+    <string name="novel_graph_regenerate">Mit KI neu erstellen</string>
+    <string name="novel_graph_regenerate_confirm_title">Graph neu erstellen?</string>
+    <string name="novel_graph_regenerate_confirm_body">Die KI liest das ganze Buch erneut und ersetzt den aktuellen Graphen. Sie nutzt dein Standardmodell; bei einem langen Buch dauert das einige Minuten.</string>
+    <string name="novel_graph_regenerate_confirm">Neu erstellen</string>
+    <string name="novel_graph_cancel">Abbrechen</string>
+    <string name="novel_graph_running">Die KI liest das Buch und ordnet die Beziehungen…</string>
+    <string name="novel_graph_running_hint">Du kannst diese Seite verlassen. Der Graph aktualisiert sich von selbst, sobald er fertig ist.</string>
+    <string name="novel_graph_done">Fertig</string>
+    <string name="novel_graph_failed">Konnte nicht abgeschlossen werden: %1$s</string>
+    <string name="novel_graph_retry">Erneut versuchen</string>
+    <string name="novel_graph_no_model">Noch kein Modell. Füge zuerst eines in den Einstellungen hinzu.</string>
+    <string name="novel_graph_empty_title">Noch keine Beziehungen</string>
+    <string name="novel_graph_empty_body">Lass die KI das ganze Buch lesen und die Figuren zuordnen. Danach aktualisiert sie den Graphen bei jedem neuen Kapitel.</string>
+    <string name="novel_graph_fit">An Bildschirm anpassen</string>
+    <string name="novel_graph_search">Suchen</string>
+    <string name="novel_graph_close">Schließen</string>
+    <string name="novel_graph_relations_count">%1$d Beziehungen</string>
+    <string name="novel_graph_aka">Auch %1$s</string>
+    <string name="novel_graph_strength">Stärke %1$d</string>
+    <string name="novel_graph_evidence">Quelle: %1$s</string>
+    <string name="novel_graph_canvas_desc">Beziehungsgraph der Figuren</string>
+    <string name="novel_graph_filter_clear">Alle</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +59,12 @@ import com.ai.assistance.quro.ui.components.MinisTextButton
 fun ConfigConfirmDialogHost() {
     val pending by ConfigConfirmationGate.pending.collectAsState()
     val change = pending ?: return
-    ConfigConfirmDialog(change)
+    // Fresh composition per request: callbacks captured by a previous
+    // request's dialog are disposed with it, and every action below is
+    // bound to this change's id in the gate.
+    key(change.id) {
+        ConfigConfirmDialog(change)
+    }
 }
 
 @Composable
@@ -69,7 +75,7 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
     val impacts = ConfigChangeImpact.ofAll(items.map { it.path })
 
     AlertDialog(
-        onDismissRequest = { ConfigConfirmationGate.userReject() },
+        onDismissRequest = { ConfigConfirmationGate.userReject(change.id) },
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = false,
@@ -146,14 +152,19 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
         },
         confirmButton = {
             MinisTextButton(
-                onClick = { ConfigConfirmationGate.userApprove(items.map { it.copy(isApproved = true) }) },
+                onClick = {
+                    ConfigConfirmationGate.userApprove(
+                        change.id,
+                        items.map { it.copy(isApproved = true) },
+                    )
+                },
                 enabled = items.isNotEmpty(),
             ) {
                 Text(stringResource(R.string.config_confirm_apply))
             }
         },
         dismissButton = {
-            MinisTextButton(onClick = { ConfigConfirmationGate.userReject() }) {
+            MinisTextButton(onClick = { ConfigConfirmationGate.userReject(change.id) }) {
                 Text(stringResource(R.string.config_confirm_cancel))
             }
         },

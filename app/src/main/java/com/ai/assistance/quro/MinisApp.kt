@@ -557,7 +557,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         // [T-subagent-termination] Sub agent termination records live in filesDir
         // so `minis-sessions-cli status` can read them after a restart.
         com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.install(filesDir)
-        com.ai.assistance.quro.agent.jobs.AgentJobRegistry.followUpDispatcher = { parentId, text, jobId ->
+        com.ai.assistance.quro.agent.jobs.AgentJobRegistry.followUpDeliverer = { parentId, text, jobId ->
             // [T-agent-port-round2] HeadlessChatRunner.prompt (not a bare
             // submitPrompt): it waits up to 5 s for the parent's provider to
             // resolve when the VM is freshly created (a scheduled child firing
@@ -566,28 +566,42 @@ class MinisApp : Application(), ImageLoaderFactory {
             // re-create rows for a deleted session.
             // [T-subagent-termination] Each outcome lands on the child's
             // termination record as its delivery state (no-op for jobs that
-            // have none): delivered / queued / failed.
+            // have none): delivered / queued / failed. The Boolean result is
+            // the same outcome for the bus: true only when the parent session
+            // accepted the prompt, so a deleted parent or a refused submit
+            // is never marked delivered upstream.
             val terminations = com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
                     if (chatRepository.getSession(parentId) == null) {
                         com.ai.assistance.quro.logging.AppLogger.warning("AgentJobRegistry", "followUp ${jobId.take(8)} dropped — parent ${parentId.take(8)} no longer exists")
                         terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "parent session no longer exists")
-                        return@launch
+                        false
+                    } else {
+                        val r = com.ai.assistance.quro.debug.HeadlessChatRunner.prompt(
+                            context = this@MinisApp, sessionId = parentId, text = text,
+                            attachments = emptyList(), thinkingLevel = null, wait = false, timeoutMs = 0L,
+                        )
+                        com.ai.assistance.quro.logging.AppLogger.info("AgentJobRegistry", "followUp ${jobId.take(8)} → parent ${parentId.take(8)} outcome=${r.status}")
+                        when (r.status) {
+                            "Running" -> {
+                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)
+                                true
+                            }
+                            "Queued" -> {
+                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED, "waiting behind the parent's running turn")
+                                true
+                            }
+                            else -> {
+                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, listOfNotNull(r.status, r.responseText).joinToString(": "))
+                                false
+                            }
+                        }
                     }
-                    val r = com.ai.assistance.quro.debug.HeadlessChatRunner.prompt(
-                        context = this@MinisApp, sessionId = parentId, text = text,
-                        attachments = emptyList(), thinkingLevel = null, wait = false, timeoutMs = 0L,
-                    )
-                    com.ai.assistance.quro.logging.AppLogger.info("AgentJobRegistry", "followUp ${jobId.take(8)} → parent ${parentId.take(8)} outcome=${r.status}")
-                    when (r.status) {
-                        "Running" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)
-                        "Queued" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED, "waiting behind the parent's running turn")
-                        else -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, listOfNotNull(r.status, r.responseText).joinToString(": "))
-                    }
-                }.onFailure {
+                }.getOrElse {
                     com.ai.assistance.quro.logging.AppLogger.warning("AgentJobRegistry", "followUp ${jobId.take(8)} failed: ${it.message}")
                     terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, it.message ?: "delivery threw")
+                    false
                 }
             }
         }

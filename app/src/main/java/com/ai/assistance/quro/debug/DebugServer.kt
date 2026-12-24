@@ -39,8 +39,19 @@ class DebugServer(
          * ported: with no distribution surface the token gate is the
          * proportionate hardening (evaluated in the A8 batch report).
          */
-        fun isAuthorized(isLoopback: Boolean, providedToken: String?, expectedToken: String): Boolean {
-            if (isLoopback) return true
+        fun isAuthorized(isLoopback: Boolean, providedToken: String?, expectedToken: String): Boolean =
+            isLoopback || hasValidToken(providedToken, expectedToken)
+
+        /**
+         * Whether the caller actually presented the device token, loopback
+         * or not. This is a stronger claim than [isAuthorized]: loopback
+         * alone only proves the caller is on this device, which includes
+         * the model-driven sandbox shell and other local apps. Operations
+         * that skip a user confirmation (debug.minisConfig.exec with
+         * skipConfirmation) require this, so a loopback caller without the
+         * token cannot write config unattended.
+         */
+        fun hasValidToken(providedToken: String?, expectedToken: String): Boolean {
             if (expectedToken.isEmpty()) return false
             val provided = providedToken ?: return false
             if (provided.length != expectedToken.length) return false
@@ -253,7 +264,14 @@ class DebugServer(
                 val jsonBody = String(body, 0, totalRead, Charsets.UTF_8)
 
                 val responseJSON = runBlocking {
-                    rpcHandler.handle(jsonBody)
+                    // Token-authenticated is passed separately from the
+                    // loopback exemption above: skipping a user confirmation
+                    // requires the token even from loopback (see
+                    // hasValidToken).
+                    rpcHandler.handle(
+                        jsonBody,
+                        tokenAuthenticated = hasValidToken(providedToken, authToken),
+                    )
                 }
 
                 sendResponse(writer, 200, responseJSON)

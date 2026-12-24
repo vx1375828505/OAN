@@ -150,7 +150,7 @@ class ConfigBridgeRuntimeTest {
     }
 
     @Test
-    fun `a skipped leading row still audits the write that rollback could not undo`() {
+    fun `an invalid collection payload fails before confirmation and deletes nothing`() {
         val payload = JSONObject()
             .put("id", fixtureId)
             .put("url", "https://example.invalid/mcp")
@@ -162,35 +162,138 @@ class ConfigBridgeRuntimeTest {
         val before = theme()
         val target = if (before == "dark") "light" else "dark"
         val auditBefore = ConfigAuditLog.get().recent(50).map { it.id }.toSet()
-        val failedAppendId = "runtime-mcp-bad"
+        // Delete the existing server, then add an invalid one (no
+        // url/command): the batch must be refused BEFORE confirmation,
+        // so the irreversible delete never lands.
         val items = JSONArray()
             .put(JSONObject().put("path", "appearance.theme").put("value_json", JSONObject.quote(target)))
             .put(JSONObject().put("path", "mcp.remove").put("value_json", JSONObject.quote(fixtureId)))
-            .put(JSONObject().put("path", "mcp.append").put("value_json", JSONObject().put("id", failedAppendId).toString()))
-        val rolled = decide(items, Decision.SKIP_FIRST)
-        assertFalse(rolled.toString(), rolled.optBoolean("ok"))
-        assertFalse(rolled.toString(), rolled.optBoolean("rolled_back"))
-        assertEquals("mcp.append", rolled.getString("failed_path"))
-        val stuck = rolled.getJSONArray("still_changed")
-        assertEquals(rolled.toString(), 1, stuck.length())
-        assertEquals("mcp.remove", stuck.getString(0))
+            .put(JSONObject().put("path", "mcp.append").put("value_json", JSONObject().put("id", "runtime-mcp-bad").toString()))
+        val refused = decide(items, Decision.APPLY)
+        assertFalse(refused.toString(), refused.optBoolean("ok"))
+        assertEquals("validation_failed", refused.getString("error"))
+        assertEquals("mcp.append", refused.getString("failed_path"))
         assertEquals(before, theme())
-        assertTrue(diskServers().none { it.id == fixtureId })
-        assertTrue(diskServers().none { it.id == failedAppendId })
-        assertFalse(rolled.toString().contains(secret))
-
+        assertTrue(mcpRepo.servers.value.any { it.id == fixtureId })
+        assertTrue(diskServers().any { it.id == fixtureId })
+        assertTrue(diskServers().none { it.id == "runtime-mcp-bad" })
+        assertFalse(refused.toString().contains(secret))
+        // No confirmation was requested and nothing was audited as applied.
         val fresh = ConfigAuditLog.get().recent(50).filter { it.id !in auditBefore }
-        val freshSummary = fresh.joinToString { "${it.key}:${it.status}" }
-        val themeRow = fresh.single { it.key == "appearance.theme" }
-        assertEquals(freshSummary, ConfigAuditStatus.REJECTED, themeRow.status)
-        val removeApplied = fresh.filter { it.key == "mcp.remove" && it.status == ConfigAuditStatus.APPLIED }
-        assertEquals(freshSummary, 1, removeApplied.size)
-        assertFalse(removeApplied.single().oldValueJSON.contains(secret))
-        assertFalse(removeApplied.single().newValueJSON.contains(secret))
-        assertTrue(
-            freshSummary,
-            fresh.none { it.key == "mcp.append" && it.status == ConfigAuditStatus.APPLIED },
+        assertTrue(fresh.toString(), fresh.none { it.status == ConfigAuditStatus.APPLIED })
+    }
+
+    @Test
+    fun `embedded url credentials and malformed header shapes never surface`() {
+        // Malformed shape: headers as an array is refused before
+        // confirmation, and the fictional secret is not echoed back.
+        val malformed = JSONObject()
+            .put("id", fixtureId)
+            .put("url", "https://example.invalid/mcp")
+            .put("headers", JSONArray().put("Authorization: Bearer $secret"))
+        val refused = decide(batch("mcp.append", malformed.toString()), Decision.APPLY)
+        assertEquals("validation_failed", refused.getString("error"))
+        assertFalse(refused.toString().contains(secret))
+        assertTrue(mcpRepo.servers.value.none { it.id == fixtureId })
+
+        // Embedded credentials in the url itself are masked in the
+        // applied return, the audit row and the summary read, while the
+        // non-secret parts stay visible.
+        val payload = JSONObject()
+            .put("id", fixtureId)
+            .put(
+                "url",
+                "https://user:fictional-url-pass@example.invalid/mcp" +
+                    "?token=fictional-query-token&transport=sse",
+            )
+            .put("note", "token is fictional-note-token here")
+        val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
+        assertTrue(added.toString(), added.optBoolean("ok"))
+        assertFalse(added.toString().contains("fictional-url-pass"))
+        assertFalse(added.toString().contains("fictional-query-token"))
+        assertTrue(added.toString().contains("example.invalid"))
+        assertTrue(added.toString().contains("transport=sse"))
+        val auditId = added.getJSONArray("audit_ids").getString(0)
+        val stored = ConfigAuditLog.get().get(auditId) ?: error("add audit missing")
+        assertFalse(stored.newValueJSON.contains("fictional-url-pass"))
+        assertFalse(stored.newValueJSON.contains("fictional-query-token"))
+        assertFalse(stored.newValueJSON.contains("fictional-note-token"))
+        val summary = ConfigBridge.readField("mcp")
+        assertFalse(summary.toString().contains("fictional-url-pass"))
+        assertFalse(summary.toString().contains("fictional-query-token"))
+    }
+
+    @Test
+    fun `setting a command on a url server fails before confirmation`() {
+        val payload = JSONObject()
+            .put("id", fixtureId)
+            .put("url", "https://example.invalid/mcp")
+        val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
+        assertTrue(added.toString(), added.optBoolean("ok"))
+
+        val refused = decide(
+            batch("mcp.$fixtureId.command", JSONObject.quote("npx fictional-server")),
+            Decision.APPLY,
         )
+        assertEquals("validation_failed", refused.getString("error"))
+        val server = mcpRepo.servers.value.first { it.id == fixtureId }
+        assertEquals("https://example.invalid/mcp", server.url)
+        assertTrue(server.command.isNullOrEmpty())
+    }
+
+    @Test
+    fun `an external change during confirmation is not overwritten`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        val external = listOf("system", "light", "dark").first { it != before && it != target }
+        val result = AtomicReference<JSONObject>()
+        val worker = Thread {
+            result.set(
+                ConfigBridge.writeFields(
+                    themeWrite(target), "runtime-test", "agent", "main-runtime",
+                ),
+            )
+        }
+        worker.start()
+        val deadline = System.currentTimeMillis() + 8_000
+        var decided = false
+        while (worker.isAlive && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            val pending = ConfigConfirmationGate.pending.value
+            if (pending != null && !decided) {
+                // Someone else changes the setting while the dialog waits.
+                ConfigRegistry.get().resolveField("appearance.theme")
+                    ?.write(ConfigValue.Str(external))
+                ConfigConfirmationGate.userApprove(pending.items)
+                decided = true
+            }
+            Thread.sleep(20)
+        }
+        worker.join(2_000)
+        val res = result.get() ?: error("write did not finish")
+        assertFalse(res.toString(), res.optBoolean("ok"))
+        assertTrue(res.toString(), res.optString("reason").contains("changed while confirmation"))
+        assertEquals(external, theme())
+        decide(themeWrite(before), Decision.APPLY)
+    }
+
+    @Test
+    fun `a caption carrying a credential is masked in the audit row`() {
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        val applied = decide(
+            themeWrite(target),
+            Decision.APPLY,
+            caption = "rotate apiKey fictional-caption-secret now",
+        )
+        assertTrue(applied.toString(), applied.optBoolean("ok"))
+        val auditId = applied.getJSONArray("audit_ids").getString(0)
+        val row = ConfigAuditLog.get().get(auditId) ?: error("audit row missing")
+        assertFalse(row.caption.orEmpty(), row.caption.orEmpty().contains("fictional-caption-secret"))
+        assertTrue(row.caption.orEmpty(), row.caption.orEmpty().contains("rotate"))
+        val got = ConfigBridge.auditGet(auditId)
+        assertFalse(got.toString().contains("fictional-caption-secret"))
+        decide(themeWrite(before), Decision.APPLY)
     }
 
     @Test
@@ -211,6 +314,50 @@ class ConfigBridgeRuntimeTest {
         assertTrue(reverted.toString(), reverted.optBoolean("ok"))
         assertEquals(before, theme())
         assertEquals(ConfigAuditStatus.REVERTED, ConfigAuditLog.get().get(auditId)?.status)
+        // The successful undo writes its own audit row, linked back to the
+        // entry it reverted, and the response carries the lineage too.
+        assertEquals(auditId, reverted.getString("revert_of"))
+        val undoAuditId = reverted.getJSONArray("audit_ids").getString(0)
+        val undoRow = ConfigAuditLog.get().get(undoAuditId) ?: error("undo audit row missing")
+        assertEquals(ConfigAuditStatus.APPLIED, undoRow.status)
+        assertEquals(auditId, undoRow.revertOf)
+    }
+
+    @Test
+    fun `semantic collection payloads are refused before confirmation`() {
+        val auditBefore = ConfigAuditLog.get().recent(50).map { it.id }.toSet()
+        // Unknown group strategy token: used to apply as the default.
+        val badGroup = decide(
+            batch(
+                "groups.append",
+                JSONObject().put("name", "Runtime Typo Group")
+                    .put("strategy", "roundRobin").toString(),
+            ),
+            Decision.APPLY,
+        )
+        assertFalse(badGroup.toString(), badGroup.optBoolean("ok"))
+        assertEquals("validation_failed", badGroup.getString("error"))
+        assertEquals("groups.append", badGroup.getString("failed_path"))
+
+        // Provider apiKey referencing a missing env var.
+        val badProvider = decide(
+            batch(
+                "providers.append",
+                JSONObject().put("providerType", "openAI")
+                    .put("label", "Runtime Missing Env Provider")
+                    .put("apiKey", "\$\$RUNTIME_MISSING_ENV_KEY").toString(),
+            ),
+            Decision.APPLY,
+        )
+        assertFalse(badProvider.toString(), badProvider.optBoolean("ok"))
+        assertEquals("validation_failed", badProvider.getString("error"))
+        assertEquals("providers.append", badProvider.getString("failed_path"))
+        assertTrue(badProvider.toString().contains("RUNTIME_MISSING_ENV_KEY"))
+
+        // No confirmation was requested and nothing was applied/audited.
+        assertNull(ConfigConfirmationGate.pending.value)
+        val fresh = ConfigAuditLog.get().recent(50).filter { it.id !in auditBefore }
+        assertTrue(fresh.toString(), fresh.none { it.status == ConfigAuditStatus.APPLIED })
     }
 
     private fun diskServers() = MCPRepository(RuntimeEnvironment.getApplication()).servers.value
@@ -241,12 +388,16 @@ class ConfigBridgeRuntimeTest {
 
     private enum class Decision { APPLY, CANCEL, REJECT_ROWS, SKIP_FIRST, WAIT }
 
-    private fun decide(items: JSONArray, decision: Decision): JSONObject {
+    private fun decide(
+        items: JSONArray,
+        decision: Decision,
+        caption: String = "runtime-test",
+    ): JSONObject {
         val result = AtomicReference<JSONObject>()
         val error = AtomicReference<Throwable>()
         val worker = Thread {
             try {
-                result.set(ConfigBridge.writeFields(items, "runtime-test", "agent", "main-runtime"))
+                result.set(ConfigBridge.writeFields(items, caption, "agent", "main-runtime"))
             } catch (t: Throwable) {
                 error.set(t)
             }

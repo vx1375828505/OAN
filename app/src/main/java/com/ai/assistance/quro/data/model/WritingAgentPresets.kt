@@ -11,8 +11,10 @@ package com.ai.assistance.quro.data.model
  * is what still ties an edited entry to its default, so "restore default" and
  * the localized label keep working after the wire name was changed.
  *
- * Seeding is one-shot (the repository records it), so a preset the user
- * deleted does not come back on the next launch.
+ * Seeding records which presets could not be added yet (roster full or the
+ * wire name taken) as pending, and later launches backfill exactly those
+ * when a slot frees up or the name is released. A preset that was seeded
+ * and then deleted is not pending, so it does not come back.
  *
  * Wire names and descriptions are English for the same reason as the
  * built-in's ([SubAgentDefinition.name]): they are the tool-schema enum and the
@@ -21,8 +23,16 @@ package com.ai.assistance.quro.data.model
  */
 object WritingAgentPresets {
 
-    /** SharedPreferences flag recording that seeding ran once (see WritingAgentPresetSeeder). */
+    /** SharedPreferences flag recording that the first seeding ran (see WritingAgentPresetSeeder). */
     const val SEEDED_PREF_KEY = "writing_agent_presets_seeded_v1"
+
+    /**
+     * SharedPreferences record of the preset keys that could not be seeded
+     * yet (comma-joined, empty when none). Its presence is what separates a
+     * preset still owed to the roster from one the user deleted: only keys
+     * listed here are ever backfilled.
+     */
+    const val PENDING_PREF_KEY = "writing_agent_presets_pending_v1"
 
     const val ID_PREFIX = "preset.writing."
 
@@ -36,12 +46,39 @@ object WritingAgentPresets {
     /** Display order in Settings and in the roster. */
     val KEYS: List<String> = listOf(OUTLINE, CHARACTERS, FORESHADOWING, POLISH, REVIEW, CONSISTENCY)
 
+    /**
+     * Tools a read-only preset may use. Every entry only reads: manuscripts
+     * and context files (file_read, read_image), the rule-based review
+     * statistics (novel_review), the novel memory files and graph views
+     * (novel_memory_query, novel_memory_text, novel_memory_graph) and
+     * memory search (memory_get). Deliberately absent: shell_execute,
+     * browser_use and subagent_task (each can reach a writer), every write
+     * tool (file_write, file_edit, novel_polish, novel_memory_save,
+     * novel_memory_link, novel_relation_graph, memory_write), novel_write
+     * (its list and read actions share the tool with its write action) and
+     * novel_lexicon (its mark action appends to a ledger file). The
+     * request_tools tool is appended to every helper by AgentTools after
+     * this filter; it only asks the lead for more access, and granting
+     * write access still needs the user's approval there.
+     */
+    val READ_ONLY_TOOLS: List<String> = listOf(
+        "file_read",
+        "novel_review",
+        "novel_memory_query",
+        "novel_memory_text",
+        "novel_memory_graph",
+        "read_image",
+        "memory_get",
+    )
+
     /** Default content of one preset. */
     data class Preset(
         val key: String,
         val name: String,
         val description: String,
         val instructions: String,
+        /** Tool allowlist seeded with the preset; empty = unrestricted. */
+        val allowedTools: List<String> = emptyList(),
     ) {
         val id: String get() = ID_PREFIX + key
     }
@@ -95,6 +132,7 @@ object WritingAgentPresets {
             instructions = "你是审读智能体，以编辑视角读稿，只读不改。\n" +
                 "从节奏、张力、清晰度和读者体验给出评价；每条意见都要指到具体段落，并给出可操作的改法。\n" +
                 "交付：审读意见清单，按严重程度排序；不产出改写稿。\n" + DRAFT_RULE,
+            allowedTools = READ_ONLY_TOOLS,
         ),
         Preset(
             key = CONSISTENCY,
@@ -105,6 +143,7 @@ object WritingAgentPresets {
                 "比对正文与资料、后文与前文；每个矛盾同时列出双方原文和出处，不替作者裁决哪边对。\n" +
                 "权威顺序：已定稿正文 > 资料卡 > 大纲（计划态）。\n" +
                 "交付：矛盾清单；没有发现矛盾时明确说明比对了哪些范围。\n" + DRAFT_RULE,
+            allowedTools = READ_ONLY_TOOLS,
         ),
     )
 
@@ -120,6 +159,7 @@ object WritingAgentPresets {
         instructions = preset.instructions,
         isBuiltIn = false,
         sortOrder = sortOrder,
+        allowedTools = preset.allowedTools,
         presetKey = preset.key,
     )
 
@@ -132,39 +172,77 @@ object WritingAgentPresets {
 
     /**
      * Add the presets that are not in [roster] yet, right after the built-in
-     * and ahead of the user's own agents.
+     * and any presets already seeded, ahead of the user's own agents.
+     * [onlyKeys] restricts the attempt to those preset keys: backfilling
+     * passes the recorded pending set, so a preset the user deleted (never
+     * pending) is not resurrected while a still-owed one is added.
      *
      * A preset counts as present when an entry carries its key or its id, or
      * when any entry already uses its wire name (two entries with one name
      * would make one of them unreachable). Presets that do not fit under
-     * [SubAgentLimits.MAX_COUNT] are reported in [SeedResult.skipped]; nothing
-     * the user created is ever dropped to make room.
+     * [SubAgentLimits.MAX_COUNT], or whose name is taken, are reported in
+     * [SeedResult.skipped]; nothing the user created is ever dropped,
+     * renamed or overwritten to make room.
      */
-    fun seed(roster: List<SubAgentDefinition>): SeedResult {
-        val takenNames = roster.map { SubAgentRoster.nameKey(it.name) }.toMutableSet()
-        val missing = PRESETS.filter { p ->
-            roster.none { it.presetKey == p.key || it.id == p.id } &&
-                SubAgentRoster.nameKey(p.name) !in takenNames
+    fun seed(roster: List<SubAgentDefinition>, onlyKeys: Set<String>? = null): SeedResult {
+        val candidates = PRESETS.filter { onlyKeys == null || it.key in onlyKeys }
+        val takenNames = roster.map { SubAgentRoster.nameKey(it.name) }.toSet()
+        fun present(p: Preset): Boolean =
+            roster.any { it.presetKey == p.key || it.id == p.id }
+        val missing = candidates.filter { p ->
+            !present(p) && SubAgentRoster.nameKey(p.name) !in takenNames
         }
         val room = maxOf(0, SubAgentLimits.MAX_COUNT - roster.size)
         val toAdd = missing.take(room)
-        val skipped = PRESETS
-            .filter { p -> p !in toAdd && roster.none { it.presetKey == p.key || it.id == p.id } }
+        val skipped = candidates
+            .filter { p -> p !in toAdd && !present(p) }
             .map { it.key }
         if (toAdd.isEmpty()) return SeedResult(roster, emptyList(), skipped)
 
         val builtIns = roster.filter { it.isBuiltIn || it.id == SubAgentDefinition.BUILT_IN_ID }
         val others = roster.filter { it !in builtIns }.sortedWith(compareBy({ it.sortOrder }, { it.id }))
-        var order = 0
-        val out = mutableListOf<SubAgentDefinition>()
-        builtIns.forEach { out.add(it.copy(sortOrder = order++)) }
-        toAdd.forEach {
-            out.add(definitionFor(it, order++))
-            takenNames.add(SubAgentRoster.nameKey(it.name))
-        }
-        others.forEach { out.add(it.copy(sortOrder = order++)) }
+        // Backfilled presets land after the presets already present (the
+        // user's own order is otherwise kept), not ahead of them.
+        val insertAt = others.indexOfLast { it.presetKey?.let { key -> key in KEYS } == true } + 1
+        val merged = builtIns +
+            others.take(insertAt) +
+            toAdd.map { definitionFor(it, 0) } +
+            others.drop(insertAt)
+        val out = merged.mapIndexed { index, def -> def.copy(sortOrder = index) }
         return SeedResult(out, toAdd.map { it.key }, skipped)
     }
+
+    /**
+     * Which missing presets are still blocked on [roster] (no room, or the
+     * wire name taken), for installs seeded before the pending record
+     * existed. Those installs cannot tell a preset that never fit from one
+     * the user deleted, so the safer reading wins: a missing preset that
+     * WOULD fit now is treated as deleted and left alone, and only the
+     * still-blocked ones become pending for backfill once their blocker
+     * clears. The cost is that a preset whose blocker already cleared
+     * before the upgrade is not backfilled either.
+     */
+    fun blockedMissingKeys(roster: List<SubAgentDefinition>): List<String> =
+        seed(roster).skipped
+
+    /**
+     * Give existing read-only preset entries their tool allowlist, for
+     * rosters seeded before the presets carried one. Only entries still
+     * unrestricted (empty [SubAgentDefinition.allowedTools], the old
+     * seeded default) are touched: a list the user chose is kept, and the
+     * writing presets and the user's own agents are never modified. The
+     * seeder runs this once, on the first launch after the upgrade, so a
+     * user who later clears the list on purpose is not overridden again.
+     */
+    fun applyReadOnlyPresetTools(roster: List<SubAgentDefinition>): List<SubAgentDefinition> =
+        roster.map { def ->
+            val preset = preset(def.presetKey)
+            if (preset != null && preset.allowedTools.isNotEmpty() && def.allowedTools.isEmpty()) {
+                def.copy(allowedTools = preset.allowedTools)
+            } else {
+                def
+            }
+        }
 
     /**
      * Put a preset entry's name, description and instructions back to the

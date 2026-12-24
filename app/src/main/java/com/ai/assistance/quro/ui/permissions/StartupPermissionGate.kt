@@ -129,6 +129,17 @@ object StartupPermissionPolicy {
         .filter { perm -> perm !in grantedPermissions && perm !in alreadyPrompted }
 
     /**
+     * Permissions to persist as "prompted" once the system dialog result arrives.
+     * Only permissions present in [result] were actually presented and decided
+     * (granted or denied); a launch failure, a process kill before the dialog, or
+     * an interrupted request (empty result) must not suppress a future prompt.
+     */
+    fun promptedPermissionsAfterResult(
+        requested: Collection<String>,
+        result: Map<String, Boolean>,
+    ): Set<String> = requested.filter { it in result }.toSet()
+
+    /**
      * All Files Access (`MANAGE_EXTERNAL_STORAGE`) is only genuinely required when
      * [MountedFoldersStore] contains at least one entry backed by a real local POSIX
      * host path (needed for PRoot native bind-mount access). Unrelated SAF URIs or
@@ -224,7 +235,9 @@ object StartupPermissionPolicy {
         if (permissions.isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val merged = loadAlreadyPrompted(context) + permissions
-        prefs.edit().putStringSet(KEY_PROMPTED_PERMISSIONS, merged).apply()
+        // commit(): called from the permission-result callback; persist the
+        // decision synchronously so a kill right after denial cannot re-prompt.
+        prefs.edit().putStringSet(KEY_PROMPTED_PERMISSIONS, merged).commit()
     }
 
     fun loadDismissedSettings(context: Context): Set<StartupSystemSettingKind> =
@@ -284,6 +297,7 @@ fun StartupPermissionHost() {
     var pendingQueue by remember { mutableStateOf<List<StartupSystemSettingKind>>(emptyList()) }
     var awaitingSettingsReturn by remember { mutableStateOf(false) }
     var settingsChainedThisLaunch by remember { mutableStateOf(false) }
+    var pendingRuntimePermissions by remember { mutableStateOf<List<String>>(emptyList()) }
 
     fun enqueueMissingSettingsOnce() {
         if (settingsChainedThisLaunch) return
@@ -293,7 +307,18 @@ fun StartupPermissionHost() {
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { _ ->
+    ) { result ->
+        // Record "prompted" only now that the system dialog actually returned a
+        // decision; marking before launch permanently suppressed the request if
+        // the process died or the launcher failed before the dialog appeared.
+        StartupPermissionPolicy.markPrompted(
+            context,
+            StartupPermissionPolicy.promptedPermissionsAfterResult(
+                requested = pendingRuntimePermissions,
+                result = result,
+            ),
+        )
+        pendingRuntimePermissions = emptyList()
         // Non-blocking by design: whether granted or denied, user stays in Chat home,
         // and any active-feature OS settings are chained cleanly on this same launch.
         enqueueMissingSettingsOnce()
@@ -329,8 +354,15 @@ fun StartupPermissionHost() {
             alreadyPrompted = alreadyPrompted,
         )
         if (missingRuntime.isNotEmpty()) {
-            StartupPermissionPolicy.markPrompted(context, missingRuntime)
-            launcher.launch(missingRuntime.toTypedArray())
+            pendingRuntimePermissions = missingRuntime
+            try {
+                launcher.launch(missingRuntime.toTypedArray())
+            } catch (e: Exception) {
+                // Dialog never appeared: do not record prompted (next launch may
+                // retry), and do not block startup or drop OS-setting chaining.
+                pendingRuntimePermissions = emptyList()
+                enqueueMissingSettingsOnce()
+            }
         } else {
             // 2. No runtime prompt needed — evaluate conditional OS settings immediately
             enqueueMissingSettingsOnce()

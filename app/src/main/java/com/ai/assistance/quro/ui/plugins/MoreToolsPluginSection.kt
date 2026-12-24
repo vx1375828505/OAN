@@ -16,6 +16,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.CookieManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +51,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,10 @@ import com.ai.assistance.quro.plugin.PluginEntryKind
 import com.ai.assistance.quro.plugin.PluginManager
 import com.ai.assistance.quro.plugin.PluginPackageReader
 import com.ai.assistance.quro.ui.webview.WebViewRenderProcess
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -256,14 +262,28 @@ fun PluginFeatureScreen(
                 }
                 plugin.entry.kind == PluginEntryKind.MARKDOWN -> {
                     val file = remember(plugin) { plugin.resolveEntryFile() }
-                    val content = remember(file) {
-                        file?.let { runCatching { it.readText(Charsets.UTF_8) }.getOrNull() }
+                    var content by remember(file) { mutableStateOf<String?>(null) }
+                    var loadFailed by remember(file) { mutableStateOf(false) }
+                    LaunchedEffect(file) {
+                        val loaded = withContext(Dispatchers.IO) {
+                            file?.takeIf { it.length() <= MAX_MARKDOWN_BYTES }
+                                ?.let { runCatching { it.readText(Charsets.UTF_8) }.getOrNull() }
+                        }
+                        if (loaded == null) loadFailed = true else content = loaded
                     }
                     if (content == null) {
-                        CenteredPluginStatus(stringResource(R.string.plugins_feature_load_error))
+                        CenteredPluginStatus(
+                            stringResource(
+                                if (loadFailed) {
+                                    R.string.plugins_feature_load_error
+                                } else {
+                                    R.string.plugins_feature_loading
+                                },
+                            ),
+                        )
                     } else {
                         Text(
-                            text = content,
+                            text = content.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurface,
                             modifier = Modifier
@@ -285,6 +305,7 @@ fun PluginFeatureScreen(
                         CenteredPluginStatus(stringResource(R.string.plugins_feature_load_error))
                     } else {
                         SandboxedPluginWebView(
+                            pluginId = plugin.pluginId,
                             pluginDir = plugin.installDir,
                             entryRelPath = normalizedEntry,
                             onRendererGone = { rendererGone = true },
@@ -322,13 +343,60 @@ internal object PluginSandboxResourceResolver {
     const val SANDBOX_ORIGIN_HOST = "oao-plugin.local"
     const val SANDBOX_ORIGIN_PREFIX = "https://$SANDBOX_ORIGIN_HOST/"
 
+    /**
+     * Per-plugin origin host: each plugin gets its own subdomain so cookies,
+     * storage and cache state are never shared between plugins. A hash suffix
+     * keeps ids that differ only by punctuation/case on distinct origins.
+     */
+    fun sandboxHostFor(pluginId: String): String {
+        val label = pluginId.lowercase()
+            .replace(Regex("[^a-z0-9-]"), "-")
+            .trim('-')
+            .ifEmpty { "plugin" }
+            .take(40)
+            .trimEnd('-')
+            .ifEmpty { "plugin" }
+        val hash = pluginId.hashCode().toUInt().toString(16)
+        return "$label-$hash.$SANDBOX_ORIGIN_HOST"
+    }
+
+    fun sandboxOriginPrefixFor(pluginId: String): String =
+        "https://${sandboxHostFor(pluginId)}/"
+
+    /** Percent-encode each path segment so #, ?, %, spaces etc. load correctly. */
+    fun encodeEntryPath(relPath: String): String =
+        relPath.split('/').joinToString("/") { segment ->
+            buildString {
+                for (byte in segment.toByteArray(Charsets.UTF_8)) {
+                    val ch = byte.toInt().toChar()
+                    if (ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' ||
+                        ch == '-' || ch == '.' || ch == '_' || ch == '~'
+                    ) {
+                        append(ch)
+                    } else {
+                        append('%')
+                        append("%02X".format(byte.toInt() and 0xFF))
+                    }
+                }
+            }
+        }
+
+    // connect-src 'none' blocks fetch/XHR/WebSocket (including wss to the
+    // synthetic .local host or LAN); worker-src/frame-src 'none' block
+    // service workers and nested frames. WebRTC has no WebView setting or
+    // CSP directive that fully disables it; permission requests are denied
+    // in the chrome client, and packet-level verification needs a real device.
     const val SANDBOX_CSP =
         "default-src 'self' data: blob:; " +
             "script-src 'self' 'unsafe-inline'; " +
             "style-src 'self' 'unsafe-inline'; " +
             "img-src 'self' data: blob:; " +
             "font-src 'self' data:; " +
-            "connect-src 'self'; " +
+            "media-src 'self' data: blob:; " +
+            "connect-src 'none'; " +
+            "worker-src 'none'; " +
+            "frame-src 'none'; " +
+            "manifest-src 'none'; " +
             "object-src 'none'; " +
             "frame-ancestors 'none'; " +
             "base-uri 'self'; " +
@@ -355,9 +423,10 @@ internal object PluginSandboxResourceResolver {
         host: String?,
         port: Int = -1,
         userInfo: String? = null,
+        expectedHost: String = SANDBOX_ORIGIN_HOST,
     ): Boolean =
         scheme.equals("https", ignoreCase = true) &&
-            host.equals(SANDBOX_ORIGIN_HOST, ignoreCase = true) &&
+            host.equals(expectedHost, ignoreCase = true) &&
             port == -1 &&
             userInfo.isNullOrEmpty()
 
@@ -416,6 +485,7 @@ internal object PluginSandboxResourceResolver {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SandboxedPluginWebView(
+    pluginId: String,
     pluginDir: File,
     entryRelPath: String,
     onRendererGone: () -> Unit,
@@ -423,11 +493,18 @@ private fun SandboxedPluginWebView(
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val rootDir = remember(pluginDir) { pluginDir.canonicalFile }
+    val sandboxHost = remember(pluginId) {
+        PluginSandboxResourceResolver.sandboxHostFor(pluginId)
+    }
 
     DisposableEffect(rootDir, entryRelPath) {
         onDispose {
+            expirePluginOriginCookies(sandboxHost)
             webViewRef?.apply {
                 stopLoading()
+                clearHistory()
+                clearFormData()
+                clearCache(true)
                 destroy()
             }
             webViewRef = null
@@ -438,6 +515,16 @@ private fun SandboxedPluginWebView(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
+                // Per-plugin WebView profile (when supported) isolates cookies
+                // and web storage from other plugins and the built-in browser.
+                runCatching {
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                        WebViewCompat.setProfile(this, "oao-plugin-" + sandboxHost.replace('.', '-'))
+                    }
+                }
+                runCatching {
+                    CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                }
                 settings.apply {
                     javaScriptEnabled = true
                     allowFileAccess = false
@@ -543,6 +630,7 @@ private fun SandboxedPluginWebView(
                                 host = url.host,
                                 port = url.port,
                                 userInfo = url.userInfo,
+                                expectedHost = sandboxHost,
                             )
                         ) {
                             return true
@@ -563,6 +651,7 @@ private fun SandboxedPluginWebView(
                                 host = url.host,
                                 port = url.port,
                                 userInfo = url.userInfo,
+                                expectedHost = sandboxHost,
                             )
                         ) {
                             return emptyForbidden()
@@ -602,7 +691,8 @@ private fun SandboxedPluginWebView(
                     }
                 }
                 webViewRef = this
-                val targetUrl = "${PluginSandboxResourceResolver.SANDBOX_ORIGIN_PREFIX}$entryRelPath"
+                val targetUrl = PluginSandboxResourceResolver.sandboxOriginPrefixFor(pluginId) +
+                    PluginSandboxResourceResolver.encodeEntryPath(entryRelPath)
                 post { loadUrl(targetUrl) }
             }
         },
@@ -626,3 +716,29 @@ private fun emptyForbidden(): WebResourceResponse = WebResourceResponse(
     PluginSandboxResourceResolver.SANDBOX_RESPONSE_HEADERS,
     ByteArrayInputStream(ByteArray(0)),
 )
+
+private const val MAX_MARKDOWN_BYTES = 2L * 1024L * 1024L
+
+/** Expire any cookies set for this plugin origin (and its parent domain). */
+private fun expirePluginOriginCookies(sandboxHost: String) {
+    runCatching {
+        val cookieManager = CookieManager.getInstance()
+        val origin = "https://$sandboxHost/"
+        val names = cookieManager.getCookie(origin)
+            ?.split(';')
+            ?.map { it.substringBefore('=').trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+        for (name in names) {
+            cookieManager.setCookie(
+                origin,
+                "$name=; Max-Age=0; Path=/; Domain=$sandboxHost",
+            )
+            cookieManager.setCookie(
+                origin,
+                "$name=; Max-Age=0; Path=/; Domain=.${PluginSandboxResourceResolver.SANDBOX_ORIGIN_HOST}",
+            )
+        }
+        if (names.isNotEmpty()) cookieManager.flush()
+    }
+}

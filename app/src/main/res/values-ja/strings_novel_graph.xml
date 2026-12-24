@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">この人物だけ</string>
     <string name="novel_graph_focus_exit">すべての関係を表示</string>
     <string name="novel_graph_hidden_more">脇役 %1$d 人を非表示 · すべて表示</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">家族</string>
+    <string name="novel_graph_kind_love">恋愛</string>
+    <string name="novel_graph_kind_mentor">師弟</string>
+    <string name="novel_graph_kind_friend">友情</string>
+    <string name="novel_graph_kind_ally">同盟</string>
+    <string name="novel_graph_kind_superior">上下関係</string>
+    <string name="novel_graph_kind_rival">競争</string>
+    <string name="novel_graph_kind_enemy">敵対</string>
+    <string name="novel_graph_kind_other">その他</string>
+    <string name="novel_graph_role_protagonist">主人公</string>
+    <string name="novel_graph_role_major">重要人物</string>
+    <string name="novel_graph_role_supporting">脇役</string>
+    <string name="novel_graph_role_minor">端役</string>
+    <string name="novel_graph_generate">AIに作らせる</string>
+    <string name="novel_graph_regenerate">AIで作り直す</string>
+    <string name="novel_graph_regenerate_confirm_title">相関図を作り直しますか？</string>
+    <string name="novel_graph_regenerate_confirm_body">AIが本全体を読み直し、現在の相関図を置き換えます。既定のモデルを使います。長い本では数分かかります。</string>
+    <string name="novel_graph_regenerate_confirm">作り直す</string>
+    <string name="novel_graph_cancel">キャンセル</string>
+    <string name="novel_graph_running">AIが本を読んで関係を整理しています…</string>
+    <string name="novel_graph_running_hint">このページを離れても大丈夫です。終わると相関図が自動で更新されます。</string>
+    <string name="novel_graph_done">完了</string>
+    <string name="novel_graph_failed">完了できませんでした：%1$s</string>
+    <string name="novel_graph_retry">再試行</string>
+    <string name="novel_graph_no_model">モデルがまだありません。先に設定で追加してください。</string>
+    <string name="novel_graph_empty_title">まだ関係がありません</string>
+    <string name="novel_graph_empty_body">AIに本全体を読ませて人物を整理させましょう。その後は章を書くたびに相関図を更新します。</string>
+    <string name="novel_graph_fit">画面に合わせる</string>
+    <string name="novel_graph_search">検索</string>
+    <string name="novel_graph_close">閉じる</string>
+    <string name="novel_graph_relations_count">関係 %1$d 件</string>
+    <string name="novel_graph_aka">別名 %1$s</string>
+    <string name="novel_graph_strength">強さ %1$d</string>
+    <string name="novel_graph_evidence">出典：%1$s</string>
+    <string name="novel_graph_canvas_desc">人物相関図</string>
+    <string name="novel_graph_filter_clear">すべて</string>
 </resources>

@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Yalnızca bu karakter</string>
     <string name="novel_graph_focus_exit">Tüm ilişkileri göster</string>
     <string name="novel_graph_hidden_more">%1$d yan karakter gizli · tümünü göster</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Aile</string>
+    <string name="novel_graph_kind_love">Aşk</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Arkadaşlar</string>
+    <string name="novel_graph_kind_ally">Müttefikler</string>
+    <string name="novel_graph_kind_superior">Hiyerarşi</string>
+    <string name="novel_graph_kind_rival">Rakipler</string>
+    <string name="novel_graph_kind_enemy">Düşmanlar</string>
+    <string name="novel_graph_kind_other">Diğer</string>
+    <string name="novel_graph_role_protagonist">Baş karakter</string>
+    <string name="novel_graph_role_major">Önemli karakter</string>
+    <string name="novel_graph_role_supporting">Yan karakter</string>
+    <string name="novel_graph_role_minor">Küçük karakter</string>
+    <string name="novel_graph_generate">AI oluştursun</string>
+    <string name="novel_graph_regenerate">AI ile yeniden oluştur</string>
+    <string name="novel_graph_regenerate_confirm_title">Grafik yeniden oluşturulsun mu?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI kitabın tamamını yeniden okuyup geçerli grafiği değiştirecek; varsayılan modelini kullanır. Uzun bir kitap birkaç dakika sürer.</string>
+    <string name="novel_graph_regenerate_confirm">Yeniden oluştur</string>
+    <string name="novel_graph_cancel">İptal</string>
+    <string name="novel_graph_running">AI kitabı okuyup ilişkileri çıkarıyor…</string>
+    <string name="novel_graph_running_hint">Bu sayfadan ayrılabilirsin. Grafik bittiğinde kendini günceller.</string>
+    <string name="novel_graph_done">Bitti</string>
+    <string name="novel_graph_failed">Tamamlanamadı: %1$s</string>
+    <string name="novel_graph_retry">Tekrar dene</string>
+    <string name="novel_graph_no_model">Henüz model yok. Önce Ayarlar’dan bir tane ekle.</string>
+    <string name="novel_graph_empty_title">Henüz ilişki yok</string>
+    <string name="novel_graph_empty_body">AI kitabın tamamını okuyup karakterleri çıkarsın. Sonrasında her bölüm yazdığında grafiği günceller.</string>
+    <string name="novel_graph_fit">Ekrana sığdır</string>
+    <string name="novel_graph_search">Ara</string>
+    <string name="novel_graph_close">Kapat</string>
+    <string name="novel_graph_relations_count">%1$d ilişki</string>
+    <string name="novel_graph_aka">Diğer adı %1$s</string>
+    <string name="novel_graph_strength">Güç %1$d</string>
+    <string name="novel_graph_evidence">Kaynak: %1$s</string>
+    <string name="novel_graph_canvas_desc">Karakter ilişki grafiği</string>
+    <string name="novel_graph_filter_clear">Tümü</string>
 </resources>

@@ -38,9 +38,20 @@ class DebugRPCHandler(private val context: Context) {
 
         /** Both crash writers' filenames: ACRA's and NativeCrashHandler's. */
         private val CRASH_NAME = Regex("""^(native-)?crash-.*\.log$""")
+
+        /**
+         * Whether a debug.minisConfig.exec set may skip the on-device
+         * confirmation sheet. Skipping requires a token-authenticated
+         * caller (see DebugServer.hasValidToken): loopback alone is not
+         * enough, because the sandbox shell and other local apps can also
+         * reach loopback. Not skipping is always allowed — the user still
+         * confirms on the device.
+         */
+        fun configWriteSkipAllowed(skipRequested: Boolean, tokenAuthenticated: Boolean): Boolean =
+            !skipRequested || tokenAuthenticated
     }
 
-    suspend fun handle(json: String): String {
+    suspend fun handle(json: String, tokenAuthenticated: Boolean = false): String {
         val parsed = try {
             JSONObject(json)
         } catch (_: Exception) {
@@ -61,7 +72,7 @@ class DebugRPCHandler(private val context: Context) {
         val params = parsed.optJSONObject("params") ?: JSONObject()
 
         return try {
-            val result = dispatch(method, params)
+            val result = dispatch(method, params, tokenAuthenticated)
             successResponse(result, id)
         } catch (e: RPCException) {
             errorResponse(e.code, e.message ?: "Unknown error", id)
@@ -70,7 +81,7 @@ class DebugRPCHandler(private val context: Context) {
         }
     }
 
-    private suspend fun dispatch(method: String, params: JSONObject): Any {
+    private suspend fun dispatch(method: String, params: JSONObject, tokenAuthenticated: Boolean): Any {
         return when (method) {
             "rpc.discover" -> DebugMethodRegistry.discover()
             "debug.appInfo" -> handleAppInfo()
@@ -250,12 +261,13 @@ class DebugRPCHandler(private val context: Context) {
             // audit-*) without driving an in-shell prompt. The handler
             // re-uses the production ConfigBridge code path; we override
             // skipConfirmation under the hood via a dedicated arg the
-            // production CLI never exposes.
+            // production CLI never exposes. Skipping the confirmation
+            // additionally requires the device token, even from loopback.
             "debug.minisConfig.exec" -> {
                 if (!BuildConfig.DEV_TOOLS) {
                     throw RPCException(-32601, "Method not found: $method. Call 'rpc.discover' to list available methods.")
                 }
-                handleMinisConfigExec(params)
+                handleMinisConfigExec(params, tokenAuthenticated)
             }
 
             else -> throw RPCException(-32601, "Method not found: $method. Call 'rpc.discover' to list available methods.")
@@ -1528,11 +1540,17 @@ class DebugRPCHandler(private val context: Context) {
     }
 
     /**
-     * [T-minis-config-provider-add] DEBUG-only minis-config invocation
-     * that BYPASSES the user-confirmation gate. Targets the same code
-     * path the offload CLI hits (ConfigBridge.performWriteBatch /
-     * readField / auditList), so harnesses can verify add / set / get
-     * end-to-end without driving the in-app confirm dialog.
+     * [T-minis-config-provider-add] DEBUG-only minis-config invocation.
+     * Targets the same code path the offload CLI hits
+     * (ConfigBridge.performWriteBatch / readField / auditList), so
+     * harnesses can verify add / set / get end-to-end.
+     *
+     * A set may bypass the user-confirmation gate only for a
+     * token-authenticated caller ([tokenAuthenticated], decided by
+     * DebugServer). Loopback alone does not qualify: the sandbox shell
+     * and other local apps can reach loopback too, and they must not
+     * write config unattended. An unauthenticated caller can still pass
+     * skipConfirmation=false and let the user confirm on the device.
      *
      * Params:
      *   - `subcommand` (required): "set" | "get" | "audit-list"
@@ -1540,7 +1558,7 @@ class DebugRPCHandler(private val context: Context) {
      *   - subcommand=get:    `path` (string)
      *   - subcommand=audit-list: optional `limit` (int)
      */
-    private fun handleMinisConfigExec(params: JSONObject): JSONObject {
+    private fun handleMinisConfigExec(params: JSONObject, tokenAuthenticated: Boolean): JSONObject {
         val sub = params.optString("subcommand", "").takeIf { it.isNotEmpty() }
             ?: throw RPCException(
                 -32602,
@@ -1582,14 +1600,24 @@ class DebugRPCHandler(private val context: Context) {
                         },
                     )
                 }
-                // Default stays TRUE for backward compatibility: existing
-                // harnesses call this unattended and would hang on a sheet that
-                // nobody can tap. Passing `skipConfirmation:false` is what lets a
-                // test drive the REAL confirmation gate — without it that path is
-                // permanently unreachable from automation, which is precisely
-                // what iOS DebugRPCConfig calls out (it defaults the other way,
-                // preferring fidelity over convenience).
+                // Default stays TRUE so a token-authenticated harness can
+                // call this unattended instead of hanging on a sheet nobody
+                // can tap — but skipping now requires the device token,
+                // even from loopback. Without the token this fails fast
+                // (rather than silently downgrading to a sheet an
+                // unattended caller cannot answer, or one a sandbox caller
+                // could social-engineer a tap on). Passing
+                // `skipConfirmation:false` drives the REAL confirmation
+                // gate and needs no token, since the user confirms.
                 val skip = params.optBoolean("skipConfirmation", true)
+                if (!configWriteSkipAllowed(skip, tokenAuthenticated)) {
+                    throw RPCException(
+                        -32000,
+                        "skipConfirmation requires the device token: send X-Minis-Token " +
+                            "(see `adb shell run-as com.ai.assistance.quro cat files/debug_server_token`), " +
+                            "or pass skipConfirmation=false to confirm on the device",
+                    )
+                }
                 AppLogger.info(
                     "DebugRPC",
                     "debug.minisConfig.exec set items=${items.length()} skipConfirmation=$skip",

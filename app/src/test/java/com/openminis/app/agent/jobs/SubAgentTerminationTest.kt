@@ -260,9 +260,11 @@ class SubAgentTerminationTest {
 
     @Test fun `source - the dispatcher records every delivery outcome`() {
         val app = ProductionSources.read("MinisApp.kt")
-        val d = app.substringAfter("AgentJobRegistry.followUpDispatcher = {").substringBefore("AgentCallbackLabels.install")
-        assertTrue(d.contains("\"Running\" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)"))
-        assertTrue(d.contains("\"Queued\" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED"))
+        val d = app.substringAfter("AgentJobRegistry.followUpDeliverer = {").substringBefore("AgentCallbackLabels.install")
+        // Acceptance is reported back to the bus as true, refusal as false,
+        // so the outbox row is delivered only when the parent took the prompt.
+        assertTrue(d.contains("\"Running\" -> {\n                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)\n                                true"))
+        assertTrue(d.contains("\"Queued\" -> {\n                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED"))
         assertTrue(d.contains("\"parent session no longer exists\""))
         assertEquals(3, Regex("Delivery\\.FAILED").findAll(d).count())
         assertTrue(app.contains("SubAgentTerminationStore.install(filesDir)"))
