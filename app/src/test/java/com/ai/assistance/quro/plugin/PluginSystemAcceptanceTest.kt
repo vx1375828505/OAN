@@ -588,4 +588,166 @@ class PluginSystemAcceptanceTest {
         assertEquals("nosniff", headers["X-Content-Type-Options"])
         assertEquals("no-referrer", headers["Referrer-Policy"])
     }
+
+    @Test
+    fun `registry write failure rolls back upgrade and preserves old plugin and pending package`() = runTest {
+        val baseDir = File(folder.root, "plugins-reg-fail")
+        var failNextRegistryWrite = false
+        var clockValue = 1_000L
+        val manager = PluginManager(
+            baseDir = baseDir,
+            clock = { clockValue++ },
+            registryWriter = { target, content ->
+                if (failNextRegistryWrite) {
+                    throw java.io.IOException("simulated registry write failure")
+                }
+                PluginManager.atomicWriteTextFile(target, content)
+            },
+        )
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        // Install v1 cleanly
+        val v1Pkg = createPluginZip(
+            "tx-v1.oaoplugin",
+            compatibleGraphicsManifest(id = "tx-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>v1-intact</html>"),
+        )
+        val p1 = manager.importFromFile(v1Pkg)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        val installedV1 = manager.confirmInstall(p1.pendingId)
+
+        // Stage v2 and fail registry.json persistence during confirmInstall
+        val v2Pkg = createPluginZip(
+            "tx-v2.oaoplugin",
+            compatibleGraphicsManifest(id = "tx-demo", version = "2.0.0"),
+            mapOf("ui/index.html" to "<html>v2-uncommitted</html>"),
+        )
+        val p2 = manager.importFromFile(v2Pkg)!!
+        manager.checkCompatibility(p2.pendingId, defaultHost, okInspector)
+
+        failNextRegistryWrite = true
+        assertTrue(runCatching { manager.confirmInstall(p2.pendingId) }.isFailure)
+        failNextRegistryWrite = false
+
+        // Disk, in-memory state, and pending package MUST all stay at v1 / pending intact
+        assertEquals("1.0.0", manager.findInstalled("tx-demo")?.version)
+        assertEquals("<html>v1-intact</html>", installedV1.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertTrue("Pending package must survive failed registry commit", p2.packageFile.isFile)
+        assertTrue(manager.state.value.pending.any { it.pendingId == p2.pendingId })
+        assertFalse(File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).exists())
+
+        // After restart, v1 and pending v2 remain consistent
+        val restarted = PluginManager(baseDir)
+        assertEquals("1.0.0", restarted.findInstalled("tx-demo")?.version)
+        assertEquals("<html>v1-intact</html>", restarted.findInstalled("tx-demo")!!.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertTrue(restarted.state.value.pending.any { it.sha256 == p2.sha256 })
+    }
+
+    @Test
+    fun `restart after interruption post-backup restores old plugin cleanly`() = runTest {
+        val baseDir = File(folder.root, "plugins-crash-backup")
+        var clockValue = 2_000L
+        val manager = PluginManager(baseDir = baseDir, clock = { clockValue++ })
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        val v1Pkg = createPluginZip(
+            "crash-v1.oaoplugin",
+            compatibleGraphicsManifest(id = "crash-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>v1-safe</html>"),
+        )
+        val p1 = manager.importFromFile(v1Pkg)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        manager.confirmInstall(p1.pendingId)
+
+        // Simulate crash AFTER moving targetDir -> .backup-* and BEFORE promoting .staging-*
+        val targetDir = File(manager.installedDir, "crash-demo")
+        val backupDir = File(manager.installedDir, ".backup-crash-demo-sim")
+        val stagingDir = File(manager.installedDir, ".staging-crash-demo-sim")
+        assertTrue(targetDir.renameTo(backupDir))
+        stagingDir.mkdirs()
+        File(stagingDir, "partial.txt").writeText("half-extracted", Charsets.UTF_8)
+
+        val journal = JSONObject().apply {
+            put("pluginId", "crash-demo")
+            put("targetDirName", "crash-demo")
+            put("stagingDirName", stagingDir.name)
+            put("backupDirName", backupDir.name)
+            put("hadExistingTarget", true)
+            put("newVersion", "2.0.0")
+            put("installedAtMs", 99_999L)
+        }
+        File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).writeText(journal.toString(2), Charsets.UTF_8)
+
+        // Restart triggers recovery: old v1 MUST be restored and journal/staging removed
+        val restarted = PluginManager(baseDir)
+        val restored = restarted.findInstalled("crash-demo")
+        assertNotNull("Old plugin must be restored from backup on restart", restored)
+        assertEquals("1.0.0", restored!!.version)
+        assertEquals("<html>v1-safe</html>", restored.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertFalse(backupDir.exists())
+        assertFalse(stagingDir.exists())
+        assertFalse(File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).exists())
+    }
+
+    @Test
+    fun `restart after interruption post-promote rolls back uncommitted version to backup`() = runTest {
+        val baseDir = File(folder.root, "plugins-crash-promote")
+        var clockValue = 3_000L
+        val manager = PluginManager(baseDir = baseDir, clock = { clockValue++ })
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        val v1Pkg = createPluginZip(
+            "promote-v1.oaoplugin",
+            compatibleGraphicsManifest(id = "promote-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>v1-committed</html>"),
+        )
+        val p1 = manager.importFromFile(v1Pkg)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        manager.confirmInstall(p1.pendingId)
+
+        // Simulate crash AFTER promoting v2 into targetDir and BEFORE updating registry.json
+        val targetDir = File(manager.installedDir, "promote-demo")
+        val backupDir = File(manager.installedDir, ".backup-promote-demo-sim")
+        assertTrue(targetDir.renameTo(backupDir))
+        File(targetDir, "ui").mkdirs()
+        File(targetDir, "ui/index.html").writeText("<html>v2-uncommitted</html>", Charsets.UTF_8)
+
+        val journal = JSONObject().apply {
+            put("pluginId", "promote-demo")
+            put("targetDirName", "promote-demo")
+            put("stagingDirName", ".staging-promote-demo-sim")
+            put("backupDirName", backupDir.name)
+            put("hadExistingTarget", true)
+            put("newVersion", "2.0.0")
+            put("installedAtMs", 88_888L)
+        }
+        File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).writeText(journal.toString(2), Charsets.UTF_8)
+
+        val restarted = PluginManager(baseDir)
+        val restored = restarted.findInstalled("promote-demo")
+        assertNotNull(restored)
+        assertEquals("1.0.0", restored!!.version)
+        assertEquals("<html>v1-committed</html>", restored.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertFalse(backupDir.exists())
+        assertFalse(File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).exists())
+    }
+
+    @Test
+    fun `recovery failure preserves backup directory and journal instead of deleting them`() {
+        val baseDir = File(folder.root, "plugins-preserve-backup").apply { mkdirs() }
+        val installedDir = File(baseDir, "installed").apply { mkdirs() }
+        val orphanBackup = File(installedDir, ".backup-keep-me-123").apply {
+            mkdirs()
+            File(this, "keep.txt").writeText("must-not-be-deleted", Charsets.UTF_8)
+        }
+        val journalFile = File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).apply {
+            writeText("{corrupt-journal", Charsets.UTF_8)
+        }
+
+        // Restarting with a corrupt journal MUST NOT delete backups or the journal
+        PluginManager(baseDir)
+        assertTrue("Backup directory must be preserved on recovery failure", orphanBackup.isDirectory)
+        assertEquals("must-not-be-deleted", File(orphanBackup, "keep.txt").readText(Charsets.UTF_8))
+        assertTrue("Corrupt journal must be preserved for inspection", journalFile.isFile)
+    }
 }
