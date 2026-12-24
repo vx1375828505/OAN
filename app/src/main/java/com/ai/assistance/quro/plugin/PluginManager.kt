@@ -93,6 +93,7 @@ class PluginManager(
     private val runtimeStopper: PluginRuntimeStopper = PluginRuntimeStopper {},
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val registryWriter: (File, String) -> Unit = ::atomicWriteTextFile,
+    private val onPostCommitBeforeCleanup: () -> Unit = {},
 ) {
     val pendingDir: File = File(baseDir, "pending")
     val installedDir: File = File(baseDir, "installed")
@@ -120,6 +121,8 @@ class PluginManager(
         val hadExistingTarget: Boolean,
         val newVersion: String,
         val installedAtMs: Long,
+        val pendingFileName: String? = null,
+        val pendingSha256: String? = null,
     ) {
         fun toJson(): JSONObject = JSONObject().apply {
             put("pluginId", pluginId)
@@ -129,6 +132,8 @@ class PluginManager(
             put("hadExistingTarget", hadExistingTarget)
             put("newVersion", newVersion)
             put("installedAtMs", installedAtMs)
+            if (pendingFileName != null) put("pendingFileName", pendingFileName)
+            if (pendingSha256 != null) put("pendingSha256", pendingSha256)
         }
 
         companion object {
@@ -137,10 +142,15 @@ class PluginManager(
                 val targetDirName = obj.optString("targetDirName", "").trim()
                 val stagingDirName = obj.optString("stagingDirName", "").trim()
                 val backupDirName = obj.optString("backupDirName", "").trim().takeIf { it.isNotEmpty() }
+                val pendingFileName = obj.optString("pendingFileName", "").trim().takeIf { it.isNotEmpty() }
+                val pendingSha256 = obj.optString("pendingSha256", "").trim().takeIf { it.isNotEmpty() }
                 if (!PluginFormat.isValidPluginId(pluginId)) return null
                 if (!isSafeChildDirName(targetDirName) || targetDirName != pluginId) return null
                 if (!isSafeChildDirName(stagingDirName) || !stagingDirName.startsWith(STAGING_PREFIX)) return null
                 if (backupDirName != null && (!isSafeChildDirName(backupDirName) || !backupDirName.startsWith(BACKUP_PREFIX))) {
+                    return null
+                }
+                if (pendingFileName != null && (!isSafeChildDirName(pendingFileName) || !PluginFormat.isSupportedFileName(pendingFileName))) {
                     return null
                 }
                 return InstallTxJournal(
@@ -151,6 +161,8 @@ class PluginManager(
                     hadExistingTarget = obj.optBoolean("hadExistingTarget", false),
                     newVersion = obj.optString("newVersion", ""),
                     installedAtMs = obj.optLong("installedAtMs", -1L),
+                    pendingFileName = pendingFileName,
+                    pendingSha256 = pendingSha256,
                 )
             }
         }
@@ -353,6 +365,19 @@ class PluginManager(
         }
 
         // 3) Persist durable transaction journal BEFORE mutating targetDir.
+        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull()
+        val pendingCanonical = runCatching { pending.packageFile.canonicalFile }.getOrNull()
+        val trackedPendingFileName = if (
+            pendingRoot != null &&
+            pendingCanonical != null &&
+            pendingCanonical.parentFile == pendingRoot &&
+            isSafeChildDirName(pendingCanonical.name) &&
+            PluginFormat.isSupportedFileName(pendingCanonical.name)
+        ) {
+            pendingCanonical.name
+        } else {
+            null
+        }
         val journal = InstallTxJournal(
             pluginId = manifest.id,
             targetDirName = manifest.id,
@@ -361,6 +386,8 @@ class PluginManager(
             hadExistingTarget = hadExistingTarget,
             newVersion = manifest.version,
             installedAtMs = installedAtMs,
+            pendingFileName = trackedPendingFileName,
+            pendingSha256 = currentSha,
         )
         try {
             atomicWriteTextFile(txJournalFile, journal.toJson().toString(2))
@@ -430,12 +457,20 @@ class PluginManager(
             checkingPendingId = null,
         )
 
-        // 7) Finalize transaction: remove journal first, then clean up backup and pending package.
-        runCatching { txJournalFile.delete() }
-        if (backupCreated && backupDir != null) {
-            runCatching { backupDir.deleteRecursively() }
+        // Optional test hook simulating process crash AFTER registry commit and BEFORE cleanup.
+        onPostCommitBeforeCleanup()
+
+        // 7) Finalize transaction: clean up backup and pending package BEFORE removing the journal,
+        // so any crash before cleanup finishes is safely completed on next startup recovery.
+        val backupCleaned = if (backupCreated && backupDir != null) {
+            runCatching { backupDir.deleteRecursively() }.getOrDefault(false) || !backupDir.exists()
+        } else {
+            true
         }
-        runCatching { deletePendingFileSafely(pending.packageFile) }
+        val pendingCleaned = runCatching { deletePendingFileSafely(pending.packageFile) }.getOrDefault(false)
+        if (backupCleaned && pendingCleaned) {
+            runCatching { txJournalFile.delete() }
+        }
 
         installed
     }
@@ -642,13 +677,40 @@ class PluginManager(
         installedItems.sortBy { it.installSequence }
     }
 
-    private fun deletePendingFileSafely(file: File) {
-        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull() ?: return
+    private fun deletePendingFileSafely(file: File): Boolean {
+        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull() ?: return true
         val pendingPrefix = pendingRoot.path + File.separator
-        val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: return
-        if (canonicalFile.path.startsWith(pendingPrefix) && canonicalFile.isFile) {
-            canonicalFile.delete()
+        val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: return true
+        if (!canonicalFile.path.startsWith(pendingPrefix) || !canonicalFile.isFile) {
+            return true
         }
+        runCatching { canonicalFile.delete() }
+        return !canonicalFile.exists()
+    }
+
+    private fun deleteCommittedPendingFileSafely(
+        pendingFileName: String?,
+        expectedSha256: String?,
+    ): Boolean {
+        if (pendingFileName == null) return true
+        if (!isSafeChildDirName(pendingFileName) || !PluginFormat.isSupportedFileName(pendingFileName)) {
+            return false
+        }
+        val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull() ?: return false
+        val candidate = File(pendingRoot, pendingFileName)
+        if (!candidate.exists()) return true
+        if (!candidate.isFile) return false
+        val canonicalFile = runCatching { candidate.canonicalFile }.getOrNull() ?: return false
+        if (!canonicalFile.path.startsWith(pendingRoot.path + File.separator)) return false
+        if (expectedSha256 != null) {
+            val actualSha = runCatching { PluginPackageReader.computeSha256(canonicalFile) }.getOrNull()
+            if (actualSha != expectedSha256) {
+                // Preserve a different newly-imported package that happens to share the same name.
+                return true
+            }
+        }
+        runCatching { canonicalFile.delete() }
+        return !canonicalFile.exists()
     }
 
     private fun moveDirectoryAtomic(src: File, dst: File): Boolean {
@@ -699,14 +761,23 @@ class PluginManager(
 
                 val recovered: Boolean = when {
                     registryCommitted -> {
-                        // Registry already committed this exact transaction; finalize cleanup.
-                        if (backupExists && backupDir != null) {
-                            runCatching { backupDir.deleteRecursively() }
+                        // Registry already committed this exact transaction; finalize cleanup of backup, staging,
+                        // and the exact committed pending package before scanPendingDirectoryLocked() runs.
+                        val backupCleaned = if (backupExists && backupDir != null) {
+                            runCatching { backupDir.deleteRecursively() }.getOrDefault(false) || !backupDir.exists()
+                        } else {
+                            true
                         }
-                        if (stagingDir.exists()) {
-                            runCatching { stagingDir.deleteRecursively() }
+                        val stagingCleaned = if (stagingDir.exists()) {
+                            runCatching { stagingDir.deleteRecursively() }.getOrDefault(false) || !stagingDir.exists()
+                        } else {
+                            true
                         }
-                        true
+                        val pendingCleaned = deleteCommittedPendingFileSafely(
+                            pendingFileName = journal.pendingFileName,
+                            expectedSha256 = journal.pendingSha256,
+                        )
+                        backupCleaned && stagingCleaned && pendingCleaned
                     }
                     !targetExists && backupExists && backupDir != null -> {
                         // Interrupted after moving old plugin to backup and before promoting staging.

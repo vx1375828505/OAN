@@ -750,4 +750,203 @@ class PluginSystemAcceptanceTest {
         assertEquals("must-not-be-deleted", File(orphanBackup, "keep.txt").readText(Charsets.UTF_8))
         assertTrue("Corrupt journal must be preserved for inspection", journalFile.isFile)
     }
+
+    @Test
+    fun `restart after crash post-registry-commit cleans up committed pending package and preserves uninstalled pending packages`() = runTest {
+        val baseDir = File(folder.root, "plugins-post-commit-crash")
+        var clockValue = 4_000L
+        var crashOnce = true
+        val manager = PluginManager(
+            baseDir = baseDir,
+            clock = { clockValue++ },
+            onPostCommitBeforeCleanup = {
+                if (crashOnce) {
+                    crashOnce = false
+                    throw IllegalStateException("simulated crash before pending cleanup")
+                }
+            },
+        )
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        val pkgA = createPluginZip(
+            "committed-a.oaoplugin",
+            compatibleGraphicsManifest(id = "committed-a", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>a-installed</html>"),
+        )
+        val pkgB = createPluginZip(
+            "uninstalled-b.oaoplugin",
+            compatibleGraphicsManifest(id = "uninstalled-b", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>b-pending</html>"),
+        )
+        val pendingA = manager.importFromFile(pkgA)!!
+        val pendingB = manager.importFromFile(pkgB)!!
+        val droppedC = createPluginZip(
+            "dropped-c.oaoplugin",
+            compatibleGraphicsManifest(id = "dropped-c", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>c-dropped</html>"),
+        ).copyTo(File(manager.pendingDir, "dropped-c.oaoplugin"), overwrite = true)
+
+        manager.checkCompatibility(pendingA.pendingId, defaultHost, okInspector)
+        assertTrue(runCatching { manager.confirmInstall(pendingA.pendingId) }.isFailure)
+
+        // Immediately after crash: pending package A and journal remain on disk with exact tracking fields.
+        val journalFile = File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME)
+        assertTrue("Committed pending package should still exist at simulated crash point", pendingA.packageFile.isFile)
+        assertTrue("Transaction journal should still exist at simulated crash point", journalFile.isFile)
+        val journalJson = JSONObject(journalFile.readText(Charsets.UTF_8))
+        assertEquals(pendingA.packageFile.canonicalFile.name, journalJson.getString("pendingFileName"))
+        assertEquals(pendingA.sha256, journalJson.getString("pendingSha256"))
+
+        // Restart triggers committed recovery BEFORE scanPendingDirectoryLocked().
+        val restarted = PluginManager(baseDir)
+        val installedA = restarted.findInstalled("committed-a")
+        assertNotNull(installedA)
+        assertEquals("<html>a-installed</html>", installedA!!.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertFalse("Committed pending package must be removed during recovery", pendingA.packageFile.exists())
+        assertFalse("Journal must be removed after recovery completes", journalFile.exists())
+        assertFalse(
+            "Already-installed package must NOT be re-listed as pending",
+            restarted.state.value.pending.any { it.sha256 == pendingA.sha256 },
+        )
+        assertTrue("Uninstalled imported package B must survive", pendingB.packageFile.isFile)
+        assertTrue(restarted.state.value.pending.any { it.sha256 == pendingB.sha256 })
+        assertTrue("Uninstalled dropped package C must survive", droppedC.isFile)
+        assertTrue(restarted.state.value.pending.any { it.fileName == "dropped-c.oaoplugin" })
+    }
+
+    @Test
+    fun `restart after upgrade crash post-registry-commit cleans up backup and committed v2 pending package`() = runTest {
+        val baseDir = File(folder.root, "plugins-upgrade-post-commit-crash")
+        var clockValue = 5_000L
+        var crashNextCommit = false
+        val manager = PluginManager(
+            baseDir = baseDir,
+            clock = { clockValue++ },
+            onPostCommitBeforeCleanup = {
+                if (crashNextCommit) {
+                    crashNextCommit = false
+                    throw IllegalStateException("simulated upgrade crash before cleanup")
+                }
+            },
+        )
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        val v1Pkg = createPluginZip(
+            "upg-v1.oaoplugin",
+            compatibleGraphicsManifest(id = "upg-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>v1-old</html>"),
+        )
+        val p1 = manager.importFromFile(v1Pkg)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        manager.confirmInstall(p1.pendingId)
+
+        val v2Pkg = createPluginZip(
+            "upg-v2.oaoplugin",
+            compatibleGraphicsManifest(id = "upg-demo", version = "2.0.0"),
+            mapOf("ui/index.html" to "<html>v2-new</html>"),
+        )
+        val otherPkg = createPluginZip(
+            "upg-other.oaoplugin",
+            compatibleGraphicsManifest(id = "upg-other", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>other-pending</html>"),
+        )
+        val p2 = manager.importFromFile(v2Pkg)!!
+        val pOther = manager.importFromFile(otherPkg)!!
+        manager.checkCompatibility(p2.pendingId, defaultHost, okInspector)
+
+        crashNextCommit = true
+        assertTrue(runCatching { manager.confirmInstall(p2.pendingId) }.isFailure)
+
+        val journalFile = File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME)
+        assertTrue(journalFile.isFile)
+        assertTrue(p2.packageFile.isFile)
+
+        val restarted = PluginManager(baseDir)
+        val installed = restarted.findInstalled("upg-demo")
+        assertNotNull(installed)
+        assertEquals("2.0.0", installed!!.version)
+        assertEquals("<html>v2-new</html>", installed.resolveEntryFile()!!.readText(Charsets.UTF_8))
+        assertFalse("Committed v2 pending package must be cleaned up", p2.packageFile.exists())
+        assertFalse("Journal must be cleaned up", journalFile.exists())
+        val leftoverBackups = restarted.installedDir.listFiles()?.filter { it.name.startsWith(PluginManager.BACKUP_PREFIX) }.orEmpty()
+        assertTrue("Backup dirs must be cleaned up after committed upgrade recovery", leftoverBackups.isEmpty())
+        assertFalse(restarted.state.value.pending.any { it.sha256 == p2.sha256 })
+        assertTrue("Uninstalled other pending package must be preserved", pOther.packageFile.isFile)
+        assertTrue(restarted.state.value.pending.any { it.sha256 == pOther.sha256 })
+    }
+
+    @Test
+    fun `committed recovery does not delete pending file when sha256 does not match journal`() = runTest {
+        val baseDir = File(folder.root, "plugins-sha-mismatch")
+        var clockValue = 6_000L
+        val manager = PluginManager(baseDir = baseDir, clock = { clockValue++ })
+        val okInspector = PluginAiInspector { _, _ -> AiInspectionOutcome.Compatible() }
+
+        val pkgA = createPluginZip(
+            "sha-a.oaoplugin",
+            compatibleGraphicsManifest(id = "sha-demo", version = "1.0.0"),
+            mapOf("ui/index.html" to "<html>installed-v1</html>"),
+        )
+        val p1 = manager.importFromFile(pkgA)!!
+        manager.checkCompatibility(p1.pendingId, defaultHost, okInspector)
+        val installed = manager.confirmInstall(p1.pendingId)
+
+        // Drop a different uninstalled package sharing the exact filename referenced by the journal.
+        val replacementName = "shared-name.oaoplugin"
+        val differentPkg = createPluginZip(
+            replacementName,
+            compatibleGraphicsManifest(id = "sha-different", version = "2.0.0"),
+            mapOf("ui/index.html" to "<html>different-uninstalled</html>"),
+        ).copyTo(File(manager.pendingDir, replacementName), overwrite = true)
+
+        val journal = JSONObject().apply {
+            put("pluginId", installed.pluginId)
+            put("targetDirName", installed.pluginId)
+            put("stagingDirName", ".staging-sha-demo-sim")
+            put("hadExistingTarget", false)
+            put("newVersion", installed.version)
+            put("installedAtMs", installed.installedAtMs)
+            put("pendingFileName", replacementName)
+            put("pendingSha256", "0000000000000000000000000000000000000000000000000000000000000000")
+        }
+        val journalFile = File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME)
+        journalFile.writeText(journal.toString(2), Charsets.UTF_8)
+
+        val restarted = PluginManager(baseDir)
+        assertTrue("Pending package with mismatched sha256 MUST NOT be deleted", differentPkg.isFile)
+        assertTrue(restarted.state.value.pending.any { it.fileName == replacementName })
+        assertFalse(journalFile.exists())
+    }
+
+    @Test
+    fun `committed recovery rejects journal with unsafe pendingFileName path traversal`() {
+        val baseDir = File(folder.root, "plugins-traversal-guard").apply { mkdirs() }
+        val installedDir = File(baseDir, "installed").apply { mkdirs() }
+        val outsideFile = File(baseDir, "outside.oaoplugin").apply {
+            writeText("do-not-delete-outside", Charsets.UTF_8)
+        }
+        val backupDir = File(installedDir, ".backup-traversal-123").apply {
+            mkdirs()
+            File(this, "keep.txt").writeText("backup-must-stay", Charsets.UTF_8)
+        }
+        val journal = JSONObject().apply {
+            put("pluginId", "trav-demo")
+            put("targetDirName", "trav-demo")
+            put("stagingDirName", ".staging-trav-demo-123")
+            put("backupDirName", backupDir.name)
+            put("hadExistingTarget", true)
+            put("newVersion", "1.0.0")
+            put("installedAtMs", 7_777L)
+            put("pendingFileName", "../outside.oaoplugin")
+        }
+        val journalFile = File(baseDir, PluginManager.TX_JOURNAL_FILE_NAME).apply {
+            writeText(journal.toString(2), Charsets.UTF_8)
+        }
+
+        PluginManager(baseDir)
+        assertTrue("Outside file must never be deleted", outsideFile.isFile)
+        assertEquals("do-not-delete-outside", outsideFile.readText(Charsets.UTF_8))
+        assertTrue("Invalid journal must be preserved", journalFile.isFile)
+        assertTrue("Backup directory must be preserved when journal is invalid", backupDir.isDirectory)
+    }
 }
