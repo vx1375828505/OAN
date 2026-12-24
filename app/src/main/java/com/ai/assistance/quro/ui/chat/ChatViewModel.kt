@@ -15986,6 +15986,15 @@ class ChatViewModel(
             val timeoutSec = args.optInt("timeout", 900).coerceIn(1, SHELL_TIMEOUT_MAX_SEC)
             val delaySec = args.optInt("delay", 0).coerceAtLeast(0)
             val toolTitle = args.optString("tool_title", "shell_execute")
+            // [T-audit-formal-guard] 与 executeTool 里 WriteConfirmationGate 的
+            // 批准集合同一口径：主对话用本轮 user_ask 批准，子代理用父代理划的
+            // write_paths。执行层 FormalMountGuard 据此快照/回滚挂载树，
+            // 有限批准不能被未知命令放大成整个挂载的写权限。
+            val approvedWritePaths = if (isHelper) {
+                helperConfig?.allowedWritePaths.orEmpty().toSet()
+            } else {
+                synchronized(turnApprovals) { turnApprovals.toSet() }
+            }
 
             if (command.isBlank()) {
                 return ToolExecutionResult("Error: 'command' is required", false, toolTitle = toolTitle)
@@ -16064,7 +16073,7 @@ class ChatViewModel(
             var bashScript: String? = null   // set when we bash-wrapped; enables M5 self-heal retry
             if (bashism.needsBash) {
                 val executor = OnDemandBash.Executor { c, t ->
-                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch).exitCode
+                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths).exitCode
                 }
                 when (val outcome = OnDemandBash.ensureBash(context, executor)) {
                     is OnDemandBash.Outcome.Available -> {
@@ -16093,6 +16102,7 @@ class ChatViewModel(
                 sessionId = dispatchSessionId,
                 stopEpoch = stopEpoch,
                 fsSessionId = fsSessionId,
+                approvedWritePaths = approvedWritePaths,
                 command = command,
                 timeout = timeoutSec * 1000L,
                 lineCallback = lc@{ rawLine ->
@@ -16145,13 +16155,13 @@ class ChatViewModel(
                     result.exitCode == (BASH_MISSING_SENTINEL shl 8)) && bashScript != null) {
                 OnDemandBash.markDisappeared()
                 val executor = OnDemandBash.Executor { c, t ->
-                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch).exitCode
+                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths).exitCode
                 }
                 val healed = OnDemandBash.ensureBash(context, executor)
                 command = if (healed is OnDemandBash.Outcome.Available) wrapForBash(bashScript!!) else bashScript!!
                 result = ExecutionCoordinator.execute(
                     sessionId = dispatchSessionId, command = command, timeout = timeoutSec * 1000L, fsSessionId = fsSessionId,
-                    stopEpoch = stopEpoch)
+                    stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths)
             }
 
             // Also scrub markers from the aggregated one-shot output and

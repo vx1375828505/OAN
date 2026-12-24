@@ -588,6 +588,23 @@ class MinisApp : Application(), ImageLoaderFactory {
                                 terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)
                                 true
                             }
+                            // PRODUCT-SEMANTICS DECISION NOTE (pending Dot/user
+                            // confirmation, not closed): "Queued" is NOT
+                            // delivered semantically — the parent has accepted
+                            // the callback prompt into its queue, but no turn
+                            // has run with it yet, and it can still be dropped
+                            // (parent deleted, turn stopped, process killed)
+                            // before it is ever seen. The termination record
+                            // keeps that distinction (QUEUED above), but the
+                            // `true` returned here makes the subagent outbox
+                            // (AgentBus) count the row as delivered and stop
+                            // retrying. That counting is a product decision,
+                            // not a correctness fact: it trades at-least-once
+                            // redelivery for not re-prompting a parent that
+                            // already holds the callback. Do not "fix" either
+                            // direction without Dot/user confirming which
+                            // semantics the product wants; behaviour is
+                            // intentionally unchanged by this note.
                             "Queued" -> {
                                 terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED, "waiting behind the parent's running turn")
                                 true

@@ -43,6 +43,13 @@ import org.json.JSONObject
  *
  * 取不到路径时也拒绝：这几个工具的 `project_path` 都有默认值，参数缺省不等于没有目标，
  * 放行等于给默认目录开了一个后门。
+ *
+ * 7. 文本解析有天花板：第 6 条只能看见命令里字面出现的路径，未知命令
+ *    （`python3 -c` 拼路径、遍历目录）能把正式稿路径藏起来，只留一个
+ *    已批准的可见路径过门。所以 shell 还有**执行层**第二道防线
+ *    （FormalMountGuard，ExecutionCoordinator 调用）：非只读命令执行前
+ *    快照用户挂载树、执行后回滚批准范围之外的变更。有限批准只批准
+ *    可见路径，绝不放大成整个挂载的写权限。
  */
 object WriteConfirmationGate {
 
@@ -167,6 +174,18 @@ object WriteConfirmationGate {
     private val NOVEL_PROJECT_TOOLS = setOf(
         "novel_write", "novel_polish", "novel_memory_save",
     )
+
+    /**
+     * 命令是否**可证明只读**（口径与 [checkShellWrite] 的免批准分支完全一致，
+     * 共用同一扫描器与白名单，避免两套口径漂移）。执行层 FormalMountGuard
+     * 用它决定要不要快照挂载树：只读命令写不了盘，不快照；其余一律快照。
+     */
+    fun isProvablyReadOnlyShell(command: String): Boolean {
+        if (command.isBlank()) return true
+        val parsed = ShellScanner(command).parse()
+        return !parsed.hasUnsafeConstruct && !parsed.hasUnsafeRedirection &&
+            parsed.segments.all { isReadOnlySegment(it) }
+    }
 
     /**
      * `shell_execute` 的判定（deny-by-default，口径见类 KDoc 第 6 条）：
