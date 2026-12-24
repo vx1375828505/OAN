@@ -330,7 +330,7 @@ sealed class ConfigValue {
          * captions ("Update multi-model writing workflow: …") pass
          * through unchanged apart from the length cap.
          */
-        fun sanitizeCaption(text: String, maxLength: Int = 120): String {
+        fun sanitizeCaption(text: String, maxLength: kotlin.Int = 120): String {
             var flat = redactSensitiveText(text).replace(Regex("\\s+"), " ").trim()
             flat = CAPTION_ASSIGNMENT_REGEX.replace(flat) { m ->
                 if (isEnvReference(m.groupValues[2])) m.value else "${m.groupValues[1]} •••"

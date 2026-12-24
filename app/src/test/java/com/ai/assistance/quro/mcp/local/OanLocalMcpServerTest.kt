@@ -62,12 +62,12 @@ class OanLocalMcpServerTest {
     @Test
     fun `desired state matrix`() {
         val d = OanLocalMcpServer::desiredState
-        assertEquals(OanLocalMcpServer.DesiredState.SEED_AND_LISTEN, d(null, false))
-        assertEquals(OanLocalMcpServer.DesiredState.STOP, d(null, true))
-        assertEquals(OanLocalMcpServer.DesiredState.STOP, d(false, true))
-        assertEquals(OanLocalMcpServer.DesiredState.STOP, d(false, false))
-        assertEquals(OanLocalMcpServer.DesiredState.LISTEN, d(true, true))
-        assertEquals(OanLocalMcpServer.DesiredState.LISTEN, d(true, false))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.SEED_AND_LISTEN, d(null, false))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.STOP, d(null, true))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.STOP, d(false, true))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.STOP, d(false, false))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.LISTEN, d(true, true))
+        assertEquals(OanLocalMcpServer.Companion.DesiredState.LISTEN, d(true, false))
     }
 
     @Test

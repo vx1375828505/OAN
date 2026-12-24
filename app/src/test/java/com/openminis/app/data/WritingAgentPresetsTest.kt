@@ -349,7 +349,7 @@ class WritingAgentPresetsTest {
         // with no pending record) only owe still-blocked presets.
         assertTrue(seeder.contains("prefs.contains(WritingAgentPresets.PENDING_PREF_KEY)"))
         assertTrue(seeder.contains("if (pending.isEmpty()) return emptyList()"))
-        assertTrue(seeder.contains("WritingAgentPresets.seed(roster, onlyKeys)"))
+        assertTrue(seeder.contains("WritingAgentPresets.seed(base, onlyKeys)"))
         assertTrue(seeder.contains("WritingAgentPresets.blockedMissingKeys(roster)"))
         assertTrue(seeder.contains("WritingAgentPresets.applyReadOnlyPresetTools(roster)"))
         assertTrue(seeder.contains("record(prefs, result.skipped)"))
