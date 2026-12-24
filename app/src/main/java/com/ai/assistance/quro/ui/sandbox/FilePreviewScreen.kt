@@ -1444,14 +1444,14 @@ private suspend fun saveImageToGallery(context: Context, src: File): Boolean =
         try {
             val ext = src.extension.lowercase().ifEmpty { "png" }
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "image/png"
-            val filename = "minis_${System.currentTimeMillis()}.$ext"
+            val filename = "oao_${System.currentTimeMillis()}.$ext"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, filename)
                     put(MediaStore.Images.Media.MIME_TYPE, mime)
                     put(
                         MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/OAN",
+                        Environment.DIRECTORY_PICTURES + "/OAO",
                     )
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
@@ -1469,7 +1469,7 @@ private suspend fun saveImageToGallery(context: Context, src: File): Boolean =
                 val dir = Environment.getExternalStoragePublicDirectory(
                     Environment.DIRECTORY_PICTURES,
                 )
-                val minisDir = File(dir, "OAN").also { it.mkdirs() }
+                val minisDir = File(dir, "OAO").also { it.mkdirs() }
                 val dest = File(minisDir, filename)
                 src.inputStream().use { input ->
                     dest.outputStream().use { input.copyTo(it) }
