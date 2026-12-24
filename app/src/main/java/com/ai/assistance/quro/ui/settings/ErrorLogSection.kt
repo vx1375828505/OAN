@@ -131,7 +131,7 @@ fun ErrorLogSection(
 private fun copyToClipboard(context: Context, text: String) {
     try {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("OAN error log", text))
+        cm.setPrimaryClip(ClipData.newPlainText("OAO error log", text))
         Toast.makeText(context, context.getString(R.string.error_log_copied), Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
         AppLogger.warning("ErrorLog", "copy failed: ${e.message}")

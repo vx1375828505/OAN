@@ -132,8 +132,8 @@ class SessionExporterTest {
     fun `file name follows iOS`() {
         assertEquals("a-b-c", SessionExporter.baseName(listOf(session("1", "a/b:c"))))
         assertEquals(60, SessionExporter.baseName(listOf(session("1", "x".repeat(80)))).length)
-        assertEquals("minis-sessions-2", SessionExporter.baseName(listOf(session("1", "A"), session("2", "B"))))
-        assertEquals("minis-sessions-1", SessionExporter.baseName(listOf(session("1", null))))
+        assertEquals("oao-sessions-2", SessionExporter.baseName(listOf(session("1", "A"), session("2", "B"))))
+        assertEquals("oao-sessions-1", SessionExporter.baseName(listOf(session("1", null))))
     }
 
     @Test

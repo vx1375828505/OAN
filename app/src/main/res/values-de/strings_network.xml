@@ -4,7 +4,7 @@
     <string name="network_title">Netzwerk</string>
     <string name="network_default_route">Standardroute</string>
     <string name="network_default_route_footer">Gilt für alle Bereiche, die auf „Standard folgen“ stehen. Adressen in deinem Tailnet laufen immer über Tailscale, solange es eingeschaltet ist – unabhängig von der Route.</string>
-    <string name="network_tailscale_footer">Läuft innerhalb von OAN, ohne VPN-Profil: Nur Verbindungen von OAN selbst erreichen dein Tailnet, und nur solange OAN läuft. „Subnetzrouten verwenden“ leitet Adressen, die andere Geräte freigeben (etwa ein Heimnetz), über Tailscale.</string>
+    <string name="network_tailscale_footer">Läuft innerhalb von OAO, ohne VPN-Profil: Nur Verbindungen von OAO selbst erreichen dein Tailnet, und nur solange OAO läuft. „Subnetzrouten verwenden“ leitet Adressen, die andere Geräte freigeben (etwa ein Heimnetz), über Tailscale.</string>
     <string name="network_status">Status</string>
     <string name="network_status_starting">Wird gestartet …</string>
     <string name="network_status_connected">Verbunden</string>

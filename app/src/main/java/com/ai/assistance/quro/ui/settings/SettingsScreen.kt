@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Backup
@@ -435,11 +434,11 @@ fun SettingsScreen(
                     },
                 )
                 FeedbackSheetItem(
-                    icon = Icons.Outlined.Email,
+                    icon = Icons.Outlined.Feedback,
                     title = stringResource(R.string.settings_feedback_email),
                     onClick = {
                         showFeedbackSheet = false
-                        openExternalUrl(context, buildFeedbackMailto())
+                        openExternalUrl(context, buildRepoFeedbackUrl())
                     },
                 )
             }
@@ -515,7 +514,7 @@ private fun buildBugReportUrl(): String {
         |-------|-------|
         | Platform | Android |
         | OS Version | Android $osVersion (API $sdkInt) |
-        | Minis Version | $versionName (build $versionCode) |
+        | OAO Version | $versionName (build $versionCode) |
         | Device Model | $manufacturer $model |
 
         ## 🔁 Steps to Reproduce
@@ -550,25 +549,26 @@ private fun buildBugReportUrl(): String {
 }
 
 /**
- * Compose a `mailto:` URL with a prefilled subject and body that include
- * app version, Android version, and device model. Mirrors iOS
- * `ContentView.makeFeedbackEmailURL()`.
+ * Build the OAO repository feedback URL with a prefilled title and body
+ * that include app version, Android version, and device model.
  */
-private fun buildFeedbackMailto(): String {
+private fun buildRepoFeedbackUrl(): String {
     val body = """
         Please describe your feedback:
 
 
         ---
-        App Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
+        OAO Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
         Android Version: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})
         Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}
 
         Screenshot (optional): Please attach a screenshot if relevant.
     """.trimIndent()
-    val subject = java.net.URLEncoder.encode("Minis Feedback", "UTF-8")
+    val title = java.net.URLEncoder.encode("[Feedback] ", "UTF-8")
     val encodedBody = java.net.URLEncoder.encode(body, "UTF-8")
-    return "mailto:dev@openminis.app?subject=$subject&body=$encodedBody"
+    return "https://github.com/${com.ai.assistance.quro.BuildConfig.RELEASE_REPO}/issues/new" +
+        "?title=$title" +
+        "&body=$encodedBody"
 }
 
 /**

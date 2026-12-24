@@ -40,5 +40,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OAN"
+rootProject.name = "OAO"
 include(":app")

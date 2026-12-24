@@ -1,5 +1,5 @@
 # ============================================================================
-# OAN 云端发布（release）
+# OAO 云端发布（release）
 #
 # 触发：push tag `v*`（如 v1.0.0）→ 产物附带到同名 GitHub Release。
 # 链路：4 Secret 预检 → 与 build.yml 相同的构建环境（JDK17/SDK36/CMake3.22.1/NDK27/
@@ -174,13 +174,13 @@ jobs:
           SIGNED="$(find app/build/outputs/apk -path '*signed*' -name '*.apk' | head -1)"
           [[ -n "$SIGNED" ]] || SIGNED="$(find app/build/outputs/apk -name '*.apk' | grep -vE 'signed|aligned' | head -1)"
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
-            gh release create "${GITHUB_REF_NAME}" --title "OAN ${GITHUB_REF_NAME}" --generate-notes
-          # [T-oan-self-update] 文件名就是软件内「检查更新」读的协议：OAN-v<版本名>-build<versionCode>.apk
-          # （v1.17/v1.18 叫 OAN-vX.apk；更早叫 app-signed.apk）。versionCode 从 build.gradle.kts 读，
+            gh release create "${GITHUB_REF_NAME}" --title "OAO ${GITHUB_REF_NAME}" --generate-notes
+          # [T-oan-self-update] [T-oao-branding] 文件名就是软件内「检查更新」读的协议：OAO-v<版本名>-build<versionCode>.apk
+          # （历史版本 v1.19–v1.21 为 OAN-vX-buildN.apk，更早为 OAN-vX.apk；自更新正则同时兼容）。versionCode 从 build.gradle.kts 读，
           # 软件靠它判断有没有更新、忽略了哪一版。
           CODE="$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')"
           [[ -n "$CODE" ]] || { echo "::error::读不到 versionCode"; exit 1; }
-          OUT="$RUNNER_TEMP/OAN-${GITHUB_REF_NAME}-build${CODE}.apk"
+          OUT="$RUNNER_TEMP/OAO-${GITHUB_REF_NAME}-build${CODE}.apk"
           cp "$SIGNED" "$OUT"
           gh release upload --clobber "${GITHUB_REF_NAME}" "$OUT"
         env:

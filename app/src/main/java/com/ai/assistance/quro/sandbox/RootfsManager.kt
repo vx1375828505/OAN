@@ -101,7 +101,7 @@ class RootfsManager private constructor(private val context: Context) {
                 } catch (_: java.io.FileNotFoundException) {
                     throw IllegalStateException(
                         "This APK does not contain the Linux rootfs ($ROOTFS_ASSET). " +
-                            "Please install a newer OAN build."
+                            "Please install a newer OAO build."
                     )
                 }
                 ROOTFS_ASSET_TAR

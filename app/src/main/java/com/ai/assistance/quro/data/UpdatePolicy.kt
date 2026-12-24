@@ -98,12 +98,12 @@ object UpdatePolicy {
     private val APK_NAME = Regex("^MinisApp-(.+)-build(\\d+)-([\\w-]+)\\.apk$")
 
     /**
-     * [T-oan-self-update] OAN's release asset, written by release.yml:
-     * `OAN-v<versionName>-build<versionCode>.apk`, optionally with a known ABI
-     * before `.apk`. The older `OAN-v1.18.apk` (no build) is outside the
-     * protocol and counts by its tag, like the pre-build MinisApp history.
+     * [T-oan-self-update] [T-oao-branding] Release asset written by release.yml:
+     * `OAO-v<versionName>-build<versionCode>.apk` (plus legacy `OAN-v...`),
+     * optionally with a known ABI before `.apk`. Older `OAN-v1.18.apk` (no build)
+     * stays outside the protocol and counts by its tag, like pre-build MinisApp history.
      */
-    private val OAN_APK_NAME = Regex("^OAN-v?(.+)-build(\\d+)(?:-(arm64-v8a|armeabi-v7a|x86_64|x86))?\\.apk$")
+    private val OAN_APK_NAME = Regex("^(?:OAO|OAN)-v?(.+)-build(\\d+)(?:-(arm64-v8a|armeabi-v7a|x86_64|x86))?\\.apk$")
 
     /**
      * `MinisApp-1.16-beta.3-build31-arm64-v8a.apk` -> (1.16-beta.3, 31,

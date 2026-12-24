@@ -153,7 +153,7 @@ object ErrorLog {
     /** Export text: a header, then both files oldest-first. */
     fun exportText(): String = buildString {
         flush()
-        appendLine("OAN error log")
+        appendLine("OAO error log")
         appendLine("Exported: ${timeFormat().format(Date())}")
         appendLine(deviceLine())
         appendLine()
@@ -169,9 +169,9 @@ object ErrorLog {
     fun writeExportFile(context: Context): File {
         val out = File(context.cacheDir, "share").also { it.mkdirs() }
         // Only keep the newest export around.
-        out.listFiles { f -> f.name.startsWith("oan-error-log-") }?.forEach { it.delete() }
+        out.listFiles { f -> f.name.startsWith("oao-error-log-") || f.name.startsWith("oan-error-log-") }?.forEach { it.delete() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return File(out, "oan-error-log-$stamp.txt").also { it.writeText(exportText()) }
+        return File(out, "oao-error-log-$stamp.txt").also { it.writeText(exportText()) }
     }
 
     /** Text for the clipboard: the newest [maxChars] of [exportText]. */
