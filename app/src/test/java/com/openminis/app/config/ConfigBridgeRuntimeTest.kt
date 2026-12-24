@@ -110,9 +110,14 @@ class ConfigBridgeRuntimeTest {
             .put("id", id)
             .put("url", "https://example.invalid/mcp")
             .put("headers", JSONObject().put("Authorization", secret))
-        val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
+        val encoded = payload.toString()
+        assertTrue("payload did not decode: $encoded", ConfigValue.decode(encoded) is ConfigValue.Obj)
+        val added = decide(batch("mcp.append", encoded), Decision.APPLY)
         assertTrue("mcp collection missing", ConfigRegistry.get().collection("mcp") != null)
-        assertEquals(added.toString(), true, added.optBoolean("ok"))
+        if (!added.optBoolean("ok")) {
+            println("MCP_ADD_RESPONSE $added")
+            org.junit.Assert.fail("MCP add refused: $added")
+        }
         assertFalse(added.toString().contains(secret))
         assertTrue(servers().any { it.id == id && it.headers["Authorization"] == secret })
 
