@@ -150,6 +150,50 @@ class ConfigBridgeRuntimeTest {
     }
 
     @Test
+    fun `a skipped leading row still audits the write that rollback could not undo`() {
+        val payload = JSONObject()
+            .put("id", fixtureId)
+            .put("url", "https://example.invalid/mcp")
+            .put("headers", JSONObject().put("Authorization", secret))
+        val added = decide(batch("mcp.append", payload.toString()), Decision.APPLY)
+        assertTrue(added.toString(), added.optBoolean("ok"))
+        requireStoredHeader("live", mcpRepo.servers.value)
+
+        val before = theme()
+        val target = if (before == "dark") "light" else "dark"
+        val auditBefore = ConfigAuditLog.get().recent(50).map { it.id }.toSet()
+        val failedAppendId = "runtime-mcp-bad"
+        val items = JSONArray()
+            .put(JSONObject().put("path", "appearance.theme").put("value_json", JSONObject.quote(target)))
+            .put(JSONObject().put("path", "mcp.remove").put("value_json", JSONObject.quote(fixtureId)))
+            .put(JSONObject().put("path", "mcp.append").put("value_json", JSONObject().put("id", failedAppendId).toString()))
+        val rolled = decide(items, Decision.SKIP_FIRST)
+        assertFalse(rolled.toString(), rolled.optBoolean("ok"))
+        assertFalse(rolled.toString(), rolled.optBoolean("rolled_back"))
+        assertEquals("mcp.append", rolled.getString("failed_path"))
+        val stuck = rolled.getJSONArray("still_changed")
+        assertEquals(rolled.toString(), 1, stuck.length())
+        assertEquals("mcp.remove", stuck.getString(0))
+        assertEquals(before, theme())
+        assertTrue(diskServers().none { it.id == fixtureId })
+        assertTrue(diskServers().none { it.id == failedAppendId })
+        assertFalse(rolled.toString().contains(secret))
+
+        val fresh = ConfigAuditLog.get().recent(50).filter { it.id !in auditBefore }
+        val freshSummary = fresh.joinToString { "${it.key}:${it.status}" }
+        val themeRow = fresh.single { it.key == "appearance.theme" }
+        assertEquals(freshSummary, ConfigAuditStatus.REJECTED, themeRow.status)
+        val removeApplied = fresh.filter { it.key == "mcp.remove" && it.status == ConfigAuditStatus.APPLIED }
+        assertEquals(freshSummary, 1, removeApplied.size)
+        assertFalse(removeApplied.single().oldValueJSON.contains(secret))
+        assertFalse(removeApplied.single().newValueJSON.contains(secret))
+        assertTrue(
+            freshSummary,
+            fresh.none { it.key == "mcp.append" && it.status == ConfigAuditStatus.APPLIED },
+        )
+    }
+
+    @Test
     fun `reverting a confirmed theme change restores the previous value`() {
         val before = theme()
         val target = if (before == "dark") "light" else "dark"
@@ -195,7 +239,7 @@ class ConfigBridgeRuntimeTest {
     private fun batch(path: String, valueJson: String): JSONArray =
         JSONArray().put(JSONObject().put("path", path).put("value_json", valueJson))
 
-    private enum class Decision { APPLY, CANCEL, REJECT_ROWS, WAIT }
+    private enum class Decision { APPLY, CANCEL, REJECT_ROWS, SKIP_FIRST, WAIT }
 
     private fun decide(items: JSONArray, decision: Decision): JSONObject {
         val result = AtomicReference<JSONObject>()
@@ -218,6 +262,9 @@ class ConfigBridgeRuntimeTest {
                     Decision.CANCEL -> ConfigConfirmationGate.userReject()
                     Decision.REJECT_ROWS -> ConfigConfirmationGate.userApprove(
                         pending.items.map { it.copy(isApproved = false) },
+                    )
+                    Decision.SKIP_FIRST -> ConfigConfirmationGate.userApprove(
+                        pending.items.mapIndexed { index, item -> item.copy(isApproved = index != 0) },
                     )
                     Decision.WAIT -> Unit
                 }

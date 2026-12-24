@@ -71,4 +71,16 @@ class ConfigWriteGuardSourceTest {
         val firstAppliedAudit = approved.indexOf("auditIds.put(auditApplied(w))")
         assertTrue(firstAppliedAudit > run)
     }
+
+    @Test
+    fun `rollback audit matches the steps index, not the resolved batch index`() {
+        val approved = bridge.substring(
+            bridge.indexOf("is ConfirmOutcome.Approved ->"),
+            bridge.indexOf(").let { (response, warnings) ->"),
+        )
+        assertTrue(approved.contains("approvedIdx.mapIndexed { stepIndex, idx ->"))
+        assertTrue(approved.contains("LandedWrite(idx, stepIndex,"))
+        assertTrue(approved.contains("w.stepIndex in result.undoFailureIndices"))
+        assertFalse(approved.contains("w.index in result.undoFailureIndices"))
+    }
 }

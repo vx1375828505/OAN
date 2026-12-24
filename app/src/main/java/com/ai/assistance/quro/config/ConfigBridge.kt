@@ -688,7 +688,11 @@ object ConfigBridge {
                 // at all. Each step records its landed write only after the write
                 // returned, and hands back how to undo it.
                 val landed = ArrayList<LandedWrite>()
-                val steps = approvedIdx.map { idx ->
+                // steps holds only the approved rows, so a skipped leading row
+                // makes the steps index differ from the resolved-batch index.
+                // undoFailureIndices are steps indices. The resolved index stays
+                // on the landed write so the audit row can look up that batch entry.
+                val steps = approvedIdx.mapIndexed { stepIndex, idx ->
                     val r = resolved[idx]
                     val undoable = when {
                         r.collection != null && r.collectionVerb == CollectionVerb.REMOVE -> false
@@ -760,7 +764,7 @@ object ConfigBridge {
                         } else {
                             return@ConfigApplyStep {}
                         }
-                        landed.add(LandedWrite(idx, displayName, displayPath, oldJSON, newJSON, oldDisplay, newDisplay))
+                        landed.add(LandedWrite(idx, stepIndex, displayName, displayPath, oldJSON, newJSON, oldDisplay, newDisplay))
                         undo
                     }
                 }
@@ -802,7 +806,7 @@ object ConfigBridge {
                             // Writes that could not be undone are still in effect:
                             // audit them as applied so Logs shows what changed.
                             for (w in landed) {
-                                if (w.index in result.undoFailureIndices) auditApplied(w)
+                                if (w.stepIndex in result.undoFailureIndices) auditApplied(w)
                             }
                             rolledBackEnvelope(result)
                         }
@@ -849,6 +853,7 @@ object ConfigBridge {
     /** [T-config-apply-atomic] What one landed write reports to the audit log and the CLI. */
     private data class LandedWrite(
         val index: Int,
+        val stepIndex: Int,
         val displayName: String,
         val displayPath: String,
         val oldJSON: String,
