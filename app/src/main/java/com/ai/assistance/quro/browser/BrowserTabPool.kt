@@ -106,6 +106,56 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
         }
 
         /**
+         * [T-oao-plugin-system] Preserve `.oaoplugin` extension when Android's
+         * `URLUtil.guessFileName` appends `.bin`/`.zip`/`.txt` for generic MIME types
+         * such as `application/octet-stream`. Leaves all other downloads untouched.
+         */
+        internal fun normalizeDownloadedFileName(
+            guessedName: String,
+            url: String,
+            contentDisposition: String?,
+        ): String {
+            if (com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(guessedName)) {
+                return guessedName
+            }
+            val dotExt = com.ai.assistance.quro.plugin.PluginFormat.EXTENSION_DOT
+            val suffixProbe = "$dotExt."
+            val lowerGuessed = guessedName.lowercase()
+            val extraExtIdx = lowerGuessed.indexOf(suffixProbe)
+            if (extraExtIdx > 0) {
+                val trimmed = guessedName.substring(0, extraExtIdx + dotExt.length)
+                if (com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(trimmed)) {
+                    return trimmed
+                }
+            }
+            if (!contentDisposition.isNullOrBlank()) {
+                val starMatch = Regex("""filename\*\s*=\s*(?:[A-Za-z0-9_-]+''?)?([^;]+)""", RegexOption.IGNORE_CASE)
+                    .find(contentDisposition)
+                val starRaw = starMatch?.groupValues?.getOrNull(1)?.trim()?.trim('"')
+                val starDecoded = starRaw?.let {
+                    runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }.getOrNull() ?: it
+                }
+                val starBase = starDecoded?.substringAfterLast('/')?.substringAfterLast('\\')
+                if (starBase != null && com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(starBase)) {
+                    return starBase
+                }
+                val plainMatch = Regex("""filename\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+                    .find(contentDisposition)
+                val plainBase = plainMatch?.groupValues?.getOrNull(1)?.trim()
+                    ?.substringAfterLast('/')?.substringAfterLast('\\')
+                if (plainBase != null && com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(plainBase)) {
+                    return plainBase
+                }
+            }
+            val urlBase = url.substringBefore('#').substringBefore('?')
+                .substringAfterLast('/').substringAfterLast('\\')
+            if (com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(urlBase)) {
+                return urlBase
+            }
+            return guessedName
+        }
+
+        /**
          * [T-browser-implicit-tab-inuse-until-load-android] Grace window a tab
          * stays `inUse` after an implicit-tab (tab_id-less) action completes.
          * `navigate` already suspends until onPageFinished / its 30s timeout, so
@@ -433,6 +483,18 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
      */
     var onDownloadEvent: ((String) -> Unit)? = null
 
+    /**
+     * [T-oao-plugin-system] Routes completed `.oaoplugin` downloads into OAO's
+     * dedicated pending plugin directory (never auto-installs or executes).
+     * Lazily resolves the application-scoped [PluginManager] on completion so
+     * unreferenced pools stay GC-collectable.
+     */
+    internal var onPluginPackageDownloaded: (File) -> Unit = { file ->
+        com.ai.assistance.quro.plugin.PluginBrowserDownloadBridge(
+            com.ai.assistance.quro.plugin.PluginManager.forContext(context),
+        ).onDownloadFileCompleted(file)
+    }
+
     private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun registerDownload(dest: File, totalBytes: Long): Long {
@@ -534,7 +596,8 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
             Log.w(TAG, "download rejected: no session bound to pool")
             return
         }
-        val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+        val rawGuessedName = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+        val name = normalizeDownloadedFileName(rawGuessedName, url, contentDisposition)
         val dest = uniqueFile(dir, name)
         onDownloadEvent?.invoke("Downloading ${middleTruncated(dest.name)}…")
         val id = registerDownload(dest, contentLength)
@@ -620,9 +683,17 @@ class BrowserTabPool(private val context: Context) : BrowserTabPoolRegistry.Regi
         downloadJobs[id] = job
     }
 
-    private fun finishDownload(id: Long, dest: File) {
+    internal fun finishDownload(id: Long, dest: File) {
         val size = dest.length()
         settleDownload(id, DownloadState.COMPLETED, bytes = size)
+        // [T-oao-plugin-system] Completed `.oaoplugin` files land in pending only.
+        if (com.ai.assistance.quro.plugin.PluginFormat.isSupportedFileName(dest.name)) {
+            runCatching {
+                onPluginPackageDownloaded(dest)
+            }.onFailure { t ->
+                Log.w(TAG, "plugin download intake failed: ${dest.name} — ${t.message}")
+            }
+        }
         val sizeText = android.text.format.Formatter.formatShortFileSize(context, size)
         Log.i(TAG, "download finished: ${dest.name} ($sizeText) → ${dest.absolutePath}")
         // [T-android-browser-download-ux] iOS v3 semantics: the human-facing

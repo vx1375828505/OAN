@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_title">外掛</string>
+    <string name="plugins_settings_subtitle">匯入外掛包、AI 相容檢測、安裝與解除安裝管理</string>
+    <string name="plugins_import_cd">匯入本機外掛</string>
+    <string name="plugins_market_action">外掛市場</string>
+    <string name="plugins_market_tbd_hint">第三方外掛社群來源待定，暫未綁定固定網址。</string>
+    <string name="plugins_empty_title">尚無外掛</string>
+    <string name="plugins_empty_subtitle">點左上角「＋」匯入本機 .oaoplugin 外掛包，或點右上角「外掛市場」瀏覽社群。</string>
+    <string name="plugins_section_pending">待安裝</string>
+    <string name="plugins_section_installed">已安裝</string>
+    <string name="plugins_status_not_installed">未安裝</string>
+    <string name="plugins_status_installed">已安裝</string>
+    <string name="plugins_action_ai_check_install">AI 檢測安裝</string>
+    <string name="plugins_action_checking">檢測中…</string>
+    <string name="plugins_action_uninstall">解除安裝</string>
+    <string name="plugins_dialog_title_available">外掛可用</string>
+    <string name="plugins_dialog_title_unavailable">外掛不可用</string>
+    <string name="plugins_dialog_close_cd">關閉</string>
+    <string name="plugins_dialog_reason_prefix">不相容原因：%1$s</string>
+    <string name="plugins_dialog_install_question">是否安裝外掛？</string>
+    <string name="plugins_dialog_yes">是</string>
+    <string name="plugins_dialog_no">否</string>
+    <string name="plugins_import_unsupported_format">僅支援 .oaoplugin 格式的外掛包。</string>
+    <string name="plugins_import_failed">匯入外掛包失敗。</string>
+    <string name="plugins_import_added">已加入待安裝清單（未安裝）。</string>
+    <string name="plugins_install_success">外掛已安裝。</string>
+    <string name="plugins_install_failed">安裝外掛失敗：%1$s</string>
+    <string name="plugins_uninstall_success">外掛已解除安裝。</string>
+    <string name="plugins_uninstall_failed">解除安裝外掛失敗。</string>
+    <string name="plugins_version_format">v%1$s</string>
+    <string name="plugins_more_section_title">已安裝外掛</string>
+    <string name="plugins_feature_missing_entry">此外掛未宣告可顯示頁面。</string>
+    <string name="plugins_feature_uninstalled">此外掛已停止或已解除安裝。</string>
+    <string name="plugins_feature_load_error">無法載入外掛功能頁。</string>
+    <string name="plugins_no_summary">暫無功能介紹。</string>
+</resources>

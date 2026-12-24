@@ -60,6 +60,8 @@ fun MoreToolsScreen(
     onBack: () -> Unit,
     onOpenNovelWriting: () -> Unit,
     onOpenRelationGraph: () -> Unit,
+    pluginManager: com.ai.assistance.quro.plugin.PluginManager? = null,
+    onOpenPlugin: (String) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     SettingsScaffold(
@@ -96,6 +98,14 @@ fun MoreToolsScreen(
                         onClick = onOpenRelationGraph,
                     )
                 }
+            }
+
+            if (pluginManager != null) {
+                com.ai.assistance.quro.ui.plugins.MoreToolsInstalledPluginsSection(
+                    pluginManager = pluginManager,
+                    onOpenPlugin = onOpenPlugin,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             Spacer(Modifier.height(12.dp))

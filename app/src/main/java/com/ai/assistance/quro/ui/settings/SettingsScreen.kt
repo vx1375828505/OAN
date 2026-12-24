@@ -103,6 +103,8 @@ fun SettingsScreen(
     // [T-mcp-integration-android] MCP Integrations page, listed directly below
     // Memory. Default no-op for callers that haven't wired the route yet.
     onMcpClick: () -> Unit = {},
+    // [T-oao-plugin-system] Unique "Settings -> Plugins" management entry.
+    onPluginsClick: () -> Unit = {},
     // [T-soul-md] Soul settings page lives between Skills and Memory in the
     // Agent Runtime section; default no-op for callers that haven't wired
     // the route yet.
@@ -261,6 +263,18 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_env_vars),
                     subtitle = stringResource(R.string.settings_env_vars_subtitle),
                     onClick = onEnvVarsClick,
+                    showDivider = false,
+                )
+            }
+
+            // -- Plugins --
+            SettingsSection(title = stringResource(R.string.plugins_title)) {
+                SettingsItem(
+                    icon = Icons.Outlined.Extension,
+                    iconColor = com.ai.assistance.quro.ui.theme.GlassTokens.AccentLight,
+                    title = stringResource(R.string.plugins_title),
+                    subtitle = stringResource(R.string.plugins_settings_subtitle),
+                    onClick = onPluginsClick,
                     showDivider = false,
                 )
             }
