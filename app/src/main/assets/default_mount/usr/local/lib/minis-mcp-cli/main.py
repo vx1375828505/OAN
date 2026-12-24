@@ -31,6 +31,7 @@ stay pure-local (servers.json only) and never touch the daemon.
 import json
 import os
 import socket
+import subprocess
 import sys
 import time
 
@@ -468,6 +469,8 @@ def cmd_add(args, pretty):
             _fail("--startup-timeout: %s" % warning, "PARSE_ERROR", name, pretty)
         server["startupTimeoutSeconds"] = resolved
     if url:
+        if startup_timeout_raw is not None:
+            _fail("--startup-timeout applies to --command servers only", "PARSE_ERROR", name, pretty)
         server["url"] = url
         headers = {}
         for h in headers_raw:
@@ -518,31 +521,40 @@ def cmd_add(args, pretty):
         if oauth_redirect:
             oauth["redirectURI"] = oauth_redirect
         server["oauth"] = oauth
-        # Client Secret must NOT enter servers.json (it syncs via iCloud).
-        # The Keychain is the authority, but the CLI runs in the guest and
-        # cannot write it — so seed a handoff file next to the token bridge
-        # (<oauth-dir>/<name>.secret, chmod 600, never synced). The native
-        # side imports it into the Keychain and deletes the file the next
-        # time the server's edit form is opened (or Authorize is tapped).
-        if oauth_client_secret:
-            try:
-                secret_dir = os.path.join(config.CONFIG_DIR, "oauth")
-                os.makedirs(secret_dir, exist_ok=True)
-                secret_path = os.path.join(secret_dir, "%s.secret" % name)
-                with open(secret_path, "w", encoding="utf-8") as f:
-                    f.write(oauth_client_secret)
-                try:
-                    os.chmod(secret_path, 0o600)
-                except OSError:
-                    pass
-                seeded_secret = True
-            except OSError as exc:
-                _fail("failed to seed client secret: %s" % exc, "MCP_ERROR", name, pretty)
     elif oauth_client_secret or oauth_scopes or oauth_redirect:
         _fail("OAuth flags require --oauth-client-id, --oauth-auth-endpoint and "
               "--oauth-token-endpoint", "PARSE_ERROR", name, pretty)
 
-    config.upsert_server(name, server)
+    # Global MCP writes go through minis-config so the user confirms
+    # before servers.json changes. A child session is refused there.
+    payload = dict(server)
+    payload["id"] = name
+    _minis_config(["add", "mcp", json.dumps(payload, ensure_ascii=False)], pretty)
+
+    # Client Secret must NOT enter servers.json (it syncs via iCloud).
+    # The Keychain is the authority, but the CLI runs in the guest and
+    # cannot write it — so seed a handoff file next to the token bridge
+    # (<oauth-dir>/<name>.secret, chmod 600, never synced). The native
+    # side imports it into the Keychain and deletes the file the next
+    # time the server's edit form is opened (or Authorize is tapped).
+    # Written only once the add was confirmed, so a cancelled add leaves
+    # no secret behind.
+    if wants_oauth and oauth_client_secret:
+        try:
+            secret_dir = os.path.join(config.CONFIG_DIR, "oauth")
+            os.makedirs(secret_dir, exist_ok=True)
+            secret_path = os.path.join(secret_dir, "%s.secret" % name)
+            with open(secret_path, "w", encoding="utf-8") as f:
+                f.write(oauth_client_secret)
+            try:
+                os.chmod(secret_path, 0o600)
+            except OSError:
+                pass
+            seeded_secret = True
+        except OSError as exc:
+            _fail("server added, but the client secret could not be seeded: %s. "
+                  "Enter it in Settings > MCP Integrations > %s." % (exc, name),
+                  "MCP_ERROR", name, pretty)
     out = {"added": name, "config": server}
     if wants_oauth:
         out["oauth_note"] = (
@@ -554,12 +566,28 @@ def cmd_add(args, pretty):
     _emit(out, pretty)
 
 
+def _minis_config(args, pretty):
+    """Queue a confirmed MCP settings change. Does not write servers.json itself."""
+    try:
+        proc = subprocess.run(
+            ["minis-config"] + args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=180,
+            universal_newlines=True,
+        )
+    except Exception as exc:  # noqa: BLE001
+        _fail("minis-config failed: %s" % exc, "MCP_ERROR", None, pretty)
+    if proc.returncode != 0:
+        detail = (proc.stdout or proc.stderr or "minis-config refused the change").strip()
+        _fail(detail, "NOT_ALLOWED" if proc.returncode == 126 else "MCP_ERROR", None, pretty)
+
+
 def cmd_remove(args, pretty):
     name = args[0] if args else None
     if not name:
         _fail("usage: remove <server>", "PARSE_ERROR", None, pretty)
-    if not config.remove_server(name):
-        _fail("server not found: %s" % name, "NOT_FOUND", name, pretty)
+    _minis_config(["set", "mcp.remove", json.dumps(name)], pretty)
     _emit({"removed": name}, pretty)
 
 
@@ -567,8 +595,7 @@ def cmd_set_enabled(args, pretty, enabled):
     name = args[0] if args else None
     if not name:
         _fail("usage: %s <server>" % ("enable" if enabled else "disable"), "PARSE_ERROR", None, pretty)
-    if not config.set_enabled(name, enabled):
-        _fail("server not found: %s" % name, "NOT_FOUND", name, pretty)
+    _minis_config(["set", "mcp.%s.enabled" % name, "true" if enabled else "false"], pretty)
     _emit({"server": name, "enabled": enabled}, pretty)
 
 

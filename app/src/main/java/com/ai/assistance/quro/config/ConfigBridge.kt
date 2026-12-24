@@ -11,6 +11,8 @@ import com.ai.assistance.quro.config.confirm.ConfigConfirmationGate
 import com.ai.assistance.quro.config.confirm.ConfirmOutcome
 import com.ai.assistance.quro.config.confirm.PendingConfigChange
 import com.ai.assistance.quro.config.confirm.PendingConfigChangeItem
+import com.ai.assistance.quro.config.plan.AtomicConfigApply
+import com.ai.assistance.quro.config.plan.ConfigApplyStep
 import com.ai.assistance.quro.logging.AppLogger
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -333,7 +335,11 @@ object ConfigBridge {
         // response (applied[], errors, user_message stay as they were).
         val readables = ArrayList<ReadableSummary>(items.length())
         for (i in 0 until items.length()) {
-            val raw = items.optJSONObject(i) ?: continue
+            val raw = items.optJSONObject(i) ?: return JSONObject().apply {
+                put("ok", false)
+                put("error", "invalid_args")
+                put("reason", "Batch item $i is not an object.")
+            }
             val rawPath = raw.optString("path", "")
             val valueJSON = raw.optString("value_json", "null")
 
@@ -450,9 +456,11 @@ object ConfigBridge {
                 put("reason", "Value JSON is not parseable for '$rawPath'.")
             }
 
+            var oldReadable = true
             val oldValue: ConfigValue = try {
                 field.read()
             } catch (_: Throwable) {
+                oldReadable = false
                 ConfigValue.Null
             }
 
@@ -551,6 +559,7 @@ object ConfigBridge {
                     oldValue = oldValue,
                     newValue = newValue,
                     auditNewValue = if (isSecretField) redactedNewValue else null,
+                    oldReadable = oldReadable,
                 )
             )
             // [T-config-readable] Both sides go through RedactedConfigValue —
@@ -598,8 +607,8 @@ object ConfigBridge {
                             id = UUID.randomUUID().toString(),
                             at = now, actor = actor, sessionId = sessionId,
                             scope = r.scope, key = r.rawPath,
-                            oldValueJSON = r.oldValue.jsonString(),
-                            newValueJSON = r.newValue.jsonString(),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
                             confirmedAt = null, status = ConfigAuditStatus.TIMEOUT,
                             revertOf = null, caption = caption,
                             readable = readables.getOrNull(i),
@@ -621,8 +630,8 @@ object ConfigBridge {
                             id = UUID.randomUUID().toString(),
                             at = now, actor = actor, sessionId = sessionId,
                             scope = r.scope, key = r.rawPath,
-                            oldValueJSON = r.oldValue.jsonString(),
-                            newValueJSON = r.newValue.jsonString(),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
                             confirmedAt = now, status = ConfigAuditStatus.REJECTED,
                             revertOf = null, caption = caption,
                             readable = readables.getOrNull(i),
@@ -638,69 +647,100 @@ object ConfigBridge {
             }
             is ConfirmOutcome.Approved -> ConfigWriteWarnings.collect {
                 val now = System.currentTimeMillis()
-                val applied = JSONArray()
-                val auditIds = JSONArray()
-                // Per-row error envelope captured for any collection.add
-                // that surfaces a structural error (already_exists,
-                // permission_denied) — we abort the batch and surface
-                // that as the call's primary error so the agent's
-                // contract holds even when the user pre-approved.
-                var earlyError: JSONObject? = null
+                fun auditApplied(w: LandedWrite): String {
+                    val r = resolved[w.index]
+                    val auditId = UUID.randomUUID().toString()
+                    audit.append(
+                        ConfigAuditEntry(
+                            id = auditId, at = now, actor = actor, sessionId = sessionId,
+                            scope = r.scope, key = r.rawPath,
+                            readable = readables.getOrNull(w.index),
+                            oldValueJSON = w.oldJSON,
+                            newValueJSON = w.newJSON,
+                            confirmedAt = now, status = ConfigAuditStatus.APPLIED,
+                            revertOf = null, caption = caption,
+                        )
+                    )
+                    return auditId
+                }
+                // Rows the user un-ticked are audited as rejected and never written.
+                val approvedIdx = ArrayList<Int>()
                 for ((idx, row) in outcome.items.withIndex()) {
                     if (idx >= resolved.size) continue
-                    val r = resolved[idx]
-                    val readable = readables.getOrNull(idx)
-                    if (!row.isApproved) {
-                        val auditId = UUID.randomUUID().toString()
-                        audit.append(
-                            ConfigAuditEntry(
-                                id = auditId, at = now, actor = actor, sessionId = sessionId,
-                                scope = r.scope, key = r.rawPath,
-                                oldValueJSON = r.oldValue.jsonString(),
-                                newValueJSON = r.newValue.jsonString(),
-                                confirmedAt = now, status = ConfigAuditStatus.REJECTED,
-                                revertOf = null, caption = caption,
-                                readable = readable,
-                            )
-                        )
+                    if (row.isApproved) {
+                        approvedIdx.add(idx)
                         continue
                     }
-                    try {
-                        // Two op kinds: field write vs collection add/remove.
-                        var effectiveOldJSON = r.oldValue.jsonString()
-                        var effectiveNewJSON = r.newValue.jsonString()
-                        var effectiveOldDisplay = r.oldValue.displayString
-                        var effectiveNewDisplay = r.newValue.displayString
+                    val r = resolved[idx]
+                    audit.append(
+                        ConfigAuditEntry(
+                            id = UUID.randomUUID().toString(), at = now, actor = actor, sessionId = sessionId,
+                            scope = r.scope, key = r.rawPath,
+                            readable = readables.getOrNull(idx),
+                            oldValueJSON = r.oldValue.redactingSecrets().jsonString(),
+                            newValueJSON = (r.auditNewValue ?: r.newValue.redactingSecrets()).jsonString(),
+                            confirmedAt = now, status = ConfigAuditStatus.REJECTED,
+                            revertOf = null, caption = caption,
+                        )
+                    )
+                }
+                // [T-config-apply-atomic] The approved rows land together or not
+                // at all. Each step records its landed write only after the write
+                // returned, and hands back how to undo it.
+                val landed = ArrayList<LandedWrite>()
+                // steps holds only the approved rows, so a skipped leading row
+                // makes the steps index differ from the resolved-batch index.
+                // undoFailureIndices are steps indices. The resolved index stays
+                // on the landed write so the audit row can look up that batch entry.
+                val steps = approvedIdx.mapIndexed { stepIndex, idx ->
+                    val r = resolved[idx]
+                    val undoable = when {
+                        r.collection != null && r.collectionVerb == CollectionVerb.REMOVE -> false
+                        r.collection != null && r.collectionVerb == CollectionVerb.APPEND -> r.collection.removable
+                        r.field != null -> r.oldReadable && r.field.revertable
+                        else -> true
+                    }
+                    ConfigApplyStep(label = r.rawPath, undoable = undoable) {
+                        var oldJSON = r.oldValue.jsonString()
+                        var newJSON = r.newValue.redactingSecrets().jsonString()
+                        var oldDisplay = r.oldValue.displayString
+                        var newDisplay = r.newValue.displayString
                         val displayName: String
                         val displayPath: String
+                        val undo: () -> Unit
                         if (r.collection != null && r.collectionVerb != null) {
-                            when (r.collectionVerb) {
+                            undo = when (r.collectionVerb) {
                                 CollectionVerb.APPEND -> {
-                                    // newValue is the un-redacted payload —
-                                    // the collection persists the real
-                                    // credential. Audit / display rows pull
-                                    // from auditNewValue (redacted copy)
-                                    // when supplied so the secret never
-                                    // lands in the audit DB.
+                                    // newValue is the un-redacted payload so the
+                                    // collection persists the real credential;
+                                    // audit / display rows use the masked copy.
                                     val newId = r.collection.add(r.newValue)
-                                    val auditPayload = r.auditNewValue ?: r.newValue
-                                    val withId = augmentWithEntryId(auditPayload, newId)
-                                    effectiveNewJSON = withId.jsonString()
-                                    effectiveNewDisplay = withId.displayString
+                                    val withId = augmentWithEntryId(r.auditNewValue ?: r.newValue.redactingSecrets(), newId)
+                                    newJSON = withId.jsonString()
+                                    newDisplay = withId.displayString
+                                    val removeAgain: () -> Unit = { r.collection.remove(newId) }
+                                    removeAgain
                                 }
                                 CollectionVerb.REMOVE -> {
                                     val entryId = (r.newValue as? ConfigValue.Str)?.value
                                         ?: throw ConfigError.InvalidValue(
                                             "${r.collection.basePath}.remove expects a string entry id."
                                         )
-                                    // Snapshot the entry pre-removal so
-                                    // revert can re-add it verbatim.
-                                    val snapshot = snapshotCollectionChild(r.collection, entryId)
+                                    // Snapshot the entry pre-removal so audit-revert
+                                    // can re-add it verbatim.
+                                    // Redact before the snapshot reaches the audit row or the
+                                    // CLI response. A field the collection refuses
+                                    // to read is already stored as null.
+                                    val snapshot = snapshotCollectionChild(r.collection, entryId).redactingSecrets()
                                     r.collection.remove(entryId)
-                                    effectiveOldJSON = snapshot.jsonString()
-                                    effectiveOldDisplay = snapshot.displayString
-                                    effectiveNewJSON = ConfigValue.Null.jsonString()
-                                    effectiveNewDisplay = ""
+                                    oldJSON = snapshot.jsonString()
+                                    oldDisplay = snapshot.displayString
+                                    newJSON = ConfigValue.Null.jsonString()
+                                    newDisplay = ""
+                                    val cannotUndo: () -> Unit = {
+                                        throw ConfigError.InvalidValue("Removed entry '$entryId' cannot be restored automatically.")
+                                    }
+                                    cannotUndo
                                 }
                             }
                             displayName = r.collection.displayName
@@ -709,70 +749,26 @@ object ConfigBridge {
                             r.field.write(r.newValue)
                             displayName = r.field.displayName
                             displayPath = r.field.path
-                            // [T-minis-config-provider-add] If this is a
-                            // credential field, audit/display rows pull
-                            // from the redacted copy so the secret never
-                            // reaches the audit DB or the user's screen.
+                            // [T-minis-config-provider-add] Credential fields:
+                            // the secret never reaches the audit DB or the screen.
                             if (r.auditNewValue != null) {
-                                effectiveNewJSON = r.auditNewValue.jsonString()
-                                effectiveNewDisplay = r.auditNewValue.displayString
+                                newJSON = r.auditNewValue.jsonString()
+                                newDisplay = r.auditNewValue.displayString
                             }
+                            val previous = r.oldValue
+                            val writeBack: () -> Unit = { r.field.write(previous) }
+                            val cannotUndo: () -> Unit = {
+                                throw ConfigError.InvalidValue("'${r.field.path}' cannot be restored automatically.")
+                            }
+                            undo = if (undoable) writeBack else cannotUndo
                         } else {
-                            continue
+                            return@ConfigApplyStep {}
                         }
-                        val auditId = UUID.randomUUID().toString()
-                        audit.append(
-                            ConfigAuditEntry(
-                                id = auditId, at = now, actor = actor, sessionId = sessionId,
-                                scope = r.scope, key = r.rawPath,
-                                oldValueJSON = effectiveOldJSON,
-                                newValueJSON = effectiveNewJSON,
-                                confirmedAt = now, status = ConfigAuditStatus.APPLIED,
-                                revertOf = null, caption = caption,
-                                readable = readable,
-                            )
-                        )
-                        auditIds.put(auditId)
-                        applied.put(JSONObject().apply {
-                            put("path", displayPath)
-                            put("display_name", displayName)
-                            put("old", effectiveOldDisplay)
-                            put("new", effectiveNewDisplay)
-                        })
-                    } catch (e: ConfigError.AlreadyExists) {
-                        if (earlyError == null) {
-                            earlyError = JSONObject().apply {
-                                put("ok", false)
-                                put("error", "already_exists")
-                                put("reason", e.message ?: "already exists")
-                            }
-                        }
-                        AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")
-                    } catch (e: ConfigError.PermissionDenied) {
-                        if (earlyError == null) {
-                            earlyError = JSONObject().apply {
-                                put("ok", false)
-                                put("error", "permission_denied")
-                                put("reason", e.message ?: "permission denied")
-                            }
-                        }
-                        AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")
-                    } catch (e: ConfigError) {
-                        if (earlyError == null) {
-                            earlyError = JSONObject().apply {
-                                put("ok", false)
-                                put("error", "invalid_value")
-                                put("reason", e.message ?: "invalid value")
-                            }
-                        }
-                        AppLogger.warning(TAG, "${r.rawPath}: ${e.message}")
-                    } catch (e: Throwable) {
-                        AppLogger.error(TAG, "write failed for ${r.rawPath}: ${e.message}")
+                        landed.add(LandedWrite(idx, stepIndex, displayName, displayPath, oldJSON, newJSON, oldDisplay, newDisplay))
+                        undo
                     }
                 }
-                if (applied.length() == 0 && earlyError != null) {
-                    earlyError!!
-                } else if (applied.length() == 0) {
+                if (steps.isEmpty()) {
                     JSONObject().apply {
                         put("ok", false)
                         put("error", "all_rejected")
@@ -780,12 +776,40 @@ object ConfigBridge {
                         put("user_message", "No changes applied.")
                     }
                 } else {
-                    JSONObject().apply {
-                        put("ok", true)
-                        put("applied", applied)
-                        put("audit_ids", auditIds)
-                        put("audit_url", "minis://settings/logs?tab=config-audit")
-                        put("user_message", "Settings updated. Review or revert at [Logs → Config Changes](minis://settings/logs?tab=config-audit).")
+                    when (val result = AtomicConfigApply.run(steps)) {
+                        is AtomicConfigApply.Outcome.Applied -> {
+                            val applied = JSONArray()
+                            val auditIds = JSONArray()
+                            for (w in landed) {
+                                auditIds.put(auditApplied(w))
+                                applied.put(JSONObject().apply {
+                                    put("path", w.displayPath)
+                                    put("display_name", w.displayName)
+                                    put("old", w.oldDisplay)
+                                    put("new", w.newDisplay)
+                                })
+                            }
+                            JSONObject().apply {
+                                put("ok", true)
+                                put("applied", applied)
+                                put("audit_ids", auditIds)
+                                put("audit_url", "minis://settings/logs?tab=config-audit")
+                                put("user_message", "Settings updated. Review or revert at [Logs → Config Changes](minis://settings/logs?tab=config-audit).")
+                            }
+                        }
+                        is AtomicConfigApply.Outcome.RolledBack -> {
+                            AppLogger.warning(
+                                TAG,
+                                "write failed for ${result.failedLabel}: ${result.cause.message}; " +
+                                    "undone=${result.undone} stuck=${result.undoFailures}",
+                            )
+                            // Writes that could not be undone are still in effect:
+                            // audit them as applied so Logs shows what changed.
+                            for (w in landed) {
+                                if (w.stepIndex in result.undoFailureIndices) auditApplied(w)
+                            }
+                            rolledBackEnvelope(result)
+                        }
                     }
                 }
             }.let { (response, warnings) ->
@@ -818,9 +842,66 @@ object ConfigBridge {
         // collection's add(). null = no redaction needed (use newValue
         // for both surfaces).
         val auditNewValue: ConfigValue? = null,
+        // [T-config-apply-atomic] False when the field refused to report its
+        // current value (write-only credentials): writing `oldValue` back
+        // would not restore it, so the write cannot be undone in a rollback.
+        val oldReadable: Boolean = true,
     )
 
     private enum class CollectionVerb { APPEND, REMOVE }
+
+    /** [T-config-apply-atomic] What one landed write reports to the audit log and the CLI. */
+    private data class LandedWrite(
+        val index: Int,
+        val stepIndex: Int,
+        val displayName: String,
+        val displayPath: String,
+        val oldJSON: String,
+        val newJSON: String,
+        val oldDisplay: String,
+        val newDisplay: String,
+    )
+
+    /** [T-config-apply-atomic] Envelope for a confirmed set that failed and was rolled back. */
+    private fun rolledBackEnvelope(result: AtomicConfigApply.Outcome.RolledBack): JSONObject {
+        val cause = result.cause
+        val code = when (cause) {
+            is ConfigError.AlreadyExists -> "already_exists"
+            is ConfigError.PermissionDenied -> "permission_denied"
+            is ConfigError -> "invalid_value"
+            else -> "write_failed"
+        }
+        val why = cause.message ?: cause.javaClass.simpleName
+        return JSONObject().apply {
+            put("ok", false)
+            put("error", code)
+            put("failed_path", result.failedLabel)
+            put("rolled_back", result.rollbackComplete)
+            if (result.rollbackComplete) {
+                put(
+                    "reason",
+                    "Writing '${result.failedLabel}' failed: $why. The ${result.undone} change(s) already written in this " +
+                        "confirmed set were rolled back, so nothing was saved.",
+                )
+                put("user_message", "The change could not be saved and nothing was changed: $why")
+            } else {
+                val stuck = JSONArray()
+                result.undoFailures.forEach { stuck.put(it) }
+                put("still_changed", stuck)
+                put(
+                    "reason",
+                    "Writing '${result.failedLabel}' failed: $why. Rollback was incomplete; these are still changed: " +
+                        result.undoFailures.joinToString(", ") + ".",
+                )
+                put(
+                    "user_message",
+                    "The change failed part-way and could not be fully undone. Still changed: " +
+                        result.undoFailures.joinToString(", ") +
+                        ". Review them in [Logs → Config Changes](minis://settings/logs?tab=config-audit).",
+                )
+            }
+        }
+    }
 
     /**
      * Mask a scalar credential write. Mirrors the per-key logic in
@@ -855,9 +936,10 @@ object ConfigBridge {
      * Build a JSON snapshot of a collection child by walking its
      * exposed fields. Used by the .remove path so audit-revert can
      * reconstruct the original entry. Only includes scalar / array
-     * fields the collection actually surfaces — derived fields go
-     * along for the ride but the collection.add() input contract
-     * decides what's honored on replay.
+     * fields the collection actually surfaces. The caller redacts the
+     * result before it is stored or returned. Collections whose exposed
+     * fields cannot rebuild the entry (MCP headers and env, proxy
+     * passwords, environment values) are not restored from this snapshot.
      */
     private fun snapshotCollectionChild(coll: ConfigCollection, childId: String): ConfigValue {
         val out = LinkedHashMap<String, ConfigValue>()
@@ -868,6 +950,23 @@ object ConfigBridge {
             out[leaf] = v
         }
         return ConfigValue.Obj(out)
+    }
+
+    /**
+     * Replay payload for reverting a collection remove. Only models can be
+     * rebuilt from the fields the snapshot is allowed to keep. Every other
+     * collection either holds a secret the snapshot must not store, or its
+     * add() needs fields the snapshot does not contain. Returning null means
+     * the delete stays deleted.
+     */
+    private fun removeRevertPayload(basePath: String, oldVal: Map<String, ConfigValue>): ConfigValue.Obj? {
+        if (basePath != "models") return null
+        val replay = LinkedHashMap<String, ConfigValue>()
+        oldVal["providerInstanceId"]?.let { replay["instance_id"] = it }
+        oldVal["modelId"]?.let { replay["model_id"] = it }
+        oldVal["displayName"]?.let { replay["display_name"] = it }
+        if (replay["instance_id"] !is ConfigValue.Str || replay["model_id"] !is ConfigValue.Str) return null
+        return ConfigValue.Obj(replay)
     }
 
     // -- audit --
@@ -977,25 +1076,30 @@ object ConfigBridge {
                     put("value_json", ConfigValue.Str(entryId).jsonString())
                 })
             } else {
-                // Inverse of remove = append. Replay the snapshot we
-                // captured at delete time, but strip volatile keys the
-                // collection.add() schema may reject (entry_id, etc.).
+                // Inverse of remove = append, and only when the snapshot
+                // can rebuild the entry without a secret. MCP, proxies,
+                // env vars and the other collections cannot: their
+                // credentials or hidden values were never stored, so a
+                // replay would recreate a stripped entry and look restored.
                 val oldVal = (ConfigValue.decode(entry.oldValueJSON) as? ConfigValue.Obj)?.value
                     ?: return JSONObject().apply {
                         put("ok", false)
                         put("error", "not_revertable")
                         put("reason", "Audit entry missing old-value snapshot; cannot reverse the remove.")
                     }
-                // Translate the snapshot's leaf field names back into
-                // collection.add() payload keys. For ModelsCollection
-                // we need provider_id + model_id + display_name.
-                val replay = LinkedHashMap<String, ConfigValue>()
-                oldVal["providerInstanceId"]?.let { replay["instance_id"] = it }
-                oldVal["modelId"]?.let { replay["model_id"] = it }
-                oldVal["displayName"]?.let { replay["display_name"] = it }
+                val replay = removeRevertPayload(coll.basePath, oldVal)
+                    ?: return JSONObject().apply {
+                        put("ok", false)
+                        put("error", "not_revertable")
+                        put(
+                            "reason",
+                            "Removing '${coll.basePath}' cannot be undone from the audit log. " +
+                                "The snapshot keeps no credential and cannot rebuild the entry. Add it again if you still need it.",
+                        )
+                    }
                 JSONArray().put(JSONObject().apply {
                     put("path", "${coll.basePath}.append")
-                    put("value_json", ConfigValue.Obj(replay).jsonString())
+                    put("value_json", replay.jsonString())
                 })
             }
         } else {

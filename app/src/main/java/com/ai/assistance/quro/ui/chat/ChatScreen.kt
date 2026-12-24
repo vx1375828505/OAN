@@ -552,8 +552,7 @@ fun ChatScreen(
      *  (no trailing newline — the user reviews and presses Enter manually).
      *  Wired to the top-right Terminal button on a shell_execute ToolDetailSheet. */
     onOpenTerminalWithCommand: (command: String) -> Unit = {},
-    /** [T-p2-agent-series] Open the full-screen read-only transcript of an
-     *  agent's child session (from the tool sheet's chat-bubble button). */
+    /** Open the child session. The chat scaffold switches to that session tab. */
     onOpenAgentTranscript: (childSessionId: String) -> Unit = {},
     /** "Move to…" capsule (T51): called when the user picks a target session
      *  from MoveToSessionSheet after a share-injected turn. The caller is
@@ -5220,7 +5219,10 @@ fun ChatScreen(
                                 )
                             } else if (com.ai.assistance.quro.agent.jobs.HelperRunner.isSubAgentToolName(item.block.toolName)) HelperToolBlock(
                                 block = item.block,
-                                onOpenDetail = { viewModel.openToolDetail(it) },
+                                onOpenDetail = {
+                                    val childId = com.ai.assistance.quro.agent.jobs.HelperRunner.childSessionIdFrom(item.block.content)
+                                    if (childId != null) onOpenAgentTranscript(childId) else viewModel.openToolDetail(it)
+                                },
                                 // Stop the AGENT (child), not the parent's stream:
                                 // through the registry so the runner reads CANCELLED.
                                 onStop = {

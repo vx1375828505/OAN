@@ -318,6 +318,7 @@ class PersistentShell(
         // [T-shell-stall-yes-head] SIGPIPE unblocked in the child; see SpawnSignalMask.
         val p = SpawnSignalMask.start(processBuilder)
         process = p
+        OffloadSessionBinder.bindSession(OffloadSessionBinder.pidOf(p), sessionId)
         stdinWriter = BufferedWriter(OutputStreamWriter(p.outputStream, StandardCharsets.UTF_8))
 
         // Start background reader thread
@@ -808,6 +809,7 @@ class PersistentShell(
     fun stop() {
         try { stdinWriter?.close() } catch (_: Exception) {}
         stdinWriter = null
+        process?.let { OffloadSessionBinder.unbind(OffloadSessionBinder.pidOf(it)) }
         process?.destroyForcibly()
         process = null
         pendingCallback?.let {

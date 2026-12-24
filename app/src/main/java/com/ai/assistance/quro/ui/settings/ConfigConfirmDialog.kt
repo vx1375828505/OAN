@@ -22,19 +22,13 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -47,16 +41,18 @@ import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.confirm.ConfigConfirmationGate
 import com.ai.assistance.quro.config.confirm.PendingConfigChange
 import com.ai.assistance.quro.config.confirm.PendingConfigChangeItem
+import com.ai.assistance.quro.config.plan.ConfigChangeImpact
+import com.ai.assistance.quro.config.plan.ConfigImpact
 import com.ai.assistance.quro.ui.components.MinisTextButton
 
 /**
  * Root-level confirmation dialog for every minis-config write.
- * Mirrors iOS `ConfigConfirmSheet`. Mounted in [com.ai.assistance.quro.MainActivity]
- * so it shows over any active screen. Bound to
- * [ConfigConfirmationGate.pending].
+ * Mounted in [com.ai.assistance.quro.MainActivity] so it shows over any
+ * active screen. Bound to [ConfigConfirmationGate.pending].
  *
- * Per-row toggles let the user reject individual items in a `set-batch`;
- * dismissing without buttons is disabled to force an explicit decision.
+ * The pending set is applied or cancelled as a whole: Apply and Cancel
+ * are the only actions. Per-row switches are gone so one approval cannot
+ * be widened or narrowed after the plan was shown.
  */
 @Composable
 fun ConfigConfirmDialogHost() {
@@ -67,35 +63,21 @@ fun ConfigConfirmDialogHost() {
 
 @Composable
 private fun ConfigConfirmDialog(change: PendingConfigChange) {
-    // Local copy so per-row toggles update immediately even though the
-    // underlying [PendingConfigChange] is immutable.
-    val workingItems = remember(change.id) {
-        mutableStateListOf<PendingConfigChangeItem>().also { it.addAll(change.items) }
-    }
-    LaunchedEffect(change.id) {
-        workingItems.clear()
-        workingItems.addAll(change.items)
-    }
-
-    val approvedCount = workingItems.count { it.isApproved }
+    val items = change.items
     val localize = rememberReadableLocalizer()
-    // [T-config-readable] Batch summary: the readable sentences of the rows
-    // still switched on, grouped by the record they touch. Updates live as
-    // rows are toggled.
-    val summaryLines = if (workingItems.size > 1) configSummaryLines(workingItems, localize) else emptyList()
+    val summaryLines = if (items.size > 1) configSummaryLines(items, localize) else emptyList()
+    val impacts = ConfigChangeImpact.ofAll(items.map { it.path })
 
     AlertDialog(
-        onDismissRequest = { /* force explicit Apply / Cancel */ },
+        onDismissRequest = { ConfigConfirmationGate.userReject() },
         properties = DialogProperties(
-            dismissOnBackPress = false,
+            dismissOnBackPress = true,
             dismissOnClickOutside = false,
         ),
         title = {
-            // [T-config-confirm-i18n] iOS ConfigConfirmSheet keys "Confirm %lld
-            // changes" / "Confirm change"; no plural variants there either.
             Text(
-                if (workingItems.size > 1) {
-                    stringResource(R.string.config_confirm_title_many, workingItems.size)
+                if (items.size > 1) {
+                    stringResource(R.string.config_confirm_title_many, items.size)
                 } else {
                     stringResource(R.string.config_confirm_title_one)
                 },
@@ -111,21 +93,32 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
+                if (impacts.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.config_confirm_impact_header),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    impacts.forEach { impact ->
+                        Text(
+                            text = stringResource(impactLabel(impact)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (impact in ConfigChangeImpact.ELEVATED) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(workingItems, key = { it.id }) { item ->
-                        ConfirmRow(
-                            item = item,
-                            localize = localize,
-                            onToggle = { newValue ->
-                                val idx = workingItems.indexOfFirst { it.id == item.id }
-                                if (idx >= 0) {
-                                    workingItems[idx] = workingItems[idx].copy(isApproved = newValue)
-                                }
-                            },
-                        )
+                    items(items, key = { it.id }) { item ->
+                        ConfirmRow(item = item, localize = localize)
                     }
                     if (summaryLines.isNotEmpty()) {
                         item(key = "readable-summary") {
@@ -152,14 +145,11 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
             }
         },
         confirmButton = {
-            val applyText = stringResource(
-                if (approvedCount == 0) R.string.config_confirm_reject_all else R.string.config_confirm_apply,
-            )
             MinisTextButton(
-                onClick = { ConfigConfirmationGate.userApprove(workingItems.toList()) },
-                enabled = workingItems.isNotEmpty(),
+                onClick = { ConfigConfirmationGate.userApprove(items.map { it.copy(isApproved = true) }) },
+                enabled = items.isNotEmpty(),
             ) {
-                Text(applyText)
+                Text(stringResource(R.string.config_confirm_apply))
             }
         },
         dismissButton = {
@@ -174,7 +164,6 @@ private fun ConfigConfirmDialog(change: PendingConfigChange) {
 private fun ConfirmRow(
     item: PendingConfigChangeItem,
     localize: (String) -> String?,
-    onToggle: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -183,9 +172,7 @@ private fun ConfirmRow(
                 MaterialTheme.colorScheme.surfaceVariant,
                 RoundedCornerShape(8.dp),
             )
-            .padding(8.dp)
-            // A switched-off row fades, as on iOS (opacity 0.45).
-            .alpha(if (item.isApproved) 1f else 0.45f),
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -194,11 +181,6 @@ private fun ConfirmRow(
             Text(
                 text = item.displayName,
                 style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.weight(1f))
-            SettingsSwitch(
-                checked = item.isApproved,
-                onCheckedChange = onToggle,
             )
         }
         Text(
@@ -232,9 +214,6 @@ private fun ConfirmRow(
                 )
             }
         }
-        // [T-config-readable] What the raw values above mean, in words, set
-        // apart from them by a hairline. Both appear only together, so a row
-        // without readable text never shows a stray line.
         val readable = item.readable?.displayText(localize).orEmpty()
         if (readable.isNotEmpty()) {
             ConfigReadableDivider()
@@ -259,7 +238,6 @@ private fun ConfirmRow(
                 color = MaterialTheme.colorScheme.error,
                 icon = Icons.Filled.Warning,
             )
-            // iOS: exclamationmark.circle for a sensitive change.
             ConfigRisk.SENSITIVE -> RiskHint(
                 text = stringResource(R.string.config_confirm_risk_sensitive),
                 color = Color(0xFFE65100),
@@ -315,4 +293,15 @@ private fun riskColor(risk: ConfigRisk): Color = when (risk) {
     ConfigRisk.DESTRUCTIVE -> MaterialTheme.colorScheme.error
     ConfigRisk.SENSITIVE -> Color(0xFFE65100)
     ConfigRisk.NORMAL -> MaterialTheme.colorScheme.onSurface
+}
+
+private fun impactLabel(impact: ConfigImpact): Int = when (impact) {
+    ConfigImpact.NETWORK -> R.string.config_confirm_impact_network
+    ConfigImpact.CREDENTIALS -> R.string.config_confirm_impact_credentials
+    ConfigImpact.TOOLS -> R.string.config_confirm_impact_tools
+    ConfigImpact.PERMISSIONS -> R.string.config_confirm_impact_permissions
+    ConfigImpact.MODELS -> R.string.config_confirm_impact_models
+    ConfigImpact.ENVIRONMENT -> R.string.config_confirm_impact_environment
+    ConfigImpact.MEMORY -> R.string.config_confirm_impact_memory
+    ConfigImpact.APPEARANCE -> R.string.config_confirm_impact_appearance
 }

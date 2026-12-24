@@ -200,6 +200,7 @@ class TerminalSession(private val context: Context) {
                 }
                 masterFd = fd
                 childPid = outPid[0]
+                OffloadSessionBinder.bindTerminal(childPid)
                 _state.value = State.RUNNING
                 liveSessions.add(WeakReference(this@TerminalSession))
                 Log.i(TAG, "PTY started: fd=$fd pid=$childPid cols=$cols rows=$rows")
@@ -245,6 +246,7 @@ class TerminalSession(private val context: Context) {
                         )
                         useNoSeccomp = true
                         masterFd = -1
+                        OffloadSessionBinder.unbind(childPid)
                         childPid = 0
                         readerJob?.cancel()
                         readerJob = null
@@ -363,7 +365,10 @@ class TerminalSession(private val context: Context) {
         masterFd = -1
         childPid = 0
         if (fd >= 0) PtyBridge.closeFd(fd)
-        if (pid > 0) PtyBridge.sendSignal(pid, 15) // SIGTERM
+        if (pid > 0) {
+            OffloadSessionBinder.unbind(pid)
+            PtyBridge.sendSignal(pid, 15) // SIGTERM
+        }
         if (_state.value != State.STOPPED) _state.value = State.STOPPED
         liveSessions.removeAll { it.get() === this || it.get() == null }
     }

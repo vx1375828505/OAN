@@ -1954,6 +1954,7 @@
     <string name="sub_agent_model">モデル</string>
     <string name="sub_agent_model_auto">自動</string>
     <string name="sub_agent_model_footer">自動では委任元のモデルが選び、既定ではこの会話のモデルを使います。グループを固定すると常にそのグループを使います。</string>
+    <string name="sub_agent_restore_default">初期設定に戻す</string>
     <string name="sub_agent_delete">サブエージェントを削除</string>
     <string name="sub_agents_limit_reached">サブエージェントは最大 %1$d 個までです。</string>
     <string name="sub_agent_name_required">名前を入力してください。</string>

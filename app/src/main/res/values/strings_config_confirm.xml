@@ -10,4 +10,13 @@
     <string name="config_confirm_reject_all">Reject All</string>
     <string name="config_confirm_risk_destructive">This may affect later tool calls.</string>
     <string name="config_confirm_risk_sensitive">Reversible, but worth a quick look.</string>
+    <string name="config_confirm_impact_header">This change affects</string>
+    <string name="config_confirm_impact_network">Network access</string>
+    <string name="config_confirm_impact_credentials">Credentials</string>
+    <string name="config_confirm_impact_tools">Tools and agents</string>
+    <string name="config_confirm_impact_permissions">Permissions</string>
+    <string name="config_confirm_impact_models">Models</string>
+    <string name="config_confirm_impact_environment">Environment variables</string>
+    <string name="config_confirm_impact_memory">Memory</string>
+    <string name="config_confirm_impact_appearance">Appearance</string>
 </resources>

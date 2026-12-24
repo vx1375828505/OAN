@@ -241,4 +241,12 @@
     <string name="cfgr_5_minutes_before">5 minutes before</string>
     <string name="cfgr_15_minutes_before">15 minutes before</string>
     <string name="cfgr_whole_wait">Whole wait</string>
+    <string name="cfgr_skill_x_x">Skill “%1$s” – %2$s</string>
+    <string name="cfgr_mcp_server_x_x">MCP server “%1$s” – %2$s</string>
+    <string name="cfgr_mcp_servers">MCP servers</string>
+    <string name="cfgr_skills">Skills</string>
+    <string name="cfgr_url">URL</string>
+    <string name="cfgr_command">Command</string>
+    <string name="cfgr_add_mcp_server_x">Add MCP server “%1$s”</string>
+    <string name="cfgr_remove_mcp_server_x">Remove MCP server “%1$s”</string>
 </resources>

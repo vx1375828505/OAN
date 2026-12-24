@@ -40,6 +40,8 @@ data class NativeOffloadRequest(
      * to `OFFLOAD_GLOBAL_SESSION_ID` in that case.
      */
     val sessionId: String? = null,
+    /** Host pid of the proot tracer that opened this offload (SO_PEERCRED). */
+    val peerPid: Int = -1,
 )
 
 data class NativeOffloadResult(
@@ -450,6 +452,7 @@ object NativeOffloadServer {
         // process itself, which always runs as this app's uid (`-0` fakes
         // root only inside the guest). Refuse every other uid.
         val peerUid = try { client.peerCredentials.uid } catch (e: Exception) { -1 }
+        val peerPid = try { client.peerCredentials.pid } catch (e: Exception) { -1 }
         if (!PeerCheck.allowed(peerUid, android.os.Process.myUid())) {
             Log.w(TAG, "refused offload client uid=$peerUid (expected ${android.os.Process.myUid()})")
             return
@@ -488,6 +491,7 @@ object NativeOffloadServer {
                         env = env,
                         cwd = cwd,
                         sessionId = env["MINIS_CHAT_SESSION_ID"]?.takeIf { it.isNotEmpty() },
+                        peerPid = peerPid,
                     ))
                 } catch (e: Exception) {
                     Log.w(TAG, "handler '$name' threw: ${e.message}", e)

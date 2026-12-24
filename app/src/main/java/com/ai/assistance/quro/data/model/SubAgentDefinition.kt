@@ -140,6 +140,12 @@ data class SubAgentDefinition(
      * 与 claimedSkillIds 同一套做法：字段存 id、默认不填、同步时 clamp。
      */
     var allowedTools: List<String> = emptyList(),
+    /**
+     * [T-agent-presets] Which [WritingAgentPresets] default this entry was
+     * seeded from; null for agents the user created. Survives renames, so
+     * "restore default" and the localized label still find the preset.
+     */
+    var presetKey: String? = null,
 ) {
     /**
      * [T-sub-agents-v1] Localized label for the settings list and editor.

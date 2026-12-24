@@ -241,4 +241,12 @@
     <string name="cfgr_5_minutes_before">提前 5 分钟</string>
     <string name="cfgr_15_minutes_before">提前 15 分钟</string>
     <string name="cfgr_whole_wait">整个等待期间</string>
+    <string name="cfgr_skill_x_x">技能“%1$s” – %2$s</string>
+    <string name="cfgr_mcp_server_x_x">MCP 服务器“%1$s” – %2$s</string>
+    <string name="cfgr_mcp_servers">MCP 服务器</string>
+    <string name="cfgr_skills">技能</string>
+    <string name="cfgr_url">URL</string>
+    <string name="cfgr_command">命令</string>
+    <string name="cfgr_add_mcp_server_x">添加 MCP 服务器“%1$s”</string>
+    <string name="cfgr_remove_mcp_server_x">移除 MCP 服务器“%1$s”</string>
 </resources>

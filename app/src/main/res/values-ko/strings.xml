@@ -1914,6 +1914,7 @@
     <string name="sub_agent_reasoning_override">사고 강도 재정의</string>
     <string name="sub_agent_reasoning_footer_off">끄면 위 모델 그룹의 사고 강도를 사용하고, 모델이 자동이면 위임한 대화의 강도를 따릅니다.</string>
     <string name="sub_agent_reasoning_footer_on">이 서브 에이전트는 매번 이 강도를 사용하며 모델 그룹의 기본값을 덮어씁니다. 이 강도를 지원하지 않는 모델은 자체 최대치로 제한됩니다.</string>
+    <string name="sub_agent_restore_default">기본값 복원</string>
     <string name="sub_agent_delete">서브 에이전트 삭제</string>
     <string name="sub_agents_limit_reached">서브 에이전트는 최대 %1$d개까지 만들 수 있습니다.</string>
     <string name="sub_agent_name_required">이름을 입력하세요.</string>

@@ -45,6 +45,14 @@ object ConfigConfirmationGate {
     const val TIMEOUT_MS: Long = 120_000
 
     /**
+     * Test-only override of [TIMEOUT_MS]. Production leaves this null so the
+     * two-minute window stays in force. A runtime test sets a short value so
+     * the timeout branch of the real write path can be exercised.
+     */
+    @Volatile
+    internal var timeoutMsForTest: Long? = null
+
+    /**
      * [T-android-config-confirm-timeout] Posts a "config change awaiting
      * approval" notification when a change is pending and the app is
      * backgrounded. Injected by MinisApp.onCreate (kept out of this global
@@ -97,7 +105,7 @@ object ConfigConfirmationGate {
                 mutex.withLock {
                     awaiters[change.id] = cont
                     timeouts[change.id] = scope.launch {
-                        delay(TIMEOUT_MS)
+                        delay(timeoutMsForTest ?: TIMEOUT_MS)
                         timeout(change.id)
                     }
                     if (_pending.value == null) {
