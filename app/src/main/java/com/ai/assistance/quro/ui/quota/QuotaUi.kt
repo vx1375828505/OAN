@@ -315,6 +315,11 @@ object QuotaText {
 @Composable
 fun QuotaUsageBar(fraction: Double, tone: QuotaTone, modifier: Modifier = Modifier) {
     val fill = tone.color()
+    val fillRatio = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = fraction.toFloat().coerceIn(0f, 1f),
+        animationSpec = androidx.compose.animation.core.tween(190),
+        label = "quota-fraction",
+    )
     Box(
         modifier
             .fillMaxWidth()
@@ -326,7 +331,7 @@ fun QuotaUsageBar(fraction: Double, tone: QuotaTone, modifier: Modifier = Modifi
             Box(
                 Modifier
                     .widthIn(min = 4.dp)
-                    .fillMaxWidth(fraction.toFloat())
+                    .fillMaxWidth(fillRatio.value)
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
                     .background(fill),

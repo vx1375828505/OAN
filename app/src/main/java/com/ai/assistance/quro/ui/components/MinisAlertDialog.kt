@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,15 @@ fun MinisAlertDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
+        val reveal = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            reveal.animateTo(1f, androidx.compose.animation.core.tween(160))
+        }
         Surface(
+            modifier = Modifier.graphicsLayer {
+                scaleX = 0.97f + 0.03f * reveal.value
+                scaleY = scaleX
+            },
             shape = RoundedCornerShape(CodexHostRadii.Panel),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor()),

@@ -197,9 +197,14 @@ private fun CollabCardRow(
                 NovelCollabSeen.swap(card.taskId, card.boardState)
                     ?.takeIf { it != TaskBoard.BoardState.DONE && card.boardState == TaskBoard.BoardState.DONE }
             }
+            val postNotice = LocalNotice.current
+            val currentLabel = boardStateLabel(card.boardState)
+            LaunchedEffect(card.taskId, settleFrom) {
+                if (settleFrom != null) postNotice("${card.title} · $currentLabel")
+            }
             NovelStateSettle(
                 oldLabel = settleFrom?.let { boardStateLabel(it) }.orEmpty(),
-                newLabel = boardStateLabel(card.boardState),
+                newLabel = currentLabel,
                 oldColor = settleFrom?.let { boardStateColor(it) } ?: NovelTextSecondary,
                 newColor = boardStateColor(card.boardState),
                 play = settleFrom != null,

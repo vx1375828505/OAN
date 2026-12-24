@@ -192,6 +192,7 @@ fun NovelProjectsScreen(
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NovelRepository.fromContext(context) }
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf<List<ProjectSummaryItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -224,6 +225,7 @@ fun NovelProjectsScreen(
         onBack = onBack,
         scrollable = false,
         actions = {
+            if (items.isNotEmpty() && filter == null) SearchAction { filter = "" }
             TextButton(onClick = onOpenBookshelf) {
                 Text(stringResource(R.string.projects_open_bookshelf))
             }
@@ -274,6 +276,10 @@ fun NovelProjectsScreen(
                 }
             }
             else -> {
+              val query = filter.orEmpty()
+              val visible = remember(items, query) { items.filter { matchesTitle(it.work.title, query) } }
+              Column(Modifier.fillMaxSize()) {
+                filter?.let { CatalogFilter(it) { value -> filter = value } }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -288,7 +294,8 @@ fun NovelProjectsScreen(
                             modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp),
                         )
                     }
-                    items(items, key = { it.work.id }) { item ->
+                    if (visible.isEmpty()) item { Text(stringResource(R.string.search_no_results, query)) }
+                    items(visible, key = { it.work.id }) { item ->
                         ProjectBookCard(
                             item = item,
                             onClick = { onOpenProjectTree(item.work.id) },
@@ -297,6 +304,7 @@ fun NovelProjectsScreen(
                     item(key = "bottom_spacer") {
                         Spacer(Modifier.height(20.dp))
                     }
+                  }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.novel
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -76,6 +77,7 @@ fun NovelChapterCatalogScreen(
 
     LaunchedEffect(workId) { loadWork(showLoading = true) }
 
+    var filter by androidx.compose.runtime.saveable.rememberSaveable(workId) { mutableStateOf<String?>(null) }
     val volumes = remember(work) {
         work?.volumes?.sortedWith(compareBy({ it.order }, { it.createdAt })).orEmpty()
     }
@@ -131,6 +133,7 @@ fun NovelChapterCatalogScreen(
         title = if (showHeroTitle) "" else work?.title?.ifBlank { workId } ?: stringResource(R.string.novel_chapters_title),
         onBack = onBack,
         actions = {
+            if (work != null && filter == null) SearchAction { filter = "" }
             // [T-novel-ui-polish] 工作区的书只有一个卷（就是正文目录），新建卷会报「作品不存在」，不给入口。
             if (work != null && !repository.isWorkspaceWork(workId)) {
                 IconButton(onClick = {
@@ -145,6 +148,25 @@ fun NovelChapterCatalogScreen(
             }
         },
     ) {
+        val query = filter
+        if (query != null) {
+            CatalogFilter(query) { filter = it }
+            // Keep original order and hide mutation controls while filtering.
+            val matches = remember(work, query) {
+                volumes.flatMap { volume -> work?.chaptersOfVolume(volume.id).orEmpty() }
+                    .filter { matchesTitle(it.title.ifBlank { it.id }, query) }
+            }
+            if (matches.isEmpty()) {
+                androidx.compose.material3.Text(stringResource(R.string.search_no_results, query))
+            }
+            matches.forEach { chapter ->
+                androidx.compose.material3.TextButton(
+                    onClick = { onOpenChapter(chapter.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { androidx.compose.material3.Text(chapter.title.ifBlank { chapter.id }) }
+            }
+            return@SettingsScaffold
+        }
         val heroWork = work
         if (showHeroTitle && heroWork != null) {
             NovelSerifTitle(

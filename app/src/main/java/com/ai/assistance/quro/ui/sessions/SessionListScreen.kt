@@ -2000,6 +2000,11 @@ private fun DualFabRow(
         Box(
             modifier = Modifier
                 .offset { IntOffset(chatDragX.roundToInt(), 0) }
+                        .graphicsLayer {
+                            val fraction = (kotlin.math.abs(chatDragX) / swapThreshold).coerceIn(0f, 1f)
+                            scaleX = 1f + 0.06f * fraction
+                            scaleY = scaleX
+                        }
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
@@ -2080,6 +2085,11 @@ private fun DualFabRow(
                     modifier = Modifier
                         .size(56.dp)
                         .offset { IntOffset(searchDragX.roundToInt(), 0) }
+                        .graphicsLayer {
+                            val fraction = (kotlin.math.abs(searchDragX) / swapThreshold).coerceIn(0f, 1f)
+                            scaleX = 1f + 0.06f * fraction
+                            scaleY = scaleX
+                        }
                         .pointerInput(Unit) {
                             detectHorizontalDragGestures(
                                 onDragEnd = {

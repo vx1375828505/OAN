@@ -1,5 +1,6 @@
 package com.ai.assistance.quro.ui.chat
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,6 +115,7 @@ internal fun TaskCardFrame(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = TaskCardMetrics.outerVertical)
+            .animateContentSize(animationSpec = androidx.compose.animation.core.tween(190))
             .clip(shape)
             .background(accent.copy(alpha = 0.07f))
             .border(0.8.dp, accent.copy(alpha = 0.35f), shape)

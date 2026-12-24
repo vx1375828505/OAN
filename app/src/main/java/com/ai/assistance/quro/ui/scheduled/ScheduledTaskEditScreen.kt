@@ -869,11 +869,12 @@ private fun MessagePickerDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateDialog(initialMs: Long?, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = initialMs)
+    val initialUtc = remember(initialMs) { initialMs?.let { pickerDayUtc(it) } }
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            MinisTextButton(onClick = {
+            MinisTextButton(enabled = state.selectedDateMillis != null, onClick = {
                 state.selectedDateMillis?.let { onPick(startOfLocalDay(it)) }
             }) { Text(stringResource(R.string.ok)) }
         },
@@ -884,7 +885,7 @@ private fun DateDialog(initialMs: Long?, onDismiss: () -> Unit, onPick: (Long) -
 }
 
 /** DatePicker hands back a UTC-midnight ms; convert to local start-of-day. */
-private fun startOfLocalDay(utcMidnightMs: Long): Long {
+internal fun startOfLocalDay(utcMidnightMs: Long): Long {
     // The picker's value is UTC midnight of the picked calendar day. Re-anchor
     // to the local time zone's start-of-day so the active-window comparison in
     // ScheduledTask.nextTriggerMs (which works in local time) matches.
@@ -1006,4 +1007,13 @@ private fun ThinkingChoiceRow(label: String, selected: Boolean, onClick: () -> U
             )
         }
     }
+}
+
+/** Material DatePicker represents a calendar date as midnight UTC. */
+internal fun pickerDayUtc(localMs: Long): Long {
+    val local = Calendar.getInstance().apply { timeInMillis = localMs }
+    return Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }

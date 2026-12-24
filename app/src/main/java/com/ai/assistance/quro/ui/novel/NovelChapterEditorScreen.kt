@@ -157,6 +157,7 @@ fun NovelChapterEditorScreen(
     // [T-novel-ui-polish-2] 返回时保存失败：弹确认框允许「不保存直接退」，避免文件夹异常时退不出编辑页。
     var showDiscardOnSaveFailure by remember { mutableStateOf(false) }
     // [T-novel-xuanzhi] 手动保存成功盖一次「存」字印章；自动保存不盖，免得打字时一直闪。
+    val notifyWriter = LocalNotice.current
     var sealTick by remember { mutableStateOf(0) }
     // [T-novel-polish] 第二批：本次打开时的字数，底栏显示「本次 +N」，给写作者一点进度感。
     var sessionStartWords by remember { mutableStateOf<Int?>(null) }
@@ -446,9 +447,13 @@ fun NovelChapterEditorScreen(
                 onClick = {
                     scope.launch {
                         if (persist(force = true)) {
-                            sealTick++
+                            if (!isDirty && saveState == NovelSaveState.SAVED) {
+                                sealTick++
+                                notifyWriter(context.getString(R.string.novel_editor_saved))
+                            }
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         } else {
+                            notifyWriter(context.getString(R.string.novel_editor_save_failed))
                             haptic.performHapticFeedback(HapticFeedbackType.Reject)
                         }
                     }
@@ -913,11 +918,9 @@ private fun EditorStatusBar(
             NovelSealStamp(trigger = sealTick)
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            text = stringResource(R.string.novel_editor_word_count, wordCount),
-            style = MaterialTheme.typography.labelSmall,
-            color = NovelTextSecondary,
-        )
+        CountRoll(stringResource(R.string.novel_editor_word_count, wordCount)) { count ->
+            Text(text = count, style = MaterialTheme.typography.labelSmall, color = NovelTextSecondary)
+        }
         // [T-novel-polish] 本次打开以来多写（或删）了多少字。
         val deltaDescription = stringResource(R.string.novel_editor_session_delta_cd, sessionDelta)
         AnimatedVisibility(
