@@ -21,6 +21,15 @@ object ConfigWriteAuthority {
             "MCP servers or agent presets. Report the proposed change back to the main conversation instead."
 
     /**
+     * The caller is not a process the host bound to a chat or to the
+     * interactive terminal. Distinct from [DENIAL_REASON]: this is not a
+     * known sub-session, it is an identity the host cannot vouch for.
+     */
+    const val UNBOUND_REASON =
+        "This process is not bound to a main conversation or the interactive terminal, so settings " +
+            "were not changed. Run minis-config from the main conversation."
+
+    /**
      * Extra check for child sessions that do not show up as a mounted parent
      * (e.g. a user-visible sub-session idle between runs). Installed at app
      * start; null = rely on the mount mapping alone.
@@ -38,7 +47,7 @@ object ConfigWriteAuthority {
         if (terminal) return null
         // A missing id used to mean "interactive terminal". The guest can
         // unset MINIS_CHAT_SESSION_ID, so an unbound caller is refused.
-        if (dispatchSessionId.isNullOrEmpty()) return DENIAL_REASON
+        if (dispatchSessionId.isNullOrEmpty()) return UNBOUND_REASON
         if (mountedFor(dispatchSessionId) != dispatchSessionId) return DENIAL_REASON
         if (isChildSession?.invoke(dispatchSessionId) == true) return DENIAL_REASON
         return null

@@ -176,6 +176,27 @@ object WritingAgentPresets {
         return def.copy(name = p.name, description = p.description, instructions = p.instructions)
     }
 
+    /** Outcome of [restoreDefault] against a roster. */
+    sealed class Restore {
+        data class Done(val definition: SubAgentDefinition) : Restore()
+
+        /** Another agent already uses the preset's default name; nothing may be written. */
+        data class NameTaken(val name: String) : Restore()
+        object NotAPreset : Restore()
+    }
+
+    /**
+     * [restoreDefault] checked against the other agents in [roster]: two
+     * entries with one wire name would make one of them unreachable, so a
+     * restore that would collide is refused rather than applied.
+     */
+    fun restoreDefault(def: SubAgentDefinition, roster: List<SubAgentDefinition>): Restore {
+        val restored = restoreDefault(def) ?: return Restore.NotAPreset
+        val key = SubAgentRoster.nameKey(restored.name)
+        val taken = roster.any { it.id != def.id && SubAgentRoster.nameKey(it.name) == key }
+        return if (taken) Restore.NameTaken(restored.name) else Restore.Done(restored)
+    }
+
     /** Whether a preset entry differs from its default in any user-editable text. */
     fun isModified(def: SubAgentDefinition): Boolean {
         val p = preset(def.presetKey) ?: return false

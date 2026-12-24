@@ -19,8 +19,8 @@ class ConfigWriteAuthorityTest {
 
     @Test
     fun `a missing session id is refused unless the host marked the caller as the terminal`() {
-        assertEquals(ConfigWriteAuthority.DENIAL_REASON, ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null))
-        assertEquals(ConfigWriteAuthority.DENIAL_REASON, ConfigWriteAuthority.denialFor("", noMounts, isChildSession = null))
+        assertEquals(ConfigWriteAuthority.UNBOUND_REASON, ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null))
+        assertEquals(ConfigWriteAuthority.UNBOUND_REASON, ConfigWriteAuthority.denialFor("", noMounts, isChildSession = null))
         assertNull(ConfigWriteAuthority.denialFor(null, noMounts, isChildSession = null, terminal = true))
     }
 
@@ -46,5 +46,13 @@ class ConfigWriteAuthorityTest {
         val reason = ConfigWriteAuthority.DENIAL_REASON
         listOf("main conversation", "providers", "environment variables", "skills", "appearance", "memory", "MCP", "agent presets")
             .forEach { assertTrue("missing '$it' in: $reason", reason.contains(it)) }
+    }
+
+    @Test
+    fun `an unbound caller is told the process identity did not match`() {
+        val reason = ConfigWriteAuthority.UNBOUND_REASON
+        assertTrue(reason.contains("not bound"))
+        assertTrue(reason.contains("main conversation"))
+        assertTrue(reason != ConfigWriteAuthority.DENIAL_REASON)
     }
 }

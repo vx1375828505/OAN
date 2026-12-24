@@ -14,6 +14,7 @@ import com.ai.assistance.quro.config.readable.ReadableArg
 import com.ai.assistance.quro.config.readable.ReadableLine
 import com.ai.assistance.quro.config.readable.RedactedConfigValue
 import com.ai.assistance.quro.data.repository.MCPRepository
+import com.ai.assistance.quro.mcp.oauth.MCPOAuthConfig
 
 /**
  * [T-config-mcp] MCP servers under `mcp.<id>.*`. Adds, removals and
@@ -119,49 +120,136 @@ class McpCollection(
     )
 
     companion object {
+        private val PAYLOAD_KEYS = setOf(
+            "id", "name", "note", "enabled", "url", "command", "args", "headers", "env",
+            "startupTimeoutSeconds", "oauth",
+        )
+        private val OAUTH_KEYS = setOf(
+            "mode", "clientId", "authorizationEndpoint", "tokenEndpoint", "scopes", "redirectURI",
+        )
+        private const val STARTUP_TIMEOUT_MIN = 1
+        private const val STARTUP_TIMEOUT_MAX = 900
+
+        /**
+         * Build a server entry from an add payload. Every key the payload
+         * carries is either applied or refused: a key this parser does not
+         * know, or a value of the wrong type, fails the add instead of being
+         * left out of the saved entry.
+         */
         fun serverFromPayload(payload: ConfigValue): MCPRepository.MCPServerConfig {
             val d = (payload as? ConfigValue.Obj)?.value
                 ?: throw ConfigError.TypeMismatch("object, e.g. {\"id\":\"docs\",\"url\":\"https://example.invalid/mcp\"}")
-            fun str(key: String): String? = when (val v = d[key]) {
-                null, ConfigValue.Null -> null
-                is ConfigValue.Str -> v.value.trim().ifEmpty { null }
-                else -> throw ConfigError.InvalidValue("$key must be a string")
+            val unknown = d.keys.filter { it !in PAYLOAD_KEYS }
+            if (unknown.isNotEmpty()) {
+                throw ConfigError.InvalidValue("unsupported key(s): ${unknown.sorted().joinToString(", ")}")
             }
-            val id = str("id") ?: str("name") ?: throw ConfigError.InvalidValue("id is required")
-            val url = str("url")
-            val command = str("command")
+            val id = str(d, "id") ?: str(d, "name") ?: throw ConfigError.InvalidValue("id is required")
+            val url = str(d, "url")
+            val command = str(d, "command")
             if (url == null && command == null) throw ConfigError.InvalidValue("url or command is required")
+            if (url != null && command != null) throw ConfigError.InvalidValue("give url or command, not both")
             val enabled = when (val v = d["enabled"]) {
                 null, ConfigValue.Null -> true
                 is ConfigValue.Bool -> v.value
                 else -> throw ConfigError.InvalidValue("enabled must be a boolean")
             }
+            val args = stringList(d["args"])
+            val headers = stringMap("headers", d["headers"])
+            val env = stringMap("env", d["env"])
+            val startupTimeout = parseStartupTimeout(d["startupTimeoutSeconds"])
+            val oauth = parseOAuth(d["oauth"])
+            if (command == null) {
+                if (args.isNotEmpty()) throw ConfigError.InvalidValue("args apply to a command server only")
+                if (env.isNotEmpty()) throw ConfigError.InvalidValue("env applies to a command server only")
+                if (startupTimeout != null) {
+                    throw ConfigError.InvalidValue("startupTimeoutSeconds applies to a command server only")
+                }
+            } else {
+                if (headers.isNotEmpty()) throw ConfigError.InvalidValue("headers apply to a url server only")
+                if (oauth != null) throw ConfigError.InvalidValue("oauth applies to a url server only")
+            }
             return MCPRepository.MCPServerConfig(
                 id = id,
-                note = str("note"),
+                note = str(d, "note"),
                 enabled = enabled,
                 url = url,
                 command = command,
-                args = stringList(d["args"]),
-                headers = stringMap(d["headers"]),
-                env = stringMap(d["env"]),
+                args = args,
+                headers = headers,
+                env = env,
+                startupTimeoutSeconds = startupTimeout,
+                oauth = oauth,
             )
+        }
+
+        private fun str(d: Map<String, ConfigValue>, key: String): String? = when (val v = d[key]) {
+            null, ConfigValue.Null -> null
+            is ConfigValue.Str -> v.value.trim().ifEmpty { null }
+            else -> throw ConfigError.InvalidValue("$key must be a string")
         }
 
         private fun stringList(v: ConfigValue?): List<String> = when (v) {
             null, ConfigValue.Null -> emptyList()
-            is ConfigValue.Arr -> v.value.mapNotNull { (it as? ConfigValue.Str)?.value }
+            is ConfigValue.Arr -> v.value.map {
+                (it as? ConfigValue.Str)?.value ?: throw ConfigError.InvalidValue("args must be an array of strings")
+            }
             is ConfigValue.Str -> v.value.split(' ').map { it.trim() }.filter { it.isNotEmpty() }
             else -> throw ConfigError.InvalidValue("args must be an array of strings")
         }
 
-        private fun stringMap(v: ConfigValue?): Map<String, String> = when (v) {
+        private fun stringMap(key: String, v: ConfigValue?): Map<String, String> = when (v) {
             null, ConfigValue.Null -> emptyMap()
-            is ConfigValue.Obj -> v.value.mapNotNull { (k, item) ->
-                val s = (item as? ConfigValue.Str)?.value ?: return@mapNotNull null
+            is ConfigValue.Obj -> v.value.map { (k, item) ->
+                val s = (item as? ConfigValue.Str)?.value
+                    ?: throw ConfigError.InvalidValue("$key.$k must be a string")
                 k to s
             }.toMap()
-            else -> throw ConfigError.InvalidValue("headers and env must be objects")
+            else -> throw ConfigError.InvalidValue("$key must be an object of strings")
+        }
+
+        private fun parseStartupTimeout(v: ConfigValue?): Int? {
+            val seconds = when (v) {
+                null, ConfigValue.Null -> return null
+                is ConfigValue.Int -> v.value
+                else -> throw ConfigError.InvalidValue("startupTimeoutSeconds must be a whole number of seconds")
+            }
+            if (seconds !in STARTUP_TIMEOUT_MIN..STARTUP_TIMEOUT_MAX) {
+                throw ConfigError.InvalidValue(
+                    "startupTimeoutSeconds must be between $STARTUP_TIMEOUT_MIN and $STARTUP_TIMEOUT_MAX",
+                )
+            }
+            return seconds
+        }
+
+        /**
+         * The non-secret sign-in settings `minis-mcp-cli add --oauth-*` sends.
+         * Only the manual (static) form is accepted here; the client secret
+         * never travels in this payload.
+         */
+        private fun parseOAuth(v: ConfigValue?): MCPOAuthConfig? {
+            val d = when (v) {
+                null, ConfigValue.Null -> return null
+                is ConfigValue.Obj -> v.value
+                else -> throw ConfigError.InvalidValue("oauth must be an object")
+            }
+            val unknown = d.keys.filter { it !in OAUTH_KEYS }
+            if (unknown.isNotEmpty()) {
+                throw ConfigError.InvalidValue("unsupported oauth key(s): ${unknown.sorted().joinToString(", ")}")
+            }
+            val mode = str(d, "mode") ?: MCPOAuthConfig.MODE_STATIC
+            if (mode != MCPOAuthConfig.MODE_STATIC) {
+                throw ConfigError.InvalidValue("oauth.mode must be \"${MCPOAuthConfig.MODE_STATIC}\"")
+            }
+            fun required(key: String): String =
+                str(d, key) ?: throw ConfigError.InvalidValue("oauth.$key is required")
+            return MCPOAuthConfig(
+                mode = mode,
+                clientId = required("clientId"),
+                authorizationEndpoint = required("authorizationEndpoint"),
+                tokenEndpoint = required("tokenEndpoint"),
+                scopes = str(d, "scopes"),
+                redirectUri = str(d, "redirectURI"),
+            )
         }
 
         fun summaryField(repo: MCPRepository): ConfigField = ReadOnlyField(

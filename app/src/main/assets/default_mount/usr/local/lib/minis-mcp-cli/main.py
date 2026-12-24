@@ -469,6 +469,8 @@ def cmd_add(args, pretty):
             _fail("--startup-timeout: %s" % warning, "PARSE_ERROR", name, pretty)
         server["startupTimeoutSeconds"] = resolved
     if url:
+        if startup_timeout_raw is not None:
+            _fail("--startup-timeout applies to --command servers only", "PARSE_ERROR", name, pretty)
         server["url"] = url
         headers = {}
         for h in headers_raw:
@@ -519,26 +521,6 @@ def cmd_add(args, pretty):
         if oauth_redirect:
             oauth["redirectURI"] = oauth_redirect
         server["oauth"] = oauth
-        # Client Secret must NOT enter servers.json (it syncs via iCloud).
-        # The Keychain is the authority, but the CLI runs in the guest and
-        # cannot write it — so seed a handoff file next to the token bridge
-        # (<oauth-dir>/<name>.secret, chmod 600, never synced). The native
-        # side imports it into the Keychain and deletes the file the next
-        # time the server's edit form is opened (or Authorize is tapped).
-        if oauth_client_secret:
-            try:
-                secret_dir = os.path.join(config.CONFIG_DIR, "oauth")
-                os.makedirs(secret_dir, exist_ok=True)
-                secret_path = os.path.join(secret_dir, "%s.secret" % name)
-                with open(secret_path, "w", encoding="utf-8") as f:
-                    f.write(oauth_client_secret)
-                try:
-                    os.chmod(secret_path, 0o600)
-                except OSError:
-                    pass
-                seeded_secret = True
-            except OSError as exc:
-                _fail("failed to seed client secret: %s" % exc, "MCP_ERROR", name, pretty)
     elif oauth_client_secret or oauth_scopes or oauth_redirect:
         _fail("OAuth flags require --oauth-client-id, --oauth-auth-endpoint and "
               "--oauth-token-endpoint", "PARSE_ERROR", name, pretty)
@@ -548,6 +530,31 @@ def cmd_add(args, pretty):
     payload = dict(server)
     payload["id"] = name
     _minis_config(["add", "mcp", json.dumps(payload, ensure_ascii=False)], pretty)
+
+    # Client Secret must NOT enter servers.json (it syncs via iCloud).
+    # The Keychain is the authority, but the CLI runs in the guest and
+    # cannot write it — so seed a handoff file next to the token bridge
+    # (<oauth-dir>/<name>.secret, chmod 600, never synced). The native
+    # side imports it into the Keychain and deletes the file the next
+    # time the server's edit form is opened (or Authorize is tapped).
+    # Written only once the add was confirmed, so a cancelled add leaves
+    # no secret behind.
+    if wants_oauth and oauth_client_secret:
+        try:
+            secret_dir = os.path.join(config.CONFIG_DIR, "oauth")
+            os.makedirs(secret_dir, exist_ok=True)
+            secret_path = os.path.join(secret_dir, "%s.secret" % name)
+            with open(secret_path, "w", encoding="utf-8") as f:
+                f.write(oauth_client_secret)
+            try:
+                os.chmod(secret_path, 0o600)
+            except OSError:
+                pass
+            seeded_secret = True
+        except OSError as exc:
+            _fail("server added, but the client secret could not be seeded: %s. "
+                  "Enter it in Settings > MCP Integrations > %s." % (exc, name),
+                  "MCP_ERROR", name, pretty)
     out = {"added": name, "config": server}
     if wants_oauth:
         out["oauth_note"] = (

@@ -6,12 +6,16 @@ import com.ai.assistance.quro.logging.AppLogger
 
 /**
  * [T-agent-presets] Seeds the six writing roles into the roster once per
- * install, through the repository's public roster API.
+ * install.
+ *
+ * The roster is read, extended and saved in one locked step, so a kill or a
+ * roster edit from Settings during startup cannot leave some presets added
+ * and the order not yet applied.
  *
  * The flag is set even when some presets did not fit, so a preset the user
  * deleted or had no room for is not forced back in on every launch. It is NOT
- * set when the provider config could not be loaded: seeding against an
- * unloaded (empty) roster could shadow the user's own agents by name.
+ * set when the provider config could not be loaded: [ensureSeeded] throws
+ * then, and the next launch tries again.
  */
 object WritingAgentPresetSeeder {
 
@@ -23,14 +27,13 @@ object WritingAgentPresetSeeder {
     fun ensureSeeded(context: Context, repo: ProviderRepository): List<String> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(WritingAgentPresets.SEEDED_PREF_KEY, false)) return emptyList()
-        repo.ensureConfigLoaded()
 
-        val result = WritingAgentPresets.seed(repo.subAgents)
-        for (key in result.added) {
-            result.roster.firstOrNull { it.presetKey == key }?.let { repo.upsertSubAgent(it) }
+        val result = repo.changeSubAgentRoster { roster ->
+            val seeded = WritingAgentPresets.seed(roster)
+            val next = if (seeded.added.isEmpty()) null else seeded.roster
+            next to seeded
         }
         if (result.added.isNotEmpty()) {
-            repo.reorderSubAgents(result.roster.map { it.id })
             AppLogger.info(TAG, "[SubAgents] seeded writing presets: ${result.added.joinToString(", ")}")
         }
         if (result.skipped.isNotEmpty()) {

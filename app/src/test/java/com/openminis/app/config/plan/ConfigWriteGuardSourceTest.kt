@@ -21,6 +21,7 @@ class ConfigWriteGuardSourceTest {
         assertTrue(handler.contains("""val WRITE_SUBCOMMANDS = setOf("set", "add", "set-batch", "audit-revert")"""))
         assertTrue(handler.contains("OffloadSessionBinder.resolve(request.peerPid)"))
         assertTrue(handler.contains("ConfigWriteAuthority.denialFor("))
+        assertTrue(handler.contains("put(\"reason\", reason)"))
         assertFalse("write gate must not trust the guest env session id", handler.contains("denialFor(request.sessionId"))
         val gate = handler.indexOf("if (sub in WRITE_SUBCOMMANDS)")
         val dispatch = handler.indexOf("\"set\" -> cmdSet(args)")

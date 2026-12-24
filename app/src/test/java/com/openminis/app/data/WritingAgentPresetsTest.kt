@@ -149,6 +149,46 @@ class WritingAgentPresetsTest {
     }
 
     @Test
+    fun `restoring a default is refused when another agent holds the default name`() {
+        val seeded = WritingAgentPresets.seed(defaultRoster).roster
+        val review = seeded.first { it.presetKey == "review" }
+        val defaultName = WritingAgentPresets.preset("review")!!.name
+        val renamed = review.copy(name = "Harsh Editor")
+        val squatter = custom("u1", defaultName.uppercase(), 99)
+        val roster = seeded.map { if (it.id == review.id) renamed else it } + squatter
+
+        assertEquals(
+            WritingAgentPresets.Restore.NameTaken(defaultName),
+            WritingAgentPresets.restoreDefault(renamed, roster),
+        )
+
+        val free = WritingAgentPresets.restoreDefault(renamed, roster - squatter)
+        assertTrue(free is WritingAgentPresets.Restore.Done)
+        assertEquals(defaultName, (free as WritingAgentPresets.Restore.Done).definition.name)
+
+        // Its own unchanged name is not a clash with itself.
+        assertTrue(WritingAgentPresets.restoreDefault(review, seeded) is WritingAgentPresets.Restore.Done)
+        assertEquals(
+            WritingAgentPresets.Restore.NotAPreset,
+            WritingAgentPresets.restoreDefault(squatter, roster),
+        )
+    }
+
+    @Test
+    fun `seeding saves the roster in one locked step and refuses an unloaded config`() {
+        val seeder = com.ai.assistance.quro.ProductionSources.read("data/repository/WritingAgentPresetSeeder.kt")
+        assertTrue(seeder.contains("repo.changeSubAgentRoster {"))
+        assertFalse(seeder.contains("upsertSubAgent"))
+        assertFalse(seeder.contains("reorderSubAgents"))
+
+        val repo = com.ai.assistance.quro.ProductionSources.read("data/repository/ProviderRepository.kt")
+        val body = repo.substringAfter("fun <T> changeSubAgentRoster(").substringBefore("fun deleteSubAgent(")
+        assertTrue(body.contains("synchronized(configLock)"))
+        assertTrue(body.contains("check(_configLoaded.value)"))
+        assertEquals(1, Regex("saveConfig\\(config\\)").findAll(body).count())
+    }
+
+    @Test
     fun `restore and modified ignore agents that are not presets`() {
         val mine = custom("u1", "Translator", 1)
         assertNull(WritingAgentPresets.restoreDefault(mine))

@@ -2957,6 +2957,46 @@ class ChatViewModel(
      * [T-resume-keeps-tools] 一次派活（按派活那次工具调用 [toolId] 认）到现在该有的工具清单；
      * 没有授权记录或读库失败返回 null（按老规矩不额外收）。
      */
+    /**
+     * [T-agent-session-tabs] A child opened after a restart has no in-memory
+     * helper config. Rebuild it from the session row and the persisted task
+     * before the first turn, so the child stays a sub-session.
+     */
+    private suspend fun restoreChildHelperConfig(session: com.ai.assistance.quro.data.db.ChatSessionEntity) {
+        if (helperConfig != null || session.parentSessionId.isNullOrBlank()) return
+        val parent = session.parentSessionId ?: return
+        val restored = runCatching {
+            val dao = com.ai.assistance.quro.data.db.AppDatabase.getInstance(context.applicationContext).agentRuntimeDao()
+            val task = dao.tasksOfParent(parent, 200).firstOrNull { it.runSessionId == session.id }
+            val agentName = task?.agentName?.trim()?.takeIf { it.isNotEmpty() }
+            val definition = agentName?.let {
+                com.ai.assistance.quro.data.model.SubAgentRoster.resolve(it, providerRepository.subAgents)
+            }
+            val tools = session.parentToolUseId?.let { grantedToolsForResume(parent, it) }
+            com.ai.assistance.quro.agent.jobs.HelperConfigRestore.build(
+                session = session,
+                agentName = agentName,
+                definition = definition,
+                jobId = task?.id,
+                title = task?.title ?: session.title,
+                tierUsed = task?.tierUsed,
+                grantedTools = tools,
+            )
+        }.getOrElse {
+            AppLogger.warning(TAG, "[subagent] helper config not restored: ${it.message}")
+            com.ai.assistance.quro.agent.jobs.HelperConfigRestore.build(
+                session = session,
+                agentName = null,
+                definition = null,
+                jobId = null,
+                title = session.title,
+                tierUsed = null,
+                grantedTools = null,
+            )
+        }
+        if (helperConfig == null && restored != null) helperConfig = restored
+    }
+
     private suspend fun grantedToolsForResume(parentSid: String, toolId: String): List<String>? = runCatching {
         val dao = com.ai.assistance.quro.data.db.AppDatabase.getInstance(context.applicationContext).agentRuntimeDao()
         val board = com.ai.assistance.quro.agent.runtime.TaskBoard
@@ -6758,6 +6798,7 @@ class ChatViewModel(
 
             // Existing session: load from DB
             val session = chatRepository.getSession(sessionId) ?: return@launch
+            restoreChildHelperConfig(session)
             _sessionTitle.value = SessionTitleRules.display(session.title, UNTITLED_SESSION_TITLE)
             _sessionCategory.value = session.category
             followStoredTitle(sessionId)

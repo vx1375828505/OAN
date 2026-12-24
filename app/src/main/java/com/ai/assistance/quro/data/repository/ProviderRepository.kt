@@ -1825,6 +1825,32 @@ class ProviderRepository(private val context: Context) {
         saveConfig(config)
     }
 
+    /**
+     * [T-agent-presets] Read the roster, change it and save it as one step
+     * under the config lock, so no other roster write can land in between and
+     * a kill cannot leave half of the change on disk. [change] returns the new
+     * roster, or null to leave everything as it is.
+     *
+     * Throws when the stored config could not be loaded: changing the empty
+     * placeholder would drop the user's own agents.
+     */
+    fun <T> changeSubAgentRoster(
+        change: (List<SubAgentDefinition>) -> Pair<List<SubAgentDefinition>?, T>,
+    ): T = synchronized(configLock) {
+        ensureConfigLoaded()
+        check(_configLoaded.value) { "provider config is not loaded" }
+        val config = workingCopy()
+        val current = SubAgentRoster.normalize(config.subAgents) { AppLogger.info(SUB_AGENT_LOG, it) }
+        val (next, result) = change(current)
+        if (next != null) {
+            val normalized = SubAgentRoster.normalize(next) { AppLogger.info(SUB_AGENT_LOG, it) }
+            config.subAgents.clear()
+            config.subAgents.addAll(normalized)
+            saveConfig(config)
+        }
+        result
+    }
+
     /** Delete a custom definition. The built-in cannot be deleted. */
     fun deleteSubAgent(id: String): Unit = synchronized(configLock) {
         if (id == SubAgentDefinition.BUILT_IN_ID) return

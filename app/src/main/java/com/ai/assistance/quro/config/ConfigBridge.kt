@@ -698,7 +698,7 @@ object ConfigBridge {
                     }
                     ConfigApplyStep(label = r.rawPath, undoable = undoable) {
                         var oldJSON = r.oldValue.jsonString()
-                        var newJSON = r.newValue.jsonString()
+                        var newJSON = r.newValue.redactingSecrets().jsonString()
                         var oldDisplay = r.oldValue.displayString
                         var newDisplay = r.newValue.displayString
                         val displayName: String
@@ -711,7 +711,7 @@ object ConfigBridge {
                                     // collection persists the real credential;
                                     // audit / display rows use the masked copy.
                                     val newId = r.collection.add(r.newValue)
-                                    val withId = augmentWithEntryId(r.auditNewValue ?: r.newValue, newId)
+                                    val withId = augmentWithEntryId(r.auditNewValue ?: r.newValue.redactingSecrets(), newId)
                                     newJSON = withId.jsonString()
                                     newDisplay = withId.displayString
                                     val removeAgain: () -> Unit = { r.collection.remove(newId) }
