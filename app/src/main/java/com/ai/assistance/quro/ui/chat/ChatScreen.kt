@@ -4517,6 +4517,47 @@ fun ChatScreen(
                         if (viewport > 0) listState.scrollBy(-(viewport * 0.6f))
                     }
                 }
+                // [T-session-review-sidebar] 侧栏胶囊定位：按 toolCallId
+                // 找到原 user_ask 卡所在行并滚动过去。消息/行未加载完时
+                // 等 flatItems 发布；目标被折叠进工具组时先展开再等行出现。
+                // 与聊天内搜索同一套 lazy index 口径（含条件性前导行）。
+                val reviewLocate by com.ai.assistance.quro.ui.sessions.ReviewLocateRequest.pending.collectAsState()
+                LaunchedEffect(reviewLocate, sessionId) {
+                    val req = reviewLocate ?: return@LaunchedEffect
+                    if (req.sessionId != sessionId) return@LaunchedEffect
+                    fun lazyIndex(): Int? {
+                        val key = ReviewCardLocator.rowKey(flatItems, req.toolCallId) ?: return null
+                        val i = flatItems.indexOfFirst { it.key == key }
+                        if (i < 0) return null
+                        val visible = listState.layoutInfo.visibleItemsInfo
+                        visible.firstOrNull { it.key == key }?.let { return it.index }
+                        val lastFlat = flatItems.size - 1
+                        val lead = visible.firstNotNullOfOrNull { info ->
+                            val k = info.key as? String ?: return@firstNotNullOfOrNull null
+                            val fi = flatItems.indexOfFirst { it.key == k }
+                            if (fi < 0) null else info.index - (lastFlat - fi)
+                        }?.coerceAtLeast(0) ?: 0
+                        return (lastFlat - i) + lead
+                    }
+                    var target = lazyIndex()
+                    if (target == null) {
+                        // 折叠组里：展开后等成员行发布。
+                        val mid = ReviewCardLocator.messageId(messages, req.toolCallId)
+                        val run = mid?.let { toolFold.runKeyContaining(it, req.toolCallId) }
+                        if (run != null) toolFold.expand(run)
+                        target = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+                            snapshotFlow { lazyIndex() }.filterNotNull().first()
+                        }
+                    }
+                    if (target != null) {
+                        userScrolledAway = true
+                        lastInterruptMs = System.currentTimeMillis()
+                        listState.scrollToItem(target)
+                        val viewport = listState.layoutInfo.viewportSize.height
+                        if (viewport > 0) listState.scrollBy(-(viewport * 0.6f))
+                    }
+                    com.ai.assistance.quro.ui.sessions.ReviewLocateRequest.consume(req)
+                }
                 // messageId → isCompactedHistory map. Used to fade entire
                 // assistant-row clusters (header + text + tool pills) at
                 // render time — mirrors iOS isCompactedHistory opacity(0.5).

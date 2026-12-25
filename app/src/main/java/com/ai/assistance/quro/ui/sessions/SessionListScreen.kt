@@ -815,6 +815,12 @@ fun SessionListScreen(
     val activeSessionIds by SessionActivityTracker.processingSessions.collectAsState()
     // [UI-261023-07] Chats with an unread reply, for the group tile's dot.
     val unreadIds by com.ai.assistance.quro.service.SessionUnreadStore.ids.collectAsState()
+    // [T-session-review-sidebar] 待你审核/待你决定标记：只由真实 PENDING 的
+    // user_ask 派生（confirm=审核、options=决定），未读/运行中不算待审。
+    val pendingAsks by com.ai.assistance.quro.agent.userask.UserAskCenter.asks.collectAsState()
+    val reviewMarkers = remember(pendingAsks) {
+        SessionReviewMarkers.derive(pendingAsks.values)
+    }
     // [T-session-tree] Sub-agent sessions hang under the chat that delegated
     // them (design reference: Codex Host sidebar thread tree). A child is
     // running when its own loop streams or a live job runs in it; the
@@ -1439,9 +1445,16 @@ fun SessionListScreen(
                                     expanded = session.id in expandedTreeParents,
                                     running = treeRunningIds,
                                     unread = unreadIds,
+                                    markers = reviewMarkers,
                                     selectedSessionId = selectedSessionId,
                                     onToggle = { viewModel.toggleTreeExpanded(session.id) },
                                     onOpen = { onSessionClickGuarded(it) },
+                                    onOpenReview = { sessionId, target ->
+                                        // 先登记定位目标，再打开会话；ChatScreen 按
+                                        // toolCallId 滚动到原审核卡。
+                                        ReviewLocateRequest.request(sessionId, target)
+                                        onSessionClickGuarded(sessionId)
+                                    },
                                 )
                             }
                             }

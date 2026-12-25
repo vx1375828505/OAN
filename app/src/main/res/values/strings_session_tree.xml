@@ -6,4 +6,10 @@
     <string name="session_tree_unread">%1$d unread</string>
     <string name="session_tree_collapse">Hide child sessions</string>
     <string name="session_tree_untitled">Child session</string>
+    <string name="session_tree_review">Needs your review</string>
+    <string name="session_tree_decide">Needs your decision</string>
+    <string name="session_tree_review_count">%1$d awaiting review</string>
+    <string name="session_tree_decide_count">%1$d awaiting decision</string>
+    <string name="session_tree_review_cd">%1$s, %2$d awaiting your review. Tap to open the review.</string>
+    <string name="session_tree_decide_cd">%1$s, %2$d awaiting your decision. Tap to open.</string>
 </resources>
