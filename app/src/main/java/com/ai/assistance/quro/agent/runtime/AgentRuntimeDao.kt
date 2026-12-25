@@ -143,13 +143,16 @@ interface AgentRuntimeDao : CheckpointStore {
     @Query("SELECT * FROM agent_bus_outbox WHERE task_id = :taskId AND kind = :kind ORDER BY created_at ASC")
     suspend fun busOutboxByTask(taskId: String, kind: String): List<AgentBusOutboxEntity>
 
-    /** Child results a previous process left mid-receipt: queued in a
-     *  prompt queue that died with it, or received by a turn that never
-     *  reported completion. Recovery must resolve these, never leave
-     *  them queued/received forever and never call them processed. */
+    /** Child results a previous process left mid-receipt: pending or
+     *  queued in a prompt queue that died with it, or received by a
+     *  turn that never reported completion. Pending is included so
+     *  recovery can reconcile a persisted termination receipt that a
+     *  crash left ahead of the row before the pending scan would
+     *  redeliver the same msgId. Recovery must resolve these, never
+     *  leave them queued/received forever. */
     @Query(
         "SELECT * FROM agent_bus_outbox WHERE kind = 'child_result' " +
-            "AND state IN ('queued', 'received', 'delivered') ORDER BY created_at ASC",
+            "AND state IN ('pending', 'queued', 'received', 'delivered') ORDER BY created_at ASC",
     )
     suspend fun unfinishedChildResults(): List<AgentBusOutboxEntity>
 

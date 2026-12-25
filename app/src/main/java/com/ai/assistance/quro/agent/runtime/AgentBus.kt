@@ -62,6 +62,15 @@ data class BusEnvelope(
  *   it for real). A `received` row whose turn never reported is
  *   `failed`, never processed. Recovery runs once per process so an
  *   in-process replay cannot duplicate a still-queued prompt.
+ * - **Crash-window reconciliation**: a turn hook writes the termination
+ *   record synchronously, then syncs this ledger asynchronously, so a
+ *   kill in between leaves the persisted receipt ahead of the row
+ *   (termination RECEIVED/PROCESSED, row still `queued`/`pending`).
+ *   Recovery reconciles the row from that persisted receipt and never
+ *   redelivers the same msgId: PROCESSED is back-filled through
+ *   `received`, RECEIVED means the consuming turn died with the old
+ *   process and resolves to `failed`. This back-fill is recovery-only;
+ *   the live sync path still refuses to skip `received`.
  * - **Idempotent consumers**: every successful delivery also writes
  *   (`msg_id`, consumer) into `agent_bus_inbox`. A redelivered envelope whose
  *   ledger row already exists is marked delivered without running the side
@@ -279,9 +288,26 @@ object AgentBus {
             val jobId = row.taskId ?: continue
             val recorded = SubAgentTerminationStore.shared.deliveryForJob(jobId)
             when {
+                // Crash window: the termination record was persisted
+                // before the async ledger sync ran. The persisted
+                // receipt wins; reconcile the same msgId row and never
+                // redeliver a callback the parent already consumed.
                 recorded == SubAgentTermination.Delivery.PROCESSED ->
-                    applyReceipt(target, row, SubAgentTermination.Delivery.PROCESSED, null)
-                recorded == SubAgentTermination.Delivery.FAILED ->
+                    reconcileReceipt(target, row, SubAgentTermination.Delivery.PROCESSED, null)
+                recorded == SubAgentTermination.Delivery.RECEIVED ||
+                    recorded == SubAgentTermination.Delivery.DELIVERED -> {
+                    // Consumed, but the turn died before reporting
+                    // completion: back-fill received, then fail it.
+                    // Never redelivered, never processed.
+                    val detail = "parent turn interrupted after received; not processed"
+                    reconcileReceipt(target, row, SubAgentTermination.Delivery.RECEIVED, null)
+                    applyReceipt(target, row, SubAgentTermination.Delivery.FAILED, detail)
+                    SubAgentTerminationStore.shared.setDeliveryForJob(
+                        jobId, SubAgentTermination.Delivery.FAILED, detail,
+                    )
+                }
+                recorded == SubAgentTermination.Delivery.FAILED &&
+                    row.state != STATE_PENDING ->
                     applyReceipt(target, row, SubAgentTermination.Delivery.FAILED, row.lastError)
                 row.state == STATE_QUEUED -> {
                     // The prompt queue died with the old process and the
@@ -299,6 +325,10 @@ object AgentBus {
                     )
                     deliverWithRetry(target, row.toEnvelope(), startAttempts = row.attempts)
                 }
+                row.state == STATE_PENDING -> {
+                    // No persisted receipt ahead of the row: the normal
+                    // pending scan in resumePending redelivers it.
+                }
                 else -> {
                     // Received by a turn that never reported completion
                     // (process exit / cancel): failed, never processed,
@@ -314,12 +344,35 @@ object AgentBus {
     }
 
     /**
+     * Recovery-only back-fill of a receipt the termination record
+     * already persisted before a crash cut the async ledger sync.
+     * Steps through `received` so a `queued`/`pending` row can reach
+     * `processed` here — and only here: the live [syncChildResultDelivery]
+     * path keeps its no-skip rule, so a live PROCESSED report for a
+     * merely queued row is still refused.
+     */
+    private suspend fun reconcileReceipt(
+        target: AgentRuntimeDao,
+        row: AgentBusOutboxEntity,
+        delivery: SubAgentTermination.Delivery,
+        detail: String?,
+    ) {
+        if (delivery == SubAgentTermination.Delivery.PROCESSED) {
+            applyReceipt(target, row, SubAgentTermination.Delivery.RECEIVED, null)
+        }
+        applyReceipt(target, row, delivery, detail)
+    }
+
+    /**
      * Sync a parent-turn receipt transition onto the persistent outbox
      * ledger row(s) for [jobId] — the same msgId that was queued — in
      * addition to the termination record the caller already updated.
      * Monotonic and idempotent like the termination store: processed is
      * absorbing and reachable only from received, queued never regresses
-     * a received row, and a duplicate report writes nothing new.
+     * a received row, and a duplicate report writes nothing new. This
+     * live path never skips `received`; back-filling a receipt that a
+     * crash left ahead of the row is [reconcileReceipt]'s job, at
+     * recovery time only.
      */
     fun syncChildResultDelivery(jobId: String, delivery: SubAgentTermination.Delivery, detail: String? = null) {
         val target = dao ?: return

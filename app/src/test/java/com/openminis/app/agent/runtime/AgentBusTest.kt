@@ -5,6 +5,8 @@ import com.ai.assistance.quro.agent.jobs.AgentJobOrigin
 import com.ai.assistance.quro.agent.jobs.AgentJobRegistry
 import com.ai.assistance.quro.agent.jobs.AgentJobState
 import com.ai.assistance.quro.agent.jobs.AgentJobTarget
+import com.ai.assistance.quro.agent.jobs.SubAgentTermination
+import com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore
 import com.ai.assistance.quro.agent.jobs.AgentJobThen
 import com.ai.assistance.quro.agent.jobs.AgentJobTrigger
 import java.lang.reflect.Proxy
@@ -31,11 +33,13 @@ class AgentBusTest {
     @Before fun resetBus() {
         AgentBus.installForTest(null)
         AgentJobRegistry.resetForTest()
+        SubAgentTerminationStore.installForTest(SubAgentTerminationStore(null))
     }
 
     @After fun clearBus() {
         AgentBus.installForTest(null)
         AgentJobRegistry.resetForTest()
+        SubAgentTerminationStore.installForTest(SubAgentTerminationStore(null))
     }
 
     @Test
@@ -125,7 +129,8 @@ class AgentBusTest {
                 "busOutboxByTask" -> rows.filter { it.taskId == args[0] && it.kind == args[1] }
                 "unfinishedChildResults" -> rows.filter {
                     it.kind == AgentBus.KIND_CHILD_RESULT && it.state in setOf(
-                        AgentBus.STATE_QUEUED, AgentBus.STATE_RECEIVED, AgentBus.STATE_DELIVERED,
+                        AgentBus.STATE_PENDING, AgentBus.STATE_QUEUED,
+                        AgentBus.STATE_RECEIVED, AgentBus.STATE_DELIVERED,
                     )
                 }
                 "deleteBusInbox" -> { inbox.removeAll { it.msgId == args[0] && it.consumer == args[1] }; Unit }
@@ -344,6 +349,123 @@ class AgentBusTest {
         AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.FAILED }
         AgentBus.resumePending()
         awaitCondition("row dead after retry budget", ) { fake.rows[0].state == AgentBus.STATE_DEAD }
+    }
+
+    /** Persist a termination receipt as a turn hook would have before
+     *  the crash cut the async outbox sync. */
+    private fun seedTermination(jobId: String, delivery: SubAgentTermination.Delivery) {
+        SubAgentTerminationStore.shared.end(
+            SubAgentTermination(
+                sessionId = "child-$jobId",
+                jobId = jobId,
+                parentSessionId = "parent",
+                reason = SubAgentTermination.Reason.COMPLETED,
+                delivery = delivery,
+                startedAtMs = 1L,
+                endedAtMs = 2L,
+            ),
+        )
+    }
+
+    /**
+     * Crash window (Dot seq717): termination PROCESSED persisted, row
+     * still queued/pending. Recovery back-fills the same msgId to
+     * processed and never redelivers. The live no-skip rule is covered
+     * by `queued row syncs received then processed` above: a live
+     * PROCESSED sync on a queued row is still refused.
+     */
+    @Test
+    fun `crash after processed persisted reconciles queued and pending without redelivery`() = runBlocking {
+        for ((jobId, crashedState) in listOf(
+            "job-crash-q" to AgentBus.STATE_QUEUED,
+            "job-crash-p" to AgentBus.STATE_PENDING,
+        )) {
+            val fake = FakeDao()
+            AgentBus.installForTest(fake.dao)
+            AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.QUEUED }
+            assertTrue(AgentBus.publishChildResult("parent", jobId, "corr", callback(jobId)).await())
+            awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+            val msgId = fake.rows[0].msgId
+            // Turn consumed and completed; termination persisted, then
+            // the process died before the async ledger sync ran.
+            seedTermination(jobId, SubAgentTermination.Delivery.PROCESSED)
+            fake.rows[0] = fake.rows[0].copy(state = crashedState, deliveredAt = null)
+
+            AgentBus.installForTest(fake.dao)
+            var calls = 0
+            AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.RECEIVED }
+            AgentBus.resumePending()
+            awaitCondition("row reconciled processed from $crashedState") {
+                fake.rows[0].state == AgentBus.STATE_PROCESSED
+            }
+            Thread.sleep(300)
+            assertEquals("no redelivery of the same msgId", 0, calls)
+            assertEquals(msgId, fake.rows[0].msgId)
+            assertEquals(1, fake.rows.size)
+            assertNotNull(fake.rows[0].deliveredAt)
+        }
+    }
+
+    /**
+     * Crash window, RECEIVED variant: the parent consumed the callback
+     * but died before completion and before the ledger sync. Recovery
+     * must not redeliver (duplicate prompt) and must not claim
+     * processed: the row resolves to failed.
+     */
+    @Test
+    fun `crash after received persisted fails queued and pending without redelivery`() = runBlocking {
+        for ((jobId, crashedState) in listOf(
+            "job-crash-rq" to AgentBus.STATE_QUEUED,
+            "job-crash-rp" to AgentBus.STATE_PENDING,
+        )) {
+            val fake = FakeDao()
+            AgentBus.installForTest(fake.dao)
+            AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.QUEUED }
+            assertTrue(AgentBus.publishChildResult("parent", jobId, "corr", callback(jobId)).await())
+            awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+            val msgId = fake.rows[0].msgId
+            seedTermination(jobId, SubAgentTermination.Delivery.RECEIVED)
+            fake.rows[0] = fake.rows[0].copy(state = crashedState, deliveredAt = null)
+
+            AgentBus.installForTest(fake.dao)
+            var calls = 0
+            AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.RECEIVED }
+            AgentBus.resumePending()
+            awaitCondition("row failed from $crashedState") {
+                fake.rows[0].state == AgentBus.STATE_FAILED
+            }
+            Thread.sleep(300)
+            assertEquals("no redelivery of the same msgId", 0, calls)
+            assertEquals(msgId, fake.rows[0].msgId)
+            assertTrue(fake.rows[0].lastError!!.contains("not processed"))
+            assertEquals(
+                SubAgentTermination.Delivery.FAILED,
+                SubAgentTerminationStore.shared.deliveryForJob(jobId),
+            )
+        }
+    }
+
+    /** No receipt ahead of the row: a pending row whose termination
+     *  only says QUEUED still redelivers through the pending scan —
+     *  reconciliation must not swallow genuinely undelivered work. */
+    @Test
+    fun `pending row without persisted receipt still redelivers on recovery`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.QUEUED }
+        assertTrue(AgentBus.publishChildResult("parent", "job-pend", "corr", callback("job-pend")).await())
+        awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+        seedTermination("job-pend", SubAgentTermination.Delivery.QUEUED)
+        // Crash before the inbox claim landed: row back to pending.
+        fake.rows[0] = fake.rows[0].copy(state = AgentBus.STATE_PENDING, deliveredAt = null)
+        fake.inbox.clear()
+
+        AgentBus.installForTest(fake.dao)
+        var calls = 0
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.RECEIVED }
+        AgentBus.resumePending()
+        awaitCondition("pending row redelivered") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
+        assertEquals(1, calls)
     }
 
     @Test
