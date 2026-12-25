@@ -248,7 +248,10 @@ class SubAgentTerminationTest {
         assertTrue(vm.contains("Delivery.RECEIVED)"))
         assertEquals("drain + immediate send completion hooks", 2,
             Regex("Delivery\\.PROCESSED").findAll(vm).count())
-        assertTrue(vm.indexOf("send runAgentLoop RETURN normal") < vm.indexOf("Delivery.PROCESSED"))
+        // Drain hook: received on consume, processed after that loop returns.
+        assertTrue(vm.indexOf("Delivery.RECEIVED") < vm.indexOf("Delivery.PROCESSED"))
+        // Immediate-send hook: processed only after the turn returns normal.
+        assertTrue(vm.indexOf("send runAgentLoop RETURN normal") < vm.lastIndexOf("Delivery.PROCESSED"))
     }
 
     @Test fun `capacity drops the oldest records and a corrupt file is tolerated`() {
