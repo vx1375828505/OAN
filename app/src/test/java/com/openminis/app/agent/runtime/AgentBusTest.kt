@@ -121,6 +121,14 @@ class AgentBusTest {
                 }
                 "busInboxCount" -> inbox.count { it.msgId == args[0] && it.consumer == args[1] }
                 "pendingBusOutbox" -> rows.filter { it.state == AgentBus.STATE_PENDING }
+                "busOutbox" -> rows.firstOrNull { it.msgId == args[0] }
+                "busOutboxByTask" -> rows.filter { it.taskId == args[0] && it.kind == args[1] }
+                "unfinishedChildResults" -> rows.filter {
+                    it.kind == AgentBus.KIND_CHILD_RESULT && it.state in setOf(
+                        AgentBus.STATE_QUEUED, AgentBus.STATE_RECEIVED, AgentBus.STATE_DELIVERED,
+                    )
+                }
+                "deleteBusInbox" -> { inbox.removeAll { it.msgId == args[0] && it.consumer == args[1] }; Unit }
                 "deadLetterBus" -> rows.filter { it.state == AgentBus.STATE_DEAD }
                 "toString" -> "FakeDao"
                 "hashCode" -> 0
@@ -173,7 +181,7 @@ class AgentBusTest {
         assertNull(fake.rows[0].deliveredAt)
 
         gate.complete(AgentJobRegistry.FollowUpOutcome.RECEIVED)
-        awaitCondition("row delivered") { fake.rows[0].state == AgentBus.STATE_DELIVERED }
+        awaitCondition("row delivered") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
         assertEquals(1, fake.inbox.size)
         assertNotNull(fake.rows[0].deliveredAt)
     }
@@ -195,7 +203,7 @@ class AgentBusTest {
         // The retry is a real second chance, not a formality: once the
         // parent accepts, the same row delivers and claims exactly once.
         accept.set(true)
-        awaitCondition("row delivered on retry") { fake.rows[0].state == AgentBus.STATE_DELIVERED }
+        awaitCondition("row delivered on retry") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
         assertEquals(1, fake.inbox.size)
     }
 
@@ -252,6 +260,90 @@ class AgentBusTest {
         Thread.sleep(600)
         assertEquals("no retry duplicating the queued prompt", 1, calls)
         assertEquals(AgentBus.STATE_QUEUED, fake.rows[0].state)
+    }
+
+    @Test
+    fun `queued row syncs received then processed on the same ledger row`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.QUEUED }
+        assertTrue(AgentBus.publishChildResult("parent", "job-sync", "corr", callback("job-sync")).await())
+        awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+        val msgId = fake.rows[0].msgId
+
+        // Processed cannot jump the queue: no false processed.
+        AgentBus.syncChildResultDelivery("job-sync", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED)
+        Thread.sleep(200)
+        assertEquals(AgentBus.STATE_QUEUED, fake.rows[0].state)
+
+        AgentBus.syncChildResultDelivery("job-sync", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED)
+        awaitCondition("row received") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
+        assertEquals(msgId, fake.rows[0].msgId)
+        assertNotNull(fake.rows[0].deliveredAt)
+
+        // Late queued report and duplicates never regress the row.
+        AgentBus.syncChildResultDelivery("job-sync", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED)
+        AgentBus.syncChildResultDelivery("job-sync", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED)
+        AgentBus.syncChildResultDelivery("job-sync", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "late")
+        awaitCondition("row processed") { fake.rows[0].state == AgentBus.STATE_PROCESSED }
+        Thread.sleep(200)
+        assertEquals("processed is absorbing", AgentBus.STATE_PROCESSED, fake.rows[0].state)
+        assertEquals(1, fake.rows.size)
+    }
+
+    @Test
+    fun `queued then process exit redelivers once instead of staying queued`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        var calls = 0
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.QUEUED }
+        assertTrue(AgentBus.publishChildResult("parent", "job-exit", "corr", callback("job-exit")).await())
+        awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+        assertEquals(1, calls)
+
+        // Simulate process restart: recovery flag resets, prompt queue gone.
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.RECEIVED }
+        AgentBus.resumePending()
+        awaitCondition("recovered row received") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
+        assertEquals("redelivered exactly once", 2, calls)
+        assertEquals(1, fake.inbox.size)
+
+        // In-process replay must not duplicate a live queued prompt.
+        AgentBus.resumePending()
+        Thread.sleep(300)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `received then process exit fails and never claims processed`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.RECEIVED }
+        assertTrue(AgentBus.publishChildResult("parent", "job-recv", "corr", callback("job-recv")).await())
+        awaitCondition("row received") { fake.rows[0].state == AgentBus.STATE_RECEIVED }
+
+        AgentBus.installForTest(fake.dao)
+        var calls = 0
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.RECEIVED }
+        AgentBus.resumePending()
+        awaitCondition("interrupted row failed") { fake.rows[0].state == AgentBus.STATE_FAILED }
+        assertEquals("no duplicate redelivery after received", 0, calls)
+        assertTrue(fake.rows[0].lastError!!.contains("not processed"))
+    }
+
+    @Test
+    fun `queued for a deleted parent dead-letters on recovery, not permanent queued`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.QUEUED }
+        assertTrue(AgentBus.publishChildResult("gone", "job-gone", "corr", callback("job-gone")).await())
+        awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+
+        AgentBus.installForTest(fake.dao)
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.FAILED }
+        AgentBus.resumePending()
+        awaitCondition("row dead after retry budget", ) { fake.rows[0].state == AgentBus.STATE_DEAD }
     }
 
     @Test

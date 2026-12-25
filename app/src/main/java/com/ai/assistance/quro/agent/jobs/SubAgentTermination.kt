@@ -450,6 +450,10 @@ class SubAgentTerminationStore(private val file: java.io.File?) {
         save()
     }
 
+    /** Current delivery state recorded for job [jobId], or null. */
+    @Synchronized fun deliveryForJob(jobId: String): SubAgentTermination.Delivery? =
+        records.values.firstOrNull { it.jobId == jobId }?.delivery
+
     /** The terminal record written by job [jobId], or null. */
     @Synchronized fun terminalForJob(jobId: String): SubAgentTermination? =
         records.values.firstOrNull { it.jobId == jobId && it.isTerminal }

@@ -2,6 +2,8 @@ package com.ai.assistance.quro.agent.runtime
 
 import com.ai.assistance.quro.agent.jobs.AgentCallback
 import com.ai.assistance.quro.agent.jobs.AgentJobRegistry
+import com.ai.assistance.quro.agent.jobs.SubAgentTermination
+import com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore
 import com.ai.assistance.quro.logging.AppLogger
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -44,13 +46,22 @@ data class BusEnvelope(
  * - **At-least-once**: an envelope is persisted as `pending` before the first
  *   delivery attempt. A crash between attempts leaves it recoverable via
  *   [resumePending]; retries stop only on acceptance or [MAX_ATTEMPTS].
- * - **Queued / received / processed are distinct**: queue acceptance
- *   becomes `queued` (inbox claimed for dedup, no delivered stamp, no
- *   retry that would duplicate the prompt) — never displayed as received
- *   or processed. `delivered` means the parent actually consumed/started
- *   a turn with the callback (received); processed requires turn
- *   completion and is recorded on the termination record, not here.
- *   Failure retries, then dead-letters.
+ * - **Queued / received / processed are distinct, on this ledger**:
+ *   queue acceptance becomes `queued` (inbox claimed for dedup, no
+ *   delivered stamp, no retry that would duplicate the prompt) — never
+ *   displayed as received or processed. The parent turn hooks then sync
+ *   the SAME msgId/jobId row through `received` (turn consumed it) to
+ *   `processed` (that turn completed) or `failed` (turn failed, was
+ *   cancelled, or the queued prompt was dropped) via
+ *   [syncChildResultDelivery]; the termination record is the mirror, not
+ *   the only copy. Legacy `delivered` rows mean received. Delivery
+ *   failure retries, then dead-letters.
+ * - **Restart recovery**: the parent prompt queue is in-memory, so a
+ *   `queued` row at process start was never consumed — its dedup claim
+ *   is dropped and it is redelivered once (a deleted parent then fails
+ *   it for real). A `received` row whose turn never reported is
+ *   `failed`, never processed. Recovery runs once per process so an
+ *   in-process replay cannot duplicate a still-queued prompt.
  * - **Idempotent consumers**: every successful delivery also writes
  *   (`msg_id`, consumer) into `agent_bus_inbox`. A redelivered envelope whose
  *   ledger row already exists is marked delivered without running the side
@@ -82,7 +93,12 @@ object AgentBus {
 
     const val STATE_PENDING = "pending"
     const val STATE_QUEUED = "queued"
+    const val STATE_RECEIVED = "received"
+    /** Legacy spelling of [STATE_RECEIVED] in rows written before the
+     *  three-state receipt; read as received everywhere. */
     const val STATE_DELIVERED = "delivered"
+    const val STATE_PROCESSED = "processed"
+    const val STATE_FAILED = "failed"
     const val STATE_DEAD = "dead"
 
     const val MAX_ATTEMPTS = 5
@@ -104,7 +120,12 @@ object AgentBus {
     /** Test hook: install a fake DAO, or null to restore the no-bus path. */
     internal fun installForTest(dao: AgentRuntimeDao?) {
         this.dao = dao
+        recoveredUnfinished = false
     }
+
+    /** Queued/received recovery is a process-start act, once. */
+    @Volatile
+    private var recoveredUnfinished = false
 
     val isInstalled: Boolean get() = dao != null
 
@@ -228,10 +249,21 @@ object AgentBus {
         return envelope.msgId
     }
 
-    /** Retry every row a previous process left pending. */
+    /**
+     * Retry every row a previous process left pending, and (once per
+     * process) resolve child results it left mid-receipt. See the class
+     * doc: queued redelivers, received-without-completion fails, and a
+     * termination record that already reached processed/failed wins.
+     */
     fun resumePending() {
         val target = dao ?: return
         scope.launch {
+            if (!recoveredUnfinished) {
+                recoveredUnfinished = true
+                runCatching { recoverUnfinished(target) }.onFailure {
+                    AppLogger.warning(TAG, "unfinished recovery failed: ${it.message}")
+                }
+            }
             val rows = runCatching { target.pendingBusOutbox() }.getOrElse {
                 AppLogger.warning(TAG, "pending scan failed: ${it.message}")
                 return@launch
@@ -240,6 +272,98 @@ object AgentBus {
                 deliverWithRetry(target, row.toEnvelope(), startAttempts = row.attempts)
             }
         }
+    }
+
+    private suspend fun recoverUnfinished(target: AgentRuntimeDao) {
+        for (row in target.unfinishedChildResults()) {
+            val jobId = row.taskId ?: continue
+            val recorded = SubAgentTerminationStore.shared.deliveryForJob(jobId)
+            when {
+                recorded == SubAgentTermination.Delivery.PROCESSED ->
+                    applyReceipt(target, row, SubAgentTermination.Delivery.PROCESSED, null)
+                recorded == SubAgentTermination.Delivery.FAILED ->
+                    applyReceipt(target, row, SubAgentTermination.Delivery.FAILED, row.lastError)
+                row.state == STATE_QUEUED -> {
+                    // The prompt queue died with the old process and the
+                    // parent never consumed this: drop the dedup claim
+                    // and redeliver. A deleted parent fails delivery
+                    // for real and the row dead-letters, not queued.
+                    target.deleteBusInbox(row.msgId, consumerOf(row.toEnvelope()))
+                    target.updateBusState(
+                        row.msgId, STATE_PENDING, row.attempts,
+                        "recovered after process exit while queued", System.currentTimeMillis(), null,
+                    )
+                    SubAgentTerminationStore.shared.setDeliveryForJob(
+                        jobId, SubAgentTermination.Delivery.PENDING,
+                        "recovered after process exit while queued",
+                    )
+                    deliverWithRetry(target, row.toEnvelope(), startAttempts = row.attempts)
+                }
+                else -> {
+                    // Received by a turn that never reported completion
+                    // (process exit / cancel): failed, never processed,
+                    // and not redelivered into a duplicate prompt.
+                    val detail = "parent turn interrupted after received; not processed"
+                    applyReceipt(target, row, SubAgentTermination.Delivery.FAILED, detail)
+                    SubAgentTerminationStore.shared.setDeliveryForJob(
+                        jobId, SubAgentTermination.Delivery.FAILED, detail,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Sync a parent-turn receipt transition onto the persistent outbox
+     * ledger row(s) for [jobId] — the same msgId that was queued — in
+     * addition to the termination record the caller already updated.
+     * Monotonic and idempotent like the termination store: processed is
+     * absorbing and reachable only from received, queued never regresses
+     * a received row, and a duplicate report writes nothing new.
+     */
+    fun syncChildResultDelivery(jobId: String, delivery: SubAgentTermination.Delivery, detail: String? = null) {
+        val target = dao ?: return
+        scope.launch {
+            runCatching {
+                for (row in target.busOutboxByTask(jobId, KIND_CHILD_RESULT)) {
+                    applyReceipt(target, row, delivery, detail)
+                }
+            }.onFailure { AppLogger.warning(TAG, "receipt sync ${jobId.take(8)} failed: ${it.message}") }
+        }
+    }
+
+    /** Next ledger state for [delivery] from [cur], or null to keep [cur]. */
+    internal fun nextReceiptState(cur: String, delivery: SubAgentTermination.Delivery): String? {
+        val received = cur == STATE_RECEIVED || cur == STATE_DELIVERED
+        return when (delivery) {
+            SubAgentTermination.Delivery.QUEUED ->
+                if (cur == STATE_PENDING || cur == STATE_FAILED) STATE_QUEUED else null
+            SubAgentTermination.Delivery.RECEIVED, SubAgentTermination.Delivery.DELIVERED ->
+                if (cur == STATE_PENDING || cur == STATE_QUEUED || cur == STATE_FAILED) STATE_RECEIVED else null
+            SubAgentTermination.Delivery.PROCESSED ->
+                if (received) STATE_PROCESSED else null
+            SubAgentTermination.Delivery.FAILED ->
+                if (cur == STATE_PROCESSED || cur == STATE_DEAD || cur == STATE_FAILED) null else STATE_FAILED
+            else -> null
+        }
+    }
+
+    private suspend fun applyReceipt(
+        target: AgentRuntimeDao,
+        row: AgentBusOutboxEntity,
+        delivery: SubAgentTermination.Delivery,
+        detail: String?,
+    ) {
+        // Re-read: a concurrent delivery attempt may have moved the row.
+        val cur = target.busOutbox(row.msgId) ?: row
+        val next = nextReceiptState(cur.state, delivery) ?: return
+        val now = System.currentTimeMillis()
+        val deliveredAt = when {
+            next == STATE_RECEIVED || next == STATE_PROCESSED -> cur.deliveredAt ?: now
+            else -> cur.deliveredAt
+        }
+        target.updateBusState(cur.msgId, next, cur.attempts, detail, now, deliveredAt)
+        AppLogger.info(TAG, "RECEIPT ${cur.kind} ${cur.msgId.take(8)} ${cur.state} -> $next")
     }
 
     suspend fun deadLetters(limit: Int = 100): List<AgentBusOutboxEntity> =
@@ -267,14 +391,23 @@ object AgentBus {
             }
             attempts++
             val now = System.currentTimeMillis()
+            // A turn hook may already have synced received/processed/
+            // failed onto this row while delivery was in flight; a late
+            // queued/received outcome must never regress it.
+            val curState = runCatching { target.busOutbox(envelope.msgId)?.state }.getOrNull()
+            if (curState == STATE_PROCESSED || curState == STATE_FAILED || curState == STATE_DEAD) return
             if (outcome == AgentJobRegistry.FollowUpOutcome.QUEUED) {
-                target.updateBusState(envelope.msgId, STATE_QUEUED, attempts, "queued in parent prompt queue; not received", now, null)
+                if (curState != STATE_RECEIVED && curState != STATE_DELIVERED) {
+                    target.updateBusState(envelope.msgId, STATE_QUEUED, attempts, "queued in parent prompt queue; not received", now, null)
+                }
                 AppLogger.info(TAG, "QUEUED ${envelope.kind} ${envelope.msgId.take(8)} -> ${envelope.toAgent.take(8)} attempt=$attempts")
                 return
             }
             if (outcome == AgentJobRegistry.FollowUpOutcome.RECEIVED) {
-                target.updateBusState(envelope.msgId, STATE_DELIVERED, attempts, null, now, now)
-                AppLogger.info(TAG, "DELIVERED ${envelope.kind} ${envelope.msgId.take(8)} -> ${envelope.toAgent.take(8)} attempt=$attempts")
+                if (curState != STATE_RECEIVED && curState != STATE_DELIVERED) {
+                    target.updateBusState(envelope.msgId, STATE_RECEIVED, attempts, null, now, now)
+                }
+                AppLogger.info(TAG, "RECEIVED ${envelope.kind} ${envelope.msgId.take(8)} -> ${envelope.toAgent.take(8)} attempt=$attempts")
                 return
             }
             if (attempts >= MAX_ATTEMPTS) {
