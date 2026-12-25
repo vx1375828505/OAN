@@ -5,6 +5,7 @@ import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
 import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.ConfigSchema
+import com.ai.assistance.quro.config.ConfigValidationContext
 import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.fields.ClosureField
 import com.ai.assistance.quro.config.readable.ConfigReadable
@@ -103,6 +104,68 @@ class GroupsCollection(
     override fun remove(id: String) {
         if (group(id) == null) throw ConfigError.UnknownPath("groups.$id")
         repo.removeGroup(id)
+    }
+
+    /**
+     * Enum tokens checked before the confirmation dialog. [add] used
+     * to silently fall back to the default strategy for an unknown
+     * token, so a typo'd `strategy` applied as a different routing
+     * than the caller asked for; now it is refused up front (empty
+     * still means "default", as in [add]). `limited` is the iOS
+     * spelling of the `default` fallback strategy and stays accepted.
+     */
+    override fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext,
+    ): String? {
+        val obj = (payload as? ConfigValue.Obj)?.value
+            ?: throw ConfigError.InvalidValue("Expected JSON object")
+        val name = (obj["name"] as? ConfigValue.Str)?.value
+            ?: throw ConfigError.InvalidValue("`name` required")
+        if (name.isBlank()) throw ConfigError.InvalidValue("`name` required")
+        when (val strategy = obj["strategy"]) {
+            null, ConfigValue.Null -> Unit
+            is ConfigValue.Str -> if (strategy.value.isNotEmpty() &&
+                runCatching { RoutingStrategy.valueOf(strategy.value) }.getOrNull() == null
+            ) {
+                throw ConfigError.InvalidValue(
+                    "Unknown strategy '${strategy.value}' (allowed: " +
+                        RoutingStrategy.values().joinToString { it.name } + ")",
+                )
+            }
+            else -> throw ConfigError.InvalidValue("`strategy` must be a string")
+        }
+        when (val fallback = obj["fallback_strategy"]) {
+            null, ConfigValue.Null -> Unit
+            is ConfigValue.Str -> if (fallback.value.isNotEmpty() &&
+                fallback.value != "limited" &&
+                runCatching { FallbackStrategy.valueOf(fallback.value) }.getOrNull() == null
+            ) {
+                throw ConfigError.InvalidValue(
+                    "Unknown fallback_strategy '${fallback.value}' (allowed: default, always)",
+                )
+            }
+            else -> throw ConfigError.InvalidValue("`fallback_strategy` must be a string")
+        }
+        when (val thinking = obj["default_thinking_level"]) {
+            null, ConfigValue.Null -> Unit
+            is ConfigValue.Str -> if (thinking.value.isNotEmpty() &&
+                thinkingLevelFromToken(thinking.value) == null
+            ) {
+                throw ConfigError.InvalidValue(
+                    "Unknown default_thinking_level '${thinking.value}' " +
+                        "(allowed: off, low, medium, high, xhigh, max, ultra)",
+                )
+            }
+            else -> throw ConfigError.InvalidValue("`default_thinking_level` must be a string")
+        }
+        return null
+    }
+
+    override fun validateRemove(id: String, context: ConfigValidationContext) {
+        if (group(id) == null && context.plannedChildIds?.contains(id) != true) {
+            throw ConfigError.UnknownPath("groups.$id")
+        }
     }
 
     // -- [T-config-readable] Readable descriptions (mirrors iOS GroupsCollection) --

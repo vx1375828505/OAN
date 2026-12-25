@@ -64,8 +64,8 @@ class ConfigReadableLeakTest {
         }
         assertTrue(batch.indexOf("forCollectionRemove(") < batch.indexOf("r.collection.remove(entryId)"))
         // Both sides go through the masking wrapper.
-        assertTrue(batch.contains("old = RedactedConfigValue.field(fieldLeaf, oldValue)"))
-        assertTrue(batch.contains("new = RedactedConfigValue.field(fieldLeaf, newValue)"))
+        assertTrue(batch.contains("old = RedactedConfigValue.field(fieldLeaf, auditOldValue)"))
+        assertTrue(batch.contains("new = RedactedConfigValue.field(fieldLeaf, auditNewValue)"))
         assertTrue(batch.contains("RedactedConfigValue.payload(parsedValue)"))
     }
 }

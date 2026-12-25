@@ -81,13 +81,82 @@ class ConfigAuditLog private constructor(context: Context) {
         bumpRevision()
     }
 
-    /** Mark an entry as `reverted` (preserves history; no row deletion). */
+    /**
+     * Atomically claim the right to revert [id], across processes: one
+     * conditional UPDATE stamps [COL_REVERT_CLAIMED_AT] only while the
+     * row is still `applied` and unclaimed (or its claim lease has
+     * expired), so two processes racing the same revert cannot both
+     * win — SQLite executes the statement atomically. Returns the
+     * claim token (the stamp) to pass to [releaseRevertClaim] /
+     * [markReverted], or null when the row is missing, not `applied`,
+     * or already claimed within the lease. The lease bounds a crashed
+     * claimant: after [REVERT_CLAIM_LEASE_MS] the row can be claimed
+     * again instead of being stuck un-revertable forever. The status
+     * stays `applied` while claimed, so no reader needs a new state.
+     *
+     * If the claim column could not be added (see [Helper.onOpen]),
+     * this degrades to the pre-claim behaviour — the claim always
+     * succeeds and only the caller's in-process guard applies — rather
+     * than making every revert fail over a missing column.
+     */
     @Synchronized
-    fun markReverted(id: String) {
+    fun claimRevert(
+        id: String,
+        nowMs: Long = System.currentTimeMillis(),
+        leaseMs: Long = REVERT_CLAIM_LEASE_MS,
+    ): Long? {
         val db = helper.writableDatabase
-        val cv = ContentValues().apply { put(COL_STATUS, ConfigAuditStatus.REVERTED.raw) }
-        db.update(TABLE, cv, "$COL_ID = ?", arrayOf(id))
-        bumpRevision()
+        if (!helper.revertClaimColumn) return nowMs
+        val rows = db.compileStatement(CLAIM_REVERT_SQL).use { st ->
+            st.bindLong(1, nowMs)
+            st.bindString(2, id)
+            st.bindLong(3, nowMs - leaseMs)
+            st.executeUpdateDelete()
+        }
+        return if (rows == 1) nowMs else null
+    }
+
+    /**
+     * Give up a claim from [claimRevert] without reverting (the revert
+     * was rejected, timed out, or failed), so it can be retried at
+     * once instead of after the lease. Conditional on [token]: a
+     * claimant whose lease was taken over cannot clear the new claim.
+     */
+    @Synchronized
+    fun releaseRevertClaim(id: String, token: Long): Boolean {
+        val db = helper.writableDatabase
+        if (!helper.revertClaimColumn) return false
+        val rows = db.compileStatement(RELEASE_REVERT_CLAIM_SQL).use { st ->
+            st.bindString(1, id)
+            st.bindLong(2, token)
+            st.executeUpdateDelete()
+        }
+        return rows == 1
+    }
+
+    /**
+     * Mark an entry as `reverted` (preserves history; no row deletion).
+     * With a [token] from [claimRevert] the flip is conditional on
+     * still holding that claim and clears it in the same statement;
+     * returns false when the claim was lost (lease taken over), in
+     * which case the row is left for the current claimant. Without a
+     * token this is the legacy unconditional flip.
+     */
+    @Synchronized
+    fun markReverted(id: String, token: Long? = null): Boolean {
+        val db = helper.writableDatabase
+        val rows = if (token != null && helper.revertClaimColumn) {
+            db.compileStatement(MARK_REVERTED_SQL).use { st ->
+                st.bindString(1, id)
+                st.bindLong(2, token)
+                st.executeUpdateDelete()
+            }
+        } else {
+            val cv = ContentValues().apply { put(COL_STATUS, ConfigAuditStatus.REVERTED.raw) }
+            db.update(TABLE, cv, "$COL_ID = ?", arrayOf(id))
+        }
+        if (rows == 1) bumpRevision()
+        return rows == 1
     }
 
     /** Wipe all rows. Surfaced as a manual UI action; never via CLI. */
@@ -184,6 +253,9 @@ class ConfigAuditLog private constructor(context: Context) {
          */
         @Volatile var readableColumn = true
 
+        /** Same fallback contract as [readableColumn], for the revert claim. */
+        @Volatile var revertClaimColumn = true
+
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(CREATE_TABLE)
             db.execSQL("CREATE INDEX idx_audit_at ON $TABLE($COL_AT DESC)")
@@ -224,14 +296,16 @@ class ConfigAuditLog private constructor(context: Context) {
                 if (migrations.isNotEmpty() && !db.isReadOnly) {
                     migrations.forEach(db::execSQL)
                     columns.add(COL_READABLE)
-                    AppLogger.info(TAG, "added the readable column")
+                    columns.add(COL_REVERT_CLAIMED_AT)
+                    AppLogger.info(TAG, "added missing audit columns")
                 }
             } catch (t: Throwable) {
                 // Never block the log over the descriptions: fall back to the
                 // pre-readable columns (see [readableColumn]).
-                AppLogger.error(TAG, "readable column check failed: ${t.message}")
+                AppLogger.error(TAG, "audit column check failed: ${t.message}")
             }
             readableColumn = COL_READABLE in columns
+            revertClaimColumn = COL_REVERT_CLAIMED_AT in columns
         }
     }
 
@@ -263,6 +337,39 @@ class ConfigAuditLog private constructor(context: Context) {
         private const val COL_STATUS = "status"
         private const val COL_REVERT_OF = "revert_of"
         private const val COL_CAPTION = "caption"
+
+        /**
+         * Epoch millis of the in-flight revert claim on this row, or
+         * NULL. Nullable with no DEFAULT, added idempotently in
+         * Helper.onOpen like [COL_READABLE]; older builds ignore it
+         * because they name their columns explicitly. See [claimRevert].
+         */
+        private const val COL_REVERT_CLAIMED_AT = "revert_claimed_at"
+
+        /**
+         * How long a revert claim blocks another claimant. Must cover
+         * the confirmation wait (120s once front-of-queue, longer
+         * queued behind other dialogs) plus apply; the caller's
+         * in-process guard covers this process regardless, so the
+         * lease only arbitrates cross-process claims and crash
+         * recovery.
+         */
+        internal const val REVERT_CLAIM_LEASE_MS: Long = 15 * 60 * 1000L
+
+        // The claim statements, shared verbatim with the JDBC tests so
+        // the atomicity contract is exercised on real SQLite.
+        internal const val CLAIM_REVERT_SQL =
+            "UPDATE $TABLE SET $COL_REVERT_CLAIMED_AT = ? WHERE $COL_ID = ? " +
+                "AND $COL_STATUS = 'applied' " +
+                "AND ($COL_REVERT_CLAIMED_AT IS NULL OR $COL_REVERT_CLAIMED_AT <= ?)"
+        internal const val RELEASE_REVERT_CLAIM_SQL =
+            "UPDATE $TABLE SET $COL_REVERT_CLAIMED_AT = NULL WHERE $COL_ID = ? " +
+                "AND $COL_STATUS = 'applied' AND $COL_REVERT_CLAIMED_AT = ?"
+        internal const val MARK_REVERTED_SQL =
+            "UPDATE $TABLE SET $COL_STATUS = 'reverted', $COL_REVERT_CLAIMED_AT = NULL " +
+                "WHERE $COL_ID = ? AND $COL_STATUS = 'applied' " +
+                "AND $COL_REVERT_CLAIMED_AT = ?"
+
         /**
          * [T-config-readable] ReadableSummary JSON. Nullable with no DEFAULT:
          * NULL means "written before readable descriptions existed".
@@ -284,6 +391,7 @@ class ConfigAuditLog private constructor(context: Context) {
                 $COL_STATUS        TEXT NOT NULL,
                 $COL_REVERT_OF     TEXT,
                 $COL_CAPTION       TEXT,
+                $COL_REVERT_CLAIMED_AT INTEGER,
                 $COL_READABLE      TEXT
             )
         """.trimIndent()
@@ -293,8 +401,14 @@ class ConfigAuditLog private constructor(context: Context) {
          * Empty when nothing is missing, so running it twice is a no-op.
          */
         internal fun missingColumnMigrations(existingColumns: Set<String>): List<String> =
-            if (COL_READABLE in existingColumns) emptyList()
-            else listOf("ALTER TABLE $TABLE ADD COLUMN $COL_READABLE TEXT")
+            buildList {
+                if (COL_REVERT_CLAIMED_AT !in existingColumns) {
+                    add("ALTER TABLE $TABLE ADD COLUMN $COL_REVERT_CLAIMED_AT INTEGER")
+                }
+                if (COL_READABLE !in existingColumns) {
+                    add("ALTER TABLE $TABLE ADD COLUMN $COL_READABLE TEXT")
+                }
+            }
 
         // Cursor column indexes match the SELECT order below.
         internal const val COLUMNS =

@@ -102,13 +102,24 @@ object PluginCompatibilityChecker {
         }
 
         val entry = manifest.entry
-        if (entry != null && entry.kind.hasDisplayUi) {
+        if (entry == null) {
+            if (manifest.rawEntryKind == null) {
+                reasons += "Missing entry declaration in manifest.json"
+            }
+        } else {
+            // Every entry kind (html, markdown, headless) must point at a real
+            // file inside the package; otherwise the plugin installs but can
+            // never run or display anything.
             val normalizedPath = PluginPackageReader.normalizeEntryPath(entry.path)
             if (normalizedPath == null) {
-                reasons += "Invalid or unsafe UI entry path: '${entry.path}'"
+                reasons += "Invalid or unsafe entry path: '${entry.path}'"
             } else if (normalizedPath !in entryPaths) {
-                reasons += "Declared UI entry file is missing from package: '$normalizedPath'"
+                reasons += "Declared entry file is missing from package: '$normalizedPath'"
             }
+        }
+        if ("storage.plugin_sandbox" in compat.requiredCapabilities) {
+            reasons += "Unsupported capability required: storage.plugin_sandbox " +
+                "(plugin storage is not implemented; DOM storage is disabled in the sandbox)"
         }
 
         return reasons

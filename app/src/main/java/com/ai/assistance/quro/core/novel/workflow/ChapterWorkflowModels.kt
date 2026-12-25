@@ -445,26 +445,55 @@ data class PolishResult(
     }
 }
 
-/** 交付产出：落盘结果回执（无 LLM 参与，由引擎写实）。 */
+/**
+ * 交付产出：落盘结果回执（无 LLM 参与，由引擎写实）。
+ * [deliveryKind] 区分已写正式文件（formal）与仅暂存草稿待审（staged_draft）；
+ * 草稿交付带分支、相对路径、审核状态、版本与内容哈希，[mergeId] 只有真正合入后才有值，
+ * 暂存回执绝不冒充已合入。
+ */
 data class DeliveryResult(
     val chapterId: String,
     val chapterTitle: String,
     val wordCount: Int,
     val createdChapter: Boolean,
+    val deliveryKind: String = KIND_FORMAL,
+    val branchId: String? = null,
+    val relativePath: String? = null,
+    val reviewStatus: String? = null,
+    val mergeId: String? = null,
+    val draftRevision: Int? = null,
+    val draftSha256: String? = null,
 ) : PhaseOutput {
     override fun toJson(): JSONObject = JSONObject().apply {
         put("chapter_id", chapterId)
         put("chapter_title", chapterTitle)
         put("word_count", wordCount)
         put("created_chapter", createdChapter)
+        put("delivery_kind", deliveryKind)
+        put("branch_id", branchId ?: JSONObject.NULL)
+        put("relative_path", relativePath ?: JSONObject.NULL)
+        put("review_status", reviewStatus ?: JSONObject.NULL)
+        put("merge_id", mergeId ?: JSONObject.NULL)
+        put("draft_revision", draftRevision ?: JSONObject.NULL)
+        put("draft_sha256", draftSha256 ?: JSONObject.NULL)
     }
 
     companion object {
+        const val KIND_FORMAL = "formal"
+        const val KIND_STAGED_DRAFT = "staged_draft"
+
         fun fromJson(o: JSONObject): DeliveryResult = DeliveryResult(
             chapterId = o.optString("chapter_id", ""),
             chapterTitle = o.optString("chapter_title", ""),
             wordCount = o.optInt("word_count", 0),
             createdChapter = o.optBoolean("created_chapter", false),
+            deliveryKind = o.optString("delivery_kind", KIND_FORMAL).ifEmpty { KIND_FORMAL },
+            branchId = o.optString("branch_id", "").takeIf { it.isNotEmpty() },
+            relativePath = o.optString("relative_path", "").takeIf { it.isNotEmpty() },
+            reviewStatus = o.optString("review_status", "").takeIf { it.isNotEmpty() },
+            mergeId = o.optString("merge_id", "").takeIf { it.isNotEmpty() },
+            draftRevision = if (o.isNull("draft_revision")) null else o.optInt("draft_revision"),
+            draftSha256 = o.optString("draft_sha256", "").takeIf { it.isNotEmpty() },
         )
     }
 }

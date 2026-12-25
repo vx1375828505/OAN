@@ -5,6 +5,7 @@ import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
 import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.ConfigSchema
+import com.ai.assistance.quro.config.ConfigValidationContext
 import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.fields.ClosureField
 import com.ai.assistance.quro.config.readable.ConfigReadable
@@ -149,8 +150,74 @@ class ModelsCollection(
             userModifiedAt = System.currentTimeMillis(),
         )
         repo.addEntry(entry)
-        // Used verbatim as a path id ([T-config-path-dotted-id]).
-        return entry.id
+        // Persistence canonicalizes the entry uuid to the composite
+        // "<instanceId>/<modelId>" form, so the random uuid minted
+        // above is not the stored id: returning it would hand back a
+        // path id that resolves to nothing (and that planned-state
+        // checks never match). Return the stored entry's id, used
+        // verbatim as a path id ([T-config-path-dotted-id]).
+        return repo.config.value.modelEntries.firstOrNull {
+            it.providerInstanceId == instanceId && it.baseModel.id == modelIdStr
+        }?.id ?: entry.id
+    }
+
+    /**
+     * The semantic half of [add], checked before the confirmation
+     * dialog: the provider instance exists and the provider+model pair
+     * is not already present. A duplicate an earlier row of this batch
+     * removes does not block the re-add (its id is gone from the
+     * planned child ids); a duplicate added earlier in the batch is
+     * the bridge's planned-pair check.
+     */
+    override fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext,
+    ): String? {
+        val obj = (payload as? ConfigValue.Obj)?.value
+            ?: throw ConfigError.InvalidValue("Expected JSON object")
+        val instanceId = (obj["instance_id"] as? ConfigValue.Str)?.value
+        val providerId = (obj["provider_id"] as? ConfigValue.Str)?.value
+        if (!instanceId.isNullOrBlank() && !providerId.isNullOrBlank() &&
+            instanceId != providerId
+        ) {
+            throw ConfigError.InvalidValue(
+                "give instance_id or provider_id, not two different values",
+            )
+        }
+        val owner = instanceId?.takeIf { it.isNotBlank() }
+            ?: providerId?.takeIf { it.isNotBlank() }
+            ?: throw ConfigError.InvalidValue("`instance_id` (or `provider_id`) required")
+        val modelIdStr = (obj["model_id"] as? ConfigValue.Str)?.value
+            ?.takeIf { it.isNotEmpty() }
+            ?: throw ConfigError.InvalidValue("`model_id` required")
+        if (repo.instance(owner) == null) {
+            throw ConfigError.InvalidValue("No provider instance with id $owner")
+        }
+        val duplicate = repo.config.value.modelEntries.firstOrNull {
+            it.providerInstanceId == owner && it.baseModel.id == modelIdStr
+        }
+        if (duplicate != null &&
+            (context.plannedChildIds == null || duplicate.id in context.plannedChildIds)
+        ) {
+            throw ConfigError.AlreadyExists(
+                "Model '$modelIdStr' already exists on provider '$owner' (entry id ${duplicate.id}).",
+            )
+        }
+        return null
+    }
+
+    override fun validateRemove(id: String, context: ConfigValidationContext) {
+        val entry = lookup(id)
+        if (entry == null) {
+            // Added earlier in this batch: nothing current to judge.
+            if (context.plannedChildIds?.contains(id) == true) return
+            throw ConfigError.UnknownPath("models.$id")
+        }
+        if (!entry.isCustom) {
+            throw ConfigError.PermissionDenied(
+                "Only custom-added models can be removed; use `set models.${entry.id}.isHidden true` for API-reported models",
+            )
+        }
     }
 
     override fun remove(id: String) {

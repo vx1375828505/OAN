@@ -8365,6 +8365,7 @@ class ChatViewModel(
         toolLoopDetector.reset()
         _canResume.value = false
         _attachments.value = emptyList()
+        failDroppedQueuedCallbacks(_promptQueue.value.map { it.text }, "chat cleared while callback queued")
         _promptQueue.value = emptyList()
         _hasInjectedShareContent.value = false
         // T261: tool-detail sheet is per-session UI state — clear it so a
@@ -8762,6 +8763,7 @@ class ChatViewModel(
         val retainedHead = messages.subList(0, keepThrough + 1).map { m ->
             if (m.id == messageId && m.isQueued) {
                 m.queuedPromptId?.let { pid ->
+                    // Retry re-sends this prompt itself; do not fail its receipt.
                     _promptQueue.value = _promptQueue.value.filterNot { it.id == pid }
                 }
                 m.copy(isQueued = false, queuedPromptId = null)
@@ -8871,6 +8873,10 @@ class ChatViewModel(
         val retainedHead = messages.subList(0, cutFrom)
         for (m in deletedMessages) {
             m.queuedPromptId?.let { pid ->
+                failDroppedQueuedCallbacks(
+                    _promptQueue.value.filter { it.id == pid }.map { it.text },
+                    "queued callback deleted with its message before parent turn",
+                )
                 _promptQueue.value = _promptQueue.value.filterNot { it.id == pid }
             }
         }
@@ -9384,6 +9390,10 @@ class ChatViewModel(
 
     /** Remove a queued prompt and its chat message by prompt id. */
     fun removeQueuedPrompt(promptId: String) {
+        failDroppedQueuedCallbacks(
+            _promptQueue.value.filter { it.id == promptId }.map { it.text },
+            "queued callback prompt removed before parent turn",
+        )
         _promptQueue.value = _promptQueue.value.filterNot { it.id == promptId }
         _messages.value = _messages.value.filterNot { it.queuedPromptId == promptId }
     }
@@ -9393,6 +9403,10 @@ class ChatViewModel(
         val msg = _messages.value.firstOrNull { it.id == messageId } ?: return
         if (!msg.isQueued) return
         val pid = msg.queuedPromptId ?: return
+        failDroppedQueuedCallbacks(
+            _promptQueue.value.filter { it.id == pid }.map { it.text },
+            "queued callback prompt withdrawn before parent turn",
+        )
         _promptQueue.value = _promptQueue.value.filterNot { it.id == pid }
         _messages.value = _messages.value.filterNot { it.id == messageId }
         Log.i(TAG, "Withdrew queued message, queue=${_promptQueue.value.size}")
@@ -9635,6 +9649,35 @@ class ChatViewModel(
         return InjectedTurn(newAssistantId, queued.flatMap { it.prefill })
     }
 
+    /** Finished-callback job ids carried by [texts] (progress reports are
+     *  not receipts and never move a delivery state). */
+    private fun finishedCallbackJobIds(texts: List<String>): List<String> =
+        texts.mapNotNull { com.ai.assistance.quro.agent.jobs.AgentCallback.parse(it.trim()) }
+            .filter { it.kind == com.ai.assistance.quro.agent.jobs.AgentCallback.Kind.FINISHED }
+            .map { it.jobId }.distinct()
+
+    private fun markCallbackDelivery(jobIds: List<String>, delivery: com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery, detail: String? = null) {
+        val store = com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared
+        jobIds.forEach { store.setDeliveryForJob(it, delivery, detail) }
+        // Same transition onto the persistent AgentBus outbox ledger
+        // (same msgId/jobId), not only the termination record: a queued
+        // row must visibly become received -> processed/failed there.
+        jobIds.forEach {
+            com.ai.assistance.quro.agent.runtime.AgentBus.syncChildResultDelivery(it, delivery, detail)
+        }
+    }
+
+    /** A queued finished-callback prompt is being dropped without a
+     *  parent turn ever consuming it: receipt is failed, never left
+     *  queued forever and never processed. */
+    private fun failDroppedQueuedCallbacks(texts: List<String>, detail: String) {
+        markCallbackDelivery(
+            finishedCallbackJobIds(texts),
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED,
+            detail,
+        )
+    }
+
     /**
      * Drain queued prompts after an agent loop finishes. Each queued prompt is
      * appended to agentHistory, persisted, and re-runs the agent loop.
@@ -9726,6 +9769,10 @@ class ChatViewModel(
                 dbMessageId = null,
             ))
 
+            // Queued -> received: this drain is the parent actually
+            // consuming the callback; processed only after the turn ends.
+            val callbackJobIds = finishedCallbackJobIds(queued.map { it.text })
+            markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED)
             try {
                 runAgentLoop(
                     provider = provider,
@@ -9736,7 +9783,11 @@ class ChatViewModel(
                     // its prefilled calls: they run as this loop's first turn.
                     prefill = queued.flatMap { it.prefill },
                 )
+                markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED)
             } catch (e: CancellationException) {
+                // Received but cancelled before completion: failed,
+                // never processed and never left received forever.
+                markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "parent turn cancelled after received")
                 Log.d(TAG, "Agent loop (queued-drain) cancelled")
                 // Cancel mid-drain: cancelStream() will check _promptQueue
                 // and call resumeQueueAfterCancel() if anything's still pending,
@@ -9744,6 +9795,7 @@ class ChatViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Agent loop (queued-drain) error", e)
+                markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "parent turn failed: ${e.message}")
                 setInlineError(e.message ?: "Unknown error")
                 break
             }
@@ -10240,6 +10292,12 @@ class ChatViewModel(
                     val fallbackProviders = buildFallbackProviders(provider)
 
                     try {
+                        // Turn starting with a finished callback = received
+                        // (idempotent with the dispatcher's own marking).
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED,
+                        )
                         AppLogger.info(TAG_STREAM, "send runAgentLoop CALL")
                         runAgentLoop(
                             provider = provider,
@@ -10249,14 +10307,31 @@ class ChatViewModel(
                             prefill = prefill,
                         )
                         AppLogger.info(TAG_STREAM, "send runAgentLoop RETURN normal")
+                        // Real completion hook: a finished callback this
+                        // turn consumed is processed only now, never at
+                        // queue/receive time.
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED,
+                        )
                         // Drain any prompts the user queued while this loop was running.
                         // Skipped on cancel: cancelled job won't reach here.
                         drainQueuedPrompts(provider, systemPrompt, fallbackProviders, activeFallbackStrategy)
                         AppLogger.info(TAG_STREAM, "send drainQueuedPrompts RETURN")
                     } catch (e: CancellationException) {
                         AppLogger.info(TAG_STREAM, "send runAgentLoop CANCELLED")
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED,
+                            "parent turn cancelled after received",
+                        )
                         Log.d(TAG, "Agent loop cancelled")
                     } catch (e: Exception) {
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED,
+                            "parent turn failed: ${e.message}",
+                        )
                         AppLogger.error(TAG_STREAM, "send runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")
                         Log.e(TAG, "Agent loop error (all fallbacks exhausted)", e)
                         // [T-android-image-input-preflight] A 400 on a turn that
@@ -14575,6 +14650,11 @@ class ChatViewModel(
             userAskEnabled = if (isHelper) true else UserAskSettings.isEnabled(context),
             // [T-audit] 子代理只认「划给它的目录本身及以下」，不能借整本书的小说工具越权。
             strictScope = isHelper,
+            // [T-audit-formal-prevention] 有用户挂载（正式稿所在）时，shell
+            // 写操作必须可证明被约束在已批准草稿内，任意执行事前拒绝；
+            // FormalMountGuard 快照只作第二道恢复防线。
+            formalDraftProtection = com.ai.assistance.quro.sandbox.PRootKernel
+                .bindMounts.keys.any { it.startsWith("/var/minis/mounts/") },
         )?.let {
             return ToolExecutionResult(it, false, toolTitle = toolTitle)
         }
@@ -15986,6 +16066,15 @@ class ChatViewModel(
             val timeoutSec = args.optInt("timeout", 900).coerceIn(1, SHELL_TIMEOUT_MAX_SEC)
             val delaySec = args.optInt("delay", 0).coerceAtLeast(0)
             val toolTitle = args.optString("tool_title", "shell_execute")
+            // [T-audit-formal-guard] 与 executeTool 里 WriteConfirmationGate 的
+            // 批准集合同一口径：主对话用本轮 user_ask 批准，子代理用父代理划的
+            // write_paths。执行层 FormalMountGuard 据此快照/回滚挂载树，
+            // 有限批准不能被未知命令放大成整个挂载的写权限。
+            val approvedWritePaths = if (isHelper) {
+                helperConfig?.allowedWritePaths.orEmpty().toSet()
+            } else {
+                synchronized(turnApprovals) { turnApprovals.toSet() }
+            }
 
             if (command.isBlank()) {
                 return ToolExecutionResult("Error: 'command' is required", false, toolTitle = toolTitle)
@@ -16064,7 +16153,7 @@ class ChatViewModel(
             var bashScript: String? = null   // set when we bash-wrapped; enables M5 self-heal retry
             if (bashism.needsBash) {
                 val executor = OnDemandBash.Executor { c, t ->
-                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch).exitCode
+                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths).exitCode
                 }
                 when (val outcome = OnDemandBash.ensureBash(context, executor)) {
                     is OnDemandBash.Outcome.Available -> {
@@ -16093,6 +16182,7 @@ class ChatViewModel(
                 sessionId = dispatchSessionId,
                 stopEpoch = stopEpoch,
                 fsSessionId = fsSessionId,
+                approvedWritePaths = approvedWritePaths,
                 command = command,
                 timeout = timeoutSec * 1000L,
                 lineCallback = lc@{ rawLine ->
@@ -16145,13 +16235,13 @@ class ChatViewModel(
                     result.exitCode == (BASH_MISSING_SENTINEL shl 8)) && bashScript != null) {
                 OnDemandBash.markDisappeared()
                 val executor = OnDemandBash.Executor { c, t ->
-                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch).exitCode
+                    ExecutionCoordinator.execute(sessionId = dispatchSessionId, command = c, timeout = t, fsSessionId = fsSessionId, stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths).exitCode
                 }
                 val healed = OnDemandBash.ensureBash(context, executor)
                 command = if (healed is OnDemandBash.Outcome.Available) wrapForBash(bashScript!!) else bashScript!!
                 result = ExecutionCoordinator.execute(
                     sessionId = dispatchSessionId, command = command, timeout = timeoutSec * 1000L, fsSessionId = fsSessionId,
-                    stopEpoch = stopEpoch)
+                    stopEpoch = stopEpoch, approvedWritePaths = approvedWritePaths)
             }
 
             // Also scrub markers from the aggregated one-shot output and
@@ -18296,6 +18386,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             val initialProvider = currentProvider
             if (initialProvider == null) {
                 AppLogger.warning(TAG, "resumeQueueAfterCancel: no provider, dropping queue")
+                failDroppedQueuedCallbacks(_promptQueue.value.map { it.text }, "no provider to run queued callback")
                 _promptQueue.value = emptyList()
                 _messages.value = _messages.value.filterNot { it.isQueued }
                 return@launch

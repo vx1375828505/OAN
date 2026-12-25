@@ -53,7 +53,7 @@ class ConfigWriteGuardSourceTest {
 
     @Test
     fun `a removed entry is redacted before audit and MCP delete is not replayed`() {
-        assertTrue(bridge.contains("snapshotCollectionChild(r.collection, entryId).redactingSecrets()"))
+        assertTrue(bridge.contains("snapshotCollectionChild(r.collection, r.collectionChildId ?: entryId).redactingSecrets()"))
         assertTrue(bridge.contains("removeRevertPayload(coll.basePath, oldVal)"))
         assertTrue(bridge.contains("Removing '\${coll.basePath}' cannot be undone from the audit log."))
         assertFalse(

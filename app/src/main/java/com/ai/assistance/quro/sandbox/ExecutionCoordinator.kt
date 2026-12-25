@@ -222,6 +222,13 @@ object ExecutionCoordinator {
      */
     private val globalLock = Mutex()
 
+    /**
+     * [T-audit-formal-guard] 受正式稿保护的命令全局串行。快照/回滚无法区分
+     * 「本命令的未批准修改」与「另一会话同时的已批准修改」，并发跑会互相
+     * 回滚。可证明只读的命令不进这把锁，照常并发。
+     */
+    private val formalGuardLock = Mutex()
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }
@@ -235,7 +242,124 @@ object ExecutionCoordinator {
      * 3. Get or create PersistentShell (protected by globalLock on creation)
      * 4. Execute command
      */
+    /**
+     * [T-audit-formal-guard] Agent 的 shell 入口。传 [approvedWritePaths]
+     * （本轮 user_ask 批准 / 子代理 write_paths，guest 路径）时启用执行层
+     * 正式稿保护，见 [FormalMountGuard]：非只读命令先快照用户挂载树，
+     * 执行后回滚批准之外的变更——有限批准（一个可见路径）不能被未知命令
+     * 放大成整个挂载的写权限。快照做不到就 fail-closed 不执行。
+     *
+     * [approvedWritePaths] 为 null 表示不保护：用户自己的交互终端、调试
+     * RPC 等非 agent 入口走这条（用户本人操作自己的文件不需要批准）。
+     */
     suspend fun execute(
+        sessionId: String,
+        command: String,
+        timeout: Long = 600_000L,
+        lineCallback: ((String) -> Unit)? = null,
+        fsSessionId: String? = null,
+        stopEpoch: Long? = null,
+        approvedWritePaths: Set<String>? = null,
+    ): CommandResult {
+        if (approvedWritePaths == null || !FormalMountGuard.requiresGuard(command)) {
+            return executeInternal(sessionId, command, timeout, lineCallback, fsSessionId, stopEpoch)
+        }
+        val mounts = PRootKernel.bindMounts.entries
+            .filter { it.key.startsWith("/var/minis/mounts/") }
+            .map { FormalMountGuard.MountRoot(it.key, File(it.value)) }
+        if (mounts.isEmpty()) {
+            // 没有用户挂载就没有正式稿可护，命令照常执行。
+            return executeInternal(sessionId, command, timeout, lineCallback, fsSessionId, stopEpoch)
+        }
+        return formalGuardLock.withLock {
+            val backupParent = File(appContext.filesDir, "formal-mount-guard")
+            val stale = FormalMountGuard.staleBackups(backupParent)
+            val snapshot = try {
+                FormalMountGuard.capture(backupParent, mounts, approvedWritePaths)
+            } catch (e: FormalMountGuard.GuardException) {
+                com.ai.assistance.quro.logging.AppLogger.warning(
+                    TAG, "[formal-guard] snapshot failed, command not run: ${e.message}",
+                )
+                return@withLock CommandResult(
+                    output = "[正式稿保护] ${e.message}",
+                    exitCode = 126,
+                    durationMs = 0L,
+                )
+            }
+            var result: CommandResult? = null
+            var failure: Throwable? = null
+            try {
+                result = executeInternal(sessionId, command, timeout, lineCallback, fsSessionId, stopEpoch)
+            } catch (t: Throwable) {
+                failure = t
+            }
+            // 无论命令成功、失败还是被取消，都先回滚批准外变更再往外报。
+            // 回滚自身抛错也不能吞掉命令结果：转成 failures，备份保留供人工恢复。
+            val report = runCatching { snapshot.restoreUnauthorized() }.getOrElse { e ->
+                FormalMountGuard.RestoreReport(
+                    changedGuestPaths = emptyList(),
+                    failures = listOf("回滚过程异常：${e.message}"),
+                    backupDir = snapshot.backupDir,
+                )
+            }
+            snapshot.discard(report)
+            if (report.changedGuestPaths.isNotEmpty() || report.failures.isNotEmpty()) {
+                com.ai.assistance.quro.logging.AppLogger.warning(
+                    TAG,
+                    "[formal-guard] rolled back ${report.changedGuestPaths.size} unauthorized " +
+                        "change(s), failures=${report.failures.size}: " +
+                        report.changedGuestPaths.take(20).joinToString(", "),
+                )
+            }
+            failure?.let { throw it }
+            val base = result!!
+            val notes = buildList {
+                if (stale.isNotEmpty()) {
+                    add(
+                        "[正式稿保护] 发现 ${stale.size} 份上次进程中断留下的正式稿快照备份" +
+                            "（${stale.joinToString(", ") { it.absolutePath }}），未自动回滚，" +
+                            "请人工核对正式稿是否有未批准改动。",
+                    )
+                }
+                if (report.changedGuestPaths.isNotEmpty()) {
+                    val listed = report.changedGuestPaths.take(20).joinToString("、")
+                    val more = if (report.changedGuestPaths.size > 20) {
+                        " 等共 ${report.changedGuestPaths.size} 处"
+                    } else {
+                        ""
+                    }
+                    add(
+                        "[正式稿保护] 命令改动了批准范围之外的挂载文件，已全部回滚：$listed$more。" +
+                            "批准只覆盖已批准路径；要写这些位置请先 user_ask(confirm) 批准对应目录。",
+                    )
+                }
+                if (report.failures.isNotEmpty()) {
+                    add(
+                        "[正式稿保护] 以下变更回滚失败，备份保留在 ${report.backupDir.absolutePath}：" +
+                            report.failures.joinToString("；"),
+                    )
+                }
+            }
+            if (notes.isEmpty()) {
+                base
+            } else {
+                base.copy(
+                    output = (listOf(base.output) + notes).filter { it.isNotBlank() }.joinToString("\n"),
+                    // 回滚发生说明命令越了批准范围：哪怕命令本身退出 0，也按失败报，
+                    // 免得模型以为越权写入成功了。
+                    exitCode = if (report.changedGuestPaths.isNotEmpty() ||
+                        report.failures.isNotEmpty()
+                    ) {
+                        126
+                    } else {
+                        base.exitCode
+                    },
+                )
+            }
+        }
+    }
+
+    private suspend fun executeInternal(
         sessionId: String,
         command: String,
         timeout: Long = 600_000L,

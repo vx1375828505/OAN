@@ -202,6 +202,58 @@ class SubAgentTerminationTest {
         assertNull(store.record("c1")!!.delivery)
     }
 
+    @Test fun `delivery moves queued to received to processed, never backwards, duplicates idempotent`() {
+        val store = SubAgentTerminationStore(tempFile())
+        store.begin("c1", "j1", "p1", nowMs = 10)
+        store.end(SubAgentTermination("c1", "j1", "p1", Reason.COMPLETED, delivery = Delivery.PENDING, startedAtMs = 10, endedAtMs = 20))
+        // Processed cannot be claimed before consumption.
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals(Delivery.PENDING, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "waiting")
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "waiting") // duplicate: idempotent
+        assertEquals(Delivery.QUEUED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED) // queued is not processed
+        assertEquals(Delivery.QUEUED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "late duplicate") // never backwards
+        assertEquals(Delivery.RECEIVED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED) // duplicate completion: idempotent
+        store.setDeliveryForJob("j1", Delivery.FAILED, "late failure report")
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        assertEquals("processed is absorbing", Delivery.PROCESSED, store.record("c1")!!.delivery)
+    }
+
+    @Test fun `failed delivery can be retried to queued then received, failure is not processed`() {
+        val store = SubAgentTerminationStore(tempFile())
+        store.begin("c1", "j1", "p1", nowMs = 10)
+        store.end(SubAgentTermination("c1", "j1", "p1", Reason.COMPLETED, delivery = Delivery.PENDING, startedAtMs = 10, endedAtMs = 20))
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent did not accept")
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent did not accept") // duplicate failure idempotent
+        assertEquals(Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals("failure never counts as processed", Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "retry queued")
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent turn failed")
+        assertEquals(Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.RECEIVED) // real retry consumption
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals(Delivery.PROCESSED, store.record("c1")!!.delivery)
+    }
+
+    @Test fun `source - processed is set only by parent turn completion hooks`() {
+        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
+        assertTrue(vm.contains("finishedCallbackJobIds(queued.map { it.text })"))
+        assertTrue(vm.contains("Delivery.RECEIVED)"))
+        assertEquals("drain + immediate send completion hooks", 2,
+            Regex("Delivery\\.PROCESSED").findAll(vm).count())
+        // Drain hook: received on consume, processed after that loop returns.
+        assertTrue(vm.indexOf("Delivery.RECEIVED") < vm.indexOf("Delivery.PROCESSED"))
+        // Immediate-send hook: processed only after the turn returns normal.
+        assertTrue(vm.indexOf("send runAgentLoop RETURN normal") < vm.lastIndexOf("Delivery.PROCESSED"))
+    }
+
     @Test fun `capacity drops the oldest records and a corrupt file is tolerated`() {
         val f = tempFile()
         val store = SubAgentTerminationStore(f)
@@ -260,9 +312,12 @@ class SubAgentTerminationTest {
 
     @Test fun `source - the dispatcher records every delivery outcome`() {
         val app = ProductionSources.read("MinisApp.kt")
-        val d = app.substringAfter("AgentJobRegistry.followUpDispatcher = {").substringBefore("AgentCallbackLabels.install")
-        assertTrue(d.contains("\"Running\" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)"))
-        assertTrue(d.contains("\"Queued\" -> terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED"))
+        val d = app.substringAfter("AgentJobRegistry.followUpDeliverer = {").substringBefore("AgentCallbackLabels.install")
+        // Acceptance is reported back to the bus as true, refusal as false,
+        // so the outbox row is delivered only when the parent took the prompt.
+        assertTrue(d.contains("Delivery.RECEIVED"))
+        assertTrue(d.contains("FollowUpOutcome.QUEUED"))
+        assertTrue(d.contains("\"Queued\" -> {\n                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED"))
         assertTrue(d.contains("\"parent session no longer exists\""))
         assertEquals(3, Regex("Delivery\\.FAILED").findAll(d).count())
         assertTrue(app.contains("SubAgentTerminationStore.install(filesDir)"))
@@ -348,7 +403,7 @@ class SubAgentTerminationTest {
 
     @Test fun `status reports the iOS fields, the termination and a last-activity fallback`() {
         val t = SubAgentTermination("child", "j1", "parent", Reason.TOOL_ERROR, detail = "d", lastTool = "shell_execute",
-            lastToolStatus = "failed", lastToolSummary = "error", delivery = Delivery.DELIVERED, startedAtMs = 0, endedAtMs = 0)
+            lastToolStatus = "failed", lastToolSummary = "error", delivery = Delivery.RECEIVED, startedAtMs = 0, endedAtMs = 0)
         val data = SessionsOffloadHandler.statusData(session(), transcript, isRunning = false, termination = t)
         for (k in listOf("session_id", "title", "model_name", "is_running", "last_message", "last_tool", "updated_at",
             "last_tool_status", "last_tool_result", "parent_session_id", "termination_reason", "delivery_state")) {
@@ -359,7 +414,7 @@ class SubAgentTerminationTest {
         assertEquals("shell_execute \"Build the app\"", data.getString("last_tool"))
         assertEquals("failed", data.getString("last_tool_status"))
         assertEquals("tool_error", data.getString("termination_reason"))
-        assertEquals("delivered", data.getString("delivery_state"))
+        assertEquals("received", data.getString("delivery_state"))
         // No assistant text at all: the session's recorded last activity stands in.
         val toolOnly = listOf(transcript[0], row("a1", "assistant", """[{"type":"toolUse","value":{"toolUseId":"t1","name":"file_read","input":"{}"}}]"""))
         assertEquals("Read file", SessionsOffloadHandler.statusData(session("Read file"), toolOnly, true, null).getString("last_message"))

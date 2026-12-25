@@ -1,6 +1,7 @@
 package com.ai.assistance.quro.core.novel
 
 import java.io.File
+import java.nio.file.Files
 
 /**
  * [T-novel-workspace-sections] 工作区板块页的数据层：把一本书的项目目录读成一棵**只读**的树。
@@ -66,21 +67,42 @@ object WorkspaceSectionTree {
      */
     fun build(projectDir: File): List<Node> {
         if (!projectDir.isDirectory) return emptyList()
-        return childrenOf(projectDir, projectDir, depth = 0, parentReadOnly = false)
+        val (nodes, truncatedByCount) = childrenOf(projectDir, projectDir, depth = 0, parentReadOnly = false)
+        if (!truncatedByCount) return nodes
+        // 根层超限也要明示，不能让用户以为目录就这么多。
+        return nodes + Node(
+            name = "…（还有更多项未显示，单目录最多列 $MAX_CHILDREN 项）",
+            relativePath = "",
+            isDirectory = false,
+            depth = 0,
+            truncated = true,
+        )
     }
 
-    private fun childrenOf(dir: File, root: File, depth: Int, parentReadOnly: Boolean): List<Node> {
+    /** 返回 (节点列表, 是否因单目录上限截断)。软链接与越界项在列名前就挡掉，不暴露书外元数据。 */
+    private fun childrenOf(
+        dir: File,
+        root: File,
+        depth: Int,
+        parentReadOnly: Boolean,
+    ): Pair<List<Node>, Boolean> {
         val entries = dir.listFiles()
             ?.filterNot { it.name.startsWith(".") }
+            ?.filterNot { isSymlink(it) }
+            ?.filter { NovelFileSafety.isInside(root, it) }
             ?.sortedWith(entryOrder)
             .orEmpty()
-        return entries.take(MAX_CHILDREN).map { f ->
+        val nodes = entries.take(MAX_CHILDREN).map { f ->
             val rel = relativePath(f, root)
             if (f.isDirectory) {
                 val isText = depth == 0 && f.name in TEXT_DIR_NAMES
                 val ro = parentReadOnly || f.name in READ_ONLY_DIR_NAMES
                 val tooDeep = depth + 1 >= MAX_DEPTH
-                val kids = if (isText || tooDeep) emptyList() else childrenOf(f, root, depth + 1, ro)
+                val (kids, kidsTruncated) = if (isText || tooDeep) {
+                    emptyList<Node>() to false
+                } else {
+                    childrenOf(f, root, depth + 1, ro)
+                }
                 Node(
                     name = f.name,
                     relativePath = rel,
@@ -88,8 +110,7 @@ object WorkspaceSectionTree {
                     depth = depth,
                     isTextDir = isText,
                     readOnly = ro,
-                    truncated = (!isText && tooDeep && (f.listFiles()?.isNotEmpty() == true)) ||
-                        (f.listFiles()?.count { !it.name.startsWith(".") } ?: 0) > MAX_CHILDREN,
+                    truncated = (!isText && tooDeep && hasVisibleChildren(f, root)) || kidsTruncated,
                     children = kids,
                 )
             } else {
@@ -104,7 +125,17 @@ object WorkspaceSectionTree {
                 )
             }
         }
+        return nodes to (entries.size > MAX_CHILDREN)
     }
+
+    private fun hasVisibleChildren(dir: File, root: File): Boolean =
+        dir.listFiles()?.any {
+            !it.name.startsWith(".") && !isSymlink(it) && NovelFileSafety.isInside(root, it)
+        } == true
+
+    private fun isSymlink(file: File): Boolean = runCatching {
+        Files.isSymbolicLink(file.toPath())
+    }.getOrDefault(false)
 
     /**
      * 把查看页传来的相对路径还原成文件，**必须落在项目目录里面**。

@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Tylko ta postać</string>
     <string name="novel_graph_focus_exit">Pokaż wszystkie relacje</string>
     <string name="novel_graph_hidden_more">Ukryte postacie drugoplanowe: %1$d · pokaż wszystkie</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Rodzina</string>
+    <string name="novel_graph_kind_love">Miłość</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Przyjaciele</string>
+    <string name="novel_graph_kind_ally">Sojusznicy</string>
+    <string name="novel_graph_kind_superior">Hierarchia</string>
+    <string name="novel_graph_kind_rival">Rywale</string>
+    <string name="novel_graph_kind_enemy">Wrogowie</string>
+    <string name="novel_graph_kind_other">Inne</string>
+    <string name="novel_graph_role_protagonist">Główna postać</string>
+    <string name="novel_graph_role_major">Ważna postać</string>
+    <string name="novel_graph_role_supporting">Postać drugoplanowa</string>
+    <string name="novel_graph_role_minor">Postać epizodyczna</string>
+    <string name="novel_graph_generate">Niech AI utworzy</string>
+    <string name="novel_graph_regenerate">Utwórz ponownie z AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Utworzyć graf ponownie?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI przeczyta całą książkę od nowa i zastąpi obecny graf, używając twojego domyślnego modelu. Długa książka zajmie kilka minut.</string>
+    <string name="novel_graph_regenerate_confirm">Utwórz ponownie</string>
+    <string name="novel_graph_cancel">Anuluj</string>
+    <string name="novel_graph_running">AI czyta książkę i mapuje relacje…</string>
+    <string name="novel_graph_running_hint">Możesz opuścić tę stronę. Graf zaktualizuje się sam po zakończeniu.</string>
+    <string name="novel_graph_done">Gotowe</string>
+    <string name="novel_graph_failed">Nie udało się ukończyć: %1$s</string>
+    <string name="novel_graph_retry">Spróbuj ponownie</string>
+    <string name="novel_graph_no_model">Nie ma jeszcze modelu. Najpierw dodaj jeden w Ustawieniach.</string>
+    <string name="novel_graph_empty_title">Nie ma jeszcze relacji</string>
+    <string name="novel_graph_empty_body">Pozwól AI przeczytać całą książkę i zmapować postacie. Potem będzie aktualizować graf przy każdym rozdziale.</string>
+    <string name="novel_graph_fit">Dopasuj do ekranu</string>
+    <string name="novel_graph_search">Szukaj</string>
+    <string name="novel_graph_close">Zamknij</string>
+    <string name="novel_graph_relations_count">Relacje: %1$d</string>
+    <string name="novel_graph_aka">Także %1$s</string>
+    <string name="novel_graph_strength">Siła %1$d</string>
+    <string name="novel_graph_evidence">Źródło: %1$s</string>
+    <string name="novel_graph_canvas_desc">Graf relacji postaci</string>
+    <string name="novel_graph_filter_clear">Wszystkie</string>
 </resources>

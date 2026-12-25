@@ -48,6 +48,7 @@ data class InstalledPluginItem(
     val installedAtMs: Long,
     val installDir: File,
     val entry: PluginEntrySpec?,
+    val installTxId: String? = null,
 ) {
     val hasDisplayUi: Boolean get() = entry?.kind?.hasDisplayUi == true
 
@@ -65,13 +66,43 @@ data class InstalledPluginItem(
 data class ActivePluginCheckDialog(
     val pendingId: String,
     val verdict: PluginCheckVerdict,
-)
+    val packageSha256: String? = null,
+    val source: PluginImportSource? = null,
+    val existingVersion: String? = null,
+    val requiredCapabilities: List<String> = emptyList(),
+    val entryDescription: String? = null,
+) {
+    val isReplacement: Boolean get() = existingVersion != null
+    val isDowngrade: Boolean
+        get() {
+            val old = existingVersion ?: return false
+            val new = verdict.pluginVersion ?: return false
+            return comparePluginVersions(new, old) < 0
+        }
+}
+
+/** Numeric dotted-version comparison; non-numeric segments compare lexically. */
+internal fun comparePluginVersions(a: String, b: String): Int {
+    val aParts = a.trim().split('.', '-', '_')
+    val bParts = b.trim().split('.', '-', '_')
+    for (i in 0 until maxOf(aParts.size, bParts.size)) {
+        val x = aParts.getOrElse(i) { "0" }
+        val y = bParts.getOrElse(i) { "0" }
+        val xn = x.toLongOrNull()
+        val yn = y.toLongOrNull()
+        val cmp = if (xn != null && yn != null) xn.compareTo(yn) else x.compareTo(y)
+        if (cmp != 0) return cmp
+    }
+    return 0
+}
 
 data class PluginRegistrySnapshot(
     val pending: List<PendingPluginItem> = emptyList(),
     val installed: List<InstalledPluginItem> = emptyList(),
     val activeDialog: ActivePluginCheckDialog? = null,
     val checkingPendingId: String? = null,
+    val installingPendingId: String? = null,
+    val installRecoveryBlocked: Boolean = false,
 ) {
     /**
      * Plugins rendered inside Sidebar -> More: only installed plugins that declare
@@ -99,12 +130,16 @@ class PluginManager(
     val installedDir: File = File(baseDir, "installed")
     private val registryFile: File = File(baseDir, "registry.json")
     private val txJournalFile: File = File(baseDir, TX_JOURNAL_FILE_NAME)
+    private val uninstallJournalFile: File = File(baseDir, UNINSTALL_JOURNAL_FILE_NAME)
 
     private val lock = Any()
     private var nextSequence: Long = 1L
     private val pendingItems = mutableListOf<PendingPluginItem>()
     private val installedItems = mutableListOf<InstalledPluginItem>()
     private val approvedChecks = mutableMapOf<String, ApprovedCheck>()
+    private val deletedPendingFileNames = mutableSetOf<String>()
+    private val activeImportTempNames = mutableSetOf<String>()
+    private var installRecoveryBlocked = false
 
     private data class ApprovedCheck(
         val pendingId: String,
@@ -123,6 +158,7 @@ class PluginManager(
         val installedAtMs: Long,
         val pendingFileName: String? = null,
         val pendingSha256: String? = null,
+        val txId: String? = null,
     ) {
         fun toJson(): JSONObject = JSONObject().apply {
             put("pluginId", pluginId)
@@ -134,6 +170,7 @@ class PluginManager(
             put("installedAtMs", installedAtMs)
             if (pendingFileName != null) put("pendingFileName", pendingFileName)
             if (pendingSha256 != null) put("pendingSha256", pendingSha256)
+            if (txId != null) put("txId", txId)
         }
 
         companion object {
@@ -144,6 +181,7 @@ class PluginManager(
                 val backupDirName = obj.optString("backupDirName", "").trim().takeIf { it.isNotEmpty() }
                 val pendingFileName = obj.optString("pendingFileName", "").trim().takeIf { it.isNotEmpty() }
                 val pendingSha256 = obj.optString("pendingSha256", "").trim().takeIf { it.isNotEmpty() }
+                val txId = obj.optString("txId", "").trim().takeIf { it.isNotEmpty() }
                 if (!PluginFormat.isValidPluginId(pluginId)) return null
                 if (!isSafeChildDirName(targetDirName) || targetDirName != pluginId) return null
                 if (!isSafeChildDirName(stagingDirName) || !stagingDirName.startsWith(STAGING_PREFIX)) return null
@@ -163,6 +201,7 @@ class PluginManager(
                     installedAtMs = obj.optLong("installedAtMs", -1L),
                     pendingFileName = pendingFileName,
                     pendingSha256 = pendingSha256,
+                    txId = txId,
                 )
             }
         }
@@ -179,6 +218,9 @@ class PluginManager(
             if (recoverInstallTransactionsLocked()) {
                 loadRegistryLocked()
             }
+            if (recoverUninstallTransactionLocked()) {
+                loadRegistryLocked()
+            }
             scanPendingDirectoryLocked()
             publishStateLocked()
         }
@@ -192,7 +234,14 @@ class PluginManager(
     ): PendingPluginItem? {
         if (!PluginFormat.isSupportedFileName(displayFileName)) return null
         pendingDir.mkdirs()
+        synchronized(lock) {
+            // Pending quota: bound count and total bytes so repeated browser
+            // downloads cannot pile up storage without limit.
+            if (pendingItems.size >= MAX_PENDING_ITEMS) return null
+            if (pendingTotalBytesLocked() >= MAX_PENDING_TOTAL_BYTES) return null
+        }
         val tempFile = File(pendingDir, ".import-${UUID.randomUUID()}.tmp")
+        synchronized(lock) { activeImportTempNames += tempFile.name }
         return try {
             var written = 0L
             FileOutputStream(tempFile).use { fos ->
@@ -201,7 +250,10 @@ class PluginManager(
                     val read = input.read(buf)
                     if (read <= 0) break
                     written += read
-                    if (written > PluginFormat.MAX_PACKAGE_BYTES) {
+                    val quotaLeft = synchronized(lock) {
+                        MAX_PENDING_TOTAL_BYTES - pendingTotalBytesLocked()
+                    }
+                    if (written > PluginFormat.MAX_PACKAGE_BYTES || written > quotaLeft) {
                         tempFile.delete()
                         return null
                     }
@@ -218,6 +270,8 @@ class PluginManager(
         } catch (_: Exception) {
             tempFile.delete()
             null
+        } finally {
+            synchronized(lock) { activeImportTempNames -= tempFile.name }
         }
     }
 
@@ -256,7 +310,17 @@ class PluginManager(
         val pending = synchronized(lock) {
             val found = pendingItems.firstOrNull { it.pendingId == pendingId }
                 ?: throw IllegalArgumentException("Pending plugin not found: $pendingId")
-            _state.value = _state.value.copy(checkingPendingId = pendingId)
+            val busyWith = _state.value.checkingPendingId
+            check(busyWith == null || busyWith == pendingId) {
+                "Another plugin check is already in progress."
+            }
+            check(_state.value.installingPendingId == null) {
+                "A plugin install is already in progress."
+            }
+            // A new check invalidates any earlier approval/dialog so a stale
+            // approval can never be confirmed against a different package.
+            approvedChecks.clear()
+            _state.value = _state.value.copy(checkingPendingId = pendingId, activeDialog = null)
             found
         }
 
@@ -264,7 +328,23 @@ class PluginManager(
         try {
             val inspection = PluginPackageReader.inspectPackage(pending.packageFile)
             val verdict = PluginCompatibilityChecker.evaluate(inspection, host, aiInspector)
-            val dialog = ActivePluginCheckDialog(pendingId = pendingId, verdict = verdict)
+            val validInspection = inspection as? PluginPackageReader.PackageInspection.Valid
+            val dialog = synchronized(lock) {
+                ActivePluginCheckDialog(
+                    pendingId = pendingId,
+                    verdict = verdict,
+                    packageSha256 = validInspection?.sha256 ?: pending.sha256,
+                    source = pending.source,
+                    existingVersion = verdict.pluginId?.let { id ->
+                        installedItems.firstOrNull { it.pluginId == id }?.version
+                    },
+                    requiredCapabilities = validInspection?.manifest?.compatibility
+                        ?.requiredCapabilities?.sorted().orEmpty(),
+                    entryDescription = validInspection?.manifest?.entry?.let { entry ->
+                        "${entry.kind.wireName}: ${entry.path}"
+                    },
+                )
+            }
 
             synchronized(lock) {
                 if (verdict.available && inspection is PluginPackageReader.PackageInspection.Valid) {
@@ -312,9 +392,28 @@ class PluginManager(
      * Uses a durable `install-tx.json` journal, atomic same-directory renames, and
      * persist-before-cleanup so crashes or registry write failures never lose an existing install.
      */
-    fun confirmInstall(pendingId: String): InstalledPluginItem = synchronized(lock) {
+    fun confirmInstall(pendingId: String): InstalledPluginItem {
+        synchronized(lock) {
+            check(_state.value.installingPendingId == null) {
+                "A plugin install is already in progress."
+            }
+            _state.value = _state.value.copy(installingPendingId = pendingId)
+        }
+        try {
+            return confirmInstallLocked(pendingId)
+        } finally {
+            synchronized(lock) {
+                if (_state.value.installingPendingId == pendingId) {
+                    _state.value = _state.value.copy(installingPendingId = null)
+                }
+            }
+        }
+    }
+
+    private fun confirmInstallLocked(pendingId: String): InstalledPluginItem = synchronized(lock) {
         check(!txJournalFile.exists()) {
-            "Previous plugin install transaction has not been recovered yet."
+            "Previous plugin install transaction has not been recovered yet. " +
+                "Use the recovery action in plugin settings if this persists."
         }
         val pending = pendingItems.firstOrNull { it.pendingId == pendingId }
             ?: throw IllegalStateException("Pending plugin not found: $pendingId")
@@ -337,6 +436,7 @@ class PluginManager(
         val stagingDir = File(installedDir, stagingDirName)
         val backupDir = backupDirName?.let { File(installedDir, it) }
 
+        val installTxId = UUID.randomUUID().toString()
         val nextSequenceValue = if (existing != null) nextSequence else nextSequence + 1L
         val sequence = existing?.installSequence ?: nextSequence
         val installedAtMs = clock()
@@ -349,6 +449,7 @@ class PluginManager(
             installedAtMs = installedAtMs,
             installDir = targetDir,
             entry = manifest.entry,
+            installTxId = installTxId,
         )
 
         // 1) Extract into isolated staging directory first; failures leave any existing install intact.
@@ -388,6 +489,7 @@ class PluginManager(
             installedAtMs = installedAtMs,
             pendingFileName = trackedPendingFileName,
             pendingSha256 = currentSha,
+            txId = installTxId,
         )
         try {
             atomicWriteTextFile(txJournalFile, journal.toJson().toString(2))
@@ -455,6 +557,8 @@ class PluginManager(
             installed = installedItems.toList(),
             activeDialog = null,
             checkingPendingId = null,
+            installingPendingId = pendingId,
+            installRecoveryBlocked = installRecoveryBlocked,
         )
 
         // Optional test hook simulating process crash AFTER registry commit and BEFORE cleanup.
@@ -514,17 +618,182 @@ class PluginManager(
      */
     fun uninstall(pluginId: String): Boolean = synchronized(lock) {
         val target = installedItems.firstOrNull { it.pluginId == pluginId } ?: return false
+        if (uninstallJournalFile.exists()) return false
         runCatching { runtimeStopper.onStopPlugin(pluginId) }
-        val root = installedDir.canonicalFile
-        val targetCanonical = target.installDir.canonicalFile
-        if (targetCanonical.path.startsWith(root.path + File.separator)) {
-            targetCanonical.deleteRecursively()
+        val root = runCatching { installedDir.canonicalFile }.getOrNull() ?: return false
+        val targetCanonical = runCatching { target.installDir.canonicalFile }.getOrNull() ?: return false
+        if (!targetCanonical.path.startsWith(root.path + File.separator)) return false
+
+        // Transactional order: journal -> rename aside -> persist registry ->
+        // delete backup -> delete journal. Any failure before the registry
+        // commit restores the directory; a crash is reconciled on startup.
+        val backupDirName = "$UNINSTALL_BACKUP_PREFIX${UUID.randomUUID()}"
+        val backupDir = File(installedDir, backupDirName)
+        val journalJson = JSONObject().apply {
+            put("pluginId", pluginId)
+            put("backupDirName", backupDirName)
         }
-        installedItems.removeAll { it.pluginId == pluginId }
-        persistRegistryLocked()
+        try {
+            atomicWriteTextFile(uninstallJournalFile, journalJson.toString(2))
+        } catch (_: Throwable) {
+            return false
+        }
+        var movedAside = false
+        if (targetCanonical.exists()) {
+            movedAside = moveDirectoryAtomic(targetCanonical, backupDir)
+            if (!movedAside) {
+                runCatching { uninstallJournalFile.delete() }
+                return false
+            }
+        }
+        val nextInstalled = installedItems.filterNot { it.pluginId == pluginId }
+        try {
+            persistRegistrySnapshotLocked(
+                sequenceValue = nextSequence,
+                pendingSnapshot = pendingItems,
+                installedSnapshot = nextInstalled,
+            )
+        } catch (_: Throwable) {
+            if (movedAside) moveDirectoryAtomic(backupDir, targetCanonical)
+            if (!backupDir.exists()) runCatching { uninstallJournalFile.delete() }
+            return false
+        }
+        installedItems.clear()
+        installedItems.addAll(nextInstalled)
+        publishStateLocked()
+        val backupCleaned = if (backupDir.exists()) {
+            runCatching { backupDir.deleteRecursively() }.getOrDefault(false) || !backupDir.exists()
+        } else {
+            true
+        }
+        if (backupCleaned) runCatching { uninstallJournalFile.delete() }
+        true
+    }
+
+    private fun recoverUninstallTransactionLocked(): Boolean {
+        if (!uninstallJournalFile.exists()) return false
+        val obj = runCatching {
+            JSONObject(uninstallJournalFile.readText(Charsets.UTF_8))
+        }.getOrNull() ?: return false
+        val pluginId = obj.optString("pluginId", "").trim()
+        val backupDirName = obj.optString("backupDirName", "").trim()
+        if (!PluginFormat.isValidPluginId(pluginId)) return false
+        if (!isSafeChildDirName(backupDirName) || !backupDirName.startsWith(UNINSTALL_BACKUP_PREFIX)) {
+            return false
+        }
+        val targetDir = File(installedDir, pluginId)
+        val backupDir = File(installedDir, backupDirName)
+        val stillInstalled = installedItems.any { it.pluginId == pluginId }
+        return if (stillInstalled) {
+            // Registry never committed the uninstall: restore the directory.
+            if (!targetDir.exists() && backupDir.exists()) {
+                val restored = moveDirectoryAtomic(backupDir, targetDir)
+                if (restored) runCatching { uninstallJournalFile.delete() }
+                restored
+            } else {
+                if (!backupDir.exists()) runCatching { uninstallJournalFile.delete() }
+                false
+            }
+        } else {
+            // Registry committed: finish deleting the backup.
+            val cleaned = if (backupDir.exists()) {
+                runCatching { backupDir.deleteRecursively() }.getOrDefault(false) || !backupDir.exists()
+            } else {
+                true
+            }
+            if (cleaned) runCatching { uninstallJournalFile.delete() }
+            false
+        }
+    }
+
+    /**
+     * Delete/reject a pending package. The registry (including a tombstone for
+     * the file name) is persisted before the file is removed, so a failed file
+     * deletion can never resurrect the package as pending on the next scan.
+     */
+    fun deletePending(pendingId: String): Boolean = synchronized(lock) {
+        val target = pendingItems.firstOrNull { it.pendingId == pendingId } ?: return false
+        val nextPending = pendingItems.filterNot { it.pendingId == pendingId }
+        val fileName = target.packageFile.name
+        val trackTombstone = isSafeChildDirName(fileName) &&
+            PluginFormat.isSupportedFileName(fileName)
+        if (trackTombstone) deletedPendingFileNames += fileName
+        try {
+            persistRegistrySnapshotLocked(
+                sequenceValue = nextSequence,
+                pendingSnapshot = nextPending,
+                installedSnapshot = installedItems,
+            )
+        } catch (_: Throwable) {
+            if (trackTombstone) deletedPendingFileNames -= fileName
+            return false
+        }
+        pendingItems.clear()
+        pendingItems.addAll(nextPending)
+        approvedChecks.remove(pendingId)
+        if (_state.value.activeDialog?.pendingId == pendingId) {
+            _state.value = _state.value.copy(activeDialog = null)
+        }
+        publishStateLocked()
+        if (deletePendingFileSafely(target.packageFile) && trackTombstone) {
+            deletedPendingFileNames -= fileName
+            runCatching { persistRegistryLocked() }
+        }
+        true
+    }
+
+    /**
+     * Explicit user-driven repair for a corrupt install journal: the corrupt
+     * journal is preserved under a quarantine name (backups are never deleted)
+     * and installs are unblocked. Returns false when there is no corrupt journal.
+     */
+    fun repairCorruptInstallJournal(): Boolean = synchronized(lock) {
+        if (uninstallJournalFile.exists()) {
+            val uninstallObj = runCatching {
+                JSONObject(uninstallJournalFile.readText(Charsets.UTF_8))
+            }.getOrNull()
+            val uninstallValid = uninstallObj != null &&
+                PluginFormat.isValidPluginId(uninstallObj.optString("pluginId", "").trim()) &&
+                isSafeChildDirName(uninstallObj.optString("backupDirName", "").trim())
+            if (!uninstallValid) {
+                val quarantine = File(baseDir, "uninstall-tx.corrupt-${clock()}.json")
+                if (!uninstallJournalFile.renameTo(quarantine)) return false
+                if (!txJournalFile.exists()) {
+                    installRecoveryBlocked = false
+                    publishStateLocked()
+                    return true
+                }
+            }
+        }
+        if (!txJournalFile.exists()) return false
+        val journal = runCatching {
+            InstallTxJournal.fromJson(JSONObject(txJournalFile.readText(Charsets.UTF_8)))
+        }.getOrNull()
+        if (journal != null) return false
+        val quarantine = File(baseDir, "install-tx.corrupt-${clock()}.json")
+        if (!txJournalFile.renameTo(quarantine)) return false
+        installRecoveryBlocked = false
         publishStateLocked()
         true
     }
+
+    /** Retry startup recovery for a valid-but-unrecovered install journal. */
+    fun retryInstallRecovery(): Boolean = synchronized(lock) {
+        if (!txJournalFile.exists()) {
+            installRecoveryBlocked = false
+            publishStateLocked()
+            return true
+        }
+        loadRegistryLocked()
+        val restored = recoverInstallTransactionsLocked()
+        if (restored) loadRegistryLocked()
+        scanPendingDirectoryLocked()
+        publishStateLocked()
+        !txJournalFile.exists()
+    }
+
+    private fun pendingTotalBytesLocked(): Long =
+        pendingItems.sumOf { runCatching { it.packageFile.length() }.getOrDefault(0L) }
 
     fun moreToolsPlugins(): List<InstalledPluginItem> = _state.value.moreToolsPlugins()
 
@@ -544,16 +813,53 @@ class PluginManager(
         } else {
             safeBaseName
         }
-        val destFile = File(pendingDir, destName)
+        // Resolve the destination without ever silently dropping a different
+        // package: an existing file is reused only when its SHA-256 matches;
+        // a hash-prefix collision gets a longer unique name instead.
+        var destFile = File(pendingDir, destName)
         if (destFile.exists()) {
-            tempFile.delete()
+            val existingSha = runCatching {
+                PluginPackageReader.computeSha256(destFile)
+            }.getOrNull()
+            if (sha256 != null && existingSha == sha256) {
+                tempFile.delete()
+            } else {
+                val stem = destName.dropLast(PluginFormat.EXTENSION_DOT.length)
+                var attempt = 0
+                do {
+                    attempt++
+                    val suffix = if (sha256 != null && attempt == 1) {
+                        sha256.take(16)
+                    } else {
+                        UUID.randomUUID().toString().take(8)
+                    }
+                    destFile = File(pendingDir, "$stem-$suffix${PluginFormat.EXTENSION_DOT}")
+                } while (destFile.exists())
+                if (!tempFile.renameTo(destFile)) {
+                    tempFile.copyTo(destFile, overwrite = false)
+                    tempFile.delete()
+                }
+            }
         } else if (!tempFile.renameTo(destFile)) {
-            tempFile.copyTo(destFile, overwrite = true)
+            tempFile.copyTo(destFile, overwrite = false)
             tempFile.delete()
         }
 
         val item = buildPendingItem(destFile, displayFileName, source, sha256)
         synchronized(lock) {
+            if (pendingItems.size >= MAX_PENDING_ITEMS ||
+                pendingTotalBytesLocked() > MAX_PENDING_TOTAL_BYTES
+            ) {
+                // Quota filled while importing: do not keep the extra package.
+                val alreadyTracked = pendingItems.any {
+                    it.packageFile.canonicalPath == destFile.canonicalPath
+                }
+                if (!alreadyTracked) {
+                    runCatching { destFile.delete() }
+                    return null
+                }
+            }
+            deletedPendingFileNames -= destFile.name
             val existingIdx = pendingItems.indexOfFirst {
                 it.packageFile.canonicalPath == destFile.canonicalPath ||
                     (sha256 != null && it.sha256 == sha256)
@@ -606,6 +912,14 @@ class PluginManager(
 
     private fun scanPendingDirectoryLocked() {
         pendingDir.mkdirs()
+        // Clean crash-leftover import temp files (never one being written now).
+        pendingDir.listFiles()?.forEach { child ->
+            if (child.isFile && child.name.startsWith(".import-") &&
+                child.name.endsWith(".tmp") && child.name !in activeImportTempNames
+            ) {
+                runCatching { child.delete() }
+            }
+        }
         pendingItems.removeAll { !it.packageFile.isFile }
         val knownPaths = pendingItems.map { it.packageFile.canonicalPath }.toMutableSet()
         val files = pendingDir.listFiles()
@@ -614,6 +928,13 @@ class PluginManager(
             .orEmpty()
 
         for (file in files) {
+            if (file.name in deletedPendingFileNames) {
+                // Tombstoned by deletePending: retry removal, never resurrect.
+                if (deletePendingFileSafely(file)) {
+                    deletedPendingFileNames -= file.name
+                }
+                continue
+            }
             val canonical = file.canonicalPath
             if (canonical in knownPaths) continue
             val sha = runCatching { PluginPackageReader.computeSha256(file) }.getOrNull()
@@ -628,6 +949,14 @@ class PluginManager(
         if (!registryFile.isFile) return
         val obj = runCatching { JSONObject(registryFile.readText(Charsets.UTF_8)) }.getOrNull() ?: return
         nextSequence = obj.optLong("nextSequence", 1L).coerceAtLeast(1L)
+        deletedPendingFileNames.clear()
+        val deletedArr = obj.optJSONArray("deletedPendingFiles") ?: JSONArray()
+        for (i in 0 until deletedArr.length()) {
+            val name = deletedArr.optString(i, "").trim()
+            if (isSafeChildDirName(name) && PluginFormat.isSupportedFileName(name)) {
+                deletedPendingFileNames += name
+            }
+        }
 
         val pendingRoot = runCatching { pendingDir.canonicalFile }.getOrNull()
         val pendingPrefix = pendingRoot?.let { it.path + File.separator }
@@ -672,6 +1001,7 @@ class PluginManager(
                 installedAtMs = row.optLong("installedAtMs", 0L),
                 installDir = dir,
                 entry = PluginEntrySpec.fromJson(row.optJSONObject("entry")),
+                installTxId = row.optString("installTxId", "").takeIf { it.isNotBlank() },
             )
         }
         installedItems.sortBy { it.installSequence }
@@ -743,6 +1073,7 @@ class PluginManager(
             if (journal == null) {
                 // Corrupt/unreadable journal: never delete any backup directories blindly.
                 preserveBackups = true
+                installRecoveryBlocked = true
             } else {
                 activeStagingName = journal.stagingDirName
                 activeBackupName = journal.backupDirName
@@ -750,10 +1081,15 @@ class PluginManager(
                 val targetDir = File(installedDir, journal.targetDirName)
                 val stagingDir = File(installedDir, journal.stagingDirName)
                 val backupDir = journal.backupDirName?.let { File(installedDir, it) }
-                val registryCommitted = installedItems.any {
-                    it.pluginId == journal.pluginId &&
-                        it.installedAtMs == journal.installedAtMs &&
-                        it.version == journal.newVersion
+                val registryCommitted = installedItems.any { item ->
+                    item.pluginId == journal.pluginId && if (journal.txId != null) {
+                        // Strong identity: the exact transaction that committed.
+                        item.installTxId == journal.txId
+                    } else {
+                        // Legacy journals without a txId fall back to version+time.
+                        item.installedAtMs == journal.installedAtMs &&
+                            item.version == journal.newVersion
+                    }
                 }
 
                 val backupExists = backupDir?.exists() == true
@@ -826,9 +1162,11 @@ class PluginManager(
 
                 if (recovered) {
                     runCatching { txJournalFile.delete() }
+                    installRecoveryBlocked = false
                 } else {
                     // Recovery failed: preserve journal and backups for safe manual/next-boot recovery.
                     preserveBackups = true
+                    installRecoveryBlocked = true
                 }
             }
         }
@@ -866,6 +1204,10 @@ class PluginManager(
         val obj = JSONObject().apply {
             put("nextSequence", sequenceValue)
             put(
+                "deletedPendingFiles",
+                JSONArray().apply { deletedPendingFileNames.sorted().forEach { put(it) } },
+            )
+            put(
                 "pending",
                 JSONArray().apply {
                     pendingSnapshot.forEach { p ->
@@ -898,6 +1240,7 @@ class PluginManager(
                                 put("installSequence", ins.installSequence)
                                 put("installedAtMs", ins.installedAtMs)
                                 if (ins.entry != null) put("entry", ins.entry.toJson())
+                                if (ins.installTxId != null) put("installTxId", ins.installTxId)
                             },
                         )
                     }
@@ -911,6 +1254,7 @@ class PluginManager(
         _state.value = _state.value.copy(
             pending = pendingItems.toList(),
             installed = installedItems.sortedBy { it.installSequence },
+            installRecoveryBlocked = installRecoveryBlocked,
         )
     }
 
@@ -926,8 +1270,12 @@ class PluginManager(
     companion object {
         private const val BASE_DIR_NAME = "oao-plugins"
         internal const val TX_JOURNAL_FILE_NAME = "install-tx.json"
+        internal const val UNINSTALL_JOURNAL_FILE_NAME = "uninstall-tx.json"
         internal const val STAGING_PREFIX = ".staging-"
         internal const val BACKUP_PREFIX = ".backup-"
+        internal const val UNINSTALL_BACKUP_PREFIX = ".uninstall-backup-"
+        internal const val MAX_PENDING_ITEMS = 20
+        internal const val MAX_PENDING_TOTAL_BYTES = 128L * 1024L * 1024L
 
         internal fun isSafeChildDirName(name: String): Boolean =
             name.isNotBlank() &&

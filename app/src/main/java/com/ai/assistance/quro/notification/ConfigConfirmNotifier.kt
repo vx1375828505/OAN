@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.ai.assistance.quro.MainActivity
 import com.ai.assistance.quro.R
+import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.confirm.PendingConfigChange
 import com.ai.assistance.quro.data.repository.BackgroundSettingsRepository
 import com.ai.assistance.quro.logging.AppLogger
@@ -61,8 +62,11 @@ class ConfigConfirmNotifier(
 
         // Show the caption (e.g. "Update multi-model writing workflow: …") so
         // the user gets the gist without opening the app; fall back to a
-        // row-count summary when there's no caption. Mirrors iOS.
-        val caption = change.caption?.trim().orEmpty()
+        // row-count summary when there's no caption. Mirrors iOS. The
+        // caption is caller-supplied free text and this notification can
+        // surface on the lock screen, so embedded credentials are masked
+        // and the text is truncated before it is shown.
+        val caption = change.caption?.let { ConfigValue.sanitizeCaption(it) }.orEmpty()
         val body = when {
             caption.isNotEmpty() -> caption
             change.items.size > 1 ->

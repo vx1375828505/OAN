@@ -47,6 +47,36 @@ interface ConfigCollection {
     /** Remove a child. Throws on missing id or non-removable. */
     fun remove(id: String)
 
+    /**
+     * Semantic validation of an `add` payload WITHOUT writing, run by the
+     * bridge BEFORE the confirmation dialog so an invalid payload is
+     * refused up front instead of failing at apply time (after the user
+     * approved, possibly after an irreversible step in the same batch
+     * landed). Throw [ConfigError] to refuse; return the explicit child
+     * id when the payload names one, else null. The default accepts:
+     * collections whose add() can fail on state only they can see
+     * (a `$$ENV` reference resolving, a duplicate natural key, a count
+     * limit, an enum token) override this. [add] still validates again
+     * at apply — state may have moved while confirmation was pending.
+     * Must not write, and must not produce user-visible side effects
+     * (warnings, logs of secrets) for a change that may never happen.
+     */
+    fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext = ConfigValidationContext(),
+    ): String? = null
+
+    /**
+     * Semantic validation of a `remove` WITHOUT writing, run before the
+     * confirmation dialog under the same contract as [validateAdd]:
+     * throw [ConfigError] to refuse removing [id]. The default accepts.
+     */
+    fun validateRemove(
+        id: String,
+        context: ConfigValidationContext = ConfigValidationContext(),
+    ) {
+    }
+
     // [T-config-readable] Human-readable descriptions — no defaults, so a new
     // collection does not compile until it says how it reads. Mirrors iOS.
 
@@ -70,3 +100,22 @@ interface ConfigCollection {
     /** Sentences describing a `remove`, rendered BEFORE the removal. */
     fun readableForRemove(id: String): List<ReadableLine>
 }
+
+/**
+ * What earlier rows of the same batch will have done by the time this
+ * row applies, so pre-confirmation validation judges the planned state
+ * rather than only the current one: a remove-then-re-add of the same
+ * entry, or removing one sub agent to make room for another, must not
+ * be refused for colliding with the entry the batch itself removes.
+ *
+ * Null fields mean "no batch context" (a standalone validation): judge
+ * the current state alone.
+ */
+data class ConfigValidationContext(
+    /** This collection's child ids after earlier batch rows, if known. */
+    val plannedChildIds: Set<String>? = null,
+    /** This collection's child count after earlier batch rows, if known. */
+    val plannedChildCount: Int? = null,
+    /** Env var names earlier batch rows remove (env vars cannot be added). */
+    val plannedEnvVarRemoves: Set<String> = emptySet(),
+)

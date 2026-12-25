@@ -73,16 +73,25 @@ data class SubAgentTermination(
         INLINE("inline"),
         /** Background mode: finished, the callback has not reached the parent yet. */
         PENDING("pending"),
-        /** Background mode: the callback started a turn in the parent. */
-        DELIVERED("delivered"),
-        /** Background mode: accepted into the parent's prompt queue. */
+        /** Background mode: accepted into the parent's prompt queue only.
+         *  NOT received: no parent turn has consumed it yet. */
         QUEUED("queued"),
+        /** Background mode: the parent actually consumed/started a turn
+         *  with the callback. Not yet processed to completion. */
+        RECEIVED("received"),
+        /** Background mode: the parent turn that consumed the callback
+         *  completed. Only a turn-completion hook may set this. */
+        PROCESSED("processed"),
+        /** Legacy alias kept for source/history compatibility: old records
+         *  wrote "delivered" when a parent turn started, i.e. RECEIVED.
+         *  New code must use RECEIVED; fromWire maps "delivered" there. */
+        DELIVERED("delivered"),
         /** Background mode: the callback could not be delivered. */
         FAILED("failed"),
         ;
 
         companion object {
-            fun fromWire(v: String?): Delivery? = entries.firstOrNull { it.wire == v }
+            fun fromWire(v: String?): Delivery? = if (v == "delivered") RECEIVED else entries.firstOrNull { it.wire == v }
         }
     }
 
@@ -412,12 +421,38 @@ class SubAgentTerminationStore(private val file: java.io.File?) {
         save()
     }
 
-    /** [setDelivery] for the record written by job [jobId], wherever it lives. */
+    /** [setDelivery] for the record written by job [jobId], wherever it lives.
+     *  Transitions are monotonic and idempotent: a duplicate or late report
+     *  can never move a receipt backwards (queued after received, failed
+     *  after processed), and PROCESSED is absorbing. FAILED may still be
+     *  superseded by a real retry that queues/receives. Legacy DELIVERED
+     *  normalises to RECEIVED. */
     @Synchronized fun setDeliveryForJob(jobId: String, delivery: SubAgentTermination.Delivery, detail: String? = null) {
         val t = records.values.firstOrNull { it.jobId == jobId } ?: return
-        records[t.sessionId] = t.copy(delivery = delivery, deliveryDetail = detail)
+        val next = if (delivery == SubAgentTermination.Delivery.DELIVERED) SubAgentTermination.Delivery.RECEIVED else delivery
+        val cur = t.delivery
+        val allowed = when {
+            cur == next -> true
+            cur == SubAgentTermination.Delivery.PROCESSED -> false
+            next == SubAgentTermination.Delivery.PROCESSED ->
+                cur == SubAgentTermination.Delivery.RECEIVED || cur == SubAgentTermination.Delivery.DELIVERED
+            next == SubAgentTermination.Delivery.RECEIVED ->
+                cur == null || cur == SubAgentTermination.Delivery.PENDING ||
+                    cur == SubAgentTermination.Delivery.QUEUED || cur == SubAgentTermination.Delivery.FAILED
+            next == SubAgentTermination.Delivery.QUEUED ->
+                cur == null || cur == SubAgentTermination.Delivery.PENDING || cur == SubAgentTermination.Delivery.FAILED
+            next == SubAgentTermination.Delivery.FAILED -> true
+            else -> cur == null
+        }
+        if (!allowed) return
+        if (cur == next && t.deliveryDetail == detail) return
+        records[t.sessionId] = t.copy(delivery = next, deliveryDetail = detail)
         save()
     }
+
+    /** Current delivery state recorded for job [jobId], or null. */
+    @Synchronized fun deliveryForJob(jobId: String): SubAgentTermination.Delivery? =
+        records.values.firstOrNull { it.jobId == jobId }?.delivery
 
     /** The terminal record written by job [jobId], or null. */
     @Synchronized fun terminalForJob(jobId: String): SubAgentTermination? =

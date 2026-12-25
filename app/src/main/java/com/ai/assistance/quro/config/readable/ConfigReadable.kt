@@ -236,19 +236,38 @@ internal object ReadableJson {
  * collapse to a fixed mask unless they are a `$$VAR` reference, and an inline
  * image data URI collapses to "<image>". The renderer only accepts this type,
  * so an unmasked secret cannot be passed to it by mistake — every factory
- * masks.
+ * masks, and [field] masks on its own even when the caller hands it a raw,
+ * not-yet-redacted value (defense in depth: the guarantee belongs to this
+ * type, not to each call site remembering to pre-mask).
  */
 class RedactedConfigValue private constructor(val value: ConfigValue) {
     companion object {
-        /** A single field's value; [fieldLeaf] is the last path segment. */
+        /**
+         * A single field's value; [fieldLeaf] is the last path segment.
+         * Self-redacting: a credential-named leaf (any spelling
+         * [ConfigValue.isSensitiveKey] recognises, plus `headers`/`env`
+         * containers) is masked whole at any shape, and every other
+         * value still goes through [ConfigValue.redactingSecrets], so a
+         * raw secret-shaped string under an innocent leaf — a known
+         * token format, `Bearer …`, `api_key=…`, a credential nested in
+         * an object/array, one embedded in a URL — is masked here even
+         * if the caller forgot to pre-mask. Ordinary values (names,
+         * enums, numbers, ids, a `$$VAR` reference) pass through.
+         */
         fun field(fieldLeaf: String, value: ConfigValue): RedactedConfigValue {
-            var v = value
-            if (fieldLeaf in ConfigValue.SECRET_KEYS) {
-                val masked = (ConfigValue.Obj(mapOf(fieldLeaf to value)).redactingSecrets() as ConfigValue.Obj).value
-                masked[fieldLeaf]?.let { v = it }
+            val imaged = maskImages(value)
+            val masked = if (
+                ConfigValue.isSensitiveKey(fieldLeaf) ||
+                fieldLeaf.equals("headers", ignoreCase = true) ||
+                fieldLeaf.equals("env", ignoreCase = true)
+            ) {
+                val wrapped = ConfigValue.Obj(mapOf(fieldLeaf to imaged))
+                    .redactingSecrets() as ConfigValue.Obj
+                wrapped.value[fieldLeaf] ?: imaged
+            } else {
+                imaged.redactingSecrets()
             }
-            if (v is ConfigValue.Str && isInlineImage(v.value)) v = ConfigValue.Str("<image>")
-            return RedactedConfigValue(v)
+            return RedactedConfigValue(masked)
         }
 
         /** A collection `add` payload: every nested credential key is masked. */

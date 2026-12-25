@@ -106,6 +106,13 @@ class DraftBranchChapterSink(
             chapterTitle = title,
             wordCount = countWords(content),
             createdChapter = staged.isNew,
+            deliveryKind = DeliveryResult.KIND_STAGED_DRAFT,
+            branchId = staged.branchId,
+            relativePath = staged.relativePath,
+            reviewStatus = com.ai.assistance.quro.core.novel.NovelDraftBranchStore.ReviewStatus.PENDING.name,
+            mergeId = null,
+            draftRevision = staged.revision,
+            draftSha256 = staged.draftSha256,
         )
     }
 }

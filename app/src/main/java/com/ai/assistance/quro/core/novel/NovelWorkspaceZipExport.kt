@@ -21,6 +21,7 @@ import java.util.zip.ZipOutputStream
  * - [exportProjectZip]：仅打包当前作品的项目目录（含正文、资料、设定、草稿、归档），不越出书目录。
  *
  * 严格只读：不修改、不合并、不回写源目录任何文件；不跟随软链接；导出目录禁止位于源目录内。
+ * 隐藏文件/目录（如 `.git`）默认不打包；空目录保留为目录条目，保证导入往返不丢结构。
  * 先写临时文件，完成后再原子改名；取消或失败时立刻删除临时文件，不留半成品。
  */
 object NovelWorkspaceZipExport {
@@ -151,10 +152,11 @@ object NovelWorkspaceZipExport {
             throw IOException("无法创建导出目录")
         }
 
-        val entries = collectFiles(sourceRoot, guardRoot, isCancelled)
+        val entries = collectEntries(sourceRoot, guardRoot, isCancelled)
         if (entries.isEmpty()) {
             throw IllegalStateException("当前目录没有可导出的文件")
         }
+        val fileCount = entries.count { it.first != null }
 
         val target = File(outputDir, targetName)
         val tmp = File(outputDir, ".$targetName.${System.nanoTime()}.tmp")
@@ -166,27 +168,33 @@ object NovelWorkspaceZipExport {
                 entries.forEachIndexed { idx, (file, relPath) ->
                     checkCancelled(isCancelled)
                     onProgress(Progress(idx, entries.size, relPath))
-                    val entry = ZipEntry(relPath).apply {
-                        time = file.lastModified()
-                    }
-                    zos.putNextEntry(entry)
-                    FileInputStream(file).use { input ->
-                        while (true) {
-                            checkCancelled(isCancelled)
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            zos.write(buffer, 0, read)
-                            totalBytes += read
+                    if (file == null) {
+                        // 空目录条目：只保留结构，不写内容。
+                        zos.putNextEntry(ZipEntry(relPath))
+                        zos.closeEntry()
+                    } else {
+                        val entry = ZipEntry(relPath).apply {
+                            time = file.lastModified()
                         }
+                        zos.putNextEntry(entry)
+                        FileInputStream(file).use { input ->
+                            while (true) {
+                                checkCancelled(isCancelled)
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                zos.write(buffer, 0, read)
+                                totalBytes += read
+                            }
+                        }
+                        zos.closeEntry()
                     }
-                    zos.closeEntry()
                     onProgress(Progress(idx + 1, entries.size, relPath))
                 }
                 zos.finish()
             }
             checkCancelled(isCancelled)
             moveReplace(tmp, target)
-            return ExportResult(file = target, fileCount = entries.size, totalBytes = totalBytes)
+            return ExportResult(file = target, fileCount = fileCount, totalBytes = totalBytes)
         } catch (e: Throwable) {
             tmp.delete()
             if (e is CancellationException) throw e
@@ -195,24 +203,38 @@ object NovelWorkspaceZipExport {
         }
     }
 
-    private fun collectFiles(
+    /** 收集 (文件, 相对路径)；空目录以 (null, "相对路径/") 表示。隐藏项与软链接一律跳过。 */
+    private fun collectEntries(
         sourceRoot: File,
         guardRoot: File,
         isCancelled: () -> Boolean,
-    ): List<Pair<File, String>> {
+    ): List<Pair<File?, String>> {
         val rootCanonical = sourceRoot.canonicalFile
-        val out = mutableListOf<Pair<File, String>>()
+        val out = mutableListOf<Pair<File?, String>>()
+
+        fun visibleChildren(dir: File): List<File> =
+            dir.listFiles()
+                ?.filterNot { it.name.startsWith(".") }
+                ?.filterNot { isSymlink(it) }
+                ?.filter { NovelFileSafety.isInside(guardRoot, it) && NovelFileSafety.isInside(sourceRoot, it) }
+                ?.sortedBy { it.name }
+                .orEmpty()
 
         fun walk(dir: File) {
             checkCancelled(isCancelled)
-            val children = dir.listFiles()?.sortedBy { it.name } ?: return
-            for (child in children) {
+            for (child in visibleChildren(dir)) {
                 checkCancelled(isCancelled)
-                if (isSymlink(child)) continue
-                if (!NovelFileSafety.isInside(guardRoot, child)) continue
-                if (!NovelFileSafety.isInside(sourceRoot, child)) continue
                 when {
-                    child.isDirectory -> walk(child)
+                    child.isDirectory -> {
+                        if (visibleChildren(child).isEmpty()) {
+                            val rel = child.canonicalFile.relativeTo(rootCanonical).invariantSeparatorsPath
+                            if (rel.isNotEmpty() && !rel.startsWith("../")) {
+                                out += null to "$rel/"
+                            }
+                        } else {
+                            walk(child)
+                        }
+                    }
                     child.isFile -> {
                         val rel = child.canonicalFile.relativeTo(rootCanonical).invariantSeparatorsPath
                         if (rel.isNotEmpty() && !rel.startsWith("../")) {

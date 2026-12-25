@@ -5,12 +5,14 @@ import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
 import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.ConfigSchema
+import com.ai.assistance.quro.config.ConfigValidationContext
 import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.fields.ClosureField
 import com.ai.assistance.quro.config.fields.ReadOnlyField
 import com.ai.assistance.quro.config.readable.ConfigReadable
 import com.ai.assistance.quro.config.readable.ConfigValueFormatter
 import com.ai.assistance.quro.config.readable.ReadableArg
+import com.ai.assistance.quro.config.readable.ReadableCore
 import com.ai.assistance.quro.config.readable.ReadableLine
 import com.ai.assistance.quro.config.readable.RedactedConfigValue
 import com.ai.assistance.quro.data.repository.MCPRepository
@@ -72,6 +74,35 @@ class McpCollection(
         return created.id
     }
 
+    /**
+     * Validate an add payload WITHOUT writing: unknown keys, wrong types,
+     * missing id, url/command exclusivity and a duplicate id all fail
+     * here, so the bridge can refuse the whole batch before the
+     * confirmation dialog instead of after an irreversible step in the
+     * same batch has already landed. Returns the id the add would use.
+     */
+    override fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext,
+    ): String {
+        val created = serverFromPayload(payload)
+        // A duplicate an earlier row of this batch removes may be
+        // re-added; one added earlier in the batch is judged by the
+        // bridge's planned ids, which this check cannot see.
+        if (server(created.id) != null &&
+            (context.plannedChildIds == null || created.id in context.plannedChildIds)
+        ) {
+            throw ConfigError.InvalidValue("MCP server '${created.id}' already exists")
+        }
+        return created.id
+    }
+
+    override fun validateRemove(id: String, context: ConfigValidationContext) {
+        if (server(id) == null && context.plannedChildIds?.contains(id) != true) {
+            throw ConfigError.UnknownPath("mcp.$id")
+        }
+    }
+
     override fun remove(id: String) {
         if (server(id) == null) throw ConfigError.UnknownPath("mcp.$id")
         repo.delete(id)
@@ -84,11 +115,21 @@ class McpCollection(
     override fun readableForAdd(payload: RedactedConfigValue): List<ReadableLine> {
         val d = (payload.value as? ConfigValue.Obj)?.value ?: return emptyList()
         val name = (d["id"] as? ConfigValue.Str)?.value ?: (d["name"] as? ConfigValue.Str)?.value ?: "?"
-        return listOf(ReadableLine("Add MCP server “%@”", listOf(ReadableArg.Text(name))))
+        return listOf(
+            ReadableLine(
+                "Add MCP server “%@”",
+                listOf(ReadableArg.Text(ConfigValue.redactSensitiveText(name))),
+            ),
+        )
     }
 
     override fun readableForRemove(id: String): List<ReadableLine> =
-        listOf(ReadableLine("Remove MCP server “%@”", listOf(ReadableArg.Text(id))))
+        listOf(
+            ReadableLine(
+                "Remove MCP server “%@”",
+                listOf(ReadableArg.Text(ConfigValue.redactSensitiveText(id))),
+            ),
+        )
 
     private fun server(id: String) = repo.servers.value.firstOrNull { it.id == id }
 
@@ -104,11 +145,41 @@ class McpCollection(
         description = description,
         valueSchema = ConfigSchema.Str(maxLength = 2000),
         risk = ConfigRisk.SENSITIVE,
-        readable = ConfigReadable(ConfigValueFormatter.Text(empty = "(empty)")),
+        readable = ConfigReadable(
+            when (leaf) {
+                // Query, fragment and user-info can carry tokens.
+                "url" -> ConfigValueFormatter.Url(empty = "(empty)")
+                // A command line or note can quote a credential; render
+                // only the masked form in dialog and audit sentences.
+                else -> ConfigValueFormatter.Custom { v ->
+                    val raw = (v as? ConfigValue.Str)?.value.orEmpty()
+                    if (raw.isEmpty()) {
+                        ReadableArg.Key("(empty)")
+                    } else {
+                        ReadableArg.Text(
+                            ReadableCore.quoted(ConfigValue.redactSensitiveText(raw), 40),
+                        )
+                    }
+                }
+            },
+        ),
         reader = { server(id)?.let { ConfigValue.Str(get(it)) } ?: ConfigValue.Null },
         writer = { v ->
             val text = (v as? ConfigValue.Str)?.value ?: throw ConfigError.TypeMismatch("string")
             val current = server(id) ?: throw ConfigError.UnknownPath("mcp.$id")
+            // A server is url XOR command (see serverFromPayload); a field
+            // write must not leave both set. Clear the other transport in
+            // the same batch first, or this write fails.
+            if (leaf == "url" && text.isNotEmpty() && !current.command.isNullOrEmpty()) {
+                throw ConfigError.InvalidValue(
+                    "MCP server '$id' uses a command; clear mcp.$id.command before setting a url",
+                )
+            }
+            if (leaf == "command" && text.isNotEmpty() && !current.url.isNullOrEmpty()) {
+                throw ConfigError.InvalidValue(
+                    "MCP server '$id' uses a url; clear mcp.$id.url before setting a command",
+                )
+            }
             val next = when (leaf) {
                 "note" -> current.copy(note = text.ifEmpty { null })
                 "url" -> current.copy(url = text.ifEmpty { null })
@@ -260,6 +331,9 @@ class McpCollection(
             reader = {
                 ConfigValue.Arr(
                     repo.servers.value.map { s ->
+                        // Embedded credentials in a stored url/command
+                        // (userinfo, query token, flag value) never leave
+                        // through this summary read.
                         ConfigValue.Obj(
                             linkedMapOf(
                                 "id" to ConfigValue.Str(s.id),
@@ -267,7 +341,7 @@ class McpCollection(
                                 "url" to ConfigValue.Str(s.url.orEmpty()),
                                 "command" to ConfigValue.Str(s.command.orEmpty()),
                             ),
-                        )
+                        ).redactingSecrets()
                     },
                 )
             },

@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">فقط این شخصیت</string>
     <string name="novel_graph_focus_exit">نمایش همه روابط</string>
     <string name="novel_graph_hidden_more">%1$d شخصیت فرعی پنهان است · نمایش همه</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">خانواده</string>
+    <string name="novel_graph_kind_love">عشق</string>
+    <string name="novel_graph_kind_mentor">استاد و شاگرد</string>
+    <string name="novel_graph_kind_friend">دوستان</string>
+    <string name="novel_graph_kind_ally">متحدان</string>
+    <string name="novel_graph_kind_superior">سلسله‌مراتب</string>
+    <string name="novel_graph_kind_rival">رقیبان</string>
+    <string name="novel_graph_kind_enemy">دشمنان</string>
+    <string name="novel_graph_kind_other">سایر</string>
+    <string name="novel_graph_role_protagonist">شخصیت اصلی</string>
+    <string name="novel_graph_role_major">شخصیت مهم</string>
+    <string name="novel_graph_role_supporting">شخصیت فرعی</string>
+    <string name="novel_graph_role_minor">شخصیت حاشیه‌ای</string>
+    <string name="novel_graph_generate">بگذار هوش مصنوعی بسازد</string>
+    <string name="novel_graph_regenerate">بازسازی با هوش مصنوعی</string>
+    <string name="novel_graph_regenerate_confirm_title">نمودار بازسازی شود؟</string>
+    <string name="novel_graph_regenerate_confirm_body">هوش مصنوعی کل کتاب را دوباره می‌خواند و نمودار فعلی را جایگزین می‌کند؛ با مدل پیش‌فرض شما. کتاب طولانی چند دقیقه طول می‌کشد.</string>
+    <string name="novel_graph_regenerate_confirm">بازسازی</string>
+    <string name="novel_graph_cancel">لغو</string>
+    <string name="novel_graph_running">هوش مصنوعی در حال خواندن کتاب و ترسیم روابط است…</string>
+    <string name="novel_graph_running_hint">می‌توانید این صفحه را ترک کنید. نمودار وقتی آماده شد خودش به‌روز می‌شود.</string>
+    <string name="novel_graph_done">انجام شد</string>
+    <string name="novel_graph_failed">تمام نشد: %1$s</string>
+    <string name="novel_graph_retry">تلاش دوباره</string>
+    <string name="novel_graph_no_model">هنوز مدلی نیست. اول در تنظیمات یکی اضافه کنید.</string>
+    <string name="novel_graph_empty_title">هنوز رابطه‌ای نیست</string>
+    <string name="novel_graph_empty_body">بگذارید هوش مصنوعی کل کتاب را بخواند و شخصیت‌ها را ترسیم کند. بعد از آن، با نوشتن هر فصل نمودار را به‌روز می‌کند.</string>
+    <string name="novel_graph_fit">جا دادن در صفحه</string>
+    <string name="novel_graph_search">جستجو</string>
+    <string name="novel_graph_close">بستن</string>
+    <string name="novel_graph_relations_count">%1$d رابطه</string>
+    <string name="novel_graph_aka">همچنین %1$s</string>
+    <string name="novel_graph_strength">قدرت %1$d</string>
+    <string name="novel_graph_evidence">منبع: %1$s</string>
+    <string name="novel_graph_canvas_desc">نمودار روابط شخصیت‌ها</string>
+    <string name="novel_graph_filter_clear">همه</string>
 </resources>

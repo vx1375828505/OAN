@@ -1,5 +1,7 @@
 package com.ai.assistance.quro.ui.novel
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +46,9 @@ import com.ai.assistance.quro.R
 import com.ai.assistance.quro.core.novel.NovelDraftBranchStore
 import com.ai.assistance.quro.core.novel.NovelRepository
 import com.ai.assistance.quro.core.novel.NovelWorkspaceZipExport
+import com.ai.assistance.quro.core.novel.NovelWorkspaceZipImport
 import com.ai.assistance.quro.core.novel.WorkspaceSectionTree
+import com.ai.assistance.quro.ui.components.safeLaunchPicker
 import com.ai.assistance.quro.ui.settings.SettingsScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,6 +88,13 @@ fun NovelWorkspaceSectionsScreen(
     var exportProgress by remember { mutableStateOf<NovelWorkspaceZipExport.Progress?>(null) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     var exportError by remember { mutableStateOf<String?>(null) }
+
+    var refreshKey by remember { mutableStateOf(0) }
+    var importPlan by remember { mutableStateOf<NovelWorkspaceZipImport.ImportPlan?>(null) }
+    var importZipFile by remember { mutableStateOf<File?>(null) }
+    var isImporting by remember { mutableStateOf(false) }
+    var importMessage by remember { mutableStateOf<String?>(null) }
+    var importError by remember { mutableStateOf<String?>(null) }
 
     fun startZipExport(mode: NovelWorkspaceZipExport.Mode) {
         if (exportJob?.isActive == true) return
@@ -126,7 +137,37 @@ fun NovelWorkspaceSectionsScreen(
         }
     }
 
-    LaunchedEffect(workId, showDraftReview) {
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isImporting = true
+            importMessage = null
+            importError = null
+            try {
+                val (plan, zipCopy) = withContext(Dispatchers.IO) {
+                    val dir = repository.workspaceProjectDir(workId)
+                        ?: throw IllegalStateException("找不到当前作品的工作区目录")
+                    val copy = File(context.cacheDir, "novel-import-${System.nanoTime()}.zip")
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("无法读取所选 ZIP 文件")
+                    input.use { stream ->
+                        copy.outputStream().use { out -> stream.copyTo(out) }
+                    }
+                    NovelWorkspaceZipImport.inspect(copy, dir) to copy
+                }
+                importPlan = plan
+                importZipFile = zipCopy
+            } catch (e: Exception) {
+                importError = "导入校验失败：${e.message ?: e.toString()}"
+            } finally {
+                isImporting = false
+            }
+        }
+    }
+
+    LaunchedEffect(workId, showDraftReview, refreshKey) {
         if (showDraftReview) return@LaunchedEffect
         isLoading = true
         val loaded = withContext(Dispatchers.IO) {
@@ -135,7 +176,7 @@ fun NovelWorkspaceSectionsScreen(
                 Triple("", null as List<WorkspaceSectionTree.Node>?, 0)
             } else {
                 val count = NovelDraftBranchStore.listBranches(dir).sumOf { branch ->
-                    branch.entries.count { it.status != NovelDraftBranchStore.ReviewStatus.MERGED }
+                    NovelDraftBranchStore.awaitingAuthorCount(branch.entries)
                 }
                 Triple(dir.name, WorkspaceSectionTree.build(dir), count)
             }
@@ -248,6 +289,34 @@ fun NovelWorkspaceSectionsScreen(
                                 )
                             }
                         }
+                        OutlinedButton(
+                            onClick = {
+                                importLauncher.safeLaunchPicker(
+                                    arrayOf("application/zip", "application/x-zip-compressed"),
+                                    context,
+                                    "NovelWorkspaceSections",
+                                )
+                            },
+                            enabled = !isExporting && !isImporting,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Filled.FolderZip, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(" 导入项目 ZIP 到当前作品")
+                        }
+                        importError?.let { err ->
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        importMessage?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NovelTextSecondary,
+                            )
+                        }
                         if (isExporting) {
                             val p = exportProgress
                             val fraction = if (p != null && p.totalFiles > 0) {
@@ -341,6 +410,83 @@ fun NovelWorkspaceSectionsScreen(
                 }
             }
         }
+    }
+
+    val plan = importPlan
+    val zipCopy = importZipFile
+    if (plan != null && zipCopy != null) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isImporting) {
+                    importPlan = null
+                    importZipFile = null
+                    zipCopy.delete()
+                }
+            },
+            title = { Text("确认导入项目 ZIP？") },
+            text = {
+                val conflictLines = plan.conflicts.take(10).joinToString("\n") { "• ${it.relativePath}" }
+                Text(
+                    buildString {
+                        append("将导入 ${plan.fileCount} 份文件到当前作品目录。")
+                        if (plan.conflicts.isNotEmpty()) {
+                            append("\n其中 ${plan.conflicts.size} 份将覆盖现有正式文件：\n")
+                            append(conflictLines)
+                            if (plan.conflicts.size > 10) append("\n……等共 ${plan.conflicts.size} 份")
+                        }
+                        if (plan.skipped.isNotEmpty()) {
+                            append("\n跳过 ${plan.skipped.size} 项隐藏或草稿分支区条目，不会导入。")
+                        }
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isImporting,
+                    onClick = {
+                        scope.launch {
+                            isImporting = true
+                            importError = null
+                            try {
+                                val result = withContext(Dispatchers.IO) {
+                                    val dir = repository.workspaceProjectDir(workId)
+                                        ?: throw IllegalStateException("找不到当前作品的工作区目录")
+                                    NovelWorkspaceZipImport.importProjectZip(
+                                        zipFile = zipCopy,
+                                        projectDir = dir,
+                                        overwriteConfirmed = true,
+                                    )
+                                }
+                                importMessage = "已导入 ${result.importedFiles} 份文件" +
+                                    if (result.overwrittenFiles > 0) "（覆盖 ${result.overwrittenFiles} 份）" else ""
+                                importPlan = null
+                                importZipFile = null
+                                refreshKey++
+                            } catch (e: Exception) {
+                                importError = "导入失败：${e.message ?: e.toString()}"
+                            } finally {
+                                isImporting = false
+                                zipCopy.delete()
+                            }
+                        }
+                    },
+                ) {
+                    Text(if (plan.conflicts.isNotEmpty()) "确认覆盖并导入" else "确认导入")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isImporting,
+                    onClick = {
+                        importPlan = null
+                        importZipFile = null
+                        zipCopy.delete()
+                    },
+                ) {
+                    Text("取消")
+                }
+            },
+        )
     }
 
     if (showProjectZipConfirm) {

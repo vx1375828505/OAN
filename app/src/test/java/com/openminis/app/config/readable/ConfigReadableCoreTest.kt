@@ -160,7 +160,7 @@ class ConfigReadableCoreTest {
         fun field(leaf: String, v: String) = (RedactedConfigValue.field(leaf, ConfigValue.Str(v)).value as ConfigValue.Str).value
         assertEquals("••• (hidden)", field("apiKey", "sk-live-SECRET-123"))
         assertEquals("\$\$OPENAI_KEY", field("apiKey", "\$\$OPENAI_KEY"))
-        assertEquals("sk-visible-label", field("label", "sk-visible-label"))
+        assertEquals("•••", field("label", "sk-fictionalfieldsecret123456"))
         val png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
         assertEquals("<image>", field("icon", png))
         val payload = RedactedConfigValue.payload(
@@ -177,6 +177,58 @@ class ConfigReadableCoreTest {
         assertFalse(payload, payload.contains("SECRET"))
         assertFalse(payload, payload.contains("iVBOR"))
         assertTrue(payload, payload.contains("••• (hidden)") && payload.contains("<image>"))
+    }
+
+    @Test
+    fun `field self-redacts a raw secret even when the caller did not pre-mask`() {
+        fun field(leaf: String, v: ConfigValue) = RedactedConfigValue.field(leaf, v).value
+        // Credential leaf in a spelling the old exact-key check missed.
+        assertEquals(
+            ConfigValue.Str("••• (hidden)"),
+            field("accessToken", ConfigValue.Str("fictional-raw-token")),
+        )
+        assertEquals(
+            ConfigValue.Str("••• (hidden)"),
+            field("api_key", ConfigValue.Arr(listOf(ConfigValue.Str("fictional-array")))),
+        )
+        // headers/env containers mask whole, any shape.
+        val headers = field(
+            "headers",
+            ConfigValue.Obj(mapOf("Authorization" to ConfigValue.Str("fictional-header"))),
+        ).jsonString()
+        assertFalse(headers, headers.contains("fictional-header"))
+        // Secret-shaped text under an innocent leaf.
+        val note = (field("note", ConfigValue.Str("use Bearer fictionalbearertoken99 here"))
+            as ConfigValue.Str).value
+        assertFalse(note, note.contains("fictionalbearertoken99"))
+        val url = (field("customBaseURL", ConfigValue.Str("https://user:fictionalpw@example.invalid/v1"))
+            as ConfigValue.Str).value
+        assertFalse(url, url.contains("fictionalpw"))
+        // Nested credential keys inside an object value.
+        val nested = field(
+            "config",
+            ConfigValue.Obj(
+                mapOf("nested" to ConfigValue.Obj(
+                    mapOf("clientSecret" to ConfigValue.Str("fictional-nested")),
+                )),
+            ),
+        ).jsonString()
+        assertFalse(nested, nested.contains("fictional-nested"))
+        // Ordinary values and env references still pass through.
+        assertEquals(ConfigValue.Str("dark"), field("theme", ConfigValue.Str("dark")))
+        assertEquals(ConfigValue.Str("loadBalance"), field("strategy", ConfigValue.Str("loadBalance")))
+        assertEquals(ConfigValue.Int(64000), field("contextWindow", ConfigValue.Int(64000)))
+        assertEquals(
+            ConfigValue.Str("\$\$OPENAI_KEY"),
+            field("apiKey", ConfigValue.Str("\$\$OPENAI_KEY")),
+        )
+        assertEquals(
+            ConfigValue.Arr(listOf(ConfigValue.Str("entry-a"), ConfigValue.Str("entry-b"))),
+            field(
+                "entries",
+                ConfigValue.Arr(listOf(ConfigValue.Str("entry-a"), ConfigValue.Str("entry-b"))),
+            ),
+        )
     }
 
     private fun strings(v: ConfigValue): List<String> = when (v) {

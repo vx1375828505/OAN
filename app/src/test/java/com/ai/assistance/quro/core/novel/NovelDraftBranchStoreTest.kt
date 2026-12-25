@@ -218,17 +218,19 @@ class NovelDraftBranchStoreTest {
     }
 
     @Test
-    fun `selectedPaths merges only checked items and ignores unchecked or rejected`() {
+    fun `selectedPaths merges only approved checked items and ignores pending unchecked or rejected`() {
         val project = createProject()
         NovelDraftBranchStore.stageFile(project, "task-sel", "01_项目中枢/精修规则.md", "新规则内容", "file_write")
         NovelDraftBranchStore.stageFile(project, "task-sel", "02_核心资料库/全书总纲.md", "新总纲内容", "file_write")
         NovelDraftBranchStore.stageFile(project, "task-sel", "正文/第001章：初章.txt", "新第一章", "novel_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-sel", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
         NovelDraftBranchStore.setReviewStatus(project, "task-sel", "正文/第001章：初章.txt", NovelDraftBranchStore.ReviewStatus.REJECTED)
 
+        // 总纲仍是待审：即使被勾选，未经批准也不得静默合入。
         val merged = NovelDraftBranchStore.mergeApproved(
             projectDir = project,
             branchId = "task-sel",
-            selectedPaths = setOf("01_项目中枢/精修规则.md", "正文/第001章：初章.txt"),
+            selectedPaths = setOf("01_项目中枢/精修规则.md", "02_核心资料库/全书总纲.md", "正文/第001章：初章.txt"),
         )
 
         assertTrue(merged.ok)
@@ -236,5 +238,122 @@ class NovelDraftBranchStoreTest {
         assertEquals("新规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
         assertEquals("旧总纲内容", File(project, "02_核心资料库/全书总纲.md").readText(Charsets.UTF_8))
         assertEquals("正式第一章内容", File(project, "正文/第001章：初章.txt").readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `merge rejects draft changed after approval`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-bind", "01_项目中枢/精修规则.md", "作者看过的新规则", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-bind", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+
+        // 批准后草稿被后台改动（绕过暂存直接改文件模拟竞态）。
+        val draftFile = File(
+            project,
+            "${NovelDraftBranchStore.DRAFT_BRANCH_DIR}/branches/task-bind/files/01_项目中枢/精修规则.md",
+        )
+        draftFile.writeText("没看过的偷换内容", Charsets.UTF_8)
+
+        val merged = NovelDraftBranchStore.mergeApproved(project, "task-bind")
+        assertFalse(merged.ok)
+        assertEquals("旧规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `merge rejects when expected revision differs from current draft`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-rev", "01_项目中枢/精修规则.md", "第一版规则", "file_write")
+        val entryV1 = NovelDraftBranchStore.getBranch(project, "task-rev")!!.entries.single()
+        NovelDraftBranchStore.stageFile(project, "task-rev", "01_项目中枢/精修规则.md", "第二版规则", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-rev", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+
+        val merged = NovelDraftBranchStore.mergeApproved(
+            projectDir = project,
+            branchId = "task-rev",
+            selectedPaths = setOf("01_项目中枢/精修规则.md"),
+            expectedSelections = listOf(
+                NovelDraftBranchStore.MergeSelection(
+                    relativePath = "01_项目中枢/精修规则.md",
+                    revision = entryV1.revision,
+                    draftSha256 = entryV1.draftSha256,
+                ),
+            ),
+        )
+        assertFalse(merged.ok)
+        assertEquals("旧规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `corrupt manifest surfaces error and is never overwritten`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-corrupt", "01_项目中枢/精修规则.md", "新规则内容", "file_write")
+        val manifest = File(
+            project,
+            "${NovelDraftBranchStore.DRAFT_BRANCH_DIR}/branches/task-corrupt/manifest.json",
+        )
+        manifest.writeText("{损坏的清单", Charsets.UTF_8)
+
+        val branch = NovelDraftBranchStore.getBranch(project, "task-corrupt")
+        assertNotNull(branch!!.manifestError)
+
+        val staged = NovelDraftBranchStore.stageFile(project, "task-corrupt", "02_核心资料库/全书总纲.md", "新总纲", "file_write")
+        assertFalse(staged.ok)
+        assertEquals("{损坏的清单", manifest.readText(Charsets.UTF_8))
+
+        val merged = NovelDraftBranchStore.mergeApproved(project, "task-corrupt")
+        assertFalse(merged.ok)
+        assertEquals("旧规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun `restaging approved draft resets to pending with bound hash`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-restage", "01_项目中枢/精修规则.md", "第一版", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-restage", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+        NovelDraftBranchStore.stageFile(project, "task-restage", "01_项目中枢/精修规则.md", "第二版", "file_write")
+
+        val entry = NovelDraftBranchStore.getBranch(project, "task-restage")!!.entries.single()
+        assertEquals(NovelDraftBranchStore.ReviewStatus.PENDING, entry.status)
+        assertEquals(NovelDraftBranchStore.sha256Hex("第二版"), entry.draftSha256)
+    }
+
+    @Test
+    fun `incomplete merge journal recovers formal file and approval state`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-journal", "01_项目中枢/精修规则.md", "合入中的新规则", "file_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-journal", "01_项目中枢/精修规则.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+
+        // 模拟进程在写回正式文件后、清单更新前被杀：journal=APPLIED，正式文件已是草稿内容。
+        val mergeId = "20261225_000000_000_task-journal"
+        val mergeDir = File(project, "${NovelDraftBranchStore.DRAFT_BRANCH_DIR}/merged/$mergeId")
+        File(mergeDir, "backups/01_项目中枢").mkdirs()
+        File(mergeDir, "backups/01_项目中枢/精修规则.md").writeText("旧规则内容", Charsets.UTF_8)
+        val baselineSha = NovelDraftBranchStore.sha256Hex("旧规则内容")
+        val mergedSha = NovelDraftBranchStore.sha256Hex("合入中的新规则")
+        File(mergeDir, "journal.json").writeText(
+            """{"mergeId":"$mergeId","branchId":"task-journal","phase":"APPLIED","items":[{"relativePath":"01_项目中枢/精修规则.md","isNew":false,"baselineSha256":"$baselineSha","mergedSha256":"$mergedSha"}]}""",
+            Charsets.UTF_8,
+        )
+        File(project, "01_项目中枢/精修规则.md").writeText("合入中的新规则", Charsets.UTF_8)
+
+        val recoveries = NovelDraftBranchStore.recoverIncompleteMerges(project)
+        assertEquals(1, recoveries.size)
+        assertTrue(recoveries.single().ok)
+        assertEquals("旧规则内容", File(project, "01_项目中枢/精修规则.md").readText(Charsets.UTF_8))
+        val entry = NovelDraftBranchStore.getBranch(project, "task-journal")!!.entries.single()
+        assertEquals(NovelDraftBranchStore.ReviewStatus.APPROVED, entry.status)
+        assertNull(entry.mergeId)
+    }
+
+    @Test
+    fun `awaitingAuthorCount excludes rejected and merged`() {
+        val project = createProject()
+        NovelDraftBranchStore.stageFile(project, "task-count", "01_项目中枢/精修规则.md", "新规则", "file_write")
+        NovelDraftBranchStore.stageFile(project, "task-count", "02_核心资料库/全书总纲.md", "新总纲", "file_write")
+        NovelDraftBranchStore.stageFile(project, "task-count", "正文/第001章：初章.txt", "新第一章", "novel_write")
+        NovelDraftBranchStore.setReviewStatus(project, "task-count", "02_核心资料库/全书总纲.md", NovelDraftBranchStore.ReviewStatus.APPROVED)
+        NovelDraftBranchStore.setReviewStatus(project, "task-count", "正文/第001章：初章.txt", NovelDraftBranchStore.ReviewStatus.REJECTED)
+
+        val entries = NovelDraftBranchStore.getBranch(project, "task-count")!!.entries
+        assertEquals(2, NovelDraftBranchStore.awaitingAuthorCount(entries))
     }
 }

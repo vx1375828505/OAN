@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Alleen dit personage</string>
     <string name="novel_graph_focus_exit">Alle relaties tonen</string>
     <string name="novel_graph_hidden_more">%1$d bijfiguren verborgen · alles tonen</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Familie</string>
+    <string name="novel_graph_kind_love">Liefde</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Vrienden</string>
+    <string name="novel_graph_kind_ally">Bondgenoten</string>
+    <string name="novel_graph_kind_superior">Hiërarchie</string>
+    <string name="novel_graph_kind_rival">Rivalen</string>
+    <string name="novel_graph_kind_enemy">Vijanden</string>
+    <string name="novel_graph_kind_other">Anders</string>
+    <string name="novel_graph_role_protagonist">Hoofdpersonage</string>
+    <string name="novel_graph_role_major">Belangrijk personage</string>
+    <string name="novel_graph_role_supporting">Bijpersonage</string>
+    <string name="novel_graph_role_minor">Klein personage</string>
+    <string name="novel_graph_generate">Laat AI het maken</string>
+    <string name="novel_graph_regenerate">Opnieuw maken met AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Grafiek opnieuw maken?</string>
+    <string name="novel_graph_regenerate_confirm_body">De AI leest het hele boek opnieuw en vervangt de huidige grafiek, met je standaardmodel. Een lang boek duurt een paar minuten.</string>
+    <string name="novel_graph_regenerate_confirm">Opnieuw maken</string>
+    <string name="novel_graph_cancel">Annuleren</string>
+    <string name="novel_graph_running">De AI leest het boek en brengt de relaties in kaart…</string>
+    <string name="novel_graph_running_hint">Je kunt deze pagina verlaten. De grafiek werkt zichzelf bij zodra hij klaar is.</string>
+    <string name="novel_graph_done">Klaar</string>
+    <string name="novel_graph_failed">Kon niet worden voltooid: %1$s</string>
+    <string name="novel_graph_retry">Opnieuw proberen</string>
+    <string name="novel_graph_no_model">Nog geen model. Voeg er eerst een toe in Instellingen.</string>
+    <string name="novel_graph_empty_title">Nog geen relaties</string>
+    <string name="novel_graph_empty_body">Laat de AI het hele boek lezen en de personages in kaart brengen. Daarna werkt ze de grafiek bij elk hoofdstuk bij.</string>
+    <string name="novel_graph_fit">Aan scherm aanpassen</string>
+    <string name="novel_graph_search">Zoeken</string>
+    <string name="novel_graph_close">Sluiten</string>
+    <string name="novel_graph_relations_count">%1$d relaties</string>
+    <string name="novel_graph_aka">Ook %1$s</string>
+    <string name="novel_graph_strength">Sterkte %1$d</string>
+    <string name="novel_graph_evidence">Bron: %1$s</string>
+    <string name="novel_graph_canvas_desc">Relatiegrafiek van personages</string>
+    <string name="novel_graph_filter_clear">Alles</string>
 </resources>

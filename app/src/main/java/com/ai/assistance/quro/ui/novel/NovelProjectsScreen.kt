@@ -207,7 +207,7 @@ fun NovelProjectsScreen(
                 val pending = if (dir != null) {
                     runCatching {
                         NovelDraftBranchStore.listBranches(dir).sumOf { branch ->
-                            branch.entries.count { it.status != NovelDraftBranchStore.ReviewStatus.MERGED }
+                            NovelDraftBranchStore.awaitingAuthorCount(branch.entries)
                         }
                     }.getOrDefault(0)
                 } else {
@@ -425,7 +425,7 @@ fun NovelProjectTreeScreen(
                 val tree = WorkspaceSectionTree.build(dir)
                 val pending = runCatching {
                     NovelDraftBranchStore.listBranches(dir).sumOf { branch ->
-                        branch.entries.count { it.status != NovelDraftBranchStore.ReviewStatus.MERGED }
+                        NovelDraftBranchStore.awaitingAuthorCount(branch.entries)
                     }
                 }.getOrDefault(0)
                 Triple(workTitle.ifEmpty { dir.name }, tree, pending)

@@ -138,6 +138,29 @@ interface AgentRuntimeDao : CheckpointStore {
     @Query("SELECT * FROM agent_bus_outbox WHERE msg_id = :msgId LIMIT 1")
     suspend fun busOutbox(msgId: String): AgentBusOutboxEntity?
 
+    /** Every ledger row for one job (task_id), so a receipt transition
+     *  keyed by jobId lands on the same msgId row(s) it was queued as. */
+    @Query("SELECT * FROM agent_bus_outbox WHERE task_id = :taskId AND kind = :kind ORDER BY created_at ASC")
+    suspend fun busOutboxByTask(taskId: String, kind: String): List<AgentBusOutboxEntity>
+
+    /** Child results a previous process left mid-receipt: pending or
+     *  queued in a prompt queue that died with it, or received by a
+     *  turn that never reported completion. Pending is included so
+     *  recovery can reconcile a persisted termination receipt that a
+     *  crash left ahead of the row before the pending scan would
+     *  redeliver the same msgId. Recovery must resolve these, never
+     *  leave them queued/received forever. */
+    @Query(
+        "SELECT * FROM agent_bus_outbox WHERE kind = 'child_result' " +
+            "AND state IN ('pending', 'queued', 'received', 'delivered') ORDER BY created_at ASC",
+    )
+    suspend fun unfinishedChildResults(): List<AgentBusOutboxEntity>
+
+    /** Drop a dedup claim so a recovered queued envelope can be
+     *  redelivered exactly once after its prompt queue was lost. */
+    @Query("DELETE FROM agent_bus_inbox WHERE msg_id = :msgId AND consumer = :consumer")
+    suspend fun deleteBusInbox(msgId: String, consumer: String)
+
     @Query("SELECT * FROM agent_bus_outbox WHERE state = 'dead' ORDER BY updated_at DESC LIMIT :limit")
     suspend fun deadLetterBus(limit: Int): List<AgentBusOutboxEntity>
 

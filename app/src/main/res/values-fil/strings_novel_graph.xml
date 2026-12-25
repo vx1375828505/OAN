@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Ang tauhang ito lang</string>
     <string name="novel_graph_focus_exit">Ipakita ang lahat ng ugnayan</string>
     <string name="novel_graph_hidden_more">%1$d pangalawang tauhan ang nakatago · ipakita lahat</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Pamilya</string>
+    <string name="novel_graph_kind_love">Pag-ibig</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Magkaibigan</string>
+    <string name="novel_graph_kind_ally">Magkakampi</string>
+    <string name="novel_graph_kind_superior">Hierarkiya</string>
+    <string name="novel_graph_kind_rival">Magkaribal</string>
+    <string name="novel_graph_kind_enemy">Magkaaway</string>
+    <string name="novel_graph_kind_other">Iba pa</string>
+    <string name="novel_graph_role_protagonist">Pangunahing tauhan</string>
+    <string name="novel_graph_role_major">Mahalagang tauhan</string>
+    <string name="novel_graph_role_supporting">Pansuportang tauhan</string>
+    <string name="novel_graph_role_minor">Maliit na tauhan</string>
+    <string name="novel_graph_generate">Ipagawa sa AI</string>
+    <string name="novel_graph_regenerate">Gawin ulit gamit ang AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Gawin ulit ang mapa?</string>
+    <string name="novel_graph_regenerate_confirm_body">Babasahin ulit ng AI ang buong libro at papalitan ang kasalukuyang mapa, gamit ang default mong modelo. Ilang minuto ito para sa mahabang libro.</string>
+    <string name="novel_graph_regenerate_confirm">Gawin ulit</string>
+    <string name="novel_graph_cancel">Kanselahin</string>
+    <string name="novel_graph_running">Binabasa ng AI ang libro at minamapa ang mga ugnayan…</string>
+    <string name="novel_graph_running_hint">Puwede mong iwan ang pahinang ito. Mag-a-update ang mapa nang kusa kapag tapos na.</string>
+    <string name="novel_graph_done">Tapos na</string>
+    <string name="novel_graph_failed">Hindi natapos: %1$s</string>
+    <string name="novel_graph_retry">Subukan ulit</string>
+    <string name="novel_graph_no_model">Wala pang modelo. Magdagdag muna ng isa sa Settings.</string>
+    <string name="novel_graph_empty_title">Wala pang ugnayan</string>
+    <string name="novel_graph_empty_body">Hayaang basahin ng AI ang buong libro at imapa ang mga tauhan. Pagkatapos, ia-update nito ang mapa tuwing nagsusulat ito ng kabanata.</string>
+    <string name="novel_graph_fit">Ikasya sa screen</string>
+    <string name="novel_graph_search">Maghanap</string>
+    <string name="novel_graph_close">Isara</string>
+    <string name="novel_graph_relations_count">%1$d ugnayan</string>
+    <string name="novel_graph_aka">Kilala rin bilang %1$s</string>
+    <string name="novel_graph_strength">Lakas %1$d</string>
+    <string name="novel_graph_evidence">Pinagmulan: %1$s</string>
+    <string name="novel_graph_canvas_desc">Mapa ng ugnayan ng mga tauhan</string>
+    <string name="novel_graph_filter_clear">Lahat</string>
 </resources>

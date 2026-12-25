@@ -7,6 +7,7 @@ import com.ai.assistance.quro.core.novel.NovelDraftBranchStore
 import com.ai.assistance.quro.core.novel.WorkspaceSectionTree
 import com.ai.assistance.quro.data.db.ChatSessionEntity
 import com.ai.assistance.quro.ui.chat.SessionTabModel
+import com.ai.assistance.quro.ui.chat.SessionTabStripState
 import com.ai.assistance.quro.ui.more.MoreToolEntry
 import com.ai.assistance.quro.ui.more.MoreToolsCatalog
 import com.ai.assistance.quro.ui.novel.ProjectNodeAction
@@ -20,6 +21,7 @@ import com.ai.assistance.quro.ui.theme.CodexHostChrome
 import com.ai.assistance.quro.ui.theme.CodexHostRadii
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -269,8 +271,9 @@ class CodexHostMobileUiTest {
             parentSessionId = "s_root",
         )
 
-        assertEquals("s_root", SessionTabModel.resolveRootSessionId(root))
-        assertEquals("s_root", SessionTabModel.resolveRootSessionId(child1))
+        val byId = listOf(root, child1, child2).associateBy { it.id }
+        assertEquals("s_root", runBlocking { SessionTabModel.resolveRootSessionId(root) { byId[it] } })
+        assertEquals("s_root", runBlocking { SessionTabModel.resolveRootSessionId(child1) { byId[it] } })
 
         assertTrue(
             SessionTabModel.buildTabs("s_root", listOf(root), isGroupRoom = false, "Main", "Sub").isEmpty(),
@@ -326,7 +329,8 @@ class CodexHostMobileUiTest {
         val isGroupAnchor: (String) -> Boolean = { it == anchor.id }
 
         // Group member opened via avatar or run bar resolves root to room anchor and suppresses tabs
-        val memberRoot = SessionTabModel.resolveRootSessionId(member1)
+        val groupById = listOf(anchor, member1, member2).associateBy { it.id }
+        val memberRoot = runBlocking { SessionTabModel.resolveRootSessionId(member1) { groupById[it] } }
         assertEquals(anchor.id, memberRoot)
         assertEquals(anchor.id, member1.parentSessionId)
         assertTrue(SessionTabModel.isGroupRoomRoot(memberRoot, isGroupAnchor))
@@ -357,7 +361,8 @@ class CodexHostMobileUiTest {
             updatedAt = 410L,
             parentSessionId = normalRoot.id,
         )
-        val normalRootId = SessionTabModel.resolveRootSessionId(normalSub)
+        val normalById = listOf(normalRoot, normalSub).associateBy { it.id }
+        val normalRootId = runBlocking { SessionTabModel.resolveRootSessionId(normalSub) { normalById[it] } }
         assertEquals(normalRoot.id, normalRootId)
         assertFalse(SessionTabModel.isGroupRoomRoot(normalRootId, isGroupAnchor))
         val normalTabs = SessionTabModel.buildTabs(
@@ -379,7 +384,7 @@ class CodexHostMobileUiTest {
             tabStripSrc.contains("isGroupRoom = false"),
         )
         assertTrue(tabStripSrc.contains("SessionTabModel.isGroupRoomRoot(rootId, bridge.isGroupRoomAnchor)"))
-        assertTrue(tabStripSrc.contains("if (root.isNullOrBlank() || isGroupRoom)"))
+        assertTrue(tabStripSrc.contains("if (rootId.isNullOrBlank() || isGroupRoom)"))
 
         val scaffoldSrc = ProductionSources.read("ui/navigation/ChatSplitScaffold.kt")
         assertTrue(scaffoldSrc.contains("isGroupRoomAnchor = { rootId ->"))
@@ -390,6 +395,175 @@ class CodexHostMobileUiTest {
         val roomSrc = ProductionSources.read("ui/novel/room/RoomScreen.kt")
         assertTrue(roomSrc.contains("onOpenDetail = { onOpenSession(member.sessionId) }"))
         assertTrue(roomSrc.contains("Modifier.clickable { onOpenSession(member!!.sessionId) }"))
+    }
+
+    @Test
+    fun `session tab root resolution walks ancestors for group grandchild and normal grandchild`() {
+        fun session(id: String, parent: String?, createdAt: Long) = ChatSessionEntity(
+            id = id, title = id, modelId = "m1",
+            createdAt = createdAt, updatedAt = createdAt, parentSessionId = parent,
+        )
+        // Writing group: anchor <- member <- member's spawned child (grandchild).
+        val anchor = session("room_anchor_2", null, 100L)
+        val member = session("room_member_9", anchor.id, 110L)
+        val grandchild = session("room_member_child", member.id, 120L)
+        val groupById = listOf(anchor, member, grandchild).associateBy { it.id }
+        val groupRoot = runBlocking {
+            SessionTabModel.resolveRootSessionId(grandchild) { groupById[it] }
+        }
+        assertEquals(anchor.id, groupRoot)
+        assertTrue(SessionTabModel.isGroupRoomRoot(groupRoot, { it == anchor.id }))
+        assertTrue(
+            SessionTabModel.buildTabs(
+                currentSessionId = grandchild.id,
+                familySessions = listOf(anchor, member),
+                isGroupRoom = SessionTabModel.isGroupRoomRoot(groupRoot, { it == anchor.id }),
+                mainFallbackLabel = "Main",
+                subFallbackLabel = "Sub",
+            ).isEmpty(),
+        )
+
+        // Normal family: root <- child <- grandchild sees the true root tab.
+        val root = session("normal_root_2", null, 200L)
+        val child = session("normal_child_2", root.id, 210L)
+        val normalGrandchild = session("normal_grandchild_2", child.id, 220L)
+        val normalById = listOf(root, child, normalGrandchild).associateBy { it.id }
+        val normalRoot = runBlocking {
+            SessionTabModel.resolveRootSessionId(normalGrandchild) { normalById[it] }
+        }
+        assertEquals(root.id, normalRoot)
+        val tabs = SessionTabModel.buildTabs(
+            currentSessionId = normalGrandchild.id,
+            familySessions = listOf(root, child),
+            isGroupRoom = false,
+            mainFallbackLabel = "Main",
+            subFallbackLabel = "Sub",
+        )
+        assertEquals(listOf(root.id, child.id), tabs.map { it.sessionId })
+        assertTrue(tabs[0].isMain)
+
+        // Corrupt links terminate: cycle, self-parent, dangling parent, null session.
+        val cycleA = session("cycle_a", "cycle_b", 300L)
+        val cycleB = session("cycle_b", "cycle_a", 310L)
+        val cycleById = listOf(cycleA, cycleB).associateBy { it.id }
+        assertEquals(
+            "cycle_b",
+            runBlocking { SessionTabModel.resolveRootSessionId(cycleA) { cycleById[it] } },
+        )
+        val selfParent = session("self_parent", "self_parent", 320L)
+        assertEquals(
+            "self_parent",
+            runBlocking { SessionTabModel.resolveRootSessionId(selfParent) { selfParent } },
+        )
+        val orphan = session("orphan", "gone_parent", 330L)
+        assertEquals(
+            "gone_parent",
+            runBlocking { SessionTabModel.resolveRootSessionId(orphan) { null } },
+        )
+        assertEquals(
+            null,
+            runBlocking { SessionTabModel.resolveRootSessionId(null) { null } },
+        )
+
+        // Depth cap: a chain longer than MAX_ANCESTOR_DEPTH stops instead of looping on.
+        val chain = (0..SessionTabModel.MAX_ANCESTOR_DEPTH + 5).map { i ->
+            session("chain_$i", if (i == 0) null else "chain_${i - 1}", 400L + i)
+        }
+        val chainById = chain.associateBy { it.id }
+        val capped = runBlocking {
+            SessionTabModel.resolveRootSessionId(chain.last()) { chainById[it] }
+        }
+        assertEquals("chain_5", capped)
+    }
+
+    @Test
+    fun `session tab strip never renders previous session family after switch`() {
+        fun session(id: String, parent: String?, createdAt: Long) = ChatSessionEntity(
+            id = id, title = id, modelId = "m1",
+            createdAt = createdAt, updatedAt = createdAt, parentSessionId = parent,
+        )
+        val rootA = session("root_a", null, 100L)
+        val childA = session("child_a", rootA.id, 110L)
+        val staleState = SessionTabStripState(
+            forSessionId = childA.id,
+            isGroupRoom = false,
+            familySessions = listOf(rootA, childA),
+        )
+        // Switched to another session (e.g. a group member) before its family
+        // loads: the previous family's tabs must not render or be clickable.
+        assertTrue(
+            SessionTabModel.visibleTabs("room_member_x", staleState, "Main", "Sub").isEmpty(),
+        )
+        assertTrue(
+            SessionTabModel.visibleTabs("root_b", staleState, "Main", "Sub").isEmpty(),
+        )
+        // Matching state renders normally; group state for the current session stays hidden.
+        assertEquals(
+            listOf(rootA.id, childA.id),
+            SessionTabModel.visibleTabs(childA.id, staleState, "Main", "Sub").map { it.sessionId },
+        )
+        assertTrue(
+            SessionTabModel.visibleTabs(
+                "room_member_x",
+                SessionTabStripState(forSessionId = "room_member_x", isGroupRoom = true),
+                "Main",
+                "Sub",
+            ).isEmpty(),
+        )
+
+        // Source guard: single session-keyed state, no separate root/family states to go stale.
+        val tabStripSrc = ProductionSources.read("ui/chat/SessionTabStrip.kt")
+        assertTrue(tabStripSrc.contains("key1 = currentSessionId"))
+        assertTrue(tabStripSrc.contains("SessionTabStripState(forSessionId = currentSessionId)"))
+        assertTrue(tabStripSrc.contains("SessionTabModel.visibleTabs("))
+        assertFalse(tabStripSrc.contains("produceState<String?>"))
+        assertFalse(tabStripSrc.contains("produceState<List<ChatSessionEntity>>"))
+    }
+
+    @Test
+    fun `startup permission prompted is recorded only from dialog result not before launch`() {
+        val requested = listOf(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        )
+        // Dialog shown and decided (grant or deny): both count as prompted.
+        assertEquals(
+            requested.toSet(),
+            StartupPermissionPolicy.promptedPermissionsAfterResult(
+                requested,
+                mapOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE to true,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE to false,
+                ),
+            ),
+        )
+        // Interrupted request / no dialog: nothing is recorded, next launch may retry.
+        assertTrue(
+            StartupPermissionPolicy.promptedPermissionsAfterResult(requested, emptyMap()).isEmpty(),
+        )
+        // Partial result records only what the system actually decided;
+        // unrelated result keys are ignored.
+        assertEquals(
+            setOf(Manifest.permission.READ_EXTERNAL_STORAGE),
+            StartupPermissionPolicy.promptedPermissionsAfterResult(
+                requested,
+                mapOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE to false,
+                    Manifest.permission.CAMERA to true,
+                ),
+            ),
+        )
+
+        // Source guards: no markPrompted before launch; recording happens in the
+        // result callback, and a launcher failure chains settings without recording.
+        val gateSrc = ProductionSources.read("ui/permissions/StartupPermissionGate.kt")
+        assertFalse(gateSrc.contains("markPrompted(context, missingRuntime)"))
+        assertTrue(gateSrc.contains("promptedPermissionsAfterResult("))
+        assertTrue(
+            gateSrc.indexOf("promptedPermissionsAfterResult(") <
+                gateSrc.indexOf("launcher.launch("),
+        )
+        assertTrue(gateSrc.contains("pendingRuntimePermissions = missingRuntime"))
     }
 
     @Test

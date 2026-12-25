@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Ce personnage seulement</string>
     <string name="novel_graph_focus_exit">Voir toutes les relations</string>
     <string name="novel_graph_hidden_more">+%1$d personnages secondaires masqués · tout afficher</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Famille</string>
+    <string name="novel_graph_kind_love">Amour</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Amis</string>
+    <string name="novel_graph_kind_ally">Alliés</string>
+    <string name="novel_graph_kind_superior">Hiérarchie</string>
+    <string name="novel_graph_kind_rival">Rivaux</string>
+    <string name="novel_graph_kind_enemy">Ennemis</string>
+    <string name="novel_graph_kind_other">Autre</string>
+    <string name="novel_graph_role_protagonist">Protagoniste</string>
+    <string name="novel_graph_role_major">Personnage important</string>
+    <string name="novel_graph_role_supporting">Personnage secondaire</string>
+    <string name="novel_graph_role_minor">Personnage mineur</string>
+    <string name="novel_graph_generate">Laisser l’IA le créer</string>
+    <string name="novel_graph_regenerate">Recréer avec l’IA</string>
+    <string name="novel_graph_regenerate_confirm_title">Recréer la carte ?</string>
+    <string name="novel_graph_regenerate_confirm_body">L’IA relira tout le livre et remplacera la carte actuelle, avec votre modèle par défaut. Un long livre prend quelques minutes.</string>
+    <string name="novel_graph_regenerate_confirm">Recréer</string>
+    <string name="novel_graph_cancel">Annuler</string>
+    <string name="novel_graph_running">L’IA lit le livre et cartographie les relations…</string>
+    <string name="novel_graph_running_hint">Vous pouvez quitter cette page. La carte se met à jour toute seule quand c’est terminé.</string>
+    <string name="novel_graph_done">Terminé</string>
+    <string name="novel_graph_failed">Impossible de terminer : %1$s</string>
+    <string name="novel_graph_retry">Réessayer</string>
+    <string name="novel_graph_no_model">Aucun modèle pour l’instant. Ajoutez-en d’abord un dans les Réglages.</string>
+    <string name="novel_graph_empty_title">Aucune relation pour l’instant</string>
+    <string name="novel_graph_empty_body">Laissez l’IA lire tout le livre et cartographier ses personnages. Ensuite, elle mettra la carte à jour à chaque chapitre écrit.</string>
+    <string name="novel_graph_fit">Adapter à l’écran</string>
+    <string name="novel_graph_search">Chercher</string>
+    <string name="novel_graph_close">Fermer</string>
+    <string name="novel_graph_relations_count">%1$d relations</string>
+    <string name="novel_graph_aka">Aussi %1$s</string>
+    <string name="novel_graph_strength">Intensité %1$d</string>
+    <string name="novel_graph_evidence">Source : %1$s</string>
+    <string name="novel_graph_canvas_desc">Carte des relations entre personnages</string>
+    <string name="novel_graph_filter_clear">Tout</string>
 </resources>

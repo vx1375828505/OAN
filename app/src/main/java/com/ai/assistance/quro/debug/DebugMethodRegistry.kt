@@ -133,7 +133,7 @@ object DebugMethodRegistry {
                 ParamSpec("path", "string", required = false, description = "Config path, for get and single-path set (e.g. \"thinkingrules.<inst>:<rule>.label\")."),
                 ParamSpec("value_json", "string", required = false, description = "JSON-encoded new value, for single-path set."),
                 ParamSpec("items", "[{path,value_json}]", required = false, description = "Multi-path set applied as ONE write batch; alternative to path+value_json."),
-                ParamSpec("skipConfirmation", "bool", required = false, description = "set only. Default true (unattended). Pass false to drive the real on-device confirmation sheet."),
+                ParamSpec("skipConfirmation", "bool", required = false, description = "set only. Default true (unattended), which requires the X-Minis-Token header even from loopback. Pass false to drive the real on-device confirmation sheet (no token needed)."),
                 ParamSpec("filter", "string", required = false, description = "get only. Space-separated terms; filters JSON array values."),
                 ParamSpec("page", "int", required = false, description = "get only. 1-BASED page number (page=1 and page=0 both mean the first page). Omit together with pageSize for no pagination."),
                 ParamSpec("pageSize", "int", required = false, description = "get only. 0 = return everything."),

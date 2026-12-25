@@ -24,4 +24,42 @@
     <string name="novel_graph_focus_one">Jen tato postava</string>
     <string name="novel_graph_focus_exit">Zobrazit všechny vztahy</string>
     <string name="novel_graph_hidden_more">Skryté vedlejší postavy: %1$d · zobrazit vše</string>
+
+    <!-- [T-novel-graph-ai] AI 生成的关系图 -->
+    <string name="novel_graph_kind_family">Rodina</string>
+    <string name="novel_graph_kind_love">Láska</string>
+    <string name="novel_graph_kind_mentor">Mentor</string>
+    <string name="novel_graph_kind_friend">Přátelé</string>
+    <string name="novel_graph_kind_ally">Spojenci</string>
+    <string name="novel_graph_kind_superior">Nadřízenost</string>
+    <string name="novel_graph_kind_rival">Soupeři</string>
+    <string name="novel_graph_kind_enemy">Nepřátelé</string>
+    <string name="novel_graph_kind_other">Ostatní</string>
+    <string name="novel_graph_role_protagonist">Hlavní postava</string>
+    <string name="novel_graph_role_major">Důležitá postava</string>
+    <string name="novel_graph_role_supporting">Vedlejší postava</string>
+    <string name="novel_graph_role_minor">Okrajová postava</string>
+    <string name="novel_graph_generate">Nechat vytvořit AI</string>
+    <string name="novel_graph_regenerate">Znovu vytvořit pomocí AI</string>
+    <string name="novel_graph_regenerate_confirm_title">Vytvořit graf znovu?</string>
+    <string name="novel_graph_regenerate_confirm_body">AI znovu přečte celou knihu a nahradí současný graf. Použije váš výchozí model; u dlouhé knihy to může trvat několik minut.</string>
+    <string name="novel_graph_regenerate_confirm">Vytvořit znovu</string>
+    <string name="novel_graph_cancel">Zrušit</string>
+    <string name="novel_graph_running">AI čte knihu a mapuje vztahy…</string>
+    <string name="novel_graph_running_hint">Tuto stránku můžete opustit. Graf se po dokončení aktualizuje sám.</string>
+    <string name="novel_graph_done">Hotovo</string>
+    <string name="novel_graph_failed">Nepodařilo se dokončit: %1$s</string>
+    <string name="novel_graph_retry">Zkusit znovu</string>
+    <string name="novel_graph_no_model">Zatím žádný model. Nejprve nějaký přidejte v Nastavení.</string>
+    <string name="novel_graph_empty_title">Zatím žádné vztahy</string>
+    <string name="novel_graph_empty_body">Nechte AI přečíst celou knihu a zmapovat postavy. Poté bude graf aktualizovat při psaní každé kapitoly.</string>
+    <string name="novel_graph_fit">Přizpůsobit obrazovce</string>
+    <string name="novel_graph_search">Hledat</string>
+    <string name="novel_graph_close">Zavřít</string>
+    <string name="novel_graph_relations_count">Vztahy: %1$d</string>
+    <string name="novel_graph_aka">Také %1$s</string>
+    <string name="novel_graph_strength">Síla %1$d</string>
+    <string name="novel_graph_evidence">Zdroj: %1$s</string>
+    <string name="novel_graph_canvas_desc">Graf vztahů postav</string>
+    <string name="novel_graph_filter_clear">Vše</string>
 </resources>

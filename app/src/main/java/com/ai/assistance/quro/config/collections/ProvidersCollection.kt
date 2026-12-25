@@ -5,6 +5,7 @@ import com.ai.assistance.quro.config.ConfigError
 import com.ai.assistance.quro.config.ConfigField
 import com.ai.assistance.quro.config.ConfigRisk
 import com.ai.assistance.quro.config.ConfigSchema
+import com.ai.assistance.quro.config.ConfigValidationContext
 import com.ai.assistance.quro.config.ConfigValue
 import com.ai.assistance.quro.config.fields.ClosureField
 import com.ai.assistance.quro.config.readable.ConfigReadable
@@ -156,6 +157,78 @@ class ProvidersCollection(
         throw ConfigError.PermissionDenied(
             "Removing a provider may break later tool calls — disable it instead (`providers.$id.isEnabled = false`) or use the Settings UI"
         )
+    }
+
+    /**
+     * The semantic half of [add], checked before the confirmation
+     * dialog: provider/credential type tokens, the unique label, and a
+     * `$$ENV` apiKey reference actually resolving (missing or empty
+     * fails here, not at apply; a disabled variable is allowed — apply
+     * resolves it to "" with a warning, and validating must not emit
+     * that warning for a change the user may reject). A reference to a
+     * variable an earlier row of this batch removes is refused too:
+     * by apply time it will not exist.
+     */
+    override fun validateAdd(
+        payload: ConfigValue,
+        context: ConfigValidationContext,
+    ): String? {
+        val obj = (payload as? ConfigValue.Obj)?.value
+            ?: throw ConfigError.InvalidValue("Expected JSON object")
+        val providerTypeRaw = (obj["providerType"] as? ConfigValue.Str)?.value
+            ?: throw ConfigError.InvalidValue("`providerType` required (one of: ${ProviderType.values().joinToString { it.name }})")
+        if (runCatching { ProviderType.valueOf(providerTypeRaw) }.getOrNull() == null) {
+            throw ConfigError.InvalidValue("Unknown providerType '$providerTypeRaw'")
+        }
+        val label = (obj["label"] as? ConfigValue.Str)?.value?.trim().orEmpty()
+        if (label.isEmpty()) throw ConfigError.InvalidValue("`label` required (non-empty)")
+        if (repo.instances.any { it.label.equals(label, ignoreCase = true) }) {
+            throw ConfigError.InvalidValue("A provider with label '$label' already exists")
+        }
+        when (val credentialType = obj["credentialType"]) {
+            null, ConfigValue.Null -> Unit
+            is ConfigValue.Str -> if (
+                runCatching { ProviderCredential.valueOf(credentialType.value) }.getOrNull() == null
+            ) {
+                throw ConfigError.InvalidValue(
+                    "Unknown credentialType '${credentialType.value}' (allowed: apiKey, oauth)",
+                )
+            }
+            else -> throw ConfigError.InvalidValue("`credentialType` must be a string")
+        }
+        when (val apiKey = obj["apiKey"]) {
+            null, ConfigValue.Null -> Unit
+            is ConfigValue.Str -> {
+                val key = envRefRegex.matchEntire(apiKey.value)?.groupValues?.get(1)
+                if (key != null) {
+                    val resolved = if (key in context.plannedEnvVarRemoves) {
+                        null
+                    } else {
+                        envVars.getValue(key)
+                    }
+                    if (resolved == null) {
+                        throw ConfigError.InvalidValue(
+                            "apiKey references env var \$\$$key, but no such env var exists. " +
+                                "Create it first via [Set $key](minis://settings/environments?create_key=$key&create_value=).",
+                        )
+                    }
+                    if (resolved.isEmpty() && !envVars.isDisabled(key)) {
+                        throw ConfigError.InvalidValue(
+                            "apiKey references env var \$\$$key but its value is empty.",
+                        )
+                    }
+                }
+            }
+            else -> throw ConfigError.InvalidValue("`apiKey` must be a string")
+        }
+        return null
+    }
+
+    override fun validateRemove(id: String, context: ConfigValidationContext) {
+        // Same refusal as remove(), surfaced before the dialog. The
+        // bridge already refuses on removable=false; this keeps the
+        // collection's own contract complete for direct callers.
+        remove(id)
     }
 
     // -- [T-config-readable] Readable descriptions (mirrors iOS ProvidersCollection) --
