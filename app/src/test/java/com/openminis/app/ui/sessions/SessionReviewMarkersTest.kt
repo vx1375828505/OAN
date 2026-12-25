@@ -21,14 +21,23 @@ class SessionReviewMarkersTest {
         session: String,
         type: UserAskQuestionType,
         state: UserAskState = UserAskState.PENDING,
+        createdAtMs: Long = 0,
+    ) = askOf(id, session, listOf(type), state, createdAtMs)
+
+    private fun askOf(
+        id: String,
+        session: String,
+        types: List<UserAskQuestionType>,
+        state: UserAskState = UserAskState.PENDING,
+        createdAtMs: Long = 0,
     ) = PendingAsk(
         requestId = id,
         sessionId = session,
         toolCallId = "tool-$id",
-        questions = listOf(UserAskQuestion(type = type, question = "q")),
+        questions = types.map { UserAskQuestion(type = it, question = "q") },
         answers = emptyList(),
         state = state,
-        createdAtMs = 0,
+        createdAtMs = createdAtMs,
         expiresAtMs = null,
         timeoutMinutes = 0,
     )
@@ -115,5 +124,100 @@ class SessionReviewMarkersTest {
         val sum2 = SessionReviewMarkers.summary("root2", index, markers)
         assertEquals(0, sum2.review)
         assertEquals(1, sum2.decide)
+    }
+
+    @Test
+    fun `mixed ask counts per question and ordinary question is not review`() {
+        val marker = SessionReviewMarkers.derive(
+            listOf(
+                askOf(
+                    "1", "child-a",
+                    listOf(UserAskQuestionType.CONFIRM, UserAskQuestionType.OPTIONS),
+                ),
+                // 开放式普通提问（options 无选项）只算决定，绝不算审核。
+                ask("2", "child-a", UserAskQuestionType.OPTIONS),
+            ),
+        )["child-a"]!!
+        assertEquals(1, marker.reviewCount)
+        assertEquals(2, marker.decideCount)
+        assertEquals(SessionReviewMarkers.Kind.REVIEW, marker.kind)
+    }
+
+    @Test
+    fun `multi pending targets review first oldest first and advance after handling`() {
+        val pending = listOf(
+            ask("decide-new", "child-a", UserAskQuestionType.OPTIONS, createdAtMs = 30),
+            ask("review-new", "child-a", UserAskQuestionType.CONFIRM, createdAtMs = 20),
+            ask("review-old", "child-a", UserAskQuestionType.CONFIRM, createdAtMs = 10),
+            ask("other", "child-b", UserAskQuestionType.CONFIRM, createdAtMs = 5),
+        )
+        val marker = SessionReviewMarkers.derive(pending)["child-a"]!!
+        assertEquals(
+            listOf("review-old", "review-new", "decide-new"),
+            marker.targets.map { it.requestId },
+        )
+        // 胶囊目标带原卡的 toolCallId，不是只有 sessionId。
+        assertEquals("tool-review-old", marker.primaryTarget!!.toolCallId)
+
+        // 处理掉第一条，目标推进到下一条；别的会话不受影响。
+        val after = SessionReviewMarkers.derive(
+            pending.map {
+                if (it.requestId == "review-old") it.copy(state = UserAskState.ANSWERED) else it
+            },
+        )
+        assertEquals("review-new", after["child-a"]!!.primaryTarget!!.requestId)
+        assertEquals("other", after["child-b"]!!.primaryTarget!!.requestId)
+    }
+
+    @Test
+    fun `restart recovery restores same marker and locate target`() {
+        val before = listOf(
+            ask("1", "child-a", UserAskQuestionType.CONFIRM, createdAtMs = 10),
+            ask("2", "child-a", UserAskQuestionType.OPTIONS, createdAtMs = 20),
+        )
+        // 进程重启：asks 先空，恢复流程以相同 requestId/toolCallId 重登记。
+        assertTrue(SessionReviewMarkers.derive(emptyList()).isEmpty())
+        val restored = SessionReviewMarkers.derive(before)["child-a"]!!
+        assertEquals(1, restored.reviewCount)
+        assertEquals(1, restored.decideCount)
+        assertEquals("1", restored.primaryTarget!!.requestId)
+        assertEquals("tool-1", restored.primaryTarget!!.toolCallId)
+
+        // 恢复后处理一条只清一条，目标推进。
+        val after = SessionReviewMarkers.derive(
+            before.map {
+                if (it.requestId == "1") it.copy(state = UserAskState.ANSWERED) else it
+            },
+        )["child-a"]!!
+        assertEquals(SessionReviewMarkers.Kind.DECIDE, after.kind)
+        assertEquals("2", after.primaryTarget!!.requestId)
+    }
+
+    @Test
+    fun `duplicate requestId from recovery overlap counts once`() {
+        val a = ask("1", "child-a", UserAskQuestionType.CONFIRM)
+        val marker = SessionReviewMarkers.derive(listOf(a, a.copy()))["child-a"]!!
+        assertEquals(1, marker.reviewCount)
+        assertEquals(1, marker.targets.size)
+    }
+
+    @Test
+    fun `locate request carries ids and consume only clears itself`() {
+        val target = SessionReviewMarkers.Target(
+            requestId = "r1",
+            toolCallId = "tool-r1",
+            kind = SessionReviewMarkers.Kind.REVIEW,
+            createdAtMs = 0,
+        )
+        ReviewLocateRequest.request("child-a", target)
+        val req = ReviewLocateRequest.pending.value!!
+        assertEquals("child-a", req.sessionId)
+        assertEquals("r1", req.requestId)
+        assertEquals("tool-r1", req.toolCallId)
+        // 别的请求不能清掉它；自己消费后清空。
+        ReviewLocateRequest.consume(req.copy(nonce = req.nonce + 1))
+        assertEquals(req, ReviewLocateRequest.pending.value)
+        ReviewLocateRequest.consume(req)
+        assertNull(ReviewLocateRequest.pending.value)
     }
 }

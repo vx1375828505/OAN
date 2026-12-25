@@ -67,6 +67,7 @@ internal fun LazyListScope.sessionTreeRows(
     selectedSessionId: String?,
     onToggle: () -> Unit,
     onOpen: (String) -> Unit,
+    onOpenReview: (String, SessionReviewMarkers.Target) -> Unit = { id, _ -> onOpen(id) },
 ) {
     if (index[parent.id].isNullOrEmpty()) return
     val summary = SessionTreeModel.summary(parent.id, index, running, unread)
@@ -103,6 +104,7 @@ internal fun LazyListScope.sessionTreeRows(
                     marker = markers[row.session.id],
                     isSelected = row.session.id == selectedSessionId,
                     onClick = { onOpen(row.session.id) },
+                    onChipClick = markers[row.session.id]?.primaryTarget?.let { t -> { onOpenReview(row.session.id, t) } },
                 )
             }
         }
@@ -178,6 +180,7 @@ private fun TreeChildRow(
     marker: SessionReviewMarkers.Marker?,
     isSelected: Boolean,
     onClick: () -> Unit,
+    onChipClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
@@ -254,7 +257,7 @@ private fun TreeChildRow(
         )
         if (marker != null) {
             Spacer(Modifier.width(8.dp))
-            ReviewChip(marker)
+            ReviewChip(marker, onChipClick)
         } else {
             Spacer(Modifier.width(8.dp))
             Text(
@@ -270,10 +273,10 @@ private fun TreeChildRow(
 /**
  * 「待你审核 / 待你决定」胶囊。审核用 tertiary（暖色强调）、决定用 primary 容器色，
  * 深浅色都走主题色；文字不缩略，小屏时先让标题省略、时间让位。
- * 整行可点（回到该会话的审核卡），胶囊本身不单独抢点击。
+ * 胶囊单独可点，定位到原审核卡（requestId/toolCallId）；整行其余区域普通打开会话。
  */
 @Composable
-private fun ReviewChip(marker: SessionReviewMarkers.Marker) {
+private fun ReviewChip(marker: SessionReviewMarkers.Marker, onClick: (() -> Unit)? = null) {
     val isReview = marker.kind == SessionReviewMarkers.Kind.REVIEW
     val container = if (isReview) {
         MaterialTheme.colorScheme.tertiaryContainer
@@ -293,6 +296,9 @@ private fun ReviewChip(marker: SessionReviewMarkers.Marker) {
         Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(container)
+            // 胶囊单独可点：按 requestId/toolCallId 定位原审核卡；
+            // 行其余区域仍是普通打开会话。
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(

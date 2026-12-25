@@ -1449,6 +1449,12 @@ fun SessionListScreen(
                                     selectedSessionId = selectedSessionId,
                                     onToggle = { viewModel.toggleTreeExpanded(session.id) },
                                     onOpen = { onSessionClickGuarded(it) },
+                                    onOpenReview = { sessionId, target ->
+                                        // 先登记定位目标，再打开会话；ChatScreen 按
+                                        // toolCallId 滚动到原审核卡。
+                                        ReviewLocateRequest.request(sessionId, target)
+                                        onSessionClickGuarded(sessionId)
+                                    },
                                 )
                             }
                             }
