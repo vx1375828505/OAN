@@ -36,8 +36,8 @@ android {
         applicationId = "com.ai.assistance.quro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 44
-        versionName = "1.22"
+        versionCode = 45
+        versionName = "1.23"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
