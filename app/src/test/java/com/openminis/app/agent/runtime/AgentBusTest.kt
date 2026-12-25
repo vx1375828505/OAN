@@ -256,11 +256,17 @@ class AgentBusTest {
 
     @Test
     fun `queued received processed are distinct and legacy delivered means received`() {
-        val d = com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery
-        assertEquals(d.QUEUED, d.fromWire("queued"))
-        assertEquals(d.RECEIVED, d.fromWire("received"))
-        assertEquals(d.PROCESSED, d.fromWire("processed"))
-        assertEquals("history compat", d.RECEIVED, d.fromWire("delivered"))
-        assertTrue(d.QUEUED != d.RECEIVED && d.RECEIVED != d.PROCESSED)
+        assertEquals(com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED,
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.fromWire("queued"))
+        assertEquals(com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED,
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.fromWire("received"))
+        assertEquals(com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED,
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.fromWire("processed"))
+        assertEquals("history compat", com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED,
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.fromWire("delivered"))
+        assertTrue(com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED !=
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED &&
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED !=
+            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED)
     }
 }

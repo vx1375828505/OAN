@@ -202,6 +202,55 @@ class SubAgentTerminationTest {
         assertNull(store.record("c1")!!.delivery)
     }
 
+    @Test fun `delivery moves queued to received to processed, never backwards, duplicates idempotent`() {
+        val store = SubAgentTerminationStore(tempFile())
+        store.begin("c1", "j1", "p1", nowMs = 10)
+        store.end(SubAgentTermination("c1", "j1", "p1", Reason.COMPLETED, delivery = Delivery.PENDING, startedAtMs = 10, endedAtMs = 20))
+        // Processed cannot be claimed before consumption.
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals(Delivery.PENDING, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "waiting")
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "waiting") // duplicate: idempotent
+        assertEquals(Delivery.QUEUED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED) // queued is not processed
+        assertEquals(Delivery.QUEUED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "late duplicate") // never backwards
+        assertEquals(Delivery.RECEIVED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED) // duplicate completion: idempotent
+        store.setDeliveryForJob("j1", Delivery.FAILED, "late failure report")
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        assertEquals("processed is absorbing", Delivery.PROCESSED, store.record("c1")!!.delivery)
+    }
+
+    @Test fun `failed delivery can be retried to queued then received, failure is not processed`() {
+        val store = SubAgentTerminationStore(tempFile())
+        store.begin("c1", "j1", "p1", nowMs = 10)
+        store.end(SubAgentTermination("c1", "j1", "p1", Reason.COMPLETED, delivery = Delivery.PENDING, startedAtMs = 10, endedAtMs = 20))
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent did not accept")
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent did not accept") // duplicate failure idempotent
+        assertEquals(Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals("failure never counts as processed", Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.QUEUED, "retry queued")
+        store.setDeliveryForJob("j1", Delivery.RECEIVED)
+        store.setDeliveryForJob("j1", Delivery.FAILED, "parent turn failed")
+        assertEquals(Delivery.FAILED, store.record("c1")!!.delivery)
+        store.setDeliveryForJob("j1", Delivery.RECEIVED) // real retry consumption
+        store.setDeliveryForJob("j1", Delivery.PROCESSED)
+        assertEquals(Delivery.PROCESSED, store.record("c1")!!.delivery)
+    }
+
+    @Test fun `source - processed is set only by parent turn completion hooks`() {
+        val vm = ProductionSources.read("ui/chat/ChatViewModel.kt")
+        assertTrue(vm.contains("finishedCallbackJobIds(queued.map { it.text })"))
+        assertTrue(vm.contains("Delivery.RECEIVED)"))
+        assertEquals("drain + immediate send completion hooks", 2,
+            Regex("Delivery\\.PROCESSED").findAll(vm).count())
+        assertTrue(vm.indexOf("send runAgentLoop RETURN normal") < vm.indexOf("Delivery.PROCESSED"))
+    }
+
     @Test fun `capacity drops the oldest records and a corrupt file is tolerated`() {
         val f = tempFile()
         val store = SubAgentTerminationStore(f)

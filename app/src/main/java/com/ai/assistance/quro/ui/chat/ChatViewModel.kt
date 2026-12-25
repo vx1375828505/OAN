@@ -9635,6 +9635,18 @@ class ChatViewModel(
         return InjectedTurn(newAssistantId, queued.flatMap { it.prefill })
     }
 
+    /** Finished-callback job ids carried by [texts] (progress reports are
+     *  not receipts and never move a delivery state). */
+    private fun finishedCallbackJobIds(texts: List<String>): List<String> =
+        texts.mapNotNull { com.ai.assistance.quro.agent.jobs.AgentCallback.parse(it.trim()) }
+            .filter { it.kind == com.ai.assistance.quro.agent.jobs.AgentCallback.Kind.FINISHED }
+            .map { it.jobId }.distinct()
+
+    private fun markCallbackDelivery(jobIds: List<String>, delivery: com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery, detail: String? = null) {
+        val store = com.ai.assistance.quro.agent.jobs.SubAgentTerminationStore.shared
+        jobIds.forEach { store.setDeliveryForJob(it, delivery, detail) }
+    }
+
     /**
      * Drain queued prompts after an agent loop finishes. Each queued prompt is
      * appended to agentHistory, persisted, and re-runs the agent loop.
@@ -9726,6 +9738,10 @@ class ChatViewModel(
                 dbMessageId = null,
             ))
 
+            // Queued -> received: this drain is the parent actually
+            // consuming the callback; processed only after the turn ends.
+            val callbackJobIds = finishedCallbackJobIds(queued.map { it.text })
+            markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED)
             try {
                 runAgentLoop(
                     provider = provider,
@@ -9736,6 +9752,7 @@ class ChatViewModel(
                     // its prefilled calls: they run as this loop's first turn.
                     prefill = queued.flatMap { it.prefill },
                 )
+                markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED)
             } catch (e: CancellationException) {
                 Log.d(TAG, "Agent loop (queued-drain) cancelled")
                 // Cancel mid-drain: cancelStream() will check _promptQueue
@@ -9744,6 +9761,7 @@ class ChatViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Agent loop (queued-drain) error", e)
+                markCallbackDelivery(callbackJobIds, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "parent turn failed: ${e.message}")
                 setInlineError(e.message ?: "Unknown error")
                 break
             }
@@ -10240,6 +10258,12 @@ class ChatViewModel(
                     val fallbackProviders = buildFallbackProviders(provider)
 
                     try {
+                        // Turn starting with a finished callback = received
+                        // (idempotent with the dispatcher's own marking).
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED,
+                        )
                         AppLogger.info(TAG_STREAM, "send runAgentLoop CALL")
                         runAgentLoop(
                             provider = provider,
@@ -10249,6 +10273,13 @@ class ChatViewModel(
                             prefill = prefill,
                         )
                         AppLogger.info(TAG_STREAM, "send runAgentLoop RETURN normal")
+                        // Real completion hook: a finished callback this
+                        // turn consumed is processed only now, never at
+                        // queue/receive time.
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.PROCESSED,
+                        )
                         // Drain any prompts the user queued while this loop was running.
                         // Skipped on cancel: cancelled job won't reach here.
                         drainQueuedPrompts(provider, systemPrompt, fallbackProviders, activeFallbackStrategy)
@@ -10257,6 +10288,11 @@ class ChatViewModel(
                         AppLogger.info(TAG_STREAM, "send runAgentLoop CANCELLED")
                         Log.d(TAG, "Agent loop cancelled")
                     } catch (e: Exception) {
+                        markCallbackDelivery(
+                            finishedCallbackJobIds(listOf(text)),
+                            com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED,
+                            "parent turn failed: ${e.message}",
+                        )
                         AppLogger.error(TAG_STREAM, "send runAgentLoop EXCEPTION ${e.javaClass.simpleName}: ${e.message}")
                         Log.e(TAG, "Agent loop error (all fallbacks exhausted)", e)
                         // [T-android-image-input-preflight] A 400 on a turn that

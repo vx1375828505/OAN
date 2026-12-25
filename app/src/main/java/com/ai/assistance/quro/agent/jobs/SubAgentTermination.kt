@@ -421,10 +421,32 @@ class SubAgentTerminationStore(private val file: java.io.File?) {
         save()
     }
 
-    /** [setDelivery] for the record written by job [jobId], wherever it lives. */
+    /** [setDelivery] for the record written by job [jobId], wherever it lives.
+     *  Transitions are monotonic and idempotent: a duplicate or late report
+     *  can never move a receipt backwards (queued after received, failed
+     *  after processed), and PROCESSED is absorbing. FAILED may still be
+     *  superseded by a real retry that queues/receives. Legacy DELIVERED
+     *  normalises to RECEIVED. */
     @Synchronized fun setDeliveryForJob(jobId: String, delivery: SubAgentTermination.Delivery, detail: String? = null) {
         val t = records.values.firstOrNull { it.jobId == jobId } ?: return
-        records[t.sessionId] = t.copy(delivery = delivery, deliveryDetail = detail)
+        val next = if (delivery == SubAgentTermination.Delivery.DELIVERED) SubAgentTermination.Delivery.RECEIVED else delivery
+        val cur = t.delivery
+        val allowed = when {
+            cur == next -> true
+            cur == SubAgentTermination.Delivery.PROCESSED -> false
+            next == SubAgentTermination.Delivery.PROCESSED ->
+                cur == SubAgentTermination.Delivery.RECEIVED || cur == SubAgentTermination.Delivery.DELIVERED
+            next == SubAgentTermination.Delivery.RECEIVED ->
+                cur == null || cur == SubAgentTermination.Delivery.PENDING ||
+                    cur == SubAgentTermination.Delivery.QUEUED || cur == SubAgentTermination.Delivery.FAILED
+            next == SubAgentTermination.Delivery.QUEUED ->
+                cur == null || cur == SubAgentTermination.Delivery.PENDING || cur == SubAgentTermination.Delivery.FAILED
+            next == SubAgentTermination.Delivery.FAILED -> true
+            else -> cur == null
+        }
+        if (!allowed) return
+        if (cur == next && t.deliveryDetail == detail) return
+        records[t.sessionId] = t.copy(delivery = next, deliveryDetail = detail)
         save()
     }
 
