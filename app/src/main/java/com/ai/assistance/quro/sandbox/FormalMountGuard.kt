@@ -100,13 +100,13 @@ object FormalMountGuard {
         maxBytes: Long = MAX_SNAPSHOT_BYTES,
         maxFiles: Int = MAX_SNAPSHOT_FILES,
     ): Snapshot {
-        val approved = expandApprovals(approvedPaths, mounts)
+        val approved: Set<String> = expandApprovals(approvedPaths, mounts)
         val backupDir = File(backupParent, UUID.randomUUID().toString())
         try {
             if (!backupDir.mkdirs() && !backupDir.isDirectory) {
                 throw GuardException("无法创建正式稿快照目录：${backupDir.absolutePath}")
             }
-            val entries = mutableListOf<Entry>()
+            val entries: MutableList<Entry> = mutableListOf()
             var totalBytes = 0L
             var fileCount = 0
             mounts.forEachIndexed { index, mount ->
@@ -195,12 +195,12 @@ object FormalMountGuard {
          * 批准子树内的变更原样保留。返回被回滚的 guest 路径清单与失败清单。
          */
         fun restoreUnauthorized(): RestoreReport {
-            val changed = sortedSetOf<String>()
-            val failures = mutableListOf<String>()
-            val snapshotKeys = entries.map { it.mountIndex to it.rel }.toSet()
+            val changed: MutableSet<String> = sortedSetOf()
+            val failures: MutableList<String> = mutableListOf()
+            val snapshotKeys: Set<Pair<Int, String>> = entries.map { e: Entry -> e.mountIndex to e.rel }.toSet()
 
             // 现状扫描（与快照同一口径：批准子树整棵跳过）。
-            val current = mutableMapOf<Pair<Int, String>, Current>()
+            val current: MutableMap<Pair<Int, String>, Current> = mutableMapOf()
             mounts.forEachIndexed { index, mount ->
                 if (!mount.hostDir.isDirectory) {
                     failures += "挂载目录已不可用，无法核对：${mount.guestPrefix}"
@@ -225,7 +225,7 @@ object FormalMountGuard {
                         !isAuthorized(cur.guest, approved) &&
                         !isAncestorOfApproved(cur.guest, approved)
                 }
-                .sortedByDescending { it.key.second.count { c -> c == '/' } }
+                .sortedByDescending { e: Map.Entry<Pair<Int, String>, Current> -> e.key.second.count { c: Char -> c == '/' } }
             for ((_, cur) in created) {
                 val removed = runCatching { Files.deleteIfExists(cur.file.toPath()) }.getOrDefault(false)
                 if (removed || !cur.file.exists()) {
@@ -236,7 +236,7 @@ object FormalMountGuard {
             }
 
             // 第二步：按快照恢复被改 / 被删的条目（浅的先恢复，目录先于文件）。
-            for (entry in entries.sortedBy { it.rel.count { c -> c == '/' } }) {
+            for (entry: Entry in entries.sortedBy { e: Entry -> e.rel.count { c: Char -> c == '/' } }) {
                 val mount = mounts[entry.mountIndex]
                 val guest = guestOf(mount, entry.rel)
                 val target = File(mount.hostDir, entry.rel)

@@ -43,7 +43,7 @@ class BrowserDownloadFileNameTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    @Test
+    @Test(timeout = 120_000)
     fun `traversal and path-like download names are rejected`() {
         val rejected = listOf(
             "../../evil.txt",
@@ -79,7 +79,7 @@ class BrowserDownloadFileNameTest {
         }
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `legitimate download names pass validation unchanged`() {
         val accepted = listOf(
             "report.pdf",
@@ -99,7 +99,7 @@ class BrowserDownloadFileNameTest {
         }
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `resolveDownloadDest contains the destination inside the download dir`() {
         val dir = folder.newFolder("workspace")
 
@@ -118,7 +118,7 @@ class BrowserDownloadFileNameTest {
         assertNull(BrowserTabPool.resolveDownloadDest(dir, ""))
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `resolveDownloadDest refuses a symlink inside the dir that points outside`() {
         val dir = folder.newFolder("workspace")
         val outside = File(folder.root, "outside.txt").apply { writeText("outside") }
@@ -131,7 +131,7 @@ class BrowserDownloadFileNameTest {
         assertNull(BrowserTabPool.uniqueDownloadFile(dir, "link.txt"))
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `uniqueDownloadFile variants stay inside the download dir`() {
         val dir = folder.newFolder("workspace")
         File(dir, "report.pdf").writeText("one")
@@ -151,7 +151,7 @@ class BrowserDownloadFileNameTest {
         assertFalse(File(folder.root, "evil.txt").exists())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `normalizeDownloadedFileName output still goes through validation`() {
         // Normalization preserves the plugin suffix; the result is a plain
         // basename and passes validation, so pending routing still works.
@@ -177,7 +177,7 @@ class BrowserDownloadFileNameTest {
         )
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `both download paths resolve destinations through the validated helper`() {
         val poolSrc = ProductionSources.read("browser/BrowserTabPool.kt")
         // URL download and blob download: one contained resolution each,
@@ -217,7 +217,7 @@ class BrowserDownloadFileNameTest {
         assertTrue("timed out waiting for $what", condition())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `blob entry rejects traversal name and writes nothing`() {
         val f = newPoolFixture()
         f.pool.saveBlobDownload("evil".toByteArray(), "../../evil.txt", "text/plain")
@@ -239,7 +239,7 @@ class BrowserDownloadFileNameTest {
         assertFalse(File(f.workspace.parentFile?.parentFile, "evil.txt").exists())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `blob entry rejects symlink escape and leaves target untouched`() {
         val f = newPoolFixture()
         f.workspace.mkdirs()
@@ -255,7 +255,7 @@ class BrowserDownloadFileNameTest {
         assertEquals("outside", outside.readText())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `blob entry accepts legit basename and plugin package stays contained`() {
         val f = newPoolFixture()
         f.pool.saveBlobDownload("hello".toByteArray(), "季度 报告.txt", "text/plain")
@@ -273,7 +273,7 @@ class BrowserDownloadFileNameTest {
         assertEquals("pkg", f.pluginFiles[0].readText())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `url entry rejects traversal name from content disposition before any fetch`() {
         val f = newPoolFixture()
         // URLUtil.guessFileName strips a leading directory for '/' but not
@@ -292,7 +292,7 @@ class BrowserDownloadFileNameTest {
         assertTrue(f.workspace.listFiles().isNullOrEmpty())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `url entry rejects symlink escape before any fetch`() {
         val f = newPoolFixture()
         f.workspace.mkdirs()
@@ -314,7 +314,7 @@ class BrowserDownloadFileNameTest {
         assertEquals("outside", outside.readText())
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `url entry accepts legit basename with contained destination`() {
         val f = newPoolFixture()
         // Port 1 on loopback refuses immediately; acceptance is observable
@@ -337,7 +337,7 @@ class BrowserDownloadFileNameTest {
 
     // -- Nonce gate: the seam the JS bridge entry delegates to --
 
-    @Test
+    @Test(timeout = 120_000)
     fun `nonce gate rejects unarmed mismatched expired and replayed calls`() {
         val gate = BlobDownloadNonceGate()
         // Unarmed: a page calling the bridge on its own.
@@ -373,7 +373,7 @@ class BrowserDownloadFileNameTest {
         assertFalse(gate.consume(third, nowMs = 1_000))
     }
 
-    @Test
+    @Test(timeout = 120_000)
     fun `blob bridge and listener wiring goes through the nonce gate`() {
         val managerSrc = ProductionSources.read("browser/BrowserUseManager.kt")
         // The JavascriptInterface entry consumes the gate before decoding;

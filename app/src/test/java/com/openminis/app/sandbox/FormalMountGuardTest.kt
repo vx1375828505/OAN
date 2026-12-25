@@ -38,7 +38,7 @@ class FormalMountGuardTest {
             FormalMountGuard.capture(backupParent, mounts, approved)
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `approved visible path write is kept`() {
         val f = Fixture()
         val snapshot = f.capture(setOf("/var/minis/mounts/小说/我的书/草稿分支区"))
@@ -56,7 +56,7 @@ class FormalMountGuardTest {
         assertFalse("干净回滚后备份应被删掉", snapshot.backupDir.exists())
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `unknown command writing formal path outside approval is rolled back`() {
         val f = Fixture()
         // 只批准了草稿目录；命令文本里也只出现这个可见路径，
@@ -83,7 +83,7 @@ class FormalMountGuardTest {
         assertTrue(report.failures.isEmpty())
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `deleted formal file and directory are restored`() {
         val f = Fixture()
         val second = File(f.book, "正文/第2章.txt").apply { writeText("第二章原文", Charsets.UTF_8) }
@@ -99,7 +99,7 @@ class FormalMountGuardTest {
         assertTrue(report.failures.isEmpty())
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `approval for whole book covers formal writes inside it`() {
         val f = Fixture()
         // 用户明确批准整本书时，书内正式稿写入是批准内行为，不回滚——
@@ -114,7 +114,7 @@ class FormalMountGuardTest {
         assertEquals("批准后改的正式稿", f.formal.readText(Charsets.UTF_8))
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `sibling book is not covered by approval for one book`() {
         val f = Fixture()
         val otherBookFormal = File(f.mountHost, "另一本书/正文/第1章.txt").apply {
@@ -131,7 +131,7 @@ class FormalMountGuardTest {
         assertTrue(report.changedGuestPaths.isNotEmpty())
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `read only commands do not require guard and unknown commands do`() {
         assertFalse(FormalMountGuard.requiresGuard("ls /var/minis/mounts/小说"))
         assertFalse(FormalMountGuard.requiresGuard("cat /var/minis/mounts/小说/我的书/正文/第1章.txt"))
@@ -146,7 +146,7 @@ class FormalMountGuardTest {
         assertTrue(FormalMountGuard.requiresGuard("some-unknown-tool /var/minis/workspace"))
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `snapshot over size cap fails closed`() {
         val f = Fixture()
         try {
@@ -163,7 +163,7 @@ class FormalMountGuardTest {
         assertTrue(FormalMountGuard.staleBackups(f.backupParent).isEmpty())
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun `stale backup from killed process is reported not auto restored`() {
         val f = Fixture()
         val snapshot = f.capture(setOf("/var/minis/mounts/小说/我的书/草稿分支区"))
