@@ -71,11 +71,11 @@ object FormalMountGuard {
         val backupDir: File,
     )
 
-    private enum class EntryType { FILE, DIR, SYMLINK, OTHER }
+    internal enum class EntryType { FILE, DIR, SYMLINK, OTHER }
 
     private data class Current(val type: EntryType, val file: File, val guest: String)
 
-    private data class Entry(
+    internal data class Entry(
         val mountIndex: Int,
         val rel: String,
         val type: EntryType,
