@@ -161,7 +161,7 @@ class AgentBusTest {
     fun `publish completes true with a durable row, delivered only after parent acceptance`() = runBlocking {
         val fake = FakeDao()
         AgentBus.installForTest(fake.dao)
-        val gate = CompletableDeferred<Boolean>()
+        val gate = CompletableDeferred<AgentJobRegistry.FollowUpOutcome>()
         AgentJobRegistry.followUpDeliverer = { _, _, _ -> gate.await() }
 
         assertTrue(AgentBus.publishChildResult("parent", "job-1", "corr", callback()).await())
@@ -172,7 +172,7 @@ class AgentBusTest {
         assertTrue(fake.inbox.isEmpty())
         assertNull(fake.rows[0].deliveredAt)
 
-        gate.complete(true)
+        gate.complete(AgentJobRegistry.FollowUpOutcome.RECEIVED)
         awaitCondition("row delivered") { fake.rows[0].state == AgentBus.STATE_DELIVERED }
         assertEquals(1, fake.inbox.size)
         assertNotNull(fake.rows[0].deliveredAt)
@@ -183,7 +183,7 @@ class AgentBusTest {
         val fake = FakeDao()
         AgentBus.installForTest(fake.dao)
         val accept = java.util.concurrent.atomic.AtomicBoolean(false)
-        AgentJobRegistry.followUpDeliverer = { _, _, _ -> accept.get() }
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> if (accept.get()) AgentJobRegistry.FollowUpOutcome.RECEIVED else AgentJobRegistry.FollowUpOutcome.FAILED }
 
         assertTrue(AgentBus.publishChildResult("parent", "job-1", "corr", callback()).await())
         awaitCondition("first failed attempt recorded") {
@@ -221,20 +221,46 @@ class AgentBusTest {
 
     @Test
     fun `deliverFollowUp reports the deliverer outcome and falls back to the legacy hook`() = runBlocking {
-        assertFalse(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        assertEquals(AgentJobRegistry.FollowUpOutcome.FAILED, AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
 
         var legacyCalls = 0
         AgentJobRegistry.followUpDispatcher = { _, _, _ -> legacyCalls++ }
-        assertTrue(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        // Legacy hook cannot prove consumption: queued, never received.
+        assertEquals(AgentJobRegistry.FollowUpOutcome.QUEUED, AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
         assertEquals(1, legacyCalls)
 
         // The outcome-reporting deliverer wins over the legacy hook: its
         // refusal is the answer, not a dispatch that merely happened.
-        AgentJobRegistry.followUpDeliverer = { _, _, _ -> false }
-        assertFalse(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.FAILED }
+        assertEquals(AgentJobRegistry.FollowUpOutcome.FAILED, AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
         assertEquals(1, legacyCalls)
 
-        AgentJobRegistry.followUpDeliverer = { _, _, _ -> true }
-        assertTrue(AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> AgentJobRegistry.FollowUpOutcome.RECEIVED }
+        assertEquals(AgentJobRegistry.FollowUpOutcome.RECEIVED, AgentJobRegistry.deliverFollowUp("parent", "text", "job-1"))
+    }
+
+    @Test
+    fun `queued acceptance is not delivered and does not retry or duplicate`() = runBlocking {
+        val fake = FakeDao()
+        AgentBus.installForTest(fake.dao)
+        var calls = 0
+        AgentJobRegistry.followUpDeliverer = { _, _, _ -> calls++; AgentJobRegistry.FollowUpOutcome.QUEUED }
+        assertTrue(AgentBus.publishChildResult("parent", "job-q", "corr", callback("job-q")).await())
+        awaitCondition("row queued") { fake.rows[0].state == AgentBus.STATE_QUEUED }
+        assertNull("queued has no delivered stamp", fake.rows[0].deliveredAt)
+        assertEquals(1, fake.inbox.size)
+        Thread.sleep(600)
+        assertEquals("no retry duplicating the queued prompt", 1, calls)
+        assertEquals(AgentBus.STATE_QUEUED, fake.rows[0].state)
+    }
+
+    @Test
+    fun `queued received processed are distinct and legacy delivered means received`() {
+        val d = com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery
+        assertEquals(d.QUEUED, d.fromWire("queued"))
+        assertEquals(d.RECEIVED, d.fromWire("received"))
+        assertEquals(d.PROCESSED, d.fromWire("processed"))
+        assertEquals("history compat", d.RECEIVED, d.fromWire("delivered"))
+        assertTrue(d.QUEUED != d.RECEIVED && d.RECEIVED != d.PROCESSED)
     }
 }

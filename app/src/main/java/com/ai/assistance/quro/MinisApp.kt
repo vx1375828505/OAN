@@ -576,7 +576,7 @@ class MinisApp : Application(), ImageLoaderFactory {
                     if (chatRepository.getSession(parentId) == null) {
                         com.ai.assistance.quro.logging.AppLogger.warning("AgentJobRegistry", "followUp ${jobId.take(8)} dropped — parent ${parentId.take(8)} no longer exists")
                         terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, "parent session no longer exists")
-                        false
+                        com.ai.assistance.quro.agent.jobs.AgentJobRegistry.FollowUpOutcome.FAILED
                     } else {
                         val r = com.ai.assistance.quro.debug.HeadlessChatRunner.prompt(
                             context = this@MinisApp, sessionId = parentId, text = text,
@@ -585,40 +585,30 @@ class MinisApp : Application(), ImageLoaderFactory {
                         com.ai.assistance.quro.logging.AppLogger.info("AgentJobRegistry", "followUp ${jobId.take(8)} → parent ${parentId.take(8)} outcome=${r.status}")
                         when (r.status) {
                             "Running" -> {
-                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.DELIVERED)
-                                true
+                                terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.RECEIVED)
+                                com.ai.assistance.quro.agent.jobs.AgentJobRegistry.FollowUpOutcome.RECEIVED
                             }
-                            // PRODUCT-SEMANTICS DECISION NOTE (pending Dot/user
-                            // confirmation, not closed): "Queued" is NOT
-                            // delivered semantically — the parent has accepted
-                            // the callback prompt into its queue, but no turn
-                            // has run with it yet, and it can still be dropped
-                            // (parent deleted, turn stopped, process killed)
-                            // before it is ever seen. The termination record
-                            // keeps that distinction (QUEUED above), but the
-                            // `true` returned here makes the subagent outbox
-                            // (AgentBus) count the row as delivered and stop
-                            // retrying. That counting is a product decision,
-                            // not a correctness fact: it trades at-least-once
-                            // redelivery for not re-prompting a parent that
-                            // already holds the callback. Do not "fix" either
-                            // direction without Dot/user confirming which
-                            // semantics the product wants; behaviour is
-                            // intentionally unchanged by this note.
+                            // Queued is its own state: accepted into the
+                            // parent queue, NOT received or processed.
+                            // The bus records state=queued (no delivered
+                            // stamp, no retry that would duplicate the
+                            // prompt); only a parent turn starting moves
+                            // it to received, and only turn completion
+                            // to processed.
                             "Queued" -> {
                                 terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.QUEUED, "waiting behind the parent's running turn")
-                                true
+                                com.ai.assistance.quro.agent.jobs.AgentJobRegistry.FollowUpOutcome.QUEUED
                             }
                             else -> {
                                 terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, listOfNotNull(r.status, r.responseText).joinToString(": "))
-                                false
+                                com.ai.assistance.quro.agent.jobs.AgentJobRegistry.FollowUpOutcome.FAILED
                             }
                         }
                     }
                 }.getOrElse {
                     com.ai.assistance.quro.logging.AppLogger.warning("AgentJobRegistry", "followUp ${jobId.take(8)} failed: ${it.message}")
                     terminations.setDeliveryForJob(jobId, com.ai.assistance.quro.agent.jobs.SubAgentTermination.Delivery.FAILED, it.message ?: "delivery threw")
-                    false
+                    com.ai.assistance.quro.agent.jobs.AgentJobRegistry.FollowUpOutcome.FAILED
                 }
             }
         }

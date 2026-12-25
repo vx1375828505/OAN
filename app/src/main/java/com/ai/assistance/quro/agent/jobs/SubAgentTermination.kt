@@ -73,16 +73,25 @@ data class SubAgentTermination(
         INLINE("inline"),
         /** Background mode: finished, the callback has not reached the parent yet. */
         PENDING("pending"),
-        /** Background mode: the callback started a turn in the parent. */
-        DELIVERED("delivered"),
-        /** Background mode: accepted into the parent's prompt queue. */
+        /** Background mode: accepted into the parent's prompt queue only.
+         *  NOT received: no parent turn has consumed it yet. */
         QUEUED("queued"),
+        /** Background mode: the parent actually consumed/started a turn
+         *  with the callback. Not yet processed to completion. */
+        RECEIVED("received"),
+        /** Background mode: the parent turn that consumed the callback
+         *  completed. Only a turn-completion hook may set this. */
+        PROCESSED("processed"),
+        /** Legacy alias kept for source/history compatibility: old records
+         *  wrote "delivered" when a parent turn started, i.e. RECEIVED.
+         *  New code must use RECEIVED; fromWire maps "delivered" there. */
+        DELIVERED("delivered"),
         /** Background mode: the callback could not be delivered. */
         FAILED("failed"),
         ;
 
         companion object {
-            fun fromWire(v: String?): Delivery? = entries.firstOrNull { it.wire == v }
+            fun fromWire(v: String?): Delivery? = if (v == "delivered") RECEIVED else entries.firstOrNull { it.wire == v }
         }
     }
 

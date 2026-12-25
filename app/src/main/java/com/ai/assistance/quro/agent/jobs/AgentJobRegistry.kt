@@ -270,8 +270,12 @@ object AgentJobRegistry {
      * returns false. The bus awaits this before marking a row delivered, so
      * `delivered` never means merely "dispatched towards the parent".
      */
+    /** Three distinct follow-up states; queue acceptance is never
+     *  received, and received is never processed. */
+    enum class FollowUpOutcome { QUEUED, RECEIVED, FAILED }
+
     @Volatile
-    var followUpDeliverer: (suspend (parentSessionId: String, text: String, jobId: String) -> Boolean)? = null
+    var followUpDeliverer: (suspend (parentSessionId: String, text: String, jobId: String) -> FollowUpOutcome)? = null
 
     /** True when some follow-up path (outcome-reporting or legacy) exists. */
     internal val hasFollowUpPath: Boolean
@@ -284,11 +288,12 @@ object AgentJobRegistry {
      * answer (unit tests / no outcome hook installed). False when neither
      * path is installed.
      */
-    suspend fun deliverFollowUp(parentSessionId: String, text: String, jobId: String): Boolean {
+    suspend fun deliverFollowUp(parentSessionId: String, text: String, jobId: String): FollowUpOutcome {
         followUpDeliverer?.let { return it(parentSessionId, text, jobId) }
-        val dispatcher = followUpDispatcher ?: return false
+        val dispatcher = followUpDispatcher ?: return FollowUpOutcome.FAILED
         dispatcher(parentSessionId, text, jobId)
-        return true
+        // Legacy hook cannot report consumption: at most queued.
+        return FollowUpOutcome.QUEUED
     }
 
     /**
@@ -1073,13 +1078,13 @@ object AgentJobRegistry {
     private suspend fun dispatchFollowUpDirect(job: AgentJob, parent: String, text: String) {
         val terminations = SubAgentTerminationStore.shared
         AppLogger.info(TAG, "then.FollowUpParent ${job.id.take(8)} → parent ${parent.take(8)} state=${job.state.wire}")
-        val accepted = runCatching { deliverFollowUp(parent, text, job.id) }
+        val outcome = runCatching { deliverFollowUp(parent, text, job.id) }
             .onFailure {
                 AppLogger.warning(TAG, "then.FollowUpParent ${job.id.take(8)} failed: ${it.message}")
                 terminations.setDeliveryForJob(job.id, SubAgentTermination.Delivery.FAILED, it.message ?: "delivery threw")
             }
-            .getOrDefault(false)
-        if (!accepted && terminations.terminalForJob(job.id)?.delivery == SubAgentTermination.Delivery.PENDING) {
+            .getOrDefault(FollowUpOutcome.FAILED)
+        if (outcome == FollowUpOutcome.FAILED && terminations.terminalForJob(job.id)?.delivery == SubAgentTermination.Delivery.PENDING) {
             terminations.setDeliveryForJob(job.id, SubAgentTermination.Delivery.FAILED, "parent session did not accept the callback")
         }
     }

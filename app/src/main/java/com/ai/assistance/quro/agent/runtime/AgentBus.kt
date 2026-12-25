@@ -44,12 +44,13 @@ data class BusEnvelope(
  * - **At-least-once**: an envelope is persisted as `pending` before the first
  *   delivery attempt. A crash between attempts leaves it recoverable via
  *   [resumePending]; retries stop only on acceptance or [MAX_ATTEMPTS].
- * - **Delivered means accepted**: a row becomes `delivered` (and its inbox
- *   claim is written) only after the consumer reports acceptance — for a
- *   child result, the parent session actually took the callback prompt
- *   (running or queued). Merely dispatching towards the parent leaves the
- *   row `pending`; a deleted parent or a refused prompt retries and then
- *   dead-letters instead of masquerading as delivered.
+ * - **Queued / received / processed are distinct**: queue acceptance
+ *   becomes `queued` (inbox claimed for dedup, no delivered stamp, no
+ *   retry that would duplicate the prompt) — never displayed as received
+ *   or processed. `delivered` means the parent actually consumed/started
+ *   a turn with the callback (received); processed requires turn
+ *   completion and is recorded on the termination record, not here.
+ *   Failure retries, then dead-letters.
  * - **Idempotent consumers**: every successful delivery also writes
  *   (`msg_id`, consumer) into `agent_bus_inbox`. A redelivered envelope whose
  *   ledger row already exists is marked delivered without running the side
@@ -80,6 +81,7 @@ object AgentBus {
     const val KIND_PEER_MESSAGE = "peer_message"
 
     const val STATE_PENDING = "pending"
+    const val STATE_QUEUED = "queued"
     const val STATE_DELIVERED = "delivered"
     const val STATE_DEAD = "dead"
 
@@ -259,13 +261,18 @@ object AgentBus {
             return
         }
         while (attempts < MAX_ATTEMPTS) {
-            val ok = runCatching { deliver(envelope) }.getOrElse { e ->
+            val outcome = runCatching { deliver(envelope) }.getOrElse { e ->
                 AppLogger.warning(TAG, "deliver ${envelope.msgId.take(8)} threw: ${e.message}")
-                false
+                AgentJobRegistry.FollowUpOutcome.FAILED
             }
             attempts++
             val now = System.currentTimeMillis()
-            if (ok) {
+            if (outcome == AgentJobRegistry.FollowUpOutcome.QUEUED) {
+                target.updateBusState(envelope.msgId, STATE_QUEUED, attempts, "queued in parent prompt queue; not received", now, null)
+                AppLogger.info(TAG, "QUEUED ${envelope.kind} ${envelope.msgId.take(8)} -> ${envelope.toAgent.take(8)} attempt=$attempts")
+                return
+            }
+            if (outcome == AgentJobRegistry.FollowUpOutcome.RECEIVED) {
                 target.updateBusState(envelope.msgId, STATE_DELIVERED, attempts, null, now, now)
                 AppLogger.info(TAG, "DELIVERED ${envelope.kind} ${envelope.msgId.take(8)} -> ${envelope.toAgent.take(8)} attempt=$attempts")
                 return
@@ -290,17 +297,17 @@ object AgentBus {
      * dropping it — at-least-once is the contract, and consumers are expected
      * to be idempotent. Once the row exists, every later retry is a pure ACK.
      */
-    private suspend fun deliver(envelope: BusEnvelope): Boolean {
-        val target = dao ?: return false
+    private suspend fun deliver(envelope: BusEnvelope): AgentJobRegistry.FollowUpOutcome {
+        val target = dao ?: return AgentJobRegistry.FollowUpOutcome.FAILED
         val consumer = consumerOf(envelope)
-        if (target.busInboxCount(envelope.msgId, consumer) > 0) return true
+        if (target.busInboxCount(envelope.msgId, consumer) > 0) return AgentJobRegistry.FollowUpOutcome.QUEUED // duplicate: already accepted once, do not re-run
         val ok = when (envelope.kind) {
             KIND_CHILD_RESULT -> {
                 val xml = renderChildResult(envelope.payloadJson)
                 // Await the parent session's real outcome: delivered only
                 // when it accepted the callback, never on mere dispatch.
                 if (xml == null) {
-                    false
+                    AgentJobRegistry.FollowUpOutcome.FAILED
                 } else {
                     AgentJobRegistry.deliverFollowUp(envelope.toAgent, xml, envelope.taskId ?: envelope.msgId)
                 }
@@ -308,9 +315,13 @@ object AgentBus {
             KIND_PARENT_MESSAGE -> {
                 val text = JSONObject(envelope.payloadJson).optString("text", "")
                 if (text.isEmpty()) {
-                    false
+                    AgentJobRegistry.FollowUpOutcome.FAILED
                 } else {
-                    AgentJobRegistry.deliverSteerToChild(envelope.taskId ?: "", text)
+                    if (AgentJobRegistry.deliverSteerToChild(envelope.taskId ?: "", text)) {
+                        AgentJobRegistry.FollowUpOutcome.RECEIVED
+                    } else {
+                        AgentJobRegistry.FollowUpOutcome.FAILED
+                    }
                 }
             }
             KIND_PEER_MESSAGE -> {
@@ -318,15 +329,15 @@ object AgentBus {
                 val text = o.optString("text", "")
                 val toSession = o.optString("to_session", envelope.toAgent)
                 if (text.isEmpty() || toSession.isEmpty()) {
-                    false
+                    AgentJobRegistry.FollowUpOutcome.FAILED
                 } else {
                     val prefix = "[Peer message · ${o.optString("topic", "")}]"
                     AgentJobRegistry.deliverFollowUp(toSession, "$prefix\n$text", envelope.msgId)
                 }
             }
-            else -> false
+            else -> AgentJobRegistry.FollowUpOutcome.FAILED
         }
-        if (ok) {
+        if (ok != AgentJobRegistry.FollowUpOutcome.FAILED) {
             target.claimBusInbox(
                 AgentBusInboxEntity(envelope.msgId, consumer, System.currentTimeMillis()),
             )
