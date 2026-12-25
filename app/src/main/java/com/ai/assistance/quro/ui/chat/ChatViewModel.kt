@@ -14575,6 +14575,11 @@ class ChatViewModel(
             userAskEnabled = if (isHelper) true else UserAskSettings.isEnabled(context),
             // [T-audit] 子代理只认「划给它的目录本身及以下」，不能借整本书的小说工具越权。
             strictScope = isHelper,
+            // [T-audit-formal-prevention] 有用户挂载（正式稿所在）时，shell
+            // 写操作必须可证明被约束在已批准草稿内，任意执行事前拒绝；
+            // FormalMountGuard 快照只作第二道恢复防线。
+            formalDraftProtection = com.ai.assistance.quro.sandbox.PRootKernel
+                .bindMounts.keys.any { it.startsWith("/var/minis/mounts/") },
         )?.let {
             return ToolExecutionResult(it, false, toolTitle = toolTitle)
         }

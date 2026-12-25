@@ -372,4 +372,96 @@ class SubAgentWriteGateTest {
             shell("cd $book/正文 && rm ../设定.md", setOf("$book/正文")),
         )
     }
+
+    // ---- [T-audit-formal-prevention] 正式稿保护：任意 shell 写事前拒绝 ----
+
+    private fun protectedShell(command: String, approvals: Set<String> = emptySet()) =
+        WriteConfirmationGate.check(
+            "shell_execute",
+            JSONObject().put("command", command).toString(),
+            approvals,
+            userAskEnabled = true,
+            formalDraftProtection = true,
+        )
+
+    @Test
+    fun `formal protection denies arbitrary execution even when approved`() {
+        val book = "/var/minis/mounts/小说/书"
+        val draft = "$book/草稿"
+        val approvals = setOf(book)
+        val arbitrary = listOf(
+            "python3 -c \"open('$draft/a.md','w').write('x')\"",
+            "python3 $draft/script.py",
+            "sh -c 'echo x > $draft/a.md'",
+            "sed -i 's/a/b/' $draft/a.md",
+            "curl -o $draft/a.md https://example.com/x.txt",
+            "tar -xf $draft/a.tar -C $draft",
+            "rsync -a /tmp/src/ $draft/",
+            "install /tmp/a.txt $draft/a.md",
+            "env FOO=1 rm $draft/a.md",
+            "ls $book | xargs rm",
+            "apk add python3",
+            "frobnicate $draft/a.md",
+            "echo \$(cat $book/正文/第3章.txt) > $draft/a.md",
+        )
+        for (command in arbitrary) {
+            assertNotNull("批准也不能授权任意执行: $command", protectedShell(command, approvals))
+        }
+    }
+
+    @Test
+    fun `formal protection keeps read only and confined draft writes working`() {
+        val book = "/var/minis/mounts/小说/书"
+        val draft = "$book/草稿"
+        val approvals = setOf(draft)
+        val allowed = listOf(
+            "ls -la $book/正文",
+            "cat $book/正文/第3章.txt",
+            "grep -rn '关键词' $book/正文 | head -n 5",
+            "echo x > $draft/a.md",
+            "cat $book/正文/第3章.txt > $draft/摘录.md",
+            "cp $book/正文/第3章.txt $draft/第3章副本.txt",
+            "cp -r $draft/卷一 $draft/卷一备份",
+            "mv $draft/a.md $draft/b.md",
+            "mkdir -p $draft/卷二",
+            "touch $draft/新章.md",
+            "rm $draft/废稿.md",
+            "echo x | tee $draft/a.md",
+            "dd if=/dev/zero of=$draft/blob bs=1024 count=1",
+            "echo x > /tmp/out.txt",
+        )
+        for (command in allowed) {
+            val appr = if (command.contains("/tmp/")) approvals + "/tmp" else approvals
+            assertNull("只读/受约束草稿写应放行: $command", protectedShell(command, appr))
+        }
+    }
+
+    @Test
+    fun `formal protection denies shell writes into formal area and escapes`() {
+        val book = "/var/minis/mounts/小说/书"
+        val approvals = setOf(book)
+        val denied = listOf(
+            "echo x > $book/正文/第3章.txt",
+            "cp $book/草稿/a.md $book/正文/第3章.txt",
+            "mv $book/正文/第3章.txt $book/草稿/第3章.txt",
+            "rm $book/正文/第3章.txt",
+            "echo x > $book/草稿/../正文/第3章.txt",
+            "cp $book/草稿/*.md $book/草稿/备份/",
+            "rm relative.md",
+            "cp --target-directory=$book/草稿 /tmp/a.txt",
+            "ln -s $book/正文 $book/草稿/链接",
+            "chmod 777 $book/草稿/a.md",
+        )
+        for (command in denied) {
+            assertNotNull("正式区/逃逸写法必须拒绝: $command", protectedShell(command, approvals))
+        }
+    }
+
+    @Test
+    fun `without formal protection approved arbitrary shell still passes`() {
+        val chapter = "/var/minis/mounts/小说/书/正文/第3章.txt"
+        assertNull(
+            shell("python3 -c \"open('$chapter','w').write('x')\"", setOf(chapter)),
+        )
+    }
 }

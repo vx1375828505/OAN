@@ -50,6 +50,14 @@ import org.json.JSONObject
  *    （FormalMountGuard，ExecutionCoordinator 调用）：非只读命令执行前
  *    快照用户挂载树、执行后回滚批准范围之外的变更。有限批准只批准
  *    可见路径，绝不放大成整个挂载的写权限。
+ * 8. 快照回滚是事后恢复、不是事前预防（Dot 复审）：正式稿保护生效时
+ *    （[check] 的 formalDraftProtection，用户挂载存在），shell 写操作
+ *    必须**可证明被约束**才放行——每段要么可证明只读，要么是操作数
+ *    全部为已批准绝对路径的简单文件命令（cp/mv/rm/mkdir/rmdir/touch/
+ *    tee/dd），且挂载内的写入只能落草稿目录。解释器、包装器、下载、
+ *    归档、包管理器、未知命令等任意执行一律拒绝，批准也不能授权；
+ *    写稿改走受控的草稿/作者确认文件接口（novel_write、file_write、
+ *    file_edit）。FormalMountGuard 快照保留为第二道恢复防线。
  */
 object WriteConfirmationGate {
 
@@ -139,6 +147,7 @@ object WriteConfirmationGate {
         approvals: Set<String>,
         userAskEnabled: Boolean = true,
         strictScope: Boolean = false,
+        formalDraftProtection: Boolean = false,
     ): String? {
         if (toolName != SHELL_TOOL && toolName !in WRITE_TOOLS) return null
         // 只读动作放行：novel_write 的 read/list/search/stats/rule、novel_polish 的 prepare。
@@ -152,7 +161,7 @@ object WriteConfirmationGate {
         if (!userAskEnabled) {
             return "写前确认工具（user_ask）已关闭，写操作被拒绝。请到 设置 → 工具 开启 user_ask 后重试。"
         }
-        if (toolName == SHELL_TOOL) return checkShellWrite(argsJson, approvals)
+        if (toolName == SHELL_TOOL) return checkShellWrite(argsJson, approvals, formalDraftProtection)
         // [T-audit] 反向匹配（批准落在目标之下也放行）只留给「目标是整本书」的小说工具，
         // 而且只在主对话：file_write / file_edit 的目标就是要写的那个文件，
         // 只批准了 `书/正文/第3章.txt` 不能借此把 `path` 指向整本书。
@@ -192,7 +201,11 @@ object WriteConfirmationGate {
      * 每段都可证明只读才免批准；否则命令里的每个绝对路径都要被批准覆盖，
      * 抽不到绝对路径（或目标是相对路径 / 相对 `..` 遍历）直接拒绝并指路。
      */
-    private fun checkShellWrite(argsJson: String, approvals: Set<String>): String? {
+    private fun checkShellWrite(
+        argsJson: String,
+        approvals: Set<String>,
+        formalDraftProtection: Boolean = false,
+    ): String? {
         val command = runCatching { JSONObject(argsJson).optString("command", "") }.getOrNull().orEmpty()
         if (command.isBlank()) return null
         val parsed = ShellScanner(command).parse()
@@ -200,6 +213,16 @@ object WriteConfirmationGate {
             parsed.segments.all { isReadOnlySegment(it) }
         ) {
             return null
+        }
+        // [T-audit-formal-prevention] 正式稿保护生效时，任意 shell 写操作
+        // 必须可证明被约束在已批准的草稿/非挂载路径内；证明不了直接拒绝，
+        // user_ask 批准也不能把任意执行授权成正式稿写权限。快照回滚只是
+        // 第二道恢复防线，不能替代事前拒绝。
+        if (formalDraftProtection && !isProvablyConfinedWrite(parsed, approvals)) {
+            return "正式稿保护生效：shell 只能执行可证明只读的命令，或把简单文件操作" +
+                "（cp/mv/rm/mkdir/touch/tee 等）约束在已批准的草稿目录内。" +
+                "任意程序、解释器、下载与归档命令一律拒绝，批准也不能授权。" +
+                "写稿请改用 novel_write / file_write / file_edit 等受控草稿接口。"
         }
         // 相对写目标无法核对是否落在批准目录内（cwd 未知）：哪怕命令里另有已批准的
         // 绝对路径，也不能放行 `cat 已批准文件 > ../正文.txt` 这类写法。
@@ -220,6 +243,109 @@ object WriteConfirmationGate {
         if (approved) return null
         val joined = targets.joinToString("、")
         return "需先通过 user_ask(confirm) 获得批准，未批准不落盘（目标：$joined）"
+    }
+
+
+    /** 简单文件写命令：操作数全部可见时，写入范围可被静态证明。 */
+    private val SIMPLE_WRITE_COMMANDS = setOf(
+        "cp", "mv", "rm", "mkdir", "rmdir", "touch", "tee", "dd",
+    )
+
+    /** 挂载内允许 shell 写入的草稿目录名（新库 / 旧库 / 草稿分支区）。 */
+    private val DRAFT_DIR_NAMES = setOf("草稿", "05_草稿", "草稿分支区")
+
+    /** 正式稿目录名：草稿目录之下再出现它，说明路径绕回了正式稿。 */
+    private val FORMAL_DIR_NAMES = setOf("正文", "03_正文")
+
+    /**
+     * 命令是否**可证明被约束**：无不安全构造；文件输出重定向目标全部是
+     * 已批准的绝对路径且不在挂载正式区；每段要么可证明只读，要么是
+     * [SIMPLE_WRITE_COMMANDS] 且其写操作数全部为已批准绝对路径（挂载内
+     * 只许草稿目录）。通配/花括号展开、相对操作数、长选项、未知命令
+     * 一律证明不了，返回 false。
+     */
+    private fun isProvablyConfinedWrite(parsed: ParsedShell, approvals: Set<String>): Boolean {
+        if (parsed.hasUnsafeConstruct) return false
+        if (parsed.redirects.any { it.isFileOutput && !isApprovedShellWriteTarget(it.target, approvals) }) {
+            return false
+        }
+        if (parsed.segments.isEmpty()) return false
+        return parsed.segments.all { segment ->
+            isReadOnlySegment(segment) || isConfinedWriteSegment(segment, approvals)
+        }
+    }
+
+    /** shell 写目标是否合规：绝对路径、被批准覆盖、挂载内只落草稿目录。 */
+    private fun isApprovedShellWriteTarget(raw: String, approvals: Set<String>): Boolean {
+        if (!raw.startsWith("/")) return false
+        val target = normalizePath(raw) ?: return false
+        if (target in NON_TARGET_PATHS) return true
+        if (!approvals.any { approvalCovers(it, target, allowChild = false) }) return false
+        if (!target.startsWith("/var/minis/mounts/")) return true
+        val parts = target.split('/').filter { it.isNotEmpty() }
+        val draftIndex = parts.indexOfFirst { it in DRAFT_DIR_NAMES }
+        if (draftIndex < 0) return false
+        return parts.drop(draftIndex + 1).none { it in FORMAL_DIR_NAMES }
+    }
+
+    /** 一段简单文件写命令是否被约束（口径见 [isProvablyConfinedWrite]）。 */
+    private fun isConfinedWriteSegment(tokens: List<ShellToken>, approvals: Set<String>): Boolean {
+        var rest = tokens
+        while (rest.size > 1 && rest[0].text == "!") rest = rest.drop(1)
+        if (rest.isEmpty()) return false
+        val rawName = rest[0].text
+        val name = when {
+            rawName in SIMPLE_WRITE_COMMANDS -> rawName
+            TRUSTED_BIN_DIRS.any { dir ->
+                rawName.startsWith(dir) &&
+                    rawName.removePrefix(dir) in SIMPLE_WRITE_COMMANDS &&
+                    !rawName.removePrefix(dir).contains('/')
+            } -> rawName.substringAfterLast('/')
+            else -> return false
+        }
+        val args = rest.drop(1)
+        if (args.any { it.hasUnquotedGlob || it.hasUnquotedBrace }) return false
+        if (name == "dd") return isConfinedDd(args, approvals)
+        val operands = mutableListOf<String>()
+        var afterDoubleDash = false
+        for (arg in args) {
+            val t = arg.text
+            when {
+                afterDoubleDash -> operands += t
+                t == "--" -> afterDoubleDash = true
+                // 长选项的值可能藏路径（--target-directory=…），一律证明不了。
+                t.startsWith("--") -> return false
+                t.startsWith("-") && t.length > 1 -> {
+                    // 只放行纯字母短选项簇；带数字/等号的形态可能带值。
+                    if (!t.drop(1).all { it.isLetter() }) return false
+                }
+                else -> operands += t
+            }
+        }
+        if (operands.isEmpty()) return false
+        // 操作数必须是绝对路径：相对路径的落点取决于 cwd，证明不了。
+        if (operands.any { !it.startsWith("/") }) return false
+        val writeOperands = when (name) {
+            // cp 的源是只读打开，只有最后一个操作数（目标）是写。
+            "cp" -> if (operands.size < 2) return false else listOf(operands.last())
+            // mv 的源会被删、目标会被写，全部算写操作数。
+            else -> operands
+        }
+        return writeOperands.all { isApprovedShellWriteTarget(it, approvals) }
+    }
+
+    /** dd 只放行 if=/of=/bs=/count=/status= 形态，且 of= 必须是合规写目标。 */
+    private fun isConfinedDd(args: List<ShellToken>, approvals: Set<String>): Boolean {
+        var output: String? = null
+        for (arg in args) {
+            val t = arg.text
+            val key = t.substringBefore('=', "")
+            if (key !in setOf("if", "of", "bs", "count", "status")) return false
+            if (key == "of") output = t.substringAfter('=')
+            if (key == "if" && !t.substringAfter('=').startsWith("/")) return false
+        }
+        val target = output ?: return false
+        return isApprovedShellWriteTarget(target, approvals)
     }
 
     /** 任一 token 含相对 `..` 路径分量（绝对路径里的 `..` 由归一化 + 批准覆盖判定）。 */
