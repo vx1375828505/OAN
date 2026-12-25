@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,6 +63,7 @@ internal fun LazyListScope.sessionTreeRows(
     expanded: Boolean,
     running: Set<String>,
     unread: Set<String>,
+    markers: Map<String, SessionReviewMarkers.Marker> = emptyMap(),
     selectedSessionId: String?,
     onToggle: () -> Unit,
     onOpen: (String) -> Unit,
@@ -75,7 +78,12 @@ internal fun LazyListScope.sessionTreeRows(
                 placementSpec = tween(250),
             ),
         ) {
-            TreeSummaryRow(summary = summary, expanded = expanded, onClick = onToggle)
+            TreeSummaryRow(
+                summary = summary,
+                review = SessionReviewMarkers.summary(parent.id, index, markers),
+                expanded = expanded,
+                onClick = onToggle,
+            )
         }
     }
     if (!expanded) return
@@ -92,6 +100,7 @@ internal fun LazyListScope.sessionTreeRows(
                     row = row,
                     isRunning = row.session.id in running,
                     isUnread = row.session.id in unread,
+                    marker = markers[row.session.id],
                     isSelected = row.session.id == selectedSessionId,
                     onClick = { onOpen(row.session.id) },
                 )
@@ -105,12 +114,20 @@ private val TREE_GUTTER = 28.dp
 private val CHILD_ROW_HEIGHT = 44.dp
 
 @Composable
-private fun TreeSummaryRow(summary: SessionTreeModel.Summary, expanded: Boolean, onClick: () -> Unit) {
+private fun TreeSummaryRow(
+    summary: SessionTreeModel.Summary,
+    review: SessionReviewMarkers.Summary,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
     val angle by animateFloatAsState(if (expanded) 90f else 0f, tween(250), label = "treeChevron")
     val parts = buildList {
         add(stringResource(R.string.session_tree_children, summary.total))
         if (summary.running > 0) add(stringResource(R.string.session_tree_running, summary.running))
         if (summary.unread > 0) add(stringResource(R.string.session_tree_unread, summary.unread))
+        // 待审/待决定排在未读之后、但用强调色点单独提示（见下方圆点），不与未读混同。
+        if (review.review > 0) add(stringResource(R.string.session_tree_review_count, review.review))
+        if (review.decide > 0) add(stringResource(R.string.session_tree_decide_count, review.decide))
     }
     val label = if (expanded) stringResource(R.string.session_tree_collapse) else parts.joinToString(" · ")
     Row(
@@ -133,6 +150,16 @@ private fun TreeSummaryRow(summary: SessionTreeModel.Summary, expanded: Boolean,
             StatusDot(running = true, unread = false, size = 8.dp)
             Spacer(Modifier.width(6.dp))
         }
+        if (!expanded && !review.isEmpty) {
+            // 收起时后代有待审/待决定：强调色实心点，展开后落到具体子会话的胶囊上。
+            Box(
+                Modifier.size(8.dp).clip(CircleShape).background(
+                    if (review.review > 0) MaterialTheme.colorScheme.tertiary
+                    else MaterialTheme.colorScheme.primary,
+                ),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -148,6 +175,7 @@ private fun TreeChildRow(
     row: SessionTreeModel.Row,
     isRunning: Boolean,
     isUnread: Boolean,
+    marker: SessionReviewMarkers.Marker?,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -163,6 +191,13 @@ private fun TreeChildRow(
         android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
     ).toString()
     val indent: Dp = TREE_GUTTER + TREE_INDENT * (row.indentLevels - 1)
+    val markerContentDescription = when (marker?.kind) {
+        SessionReviewMarkers.Kind.REVIEW ->
+            stringResource(R.string.session_tree_review_cd, title, marker.reviewCount)
+        SessionReviewMarkers.Kind.DECIDE ->
+            stringResource(R.string.session_tree_decide_cd, title, marker.decideCount)
+        null -> title
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -200,6 +235,11 @@ private fun TreeChildRow(
                 if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
             )
             .clickable(onClick = onClick)
+            .semantics {
+                if (marker != null) {
+                    contentDescription = markerContentDescription
+                }
+            }
             .padding(horizontal = 8.dp),
     ) {
         StatusDot(running = isRunning, unread = isUnread, size = 10.dp)
@@ -212,11 +252,53 @@ private fun TreeChildRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = time,
+        if (marker != null) {
+            Spacer(Modifier.width(8.dp))
+            ReviewChip(marker)
+        } else {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = time,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * 「待你审核 / 待你决定」胶囊。审核用 tertiary（暖色强调）、决定用 primary 容器色，
+ * 深浅色都走主题色；文字不缩略，小屏时先让标题省略、时间让位。
+ * 整行可点（回到该会话的审核卡），胶囊本身不单独抢点击。
+ */
+@Composable
+private fun ReviewChip(marker: SessionReviewMarkers.Marker) {
+    val isReview = marker.kind == SessionReviewMarkers.Kind.REVIEW
+    val container = if (isReview) {
+        MaterialTheme.colorScheme.tertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val content = if (isReview) {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val label = stringResource(
+        if (isReview) R.string.session_tree_review else R.string.session_tree_decide,
+    )
+    val count = if (isReview) marker.reviewCount else marker.decideCount
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(container)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = if (count > 1) "$label $count" else label,
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
             maxLines = 1,
         )
     }

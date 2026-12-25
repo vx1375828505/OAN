@@ -5,4 +5,10 @@
     <string name="session_tree_unread">%1$d 未读</string>
     <string name="session_tree_collapse">收起子会话</string>
     <string name="session_tree_untitled">子会话</string>
+    <string name="session_tree_review">待你审核</string>
+    <string name="session_tree_decide">待你决定</string>
+    <string name="session_tree_review_count">%1$d 待你审核</string>
+    <string name="session_tree_decide_count">%1$d 待你决定</string>
+    <string name="session_tree_review_cd">%1$s，%2$d 条待你审核，点开回到审核处</string>
+    <string name="session_tree_decide_cd">%1$s，%2$d 条待你决定，点开处理</string>
 </resources>
