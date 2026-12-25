@@ -218,7 +218,14 @@ object WriteConfirmationGate {
         // 必须可证明被约束在已批准的草稿/非挂载路径内；证明不了直接拒绝，
         // user_ask 批准也不能把任意执行授权成正式稿写权限。快照回滚只是
         // 第二道恢复防线，不能替代事前拒绝。
-        if (formalDraftProtection && !isProvablyConfinedWrite(parsed, approvals)) {
+        if (formalDraftProtection) {
+            // 可证明被约束即直接放行，不再走下面「命令里每个绝对路径都要被批准」
+            // 的通用判定：那条口径分不清读源与写目标，会把
+            // `cat 正文/第3章.txt > 草稿/摘录.md`、`cp 正文/第3章.txt 草稿/副本.txt`
+            // 这类只读正式稿、只写草稿的受约束流程误杀。受约束证明本身更强：
+            // 写操作数与输出重定向已逐一核对批准覆盖且挂载内只落草稿目录，
+            // 其余段可证明只读，任意执行仍在此拒绝。
+            if (isProvablyConfinedWrite(parsed, approvals)) return null
             return "正式稿保护生效：shell 只能执行可证明只读的命令，或把简单文件操作" +
                 "（cp/mv/rm/mkdir/touch/tee 等）约束在已批准的草稿目录内。" +
                 "任意程序、解释器、下载与归档命令一律拒绝，批准也不能授权。" +
