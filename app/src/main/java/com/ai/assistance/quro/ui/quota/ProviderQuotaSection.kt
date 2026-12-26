@@ -126,12 +126,9 @@ fun ProviderQuotaSection(instance: ProviderInstance) {
             }
         }
         Spacer(Modifier.height(4.dp))
+        // [T-ui-rework] Quota rows are full-width, not inset cards.
         Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            Modifier.fillMaxWidth(),
         ) {
             SectionContent(st, display)
             if (linkUrl != null) {
@@ -456,11 +453,7 @@ private fun SheetSection(header: String?, content: @Composable ColumnScope.() ->
             )
         }
         Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            Modifier.fillMaxWidth(),
             content = content,
         )
     }
