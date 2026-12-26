@@ -45,6 +45,15 @@ class UiReworkFullTest {
         assertTrue(more.contains("MoreToolEntry.NOVEL_WRITING"))
         assertTrue(more.contains("MoreToolEntry.RELATION_GRAPH"))
         assertFalse(more.contains("MoreToolCard("))
+
+        val shared = ProductionSources.read("ui/components/SettingsSection.kt")
+        assertTrue(shared.contains("[T-ui-rework] Shared settings sections are full-width rows, not inset cards."))
+        val sectionCard = ProductionSources.read("ui/components/SectionDesign.kt")
+        assertTrue(sectionCard.contains("[T-ui-rework] Section cards become full-width rows."))
+        val background = ProductionSources.read("ui/settings/BackgroundSettingsScreen.kt")
+        assertTrue(background.contains("[T-ui-rework] Background settings rows are full-width with quiet glyphs."))
+        val scheduled = ProductionSources.read("ui/scheduled/ScheduledTasksScreen.kt")
+        assertTrue(scheduled.contains("[T-ui-rework] Scheduled-task icons are quiet glyphs, not tinted circles."))
     }
 
     @Test
