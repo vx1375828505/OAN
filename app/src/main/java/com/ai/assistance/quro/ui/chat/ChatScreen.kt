@@ -6178,7 +6178,7 @@ fun ChatScreen(
                 // (Android's Modifier.shadow only casts downward).
                 // [T-ui-rework] Phone home uses the tighter Codex Host panel radius and a hairline.
                 val composerCorner = if (phoneHomeChrome) {
-                    com.ai.assistance.quro.ui.theme.CodexHostRadii.Lg
+                    com.ai.assistance.quro.ui.theme.CodexHostRadii.Panel
                 } else {
                     20.dp
                 }
@@ -6320,30 +6320,36 @@ fun ChatScreen(
                                     }
                             } else Modifier,
                         )
-                        .drawBehind {
-                            val radiusPx = composerCorner.toPx()
-                            val canvas = drawContext.canvas.nativeCanvas
-                            // Pass 1: symmetric ambient halo — small blur, low alpha.
-                            shadowPaint.setShadowLayer(
-                                6.dp.toPx(), 0f, 0f,
-                                android.graphics.Color.argb(22, 0, 0, 0),
-                            )
-                            canvas.drawRoundRect(
-                                0f, 0f, size.width, size.height,
-                                radiusPx, radiusPx,
-                                shadowPaint,
-                            )
-                            // Pass 2: soft downward shadow (spot light).
-                            shadowPaint.setShadowLayer(
-                                10.dp.toPx(), 0f, 3.dp.toPx(),
-                                android.graphics.Color.argb(24, 0, 0, 0),
-                            )
-                            canvas.drawRoundRect(
-                                0f, 0f, size.width, size.height,
-                                radiusPx, radiusPx,
-                                shadowPaint,
-                            )
-                        }
+                        .then(
+                            if (phoneHomeChrome) {
+                                Modifier
+                            } else {
+                                Modifier.drawBehind {
+                                    val radiusPx = composerCorner.toPx()
+                                    val canvas = drawContext.canvas.nativeCanvas
+                                    // Pass 1: symmetric ambient halo — small blur, low alpha.
+                                    shadowPaint.setShadowLayer(
+                                        6.dp.toPx(), 0f, 0f,
+                                        android.graphics.Color.argb(22, 0, 0, 0),
+                                    )
+                                    canvas.drawRoundRect(
+                                        0f, 0f, size.width, size.height,
+                                        radiusPx, radiusPx,
+                                        shadowPaint,
+                                    )
+                                    // Pass 2: soft downward shadow (spot light).
+                                    shadowPaint.setShadowLayer(
+                                        10.dp.toPx(), 0f, 3.dp.toPx(),
+                                        android.graphics.Color.argb(24, 0, 0, 0),
+                                    )
+                                    canvas.drawRoundRect(
+                                        0f, 0f, size.width, size.height,
+                                        radiusPx, radiusPx,
+                                        shadowPaint,
+                                    )
+                                }
+                            },
+                        )
                         // [T-android-context-usage-hint] Ambient inner glow
                         // along the card's inside edge once the context window
                         // is under pressure. Applied to the composer CARD (not
