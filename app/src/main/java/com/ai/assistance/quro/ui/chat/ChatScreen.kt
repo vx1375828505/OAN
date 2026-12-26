@@ -6827,8 +6827,11 @@ fun ChatScreen(
                         LaunchedEffect(imeVisible) {
                             if (imeVisible) onComposerVisit(usageLifecycle.onImeShown())
                         }
+                        // [T-ui-rework] Phone composer text is 16sp / 26sp, matching Codex Host phone input.
+                        val composerFontSize = (if (phoneHomeChrome) 16.sp else 16.5.sp) * chatInputFontScale
                         val mergedTextStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 16.5.sp * chatInputFontScale,
+                            fontSize = composerFontSize,
+                            lineHeight = if (phoneHomeChrome) 26.sp * chatInputFontScale else MaterialTheme.typography.bodyMedium.lineHeight,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         // [T-android-enter-to-send-broken] Live read of the
@@ -7241,14 +7244,14 @@ fun ChatScreen(
                                                 UsageHintPageText(
                                                     hint = shownHint,
                                                     page = shownHint.pages().getOrElse((-1 - key) % 2) { UsageHintPage.CONTEXT },
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                                                 )
                                             } else if (poolPage != null && contextUsageHint != null) {
                                                 UsageHintPageText(
                                                     hint = contextUsageHint!!,
                                                     page = poolPage,
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                                                 )
                                             } else {
@@ -7259,7 +7262,7 @@ fun ChatScreen(
                                                     ),
                                                     color = MaterialTheme.colorScheme.onSurface
                                                         .copy(alpha = 0.25f),
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -7372,7 +7375,8 @@ fun ChatScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // Left: "/" slash command button (iOS: italic /, bold)
+                        // [T-ui-rework] Phone composer drops the slash button; typing / still opens commands.
+                        if (!phoneHomeChrome) {
                         InputCircleButton(
                             flat = phoneHomeChrome,
                             onClick = {
@@ -7389,6 +7393,7 @@ fun ChatScreen(
                                 fontStyle = FontStyle.Italic,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
                         }
 
                         // [T-ui-rework] Phone model picker sits on the composer row.

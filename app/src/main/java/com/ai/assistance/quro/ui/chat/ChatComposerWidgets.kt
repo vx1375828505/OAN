@@ -1109,6 +1109,9 @@ internal fun FloatingToolStatusBar(
         block.toolStatus == ToolBlockStatus.PENDING
     val toolAccent = toolAccentColor(block.toolName)
     val previewEnabled = LocalToolPreviewEnabled.current
+    // [T-ui-rework] Phone tool status is a full-width process row, not a floating card.
+    val phoneToolBar = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val phoneToolHairline = com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor()
     // [T-tool-preview-longpress-close] Long-press shortcuts for the Appearance
     // setting (port of iOS 277d5ce1b / b556ea8f8): the title area toggles the
     // preview window, the thumbnail closes it. The pager chevrons keep their
@@ -1146,9 +1149,24 @@ internal fun FloatingToolStatusBar(
                 .fillMaxWidth()
                 .height(barHeight)
                 .align(Alignment.BottomCenter)
-                .shadow(elevation = 8.dp, shape = RoundedCornerShape(CodexHostRadii.Md), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
-                .background(ChatColors.inputBg, RoundedCornerShape(CodexHostRadii.Md))
-                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, RoundedCornerShape(CodexHostRadii.Md))
+                .then(
+                    if (phoneToolBar) {
+                        Modifier.drawBehind {
+                            val stroke = CodexHostChrome.HairlineThickness.toPx()
+                            drawLine(
+                                color = phoneToolHairline,
+                                start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
+                                strokeWidth = stroke,
+                            )
+                        }
+                    } else {
+                        Modifier
+                            .shadow(elevation = 8.dp, shape = RoundedCornerShape(CodexHostRadii.Md), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
+                            .background(ChatColors.inputBg, RoundedCornerShape(CodexHostRadii.Md))
+                            .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, RoundedCornerShape(CodexHostRadii.Md))
+                    },
+                )
                 .padding(start = barStartPadding, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

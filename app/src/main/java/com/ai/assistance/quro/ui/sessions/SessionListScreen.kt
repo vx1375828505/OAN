@@ -1308,7 +1308,10 @@ fun SessionListScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         // Leave space for bottom FAB row
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+                        // [T-ui-rework] Phone drawer list has no floating buttons, so it does not reserve FAB space.
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            bottom = if (phoneDrawer != null && !isSearchActive) 12.dp else 96.dp,
+                        ),
                     ) {
                         // T25: search-active path used to flatten the list and skip
                         // section headers entirely. Now reuses the same grouped
@@ -1724,6 +1727,7 @@ fun SessionListScreen(
                 // having to rediscover the search FAB after a 0-hit query.
                 DualFabRow(
                     isDark = isDark,
+                    phoneSearch = phoneDrawer != null,
                     isSearchActive = isSearchActive,
                     searchQuery = searchQuery,
                     isSearching = isSearching,
@@ -1982,6 +1986,7 @@ private const val PREF_FAB_SWAPPED = "fab_swapped"
 @Composable
 private fun DualFabRow(
     isDark: Boolean,
+    phoneSearch: Boolean = false,
     isSearchActive: Boolean,
     searchQuery: String,
     isSearching: Boolean,
@@ -2152,16 +2157,22 @@ private fun DualFabRow(
             // remains visible while typing. Compose-managed inset — handles
             // the IME open/close animation in lockstep.
             .imePadding()
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = if (phoneSearch) 8.dp else 20.dp,
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Render in swapped or normal order
-        if (isSwapped) { searchFab(); } else { chatFab() }
+        if (!phoneSearch) {
+            if (isSwapped) { searchFab(); } else { chatFab() }
+        }
 
         // Middle: Inline search bar (when active)
         AnimatedVisibility(
             visible = isSearchActive,
+            modifier = if (phoneSearch) Modifier.fillMaxWidth() else Modifier,
             enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.85f),
             exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
         ) {
@@ -2198,7 +2209,12 @@ private fun DualFabRow(
                 // canonical "pill" radius — guaranteed circular ends at any
                 // height. Pair with a fixed 48dp height so the field aligns
                 // with the flanking 56dp FABs without overpowering them.
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+                // [T-ui-rework] Phone drawer search is a flat field, not an iOS capsule.
+                shape = if (phoneSearch) {
+                    androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                } else {
+                    androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+                },
                 // T10: Material3's default OutlinedTextField containerColor is
                 // Color.Transparent, which lets the LazyColumn's session rows
                 // bleed through and overlap the typed query text. Set both
@@ -2215,8 +2231,8 @@ private fun DualFabRow(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 ),
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 10.dp)
+                    .then(if (phoneSearch) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                    .padding(horizontal = if (phoneSearch) 0.dp else 10.dp)
                     // [T-android-search-height] Left at the component's own
                     // height. Forcing 42dp here clipped the placeholder: a
                     // plain OutlinedTextField keeps its 16dp vertical
@@ -2230,7 +2246,9 @@ private fun DualFabRow(
             )
         }
 
-        if (isSwapped) { chatFab() } else { searchFab() }
+        if (!phoneSearch) {
+            if (isSwapped) { chatFab() } else { searchFab() }
+        }
     }
 }
 

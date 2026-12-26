@@ -89,6 +89,7 @@ fun CodexHostTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     centerTitle: Boolean = false,
+    titleSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     showHairline: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.background,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -121,8 +122,8 @@ fun CodexHostTopBar(
                 ) {
                     Text(
                         text = title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = titleSize,
+                        fontWeight = if (titleSize.value <= 15f) FontWeight.Medium else FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -163,8 +164,8 @@ fun CodexHostTopBar(
                     ) {
                         Text(
                             text = title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = titleSize,
+                            fontWeight = if (titleSize.value <= 15f) FontWeight.Medium else FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

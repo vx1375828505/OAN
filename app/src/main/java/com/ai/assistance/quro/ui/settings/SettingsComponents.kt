@@ -87,6 +87,7 @@ fun SettingsScaffold(
     // (CenterAlignedTopAppBar) for iOS-modal-style edit screens. Default
     // keeps the start-aligned TopAppBar.
     centerTitle: Boolean = false,
+    titleSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     floatingActionButton: @Composable (() -> Unit)? = null,
     scrollable: Boolean = true,
     // [T-android-storage-usage-cache] Optional bottom action bar (e.g. a
@@ -116,6 +117,7 @@ fun SettingsScaffold(
             CodexHostTopBar(
                 title = title,
                 centerTitle = centerTitle,
+                titleSize = titleSize,
                 navigationIcon = navigationSlot,
                 actions = actions?.let { act -> { act() } },
             )

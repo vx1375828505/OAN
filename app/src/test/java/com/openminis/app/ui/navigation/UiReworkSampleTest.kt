@@ -47,6 +47,8 @@ class UiReworkSampleTest {
         assertTrue(user.contains("[T-ui-rework] Phone user bubbles use the 0.702 content cap."))
         assertTrue(chat.contains("compact = true,"))
         assertTrue(chat.contains("[T-ui-rework] Phone composer keeps thinking on the single model row."))
+        assertTrue(chat.contains("[T-ui-rework] Phone composer text is 16sp / 26sp, matching Codex Host phone input."))
+        assertTrue(chat.contains("[T-ui-rework] Phone composer drops the slash button; typing / still opens commands."))
     }
 
     @Test
@@ -82,6 +84,9 @@ class UiReworkSampleTest {
         assertTrue(shell.contains("[T-ui-rework] Phone drawer is a flat sidebar, not a glass sheet."))
         val composer = ProductionSources.read("ui/chat/ChatComposerWidgets.kt")
         assertTrue(composer.contains("[T-ui-rework] Phone home drops the filled iOS circle"))
+        assertTrue(composer.contains("[T-ui-rework] Phone tool status is a full-width process row, not a floating card."))
+        assertTrue(list.contains("[T-ui-rework] Phone drawer search is a flat field, not an iOS capsule."))
+        assertTrue(list.contains("[T-ui-rework] Phone drawer list has no floating buttons, so it does not reserve FAB space."))
     }
 
     @Test
@@ -95,6 +100,7 @@ class UiReworkSampleTest {
         assertTrue(projects.contains("showDraftReview = true"))
         assertTrue(projects.contains("[T-ui-rework] Project tree actions are full-width rows, not chips."))
         assertTrue(projects.contains("centerTitle = true,"))
+        assertTrue(projects.contains("titleSize = 15.sp,"))
         assertTrue(projects.contains("[T-ui-rework] Project rows are a single title line, like Codex Host thread rows."))
         assertFalse(projects.contains("shape = RoundedCornerShape(10.dp)"))
         assertFalse(projects.contains("shape = RoundedCornerShape(16.dp)"))
