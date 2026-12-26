@@ -296,6 +296,8 @@ internal fun AssistantHeader() {
     // divergence impossible rather than merely unlikely.
     val soulMeta by com.ai.assistance.quro.agent.SoulStore.cachedMetadata.collectAsState()
     val displayName = soulMeta.name.ifBlank { com.ai.assistance.quro.agent.SoulMetadata.DEFAULT.name }
+    // [T-ui-rework] Phone chat keeps the soul identity, at work-header weight.
+    val phoneChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -320,8 +322,8 @@ internal fun AssistantHeader() {
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = displayName,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (phoneChrome) 13.sp else 16.sp,
+            fontWeight = if (phoneChrome) FontWeight.Medium else FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }

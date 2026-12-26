@@ -3275,6 +3275,8 @@ private fun SessionRow(
     // band. That is the reported symptom — the highlight looked taller than it
     // was wide-inset, with hard corners.
     val inFolder = isFolderMember
+    // [T-ui-rework] Phone drawer session rows drop the inset card chrome.
+    val phoneDrawerChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     // [PAR-261022-02] A SELECTED folder member is a square band across the
     // card's inner width (Windows UI-261022-03), no longer an inset rounded
     // pill: it is plainly one row of the card, and the wrapper's clip rounds
@@ -3286,9 +3288,13 @@ private fun SessionRow(
             .fillMaxWidth()
             .then(
                 if (!inFolder) {
-                    Modifier
-                        .padding(horizontal = LIST_GUTTER)
-                        .clip(RoundedCornerShape(16.dp))
+                    if (phoneDrawerChrome) {
+                        Modifier.padding(horizontal = 8.dp)
+                    } else {
+                        Modifier
+                            .padding(horizontal = LIST_GUTTER)
+                            .clip(RoundedCornerShape(16.dp))
+                    }
                 } else {
                     Modifier
                 }
@@ -3298,7 +3304,13 @@ private fun SessionRow(
             // clip only ever shaped the ripple. Now the tint is the rounded
             // rect itself, matching the folder card's shape and leaving equal
             // gutters left and right.
-            .background(rowBackground ?: MaterialTheme.colorScheme.surface)
+            .background(
+                rowBackground ?: if (phoneDrawerChrome && !inFolder) {
+                    Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            )
             .then(
                 if (onLongClick != null) {
                     Modifier

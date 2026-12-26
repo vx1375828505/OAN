@@ -20,6 +20,9 @@ class UiReworkSampleTest {
         assertTrue(chat.contains("horizontal = if (phoneHomeChrome) 4.dp else 32.dp,"))
         assertTrue(chat.contains("showModelPicker = true"))
         assertTrue(chat.contains("onClick = { phoneDrawer.toggle() },"))
+        val assistant = ProductionSources.read("ui/chat/ChatAssistantMessageUI.kt")
+        assertTrue(assistant.contains("fontSize = if (phoneChrome) 13.sp else 16.sp,"))
+        assertTrue(assistant.contains("SoulIconGlyph("))
         assertFalse(
             "phone header must not keep the old centered-only title comment as the only layout",
             chat.contains("// iOS-style centered layout: \"Minis\" + group row + provider·model row"),
@@ -42,6 +45,9 @@ class UiReworkSampleTest {
         assertFalse(drawer.contains("fontSize = 24.sp,"))
         assertTrue(drawer.contains("DrawerSidebarSpec.topOrder.forEach"))
         assertEqualsOrder(drawer)
+        val list = ProductionSources.read("ui/sessions/SessionListScreen.kt")
+        assertTrue(list.contains("[T-ui-rework] Phone drawer session rows drop the inset card chrome."))
+        assertTrue(list.contains("phoneDrawerChrome && !inFolder"))
     }
 
     @Test
