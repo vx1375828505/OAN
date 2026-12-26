@@ -1,5 +1,7 @@
 package com.ai.assistance.quro.ui.chat
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -23,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -225,6 +229,16 @@ internal fun SessionTabStrip(
     if (tabs.isEmpty()) return
 
     val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }.getOrDefault(false)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -237,6 +251,12 @@ internal fun SessionTabStrip(
             val selected = tab.isSelected
             val shape = RoundedCornerShape(6.dp)
             // [T-ui-rework] Underline tabs, not bordered pills.
+            // Motion reference: Xiaxia note 06 horizontal tab expand, rewritten in Compose.
+            val underlineWidth by animateDpAsState(
+                targetValue = if (selected) 28.dp else 0.dp,
+                animationSpec = tween(if (reduceMotion) 0 else 180),
+                label = "sessionTabUnderline",
+            )
             Column(
                 modifier = Modifier
                     .clip(shape)
@@ -270,7 +290,7 @@ internal fun SessionTabStrip(
                     modifier = Modifier
                         .padding(top = 3.dp)
                         .height(2.dp)
-                        .width(28.dp)
+                        .width(underlineWidth)
                         .background(if (selected) scheme.primary else Color.Transparent),
                 )
             }
