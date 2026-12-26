@@ -2334,12 +2334,14 @@ private fun SectionHeader(title: String) {
     // T172: title may now be a localized string, so compare against the
     // localized "Pinned" rather than the hardcoded enum label.
     val isPinned = title == stringResource(R.string.sessionlist_section_pinned)
+    // [T-ui-rework] Phone drawer section labels stay small and quiet.
+    val phoneSection = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .padding(top = 4.dp),
+            .padding(horizontal = 16.dp, vertical = if (phoneSection) 4.dp else 8.dp)
+            .padding(top = if (phoneSection) 2.dp else 4.dp),
     ) {
         if (isPinned) {
             Icon(
@@ -2354,8 +2356,8 @@ private fun SectionHeader(title: String) {
         }
         Text(
             text = title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (phoneSection) 12.sp else 14.sp,
+            fontWeight = if (phoneSection) FontWeight.Medium else FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -3547,12 +3549,14 @@ private fun SessionRow(
             }
         }
 
-        // Relative timestamp
-        Text(
-            text = timeText,
-            fontSize = if (phoneDrawerChrome) 12.sp else 13.sp,
-            color = MaterialTheme.colorScheme.outline,
-        )
+        // [T-ui-rework] Phone drawer session rows are title only.
+        if (!phoneDrawerChrome) {
+            Text(
+                text = timeText,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
     }
 }
 

@@ -1,7 +1,5 @@
 package com.ai.assistance.quro.ui.navigation
 
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -11,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -37,9 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,8 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.quro.ui.theme.ChatColors
-import com.ai.assistance.quro.ui.theme.GlassTokens
-import com.ai.assistance.quro.ui.theme.glassBackdrop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -168,11 +161,8 @@ internal fun PhoneDrawerShell(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
-    // [T-glass-blur] Android 12+ 抽屉背后真模糊（对话糊开透出来）；老机器 / 关掉时还是原来的玻璃底。
-    val blurOn = com.ai.assistance.quro.ui.theme.rememberGlassBlurEnabled()
-    val haze = dev.chrisbanes.haze.rememberHazeState(blurEnabled = blurOn)
-
-    BoxWithConstraints(Modifier.fillMaxSize().glassBackdrop(dark)) {
+    // [T-ui-rework] Phone drawer is a flat sidebar, not a glass sheet.
+    BoxWithConstraints(Modifier.fillMaxSize().background(ChatColors.background)) {
         val drawerWidth = phoneDrawerWidthDp(maxWidth.value).dp
         val widthPx = with(density) { drawerWidth.toPx() }
         // 0 = 全开，-widthPx = 全关。
@@ -217,8 +207,6 @@ internal fun PhoneDrawerShell(
             Box(
                 Modifier
                     .fillMaxSize()
-                    // 模糊的取景要带上页面底（柔光），不然抽屉后面只糊到对话字。
-                    .then(if (blurOn) Modifier.hazeSource(haze).glassBackdrop(dark) else Modifier)
                     .pointerInput(widthPx) {
                         drawerDragGestures(
                             opening = true,
@@ -267,22 +255,22 @@ internal fun PhoneDrawerShell(
                             )
                         },
                 )
-                val shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+                // [T-ui-rework] Drawer panel is a flat page with a trailing hairline.
                 Box(
                     Modifier
                         .fillMaxHeight()
                         .width(drawerWidth)
                         .offset { IntOffset(offset.value.roundToInt(), 0) }
-                        .shadow(18.dp, shape, ambientColor = GlassTokens.shadow(dark), spotColor = GlassTokens.shadow(dark))
-                        .clip(shape)
-                        .then(
-                            if (blurOn) {
-                                Modifier.hazeEffect(haze, com.ai.assistance.quro.ui.theme.GlassHazeStyles.panel(dark))
-                            } else {
-                                Modifier.glassBackdrop(dark)
-                            },
-                        )
-                        .border(GlassTokens.HairlineWidth, GlassTokens.highlight(dark), shape)
+                        .background(ChatColors.background)
+                        .drawBehind {
+                            val stroke = 0.5.dp.toPx()
+                            drawLine(
+                                color = Color.Black.copy(alpha = if (dark) 0.28f else 0.12f),
+                                start = androidx.compose.ui.geometry.Offset(size.width - stroke / 2f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(size.width - stroke / 2f, size.height),
+                                strokeWidth = stroke,
+                            )
+                        }
                         .pointerInput(widthPx) {
                             drawerDragGestures(
                                 opening = false,

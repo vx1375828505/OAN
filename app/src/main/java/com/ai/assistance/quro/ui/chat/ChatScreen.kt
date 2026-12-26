@@ -7405,6 +7405,7 @@ fun ChatScreen(
                                 providerName = providerName,
                                 modelPickerInteraction = modelPickerInteraction,
                                 horizontalAlignment = Alignment.Start,
+                                compact = true,
                                 onOpenModelPicker = { showModelPicker = true },
                                 onOpenThinkingSheet = { showThinkingLevelSheet = true },
                             )
@@ -8865,6 +8866,7 @@ private fun ChatTopBarModelPicker(
     providerName: String,
     modelPickerInteraction: MutableInteractionSource,
     horizontalAlignment: Alignment.Horizontal,
+    compact: Boolean = false,
     onOpenModelPicker: () -> Unit,
     onOpenThinkingSheet: () -> Unit,
 ) {
@@ -9010,6 +9012,21 @@ private fun ChatTopBarModelPicker(
                     tint = ChatColors.tertiaryText,
                     modifier = Modifier.size(14.dp),
                 )
+                // [T-ui-rework] Phone composer keeps thinking on the single model row.
+                if (compact) {
+                    val thinkingLevelBadgeState by viewModel.thinkingLevel.collectAsState()
+                    if (viewModel.availableThinkingLevels.isNotEmpty() &&
+                        (
+                            thinkingLevelBadgeState.isEnabled ||
+                                viewModel.currentModelSupportsReasoning
+                        )
+                    ) {
+                        ThinkingLevelBadge(
+                            level = thinkingLevelBadgeState,
+                            onClick = onOpenThinkingSheet,
+                        )
+                    }
+                }
             }
         }
         // Line 2: "provider · model" (iOS: "MiniMax ·
@@ -9034,7 +9051,7 @@ private fun ChatTopBarModelPicker(
         // navbar is narrow; the badge has no weight, so it
         // keeps its intrinsic width and always renders in
         // full — the level label never gets clipped.
-        if (providerName.isNotEmpty() || modelName.isNotEmpty()) {
+        if (!compact && (providerName.isNotEmpty() || modelName.isNotEmpty())) {
             val thinkingLevelBadgeState by viewModel.thinkingLevel.collectAsState()
             Row(
                 verticalAlignment = Alignment.CenterVertically,

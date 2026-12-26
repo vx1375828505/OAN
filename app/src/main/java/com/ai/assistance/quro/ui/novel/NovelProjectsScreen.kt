@@ -343,16 +343,7 @@ private fun ProjectBookCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            val pathHint = item.workspaceDir?.name
-                ?: stringResource(R.string.projects_tree_no_workspace_title)
-            Text(
-                text = pathHint,
-                fontSize = 12.sp,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+            // [T-ui-rework] Project rows are a single title line, like Codex Host thread rows.
             if (item.pendingDraftCount > 0) {
                 Spacer(Modifier.width(8.dp))
                 ProjectRoleBadge(
@@ -363,12 +354,6 @@ private fun ProjectBookCard(
                     isHighlight = true,
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp),
-            )
         }
         Box(
             modifier = Modifier

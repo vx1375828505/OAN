@@ -323,8 +323,14 @@ internal fun UserMessageBubble(
             // user.bottom(4) + spacedBy(2) + AssistantHeader.top(10) = 16.
             .padding(top = if (precededByUser) 14.dp else 10.dp, bottom = 4.dp),
     ) {
-        // Cap the bubble at 82% of available width (Codex Host MessageItem.module.css).
-        val bubbleMaxWidth = this.maxWidth * 0.82f
+        // Codex Host MessageItem: min(content width * 0.702, 82%).
+        // [T-ui-rework] Phone user bubbles use the 0.702 content cap.
+        val phoneBubble = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+        val bubbleMaxWidth = if (phoneBubble) {
+            minOf(this.maxWidth * 0.702f, this.maxWidth * 0.82f)
+        } else {
+            this.maxWidth * 0.82f
+        }
     Row(
         modifier = Modifier.fillMaxWidth(),
     ) {

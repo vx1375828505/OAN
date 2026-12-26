@@ -44,6 +44,9 @@ class UiReworkSampleTest {
         assertTrue(markdown.contains("LocalPhoneDrawer.current != null) 14.sp"))
         val user = ProductionSources.read("ui/chat/ChatUserMessageUI.kt")
         assertTrue(user.contains("lineHeight = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 23.sp"))
+        assertTrue(user.contains("[T-ui-rework] Phone user bubbles use the 0.702 content cap."))
+        assertTrue(chat.contains("compact = true,"))
+        assertTrue(chat.contains("[T-ui-rework] Phone composer keeps thinking on the single model row."))
     }
 
     @Test
@@ -73,6 +76,10 @@ class UiReworkSampleTest {
         assertTrue(list.contains("size = if (phoneFolder) 22.dp else 44.dp,"))
         assertTrue(list.contains("if (!phoneFolder || searchQuery != null) Text("))
         assertTrue(list.contains("[T-ui-rework] Phone drawer folder jump bar is a flat row, not a floating capsule."))
+        assertTrue(list.contains("[T-ui-rework] Phone drawer section labels stay small and quiet."))
+        assertTrue(list.contains("[T-ui-rework] Phone drawer session rows are title only."))
+        val shell = ProductionSources.read("ui/navigation/PhoneDrawerShell.kt")
+        assertTrue(shell.contains("[T-ui-rework] Phone drawer is a flat sidebar, not a glass sheet."))
         val composer = ProductionSources.read("ui/chat/ChatComposerWidgets.kt")
         assertTrue(composer.contains("[T-ui-rework] Phone home drops the filled iOS circle"))
     }
@@ -88,6 +95,7 @@ class UiReworkSampleTest {
         assertTrue(projects.contains("showDraftReview = true"))
         assertTrue(projects.contains("[T-ui-rework] Project tree actions are full-width rows, not chips."))
         assertTrue(projects.contains("centerTitle = true,"))
+        assertTrue(projects.contains("[T-ui-rework] Project rows are a single title line, like Codex Host thread rows."))
         assertFalse(projects.contains("shape = RoundedCornerShape(10.dp)"))
         assertFalse(projects.contains("shape = RoundedCornerShape(16.dp)"))
     }
