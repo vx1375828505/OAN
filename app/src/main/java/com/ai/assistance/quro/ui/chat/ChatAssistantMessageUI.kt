@@ -885,6 +885,7 @@ internal fun ToolCallPill(
     // without pushing the duration out of view. Title takes the remaining
     // space via weight(1f), duration stays fixed-width (softWrap=false).
     val phoneToolRow = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val phoneHairline = ChatColors.toolBorder
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = if (phoneToolRow) 0.dp else 3.dp)) {
       Box(modifier = if (phoneToolRow) Modifier.fillMaxWidth() else Modifier.weight(1f, fill = false)) {
         Row(
@@ -915,7 +916,7 @@ internal fun ToolCallPill(
                         Modifier.drawBehind {
                             val y = size.height - CodexHostChrome.HairlineThickness.toPx()
                             drawLine(
-                                color = ChatColors.toolBorder,
+                                color = phoneHairline,
                                 start = androidx.compose.ui.geometry.Offset(0f, y),
                                 end = androidx.compose.ui.geometry.Offset(size.width, y),
                                 strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
@@ -1159,6 +1160,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
     val thinkingBlue = com.ai.assistance.quro.ui.theme.ChatColors.thinking
     val phoneProcess = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     val processInk = if (phoneProcess) MaterialTheme.colorScheme.onSurfaceVariant else thinkingBlue
+    val processHairline = ChatColors.toolBorder
     val charCount = block.content.length
     val charLabel = when {
         charCount >= 1000 -> "${charCount / 1000}K"
@@ -1192,7 +1194,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                     Modifier.drawBehind {
                         val y = size.height - CodexHostChrome.HairlineThickness.toPx()
                         drawLine(
-                            color = ChatColors.toolBorder,
+                            color = processHairline,
                             start = androidx.compose.ui.geometry.Offset(0f, y),
                             end = androidx.compose.ui.geometry.Offset(size.width, y),
                             strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
