@@ -453,12 +453,8 @@ fun PluginsSettingsScreen(
 @Composable
 private fun EmptyPluginsPlaceholder() {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    // [T-ui-rework] Empty plugin state is a quiet page block, not a card.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -495,12 +491,8 @@ private fun PendingPluginCard(
     onDeleteClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    // [T-ui-rework] Pending plugin rows are full-width, not inset cards.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -557,12 +549,8 @@ private fun InstalledPluginCard(
     onUninstallClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    // [T-ui-rework] Installed plugin rows are full-width, not inset cards.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
