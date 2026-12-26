@@ -2994,20 +2994,9 @@ fun ChatScreen(
         // its old indentation to keep this diff small.
         topBar = { val veil = ChatColors.background
             Column(
-            // [T-phone-top-veil] Phone home (Codex Host): no flat bar - a soft
-            // veil fades from the page colour to clear, 32dp past the bar, so
-            // the first messages dissolve under the glass buttons.
-            if (phoneHomeChrome) Modifier.drawBehind {
-                drawRect(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to veil.copy(alpha = 0.78f),
-                        0.44f to veil.copy(alpha = 0.58f),
-                        0.74f to veil.copy(alpha = 0.24f),
-                        1f to veil.copy(alpha = 0f),
-                        endY = size.height + 32.dp.toPx(),
-                    ),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height + 32.dp.toPx()),
-                )
+            // [T-ui-rework] Phone home uses a flat 48dp bar. Tablet keeps the veil.
+            if (phoneHomeChrome) {
+                Modifier.background(ChatColors.background)
             } else Modifier,
         ) {
             TopAppBar(
@@ -3636,8 +3625,8 @@ fun ChatScreen(
                 },
                 windowInsets = WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
-                    scrolledContainerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    containerColor = if (phoneHomeChrome) ChatColors.background else ChatColors.background.copy(alpha = 0.92f),
+                    scrolledContainerColor = if (phoneHomeChrome) ChatColors.background else ChatColors.background.copy(alpha = 0.92f),
                 ),
                 // [T-android-topbar-shrink] 76dp → 68dp. The earlier
                 // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the

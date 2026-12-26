@@ -82,6 +82,7 @@ class PhoneHomeTest {
         val chat = ProductionSources.read("ui/chat/ChatScreen.kt")
         assertTrue(chat.contains("val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null"))
         assertTrue(chat.contains("[T-ui-rework] Phone chat uses a flat page."))
+        assertTrue(chat.contains("[T-ui-rework] Phone home uses a flat 48dp bar."))
         assertTrue(chat.contains("CodexHostChrome.TopBarHeight"))
         assertTrue(chat.contains("[T-ui-rework] Phone header uses flat icons, not glass pills."))
         assertTrue(chat.contains("IconButton(onClick = { phoneDrawer.toggle() })"))
