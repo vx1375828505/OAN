@@ -681,8 +681,8 @@ private fun SettingsItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 58.dp, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(com.ai.assistance.quro.ui.theme.CodexHostChrome.HairlineThickness)
+                    .background(com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor()),
             )
         }
     }

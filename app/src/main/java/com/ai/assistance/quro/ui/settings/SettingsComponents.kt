@@ -363,8 +363,8 @@ fun SettingsRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = insetStart, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(CodexHostChrome.HairlineThickness)
+                    .background(CodexHostChrome.hairlineColor()),
             )
         }
     }
@@ -477,8 +477,8 @@ fun SettingsChoiceRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(CodexHostChrome.HairlineThickness)
+                    .background(CodexHostChrome.hairlineColor()),
             )
         }
     }
