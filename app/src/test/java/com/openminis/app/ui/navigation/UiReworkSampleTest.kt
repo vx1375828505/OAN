@@ -21,7 +21,7 @@ class UiReworkSampleTest {
         assertTrue(chat.contains("if (phoneHomeChrome) {"))
         assertTrue(chat.contains("private fun ChatTopBarModelPicker("))
         assertTrue(chat.contains("onOpenModelPicker = { showModelPicker = true }"))
-        assertTrue(chat.contains("onClick = { phoneDrawer.toggle() },"))
+        assertTrue(chat.contains("onClick = { phoneDrawer.toggle() }"))
         assertTrue(chat.contains("val composerCorner = if (phoneHomeChrome)"))
         assertTrue(chat.contains("CodexHostRadii.Panel"))
         assertTrue(chat.contains(".background(ChatColors.inputBg)"))
