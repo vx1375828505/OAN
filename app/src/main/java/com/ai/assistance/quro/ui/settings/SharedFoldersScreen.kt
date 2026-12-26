@@ -111,8 +111,8 @@ private fun SharedFolderRow(
         Icon(
             imageVector = folder.icon,
             contentDescription = null,
-            tint = folder.iconColor,
-            modifier = Modifier.size(28.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

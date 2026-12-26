@@ -780,11 +780,12 @@ private fun StorageOverviewRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // [T-ui-rework] Storage overview markers are quiet, not colored dots.
             Box(
                 modifier = Modifier
-                    .size(21.dp)
+                    .size(8.dp)
                     .clip(CircleShape)
-                    .background(color),
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant),
             )
             Spacer(Modifier.width(12.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
