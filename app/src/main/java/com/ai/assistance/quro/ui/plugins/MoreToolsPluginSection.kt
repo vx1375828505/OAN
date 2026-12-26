@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -102,32 +103,22 @@ fun MoreToolsInstalledPluginsSection(
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
             text = stringResource(R.string.plugins_more_section_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
         )
-        val rows = tiles.chunked(4)
-        rows.forEach { rowTiles ->
-            Row(
+        // [T-ui-rework] Installed plugins are full-width rows, not icon tiles.
+        tiles.forEach { tile ->
+            InstalledPluginTile(
+                tile = tile,
+                onClick = { onOpenPlugin(tile.pluginId) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                rowTiles.forEach { tile ->
-                    InstalledPluginTile(
-                        tile = tile,
-                        onClick = { onOpenPlugin(tile.pluginId) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(4 - rowTiles.size) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
+            )
         }
     }
 }
@@ -139,45 +130,37 @@ private fun InstalledPluginTile(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
-    Surface(
-        shape = shape,
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant),
-        modifier = modifier
-            .clip(shape)
-            .clickable(onClick = onClick),
-    ) {
-        Column(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(scheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = pluginIconForKey(tile.iconKey),
-                    contentDescription = tile.title,
-                    tint = scheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            Icon(
+                imageVector = pluginIconForKey(tile.iconKey),
+                contentDescription = tile.title,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = tile.title,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurface,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 36.dp)
+                .height(0.5.dp)
+                .background(scheme.outlineVariant.copy(alpha = 0.5f)),
+        )
     }
 }
 

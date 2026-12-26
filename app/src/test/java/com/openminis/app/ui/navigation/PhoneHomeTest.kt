@@ -59,7 +59,7 @@ class PhoneHomeTest {
         val nav = ProductionSources.read("ui/navigation/AppNavigation.kt")
         assertTrue(nav.contains("PhoneHome.resolve(PhoneHome.sessionIdOfRoute(target), openDrawer = target == null)"))
         val chat = ProductionSources.read("ui/chat/ChatScreen.kt")
-        assertTrue(chat.contains("onClick = { phoneDrawer.toggle() },"))
+        assertTrue(chat.contains("onClick = { phoneDrawer.toggle() }"))
         val list = ProductionSources.read("ui/sessions/SessionListScreen.kt")
         assertTrue(list.contains("DrawerSidebarHeader("))
         assertTrue(list.contains("DrawerSidebarFooter("))
@@ -78,11 +78,16 @@ class PhoneHomeTest {
     }
 
     @Test
-    fun `wiring - phone top bar is a fading veil, not a flat bar`() {
+    fun `wiring - phone top bar is a flat 48dp row with a waiting mark`() {
         val chat = ProductionSources.read("ui/chat/ChatScreen.kt")
         assertTrue(chat.contains("val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null"))
-        assertTrue(chat.contains("0f to veil.copy(alpha = 0.78f),"))
-        assertTrue(chat.contains("containerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),"))
-        assertTrue(chat.contains("badge = if (otherWaiting) com.ai.assistance.quro.ui.components.GlassDroplet.WaitingBadge else null,"))
+        assertTrue(chat.contains("[T-ui-rework] Phone chat uses a flat page."))
+        assertTrue(chat.contains("[T-ui-rework] Phone home uses a flat 48dp bar."))
+        assertTrue(chat.contains("CodexHostChrome.TopBarHeight"))
+        assertTrue(chat.contains("[T-ui-rework] Phone header uses flat icons, not glass pills."))
+        assertTrue(chat.contains("IconButton(onClick = { phoneDrawer.toggle() })"))
+        assertTrue(chat.contains("if (otherWaiting)"))
+        assertTrue(chat.contains("Color(0xFFF5A524)"))
+        assertFalse(chat.contains("GlassIconButton("))
     }
 }

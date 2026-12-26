@@ -2980,9 +2980,13 @@ fun ChatScreen(
     ) {
     val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Scaffold(
-        // [T-glass-theme] Glass page: base colour + soft glows (opaque).
-        modifier = Modifier.glassBackdrop(ChatColors.isDark),
-        containerColor = Color.Transparent,
+        // [T-ui-rework] Phone chat uses a flat page. Tablet keeps the glass backdrop.
+        modifier = if (phoneHomeChrome) {
+            Modifier.background(ChatColors.background)
+        } else {
+            Modifier.glassBackdrop(ChatColors.isDark)
+        },
+        containerColor = if (phoneHomeChrome) ChatColors.background else Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
@@ -2990,25 +2994,15 @@ fun ChatScreen(
         // its old indentation to keep this diff small.
         topBar = { val veil = ChatColors.background
             Column(
-            // [T-phone-top-veil] Phone home (Codex Host): no flat bar - a soft
-            // veil fades from the page colour to clear, 32dp past the bar, so
-            // the first messages dissolve under the glass buttons.
-            if (phoneHomeChrome) Modifier.drawBehind {
-                drawRect(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to veil.copy(alpha = 0.78f),
-                        0.44f to veil.copy(alpha = 0.58f),
-                        0.74f to veil.copy(alpha = 0.24f),
-                        1f to veil.copy(alpha = 0f),
-                        endY = size.height + 32.dp.toPx(),
-                    ),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height + 32.dp.toPx()),
-                )
+            // [T-ui-rework] Phone home uses a flat 48dp bar. Tablet keeps the veil.
+            if (phoneHomeChrome) {
+                Modifier.background(ChatColors.background)
             } else Modifier,
         ) {
             TopAppBar(
                 title = {
-                    // iOS-style centered layout: "Minis" + group row + provider·model row
+                    // [T-ui-rework] Phone home: single centered title row (Codex Host).
+                    // Tablet / non-drawer keeps the previous centered stack.
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
@@ -3062,10 +3056,13 @@ fun ChatScreen(
                                 // closes the dead-space gap between the model
                                 // name row and the TopAppBar bottom edge that
                                 // T-topbar-model-row-clip's 76dp overshoot left
-                                // behind. Horizontal 32dp keeps the fallback
-                                // pulse highlight comfortably padded around
-                                // the longest title.
-                                .padding(horizontal = 32.dp, vertical = 2.dp),
+                                // behind. Phone home uses 4dp so the left-aligned
+                                // title sits next to the drawer button; other
+                                // layouts keep 32dp around the fallback pulse.
+                                .padding(
+                                    horizontal = if (phoneHomeChrome) 8.dp else 32.dp,
+                                    vertical = 2.dp,
+                                ),
                         ) {
                             // Nav title: current session title when one
                             // exists and the toggle is on, else fall back to
@@ -3089,8 +3086,8 @@ fun ChatScreen(
                             }
                             Text(
                                 text = displayTitle,
-                                fontSize = 16.sp,
-                                lineHeight = 19.sp,
+                                fontSize = if (phoneHomeChrome) 15.sp else 16.sp,
+                                lineHeight = if (phoneHomeChrome) 20.sp else 19.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ChatColors.primaryText,
                                 maxLines = 1,
@@ -3109,227 +3106,20 @@ fun ChatScreen(
                             // provider/model. Tap opens the model picker —
                             // separated from the title above so tapping the
                             // title rows opens the rename sheet instead.
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    // [T-android-modelpicker-stuck-ripple] Own the
-                                    // interaction source so the press can be
-                                    // released explicitly. Opening the picker
-                                    // sheet puts a modal window over this row, so
-                                    // the pointer's UP never reaches the clickable:
-                                    // Compose emits PressInteraction.Press with no
-                                    // matching Release and the ripple stays lit
-                                    // behind the sheet — still there after the
-                                    // sheet closes, reading as a permanent grey
-                                    // highlight on the title bar.
-                                    .clickable(
-                                        interactionSource = modelPickerInteraction,
-                                        indication = ripple(),
-                                    ) { showModelPicker = true }
-                                    .padding(horizontal = 4.dp, vertical = 1.dp),
-                            ) {
-                                // Line 1: green dot + the active group OR
-                                // model name + dropdown arrow
-                                // (iOS: "● Default ⌄" / "● GPT-6 Astra ⌄")
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    // [T-quota-low-dot] green / yellow (the current
-                                    // model's quota or balance is low) / orange
-                                    // (signed out).
-                                    com.ai.assistance.quro.ui.quota.ModelQuotaStatusDot(
-                                        isAuthed = modelName.isNotEmpty(),
-                                        activeEntryId = viewModel.activeEntryId,
-                                        providerRepository = providerRepository,
-                                    )
-                                    // T-android-topbar-group-name-fallback:
-                                    // _selectedGroupName is empty during the
-                                    // brief window before loadSession's group
-                                    // resolve runs, or whenever a binding
-                                    // resolve fails. Falling straight to the
-                                    // "Default" badge string masks the
-                                    // active group's real name (e.g. the
-                                    // onboarding-created "Default Models" or
-                                    // any user-renamed group). Insert a real
-                                    // fallback chain: collected VM value →
-                                    // active/default group name from the live
-                                    // config → terminal badge string. Mirrors
-                                    // the #476 TopBar title fallback pattern
-                                    // (commit b4c88775).
-                                    //
-                                    // [T-android-group-resolve-skip-uncredentialed]
-                                    // ...but only while a group is ACTUALLY
-                                    // bound. This chain used to run
-                                    // unconditionally, so a session that failed
-                                    // to resolve its group — and was therefore
-                                    // running on a model from the new-chat
-                                    // default chain, unrelated to any group —
-                                    // still displayed the default group's name.
-                                    // The header then contradicted the model
-                                    // line right below it and made a real
-                                    // routing failure read as normal operation,
-                                    // which is what made that bug hard to spot.
-                                    // Mirrors iOS, which keys the group glyph
-                                    // off the binding (`isGroupBound`) rather
-                                    // than off a name lookup.
-                                    //
-                                    // [T-android-topbar-manual-entry-name] What
-                                    // this row shows when NO group is bound.
-                                    // Returning "" there dropped the label and
-                                    // the chevron both, so picking a model by
-                                    // hand (which is exactly what unbinds the
-                                    // group) left a bare green dot with no text
-                                    // beside it — the row went blank precisely
-                                    // when the user had just made an explicit
-                                    // choice, and the only way back to the
-                                    // picker was tapping an unlabelled dot.
-                                    //
-                                    // iOS renders one always-populated label
-                                    // here: the group's name when bound, the
-                                    // MODEL's name on a direct-entry pick, and
-                                    // "No model selected" when nothing resolves
-                                    // (SessionModelPicker.displayName(for:)),
-                                    // marking the group case with an extra
-                                    // stack glyph rather than by swapping the
-                                    // text out. Match that chain so the row
-                                    // always names something.
-                                    val groupNameDisplay = selectedGroupName.ifEmpty {
-                                        if (selectedGroupId == null) {
-                                            // Direct-entry pick: name the model
-                                            // that is actually in effect.
-                                            modelName
-                                        } else {
-                                            val defaultGroupId = providerRepository.defaultPrimaryGroupId
-                                            // The full word, not the picker's
-                                            // model_picker_default_badge: that
-                                            // one is abbreviated in some locales
-                                            // to fit its capsule ("Predet.").
-                                            availableGroups.firstOrNull { it.id == defaultGroupId }?.name
-                                                ?: stringResource(R.string.common_default)
-                                        }
-                                    }.ifEmpty {
-                                        // Nothing bound and no model resolved
-                                        // yet. Still name the state instead of
-                                        // collapsing to a dot, so the picker
-                                        // keeps a visible, tappable label.
-                                        stringResource(R.string.model_picker_no_model_selected)
-                                    }
-                                    if (groupNameDisplay.isNotEmpty()) {
-                                        // [T-android-topbar-manual-entry-name]
-                                        // Row 1 now names a model as readily as
-                                        // a group, so the two cases would read
-                                        // identically without this. iOS marks
-                                        // the group case with a stack glyph
-                                        // ahead of the label; Layers is the
-                                        // same stand-in the model pickers here
-                                        // already use for `square.stack.3d.up`.
-                                        if (selectedGroupId != null) {
-                                            Icon(
-                                                Icons.Default.Layers,
-                                                contentDescription = null,
-                                                tint = ChatColors.tertiaryText,
-                                                modifier = Modifier.size(10.dp),
-                                            )
-                                        }
-                                        Text(
-                                            text = groupNameDisplay,
-                                            fontSize = 12.sp,
-                                            lineHeight = 14.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = ChatColors.secondaryText,
-                                            maxLines = 1,
-                                            style = noFontPad,
-                                        )
-                                        Icon(
-                                            Icons.Default.KeyboardArrowDown,
-                                            contentDescription = null,
-                                            tint = ChatColors.tertiaryText,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                    }
-                                }
-                                // Line 2: "provider · model" (iOS: "MiniMax ·
-                                // MiniMax-M2.7") + the thinking-level badge laid
-                                // out as a Row of two SEPARATE tappable siblings
-                                // (mirrors iOS AIChatView row-2 HStack).
-                                //
-                                // [T-android-thinking-badge-navbar] Gesture
-                                // separation: the whole subtitle Column above owns
-                                // `clickable { showModelPicker = true }`, so a tap
-                                // on the model text still opens the model picker.
-                                // The badge declares its OWN `clickable` (see
-                                // ThinkingLevelBadge), and in Compose the innermost
-                                // clickable consumes the down/up events — so a tap
-                                // that lands on the badge opens the thinking sheet
-                                // and never bubbles up to the Column's model-picker
-                                // handler. Two hit targets, zero gesture conflict,
-                                // no pointerInput plumbing needed.
-                                //
-                                // Sizing: the model text takes `weight(1f, fill =
-                                // false)` so it truncates first (Ellipsis) when the
-                                // navbar is narrow; the badge has no weight, so it
-                                // keeps its intrinsic width and always renders in
-                                // full — the level label never gets clipped.
-                                if (providerName.isNotEmpty() || modelName.isNotEmpty()) {
-                                    val thinkingLevelBadgeState by viewModel.thinkingLevel.collectAsState()
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        // [T-codex-fast-mode] Speed badge ahead of the
-                                        // resolved model name, shown only while a
-                                        // faster tier is on AND the active model is
-                                        // eligible (iOS 9e3c76ef row-3 placement).
-                                        // [T-speed-tier-icons] Outline bolt for
-                                        // Fast, solid bolt for Ultrafast.
-                                        // displayedSpeedTier is already STANDARD for
-                                        // an ineligible model, and FAST where
-                                        // Ultrafast falls back.
-                                        val navSpeedTier by viewModel.displayedSpeedTier.collectAsState()
-                                        SpeedTierNavBadge(navSpeedTier)
-                                        Text(
-                                            text = if (providerName.isNotEmpty() && modelName.isNotEmpty()) {
-                                                "$providerName · $modelName"
-                                            } else {
-                                                modelName.ifEmpty { providerName }
-                                            },
-                                            fontSize = 11.sp,
-                                            lineHeight = 13.sp,
-                                            color = ChatColors.tertiaryText,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = noFontPad,
-                                            // Yield first when space is tight; the
-                                            // badge to the right stays intrinsic.
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                        // Show the badge whenever thinking is on,
-                                        // and ALSO when it's Off but the active
-                                        // model supports deep thinking (iOS
-                                        // parity, e6bd75efc): the icon + "Off"
-                                        // pill is then a discoverable tap target
-                                        // for enabling thinking via the level
-                                        // sheet. The Off pill is gated on
-                                        // currentModelSupportsReasoning so
-                                        // non-reasoning models don't grow a dead
-                                        // toggle; an enabled level still shows
-                                        // unconditionally (user may have opted in
-                                        // on an unknown-capability model).
-                                        if (viewModel.availableThinkingLevels.isNotEmpty() &&
-                                            (
-                                                thinkingLevelBadgeState.isEnabled ||
-                                                    viewModel.currentModelSupportsReasoning
-                                            )
-                                        ) {
-                                            ThinkingLevelBadge(
-                                                level = thinkingLevelBadgeState,
-                                                onClick = { showThinkingLevelSheet = true },
-                                            )
-                                        }
-                                    }
-                                }
+                            if (!phoneHomeChrome) {
+                                ChatTopBarModelPicker(
+                                    viewModel = viewModel,
+                                    providerRepository = providerRepository,
+                                    selectedGroupName = selectedGroupName,
+                                    selectedGroupId = selectedGroupId,
+                                    availableGroups = availableGroups,
+                                    modelName = modelName,
+                                    providerName = providerName,
+                                    modelPickerInteraction = modelPickerInteraction,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    onOpenModelPicker = { showModelPicker = true },
+                                    onOpenThinkingSheet = { showThinkingLevelSheet = true },
+                                )
                             }
                         }
                     }
@@ -3347,13 +3137,24 @@ fun ChatScreen(
                             it.state == com.ai.assistance.quro.agent.userask.UserAskState.PENDING &&
                                 it.sessionId != shownId && it.sessionId != sessionId
                         }
-                        com.ai.assistance.quro.ui.components.GlassIconButton(
-                            icon = com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
-                            contentDescription = stringResource(R.string.chat_show_sidebar),
-                            onClick = { phoneDrawer.toggle() },
-                            modifier = Modifier.padding(start = 4.dp),
-                            badge = if (otherWaiting) com.ai.assistance.quro.ui.components.GlassDroplet.WaitingBadge else null,
-                        )
+                        // [T-ui-rework] Phone header uses flat icons, not glass pills.
+                        Box(modifier = Modifier.padding(start = 4.dp)) {
+                            IconButton(onClick = { phoneDrawer.toggle() }) {
+                                Icon(
+                                    com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
+                                    contentDescription = stringResource(R.string.chat_show_sidebar),
+                                )
+                            }
+                            if (otherWaiting) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 10.dp, end = 10.dp)
+                                        .size(8.dp)
+                                        .background(Color(0xFFF5A524), CircleShape),
+                                )
+                            }
+                        }
                     } else
                     // [T-android-tablet-split] See `isTwoPane`.
                     if (!isTwoPane) {
@@ -3436,13 +3237,12 @@ fun ChatScreen(
                     // [T-phone-home] Phone home: New Chat sits top-right in a glass
                     // pill (Codex Host), so a fresh conversation is one tap away.
                     if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
-                        com.ai.assistance.quro.ui.components.GlassPill {
-                            com.ai.assistance.quro.ui.components.GlassPillItem(
-                                icon = MinisIcons.SquareAndPencil,
+                        IconButton(onClick = {
+                            if (isStreaming) showNewChatStopDialog = true else onNewChat()
+                        }) {
+                            Icon(
+                                MinisIcons.SquareAndPencil,
                                 contentDescription = stringResource(R.string.chat_menu_new_chat),
-                                onClick = {
-                                    if (isStreaming) showNewChatStopDialog = true else onNewChat()
-                                },
                             )
                         }
                     }
@@ -3825,8 +3625,8 @@ fun ChatScreen(
                 },
                 windowInsets = WindowInsets.statusBars,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
-                    scrolledContainerColor = if (phoneHomeChrome) Color.Transparent else ChatColors.background.copy(alpha = 0.92f),
+                    containerColor = if (phoneHomeChrome) ChatColors.background else ChatColors.background.copy(alpha = 0.92f),
+                    scrolledContainerColor = if (phoneHomeChrome) ChatColors.background else ChatColors.background.copy(alpha = 0.92f),
                 ),
                 // [T-android-topbar-shrink] 76dp → 68dp. The earlier
                 // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the
@@ -3841,7 +3641,11 @@ fun ChatScreen(
                 // user-configured font scale on xhdpi/xxhdpi without
                 // re-clipping (T-topbar-model-row-clip regression check).
                 // Font sizes + lineHeights stay untouched per spec.
-                expandedHeight = 68.dp,
+                expandedHeight = if (phoneHomeChrome) {
+                    com.ai.assistance.quro.ui.theme.CodexHostChrome.TopBarHeight
+                } else {
+                    68.dp
+                },
             )
             // [T-port-sched-pill-visible] The REAL session id, read when the
             // pill composes. A new chat opens as a "__new__…" draft and gets
@@ -6347,6 +6151,12 @@ fun ChatScreen(
                 // Input box: iOS-style floating card — no visible border, separated
                 // from the backdrop by a symmetric soft shadow painted by hand
                 // (Android's Modifier.shadow only casts downward).
+                // [T-ui-rework] Phone home uses the tighter Codex Host panel radius and a hairline.
+                val composerCorner = if (phoneHomeChrome) {
+                    com.ai.assistance.quro.ui.theme.CodexHostRadii.Panel
+                } else {
+                    20.dp
+                }
                 val inputBgArgb = ChatColors.inputBg.toArgb()
                 val shadowPaint = remember(inputBgArgb) {
                     android.graphics.Paint().apply {
@@ -6485,30 +6295,39 @@ fun ChatScreen(
                                     }
                             } else Modifier,
                         )
-                        .drawBehind {
-                            val radiusPx = 20.dp.toPx()
-                            val canvas = drawContext.canvas.nativeCanvas
-                            // Pass 1: symmetric ambient halo — small blur, low alpha.
-                            shadowPaint.setShadowLayer(
-                                6.dp.toPx(), 0f, 0f,
-                                android.graphics.Color.argb(22, 0, 0, 0),
-                            )
-                            canvas.drawRoundRect(
-                                0f, 0f, size.width, size.height,
-                                radiusPx, radiusPx,
-                                shadowPaint,
-                            )
-                            // Pass 2: soft downward shadow (spot light).
-                            shadowPaint.setShadowLayer(
-                                10.dp.toPx(), 0f, 3.dp.toPx(),
-                                android.graphics.Color.argb(24, 0, 0, 0),
-                            )
-                            canvas.drawRoundRect(
-                                0f, 0f, size.width, size.height,
-                                radiusPx, radiusPx,
-                                shadowPaint,
-                            )
-                        }
+                        .then(
+                            if (phoneHomeChrome) {
+                                // [T-ui-rework] Phone input card keeps a flat fill under the hairline.
+                                Modifier
+                                    .clip(RoundedCornerShape(composerCorner))
+                                    .background(ChatColors.inputBg)
+                            } else {
+                                Modifier.drawBehind {
+                                    val radiusPx = composerCorner.toPx()
+                                    val canvas = drawContext.canvas.nativeCanvas
+                                    // Pass 1: symmetric ambient halo — small blur, low alpha.
+                                    shadowPaint.setShadowLayer(
+                                        6.dp.toPx(), 0f, 0f,
+                                        android.graphics.Color.argb(22, 0, 0, 0),
+                                    )
+                                    canvas.drawRoundRect(
+                                        0f, 0f, size.width, size.height,
+                                        radiusPx, radiusPx,
+                                        shadowPaint,
+                                    )
+                                    // Pass 2: soft downward shadow (spot light).
+                                    shadowPaint.setShadowLayer(
+                                        10.dp.toPx(), 0f, 3.dp.toPx(),
+                                        android.graphics.Color.argb(24, 0, 0, 0),
+                                    )
+                                    canvas.drawRoundRect(
+                                        0f, 0f, size.width, size.height,
+                                        radiusPx, radiusPx,
+                                        shadowPaint,
+                                    )
+                                }
+                            },
+                        )
                         // [T-android-context-usage-hint] Ambient inner glow
                         // along the card's inside edge once the context window
                         // is under pressure. Applied to the composer CARD (not
@@ -6516,7 +6335,7 @@ fun ChatScreen(
                         // glowing, and drawn as a paint pass only — no layout,
                         // no touch interception, so the caret, the +/mic/send
                         // buttons and every hit target are untouched. The
-                        // radius matches the card's own 20.dp corner above.
+                        // radius matches the card's own corner above.
                         //
                         // Reads `contextUsage`, which refreshes on every usage
                         // chunk, so the colour tracks pressure live rather
@@ -6525,8 +6344,17 @@ fun ChatScreen(
                         // crossfade honours it.
                         .contextUsageGlow(
                             tier = contextUsage?.tier ?: ContextUsage.Tier.NORMAL,
-                            cornerRadius = 20.dp,
+                            cornerRadius = composerCorner,
                             animate = !animationsDisabled(context),
+                        )
+                        .then(
+                            if (phoneHomeChrome) {
+                                Modifier.border(
+                                    com.ai.assistance.quro.ui.theme.CodexHostChrome.HairlineThickness,
+                                    com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor(),
+                                    RoundedCornerShape(composerCorner),
+                                )
+                            } else Modifier,
                         )
                         .padding(top = if (attachments.isNotEmpty()) 8.dp else 4.dp),
                 ) {
@@ -6988,8 +6816,11 @@ fun ChatScreen(
                         LaunchedEffect(imeVisible) {
                             if (imeVisible) onComposerVisit(usageLifecycle.onImeShown())
                         }
+                        // [T-ui-rework] Phone composer text is 16sp / 26sp, matching Codex Host phone input.
+                        val composerFontSize = (if (phoneHomeChrome) 16.sp else 16.5.sp) * chatInputFontScale
                         val mergedTextStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 16.5.sp * chatInputFontScale,
+                            fontSize = composerFontSize,
+                            lineHeight = if (phoneHomeChrome) 26.sp * chatInputFontScale else MaterialTheme.typography.bodyMedium.lineHeight,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         // [T-android-enter-to-send-broken] Live read of the
@@ -7402,14 +7233,14 @@ fun ChatScreen(
                                                 UsageHintPageText(
                                                     hint = shownHint,
                                                     page = shownHint.pages().getOrElse((-1 - key) % 2) { UsageHintPage.CONTEXT },
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                                                 )
                                             } else if (poolPage != null && contextUsageHint != null) {
                                                 UsageHintPageText(
                                                     hint = contextUsageHint!!,
                                                     page = poolPage,
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                                                 )
                                             } else {
@@ -7420,7 +7251,7 @@ fun ChatScreen(
                                                     ),
                                                     color = MaterialTheme.colorScheme.onSurface
                                                         .copy(alpha = 0.25f),
-                                                    fontSize = 16.5.sp * chatInputFontScale,
+                                                    fontSize = composerFontSize,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -7463,13 +7294,18 @@ fun ChatScreen(
                             // T185: 12dp horizontal lines the +/slash and
                             // mic/send icon-button column up with the
                             // attachment row + textfield + Move-to popup.
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = if (phoneHomeChrome) 4.dp else 10.dp,
+                            )
+                            .then(if (phoneHomeChrome) Modifier.heightIn(min = 44.dp) else Modifier),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Left: + button (iOS: 34×34 circle, secondary bg)
                         Box {
                             InputCircleButton(
                                 onClick = { showAttachMenu = true },
+                                flat = phoneHomeChrome,
                             ) {
                                 Icon(
                                     Icons.Default.Add,
@@ -7528,8 +7364,11 @@ fun ChatScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // Left: "/" slash command button (iOS: italic /, bold)
-                        InputCircleButton(onClick = {
+                        // [T-ui-rework] Phone composer drops the slash button; typing / still opens commands.
+                        if (!phoneHomeChrome) {
+                        InputCircleButton(
+                            flat = phoneHomeChrome,
+                            onClick = {
                             if (viewModel.showSlashMenu.value) {
                                 viewModel.setInputText(viewModel.dismissSlashMenu(inputText))
                             } else {
@@ -7543,6 +7382,28 @@ fun ChatScreen(
                                 fontStyle = FontStyle.Italic,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        }
+
+                        // [T-ui-rework] Phone model picker sits on the composer row.
+                        if (phoneHomeChrome) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(modifier = Modifier.weight(1f)) {
+                            ChatTopBarModelPicker(
+                                viewModel = viewModel,
+                                providerRepository = providerRepository,
+                                selectedGroupName = selectedGroupName,
+                                selectedGroupId = selectedGroupId,
+                                availableGroups = availableGroups,
+                                modelName = modelName,
+                                providerName = providerName,
+                                modelPickerInteraction = modelPickerInteraction,
+                                horizontalAlignment = Alignment.Start,
+                                compact = true,
+                                onOpenModelPicker = { showModelPicker = true },
+                                onOpenThinkingSheet = { showThinkingLevelSheet = true },
+                            )
+                            }
                         }
 
                         // T187: Exit Edit Mode pill, only while editingMessageId
@@ -7980,6 +7841,7 @@ fun ChatScreen(
                                 onClick = { triggerVoiceInput() },
                                 onLongClick = { showLangSheet = true },
                                 isVoiceActive = com.ai.assistance.quro.ui.chat.voice.VoiceModePrefs.isVoiceActive,
+                                flat = phoneHomeChrome,
                             )
                         }
 
@@ -8982,3 +8844,264 @@ private fun SpeedTierNavBadge(tier: com.ai.assistance.quro.data.SpeedTier, textS
  */
 internal fun hasMovableShareContent(inputText: String, attachmentCount: Int): Boolean =
     inputText.isNotBlank() || attachmentCount > 0
+
+/**
+ * [T-ui-rework] Model group, provider, and thinking badge.
+ * Phone home places this under the single title row; other layouts keep it in the bar.
+ */
+@Composable
+private fun ChatTopBarModelPicker(
+    viewModel: ChatViewModel,
+    providerRepository: ProviderRepository,
+    selectedGroupName: String,
+    selectedGroupId: String?,
+    availableGroups: List<ModelGroup>,
+    modelName: String,
+    providerName: String,
+    modelPickerInteraction: MutableInteractionSource,
+    horizontalAlignment: Alignment.Horizontal,
+    compact: Boolean = false,
+    onOpenModelPicker: () -> Unit,
+    onOpenThinkingSheet: () -> Unit,
+) {
+    val noFontPad = androidx.compose.ui.text.TextStyle(
+        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    )
+    Column(
+        horizontalAlignment = horizontalAlignment,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            // [T-android-modelpicker-stuck-ripple] Own the
+            // interaction source so the press can be
+            // released explicitly. Opening the picker
+            // sheet puts a modal window over this row, so
+            // the pointer's UP never reaches the clickable:
+            // Compose emits PressInteraction.Press with no
+            // matching Release and the ripple stays lit
+            // behind the sheet — still there after the
+            // sheet closes, reading as a permanent grey
+            // highlight on the title bar.
+            .clickable(
+                interactionSource = modelPickerInteraction,
+                indication = ripple(),
+            ) { onOpenModelPicker() }
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+    ) {
+        // Line 1: green dot + the active group OR
+        // model name + dropdown arrow
+        // (iOS: "● Default ⌄" / "● GPT-6 Astra ⌄")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            // [T-quota-low-dot] green / yellow (the current
+            // model's quota or balance is low) / orange
+            // (signed out).
+            com.ai.assistance.quro.ui.quota.ModelQuotaStatusDot(
+                isAuthed = modelName.isNotEmpty(),
+                activeEntryId = viewModel.activeEntryId,
+                providerRepository = providerRepository,
+            )
+            // T-android-topbar-group-name-fallback:
+            // _selectedGroupName is empty during the
+            // brief window before loadSession's group
+            // resolve runs, or whenever a binding
+            // resolve fails. Falling straight to the
+            // "Default" badge string masks the
+            // active group's real name (e.g. the
+            // onboarding-created "Default Models" or
+            // any user-renamed group). Insert a real
+            // fallback chain: collected VM value →
+            // active/default group name from the live
+            // config → terminal badge string. Mirrors
+            // the #476 TopBar title fallback pattern
+            // (commit b4c88775).
+            //
+            // [T-android-group-resolve-skip-uncredentialed]
+            // ...but only while a group is ACTUALLY
+            // bound. This chain used to run
+            // unconditionally, so a session that failed
+            // to resolve its group — and was therefore
+            // running on a model from the new-chat
+            // default chain, unrelated to any group —
+            // still displayed the default group's name.
+            // The header then contradicted the model
+            // line right below it and made a real
+            // routing failure read as normal operation,
+            // which is what made that bug hard to spot.
+            // Mirrors iOS, which keys the group glyph
+            // off the binding (`isGroupBound`) rather
+            // than off a name lookup.
+            //
+            // [T-android-topbar-manual-entry-name] What
+            // this row shows when NO group is bound.
+            // Returning "" there dropped the label and
+            // the chevron both, so picking a model by
+            // hand (which is exactly what unbinds the
+            // group) left a bare green dot with no text
+            // beside it — the row went blank precisely
+            // when the user had just made an explicit
+            // choice, and the only way back to the
+            // picker was tapping an unlabelled dot.
+            //
+            // iOS renders one always-populated label
+            // here: the group's name when bound, the
+            // MODEL's name on a direct-entry pick, and
+            // "No model selected" when nothing resolves
+            // (SessionModelPicker.displayName(for:)),
+            // marking the group case with an extra
+            // stack glyph rather than by swapping the
+            // text out. Match that chain so the row
+            // always names something.
+            val groupNameDisplay = selectedGroupName.ifEmpty {
+                if (selectedGroupId == null) {
+                    // Direct-entry pick: name the model
+                    // that is actually in effect.
+                    modelName
+                } else {
+                    val defaultGroupId = providerRepository.defaultPrimaryGroupId
+                    // The full word, not the picker's
+                    // model_picker_default_badge: that
+                    // one is abbreviated in some locales
+                    // to fit its capsule ("Predet.").
+                    availableGroups.firstOrNull { it.id == defaultGroupId }?.name
+                        ?: stringResource(R.string.common_default)
+                }
+            }.ifEmpty {
+                // Nothing bound and no model resolved
+                // yet. Still name the state instead of
+                // collapsing to a dot, so the picker
+                // keeps a visible, tappable label.
+                stringResource(R.string.model_picker_no_model_selected)
+            }
+            if (groupNameDisplay.isNotEmpty()) {
+                // [T-android-topbar-manual-entry-name]
+                // Row 1 now names a model as readily as
+                // a group, so the two cases would read
+                // identically without this. iOS marks
+                // the group case with a stack glyph
+                // ahead of the label; Layers is the
+                // same stand-in the model pickers here
+                // already use for `square.stack.3d.up`.
+                if (selectedGroupId != null) {
+                    Icon(
+                        Icons.Default.Layers,
+                        contentDescription = null,
+                        tint = ChatColors.tertiaryText,
+                        modifier = Modifier.size(10.dp),
+                    )
+                }
+                Text(
+                    text = groupNameDisplay,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ChatColors.secondaryText,
+                    maxLines = 1,
+                    style = noFontPad,
+                )
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = ChatColors.tertiaryText,
+                    modifier = Modifier.size(14.dp),
+                )
+                // [T-ui-rework] Phone composer keeps thinking on the single model row.
+                if (compact) {
+                    val thinkingLevelBadgeState by viewModel.thinkingLevel.collectAsState()
+                    if (viewModel.availableThinkingLevels.isNotEmpty() &&
+                        (
+                            thinkingLevelBadgeState.isEnabled ||
+                                viewModel.currentModelSupportsReasoning
+                        )
+                    ) {
+                        ThinkingLevelBadge(
+                            level = thinkingLevelBadgeState,
+                            onClick = onOpenThinkingSheet,
+                        )
+                    }
+                }
+            }
+        }
+        // Line 2: "provider · model" (iOS: "MiniMax ·
+        // MiniMax-M2.7") + the thinking-level badge laid
+        // out as a Row of two SEPARATE tappable siblings
+        // (mirrors iOS AIChatView row-2 HStack).
+        //
+        // [T-android-thinking-badge-navbar] Gesture
+        // separation: the whole subtitle Column above owns
+        // `clickable { showModelPicker = true }`, so a tap
+        // on the model text still opens the model picker.
+        // The badge declares its OWN `clickable` (see
+        // ThinkingLevelBadge), and in Compose the innermost
+        // clickable consumes the down/up events — so a tap
+        // that lands on the badge opens the thinking sheet
+        // and never bubbles up to the Column's model-picker
+        // handler. Two hit targets, zero gesture conflict,
+        // no pointerInput plumbing needed.
+        //
+        // Sizing: the model text takes `weight(1f, fill =
+        // false)` so it truncates first (Ellipsis) when the
+        // navbar is narrow; the badge has no weight, so it
+        // keeps its intrinsic width and always renders in
+        // full — the level label never gets clipped.
+        if (!compact && (providerName.isNotEmpty() || modelName.isNotEmpty())) {
+            val thinkingLevelBadgeState by viewModel.thinkingLevel.collectAsState()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // [T-codex-fast-mode] Speed badge ahead of the
+                // resolved model name, shown only while a
+                // faster tier is on AND the active model is
+                // eligible (iOS 9e3c76ef row-3 placement).
+                // [T-speed-tier-icons] Outline bolt for
+                // Fast, solid bolt for Ultrafast.
+                // displayedSpeedTier is already STANDARD for
+                // an ineligible model, and FAST where
+                // Ultrafast falls back.
+                val navSpeedTier by viewModel.displayedSpeedTier.collectAsState()
+                SpeedTierNavBadge(navSpeedTier)
+                Text(
+                    text = if (providerName.isNotEmpty() && modelName.isNotEmpty()) {
+                        "$providerName · $modelName"
+                    } else {
+                        modelName.ifEmpty { providerName }
+                    },
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    color = ChatColors.tertiaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = noFontPad,
+                    // Yield first when space is tight; the
+                    // badge to the right stays intrinsic.
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // Show the badge whenever thinking is on,
+                // and ALSO when it's Off but the active
+                // model supports deep thinking (iOS
+                // parity, e6bd75efc): the icon + "Off"
+                // pill is then a discoverable tap target
+                // for enabling thinking via the level
+                // sheet. The Off pill is gated on
+                // currentModelSupportsReasoning so
+                // non-reasoning models don't grow a dead
+                // toggle; an enabled level still shows
+                // unconditionally (user may have opted in
+                // on an unknown-capability model).
+                if (viewModel.availableThinkingLevels.isNotEmpty() &&
+                    (
+                        thinkingLevelBadgeState.isEnabled ||
+                            viewModel.currentModelSupportsReasoning
+                    )
+                ) {
+                    ThinkingLevelBadge(
+                        level = thinkingLevelBadgeState,
+                        onClick = onOpenThinkingSheet,
+                    )
+                }
+            }
+        }
+    }
+}

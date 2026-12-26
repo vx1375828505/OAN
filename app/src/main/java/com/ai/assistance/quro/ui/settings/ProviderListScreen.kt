@@ -134,13 +134,12 @@ fun ProviderListScreen(
         },
     ) {
         if (instances.isEmpty()) {
+            // [T-ui-rework] Empty provider state is a quiet page block, not a card.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 20.dp)
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .padding(vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),

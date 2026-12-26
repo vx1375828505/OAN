@@ -1,6 +1,5 @@
 package com.ai.assistance.quro.ui.novel
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -223,6 +223,8 @@ fun NovelProjectsScreen(
     SettingsScaffold(
         title = stringResource(R.string.projects_title),
         onBack = onBack,
+        centerTitle = true,
+        titleSize = 15.sp,
         scrollable = false,
         actions = {
             if (items.isNotEmpty() && filter == null) SearchAction { filter = "" }
@@ -281,17 +283,16 @@ fun NovelProjectsScreen(
               Column(Modifier.fillMaxSize()) {
                 filter?.let { CatalogFilter(it) { value -> filter = value } }
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header_subtitle") {
                         Text(
                             text = stringResource(R.string.projects_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp),
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 16.dp),
+                            fontSize = 12.sp,
                         )
                     }
                     if (visible.isEmpty()) item { Text(stringResource(R.string.search_no_results, query)) }
@@ -317,78 +318,51 @@ private fun ProjectBookCard(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
-        shape = shape,
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onClick),
-    ) {
+    // [T-ui-rework] Flat project row, not a spaced card.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .heightIn(min = 44.dp)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(scheme.primary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Folder,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = scheme.primary,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.work.title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val pathHint = item.workspaceDir?.name
-                        ?: stringResource(R.string.projects_tree_no_workspace_title)
-                    Text(
-                        text = pathHint,
-                        fontSize = 12.sp,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (item.pendingDraftCount > 0) {
-                        ProjectRoleBadge(
-                            text = stringResource(
-                                R.string.projects_tree_pending_drafts_badge,
-                                item.pendingDraftCount,
-                            ),
-                            isHighlight = true,
-                        )
-                    }
-                }
-            }
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = Icons.Outlined.Folder,
                 contentDescription = null,
-                tint = scheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
+                tint = scheme.onSurfaceVariant,
             )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = item.work.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // [T-ui-rework] Project rows are a single title line, like Codex Host thread rows.
+            if (item.pendingDraftCount > 0) {
+                Spacer(Modifier.width(8.dp))
+                ProjectRoleBadge(
+                    text = stringResource(
+                        R.string.projects_tree_pending_drafts_badge,
+                        item.pendingDraftCount,
+                    ),
+                    isHighlight = true,
+                )
+            }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 46.dp)
+                .height(0.5.dp)
+                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+        )
     }
 }
 
@@ -452,6 +426,8 @@ fun NovelProjectTreeScreen(
     SettingsScaffold(
         title = bookTitle.ifEmpty { stringResource(R.string.projects_tree_title) },
         onBack = onBack,
+        centerTitle = true,
+        titleSize = 15.sp,
         scrollable = false,
         actions = {
             TextButton(onClick = onOpenChapters) {
@@ -508,76 +484,72 @@ fun NovelProjectTreeScreen(
                     ProjectWorkspaceTreeModel.flatten(roots.orEmpty(), expandedPaths)
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Codex Host FilesBody-style quick action bar (no chat box).
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (pendingDraftCount > 0) {
-                                scheme.primary.copy(alpha = 0.12f)
-                            } else {
-                                scheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                    // [T-ui-rework] Project tree actions are full-width rows, not chips.
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { showDraftReview = true },
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clickable { showDraftReview = true }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.RateReview,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (pendingDraftCount > 0) scheme.primary else scheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = if (pendingDraftCount > 0) {
-                                        stringResource(R.string.projects_tree_pending_drafts_badge, pendingDraftCount)
-                                    } else {
-                                        stringResource(R.string.projects_tree_open_drafts)
-                                    },
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (pendingDraftCount > 0) scheme.primary else scheme.onSurface,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.RateReview,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (pendingDraftCount > 0) scheme.primary else scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = if (pendingDraftCount > 0) {
+                                    stringResource(R.string.projects_tree_pending_drafts_badge, pendingDraftCount)
+                                } else {
+                                    stringResource(R.string.projects_tree_open_drafts)
+                                },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (pendingDraftCount > 0) scheme.primary else scheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = scheme.surfaceContainerLow,
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onOpenBookshelf),
+                                .fillMaxWidth()
+                                .padding(start = 42.dp)
+                                .height(0.5.dp)
+                                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clickable(onClick = onOpenBookshelf)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Book,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = scheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = stringResource(R.string.projects_tree_bookshelf_shortcut),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Book,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(R.string.projects_tree_bookshelf_shortcut),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 42.dp)
+                                .height(0.5.dp)
+                                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+                        )
                     }
 
                     if (flatRows.isEmpty()) {
@@ -593,30 +565,25 @@ fun NovelProjectTreeScreen(
                             )
                         }
                     } else {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = scheme.surfaceContainerLow,
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                        // [T-ui-rework] Flat workspace tree, not a card panel.
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                .weight(1f),
                         ) {
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(flatRows, key = { it.node.relativePath }) { row ->
-                                    WorkspaceTreeRow(
-                                        row = row,
-                                        onToggleDir = {
-                                            expandedPaths = ProjectWorkspaceTreeModel.togglePath(
-                                                expandedPaths,
-                                                row.node.relativePath,
-                                            )
-                                        },
-                                        onOpenChapters = onOpenChapters,
-                                        onOpenDraftReview = { showDraftReview = true },
-                                        onOpenFile = { onOpenFile(row.node.relativePath) },
-                                    )
-                                }
+                            items(flatRows, key = { it.node.relativePath }) { row ->
+                                WorkspaceTreeRow(
+                                    row = row,
+                                    onToggleDir = {
+                                        expandedPaths = ProjectWorkspaceTreeModel.togglePath(
+                                            expandedPaths,
+                                            row.node.relativePath,
+                                        )
+                                    },
+                                    onOpenChapters = onOpenChapters,
+                                    onOpenDraftReview = { showDraftReview = true },
+                                    onOpenFile = { onOpenFile(row.node.relativePath) },
+                                )
                             }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -658,7 +625,8 @@ private fun WorkspaceTreeRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(rowClickModifier)
-            .padding(start = indent, end = 12.dp, top = 11.dp, bottom = 11.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = indent, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (node.isDirectory) {

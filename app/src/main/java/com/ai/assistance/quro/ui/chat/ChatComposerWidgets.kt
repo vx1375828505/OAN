@@ -380,14 +380,21 @@ internal fun AttachmentChip(
 @Composable
 internal fun InputCircleButton(
     onClick: () -> Unit,
+    flat: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    // [T-ui-rework] Phone home drops the filled iOS circle; the glyph stays the same size.
+    val shape = if (flat) RoundedCornerShape(CodexHostRadii.Sm) else CircleShape
     Box(
         modifier = Modifier
             .size(38.dp)
-            .background(ChatColors.inputIconBg, CircleShape)
-            .border(CodexHostChrome.HairlineThickness, ChatColors.inputIconBorder, CircleShape)
-            .clip(CircleShape)
+            .then(
+                if (flat) Modifier
+                else Modifier
+                    .background(ChatColors.inputIconBg, shape)
+                    .border(CodexHostChrome.HairlineThickness, ChatColors.inputIconBorder, shape),
+            )
+            .clip(shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -412,18 +419,25 @@ internal fun MicButton(
     // [T-android-voice-panel] While the inline voice panel is active the same
     // slot switches back to text input — keyboard glyph (mirrors iOS "T").
     isVoiceActive: Boolean = false,
+    flat: Boolean = false,
 ) {
     val bg = if (isRecording) Color.Red.copy(alpha = 0.15f)
              else ChatColors.inputIconBg
     val tint = if (isRecording) Color.Red
                else MaterialTheme.colorScheme.onSurfaceVariant
     val borderColor = if (isRecording) Color.Transparent else ChatColors.inputIconBorder
+    // [T-ui-rework] Phone home mic loses the filled circle unless it is recording.
+    val shape = if (flat) RoundedCornerShape(CodexHostRadii.Sm) else CircleShape
     Box(
         modifier = Modifier
             .size(38.dp)
-            .background(bg, CircleShape)
-            .border(CodexHostChrome.HairlineThickness, borderColor, CircleShape)
-            .clip(CircleShape)
+            .then(
+                if (flat && !isRecording) Modifier
+                else Modifier
+                    .background(bg, shape)
+                    .border(CodexHostChrome.HairlineThickness, borderColor, shape),
+            )
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1095,6 +1109,9 @@ internal fun FloatingToolStatusBar(
         block.toolStatus == ToolBlockStatus.PENDING
     val toolAccent = toolAccentColor(block.toolName)
     val previewEnabled = LocalToolPreviewEnabled.current
+    // [T-ui-rework] Phone tool status is a full-width process row, not a floating card.
+    val phoneToolBar = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val phoneToolHairline = com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor()
     // [T-tool-preview-longpress-close] Long-press shortcuts for the Appearance
     // setting (port of iOS 277d5ce1b / b556ea8f8): the title area toggles the
     // preview window, the thumbnail closes it. The pager chevrons keep their
@@ -1132,9 +1149,24 @@ internal fun FloatingToolStatusBar(
                 .fillMaxWidth()
                 .height(barHeight)
                 .align(Alignment.BottomCenter)
-                .shadow(elevation = 8.dp, shape = RoundedCornerShape(CodexHostRadii.Md), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
-                .background(ChatColors.inputBg, RoundedCornerShape(CodexHostRadii.Md))
-                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, RoundedCornerShape(CodexHostRadii.Md))
+                .then(
+                    if (phoneToolBar) {
+                        Modifier.drawBehind {
+                            val stroke = CodexHostChrome.HairlineThickness.toPx()
+                            drawLine(
+                                color = phoneToolHairline,
+                                start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
+                                strokeWidth = stroke,
+                            )
+                        }
+                    } else {
+                        Modifier
+                            .shadow(elevation = 8.dp, shape = RoundedCornerShape(CodexHostRadii.Md), ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.12f))
+                            .background(ChatColors.inputBg, RoundedCornerShape(CodexHostRadii.Md))
+                            .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, RoundedCornerShape(CodexHostRadii.Md))
+                    },
+                )
                 .padding(start = barStartPadding, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

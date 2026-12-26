@@ -85,9 +85,7 @@ fun SharedFolderDetailScreen(
             HeaderCard(folder = folder)
 
             Spacer(Modifier.height(20.dp))
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(12.dp),
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onBrowseFiles),
@@ -117,11 +115,7 @@ fun SharedFolderDetailScreen(
 
 @Composable
 private fun HeaderCard(folder: SharedFolderEntry) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.Top,

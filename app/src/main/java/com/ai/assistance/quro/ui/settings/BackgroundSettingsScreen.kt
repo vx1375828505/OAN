@@ -370,29 +370,20 @@ private fun BgToggleRow(
     enabled: Boolean = true,
 ) {
     val rowAlpha = if (enabled) 1f else 0.4f
+    // [T-ui-rework] Background settings rows are full-width with quiet glyphs.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(iconColor.copy(alpha = 0.15f * rowAlpha)),
-            contentAlignment = Alignment.Center,
-        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = iconColor.copy(alpha = rowAlpha),
-                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = rowAlpha),
+                modifier = Modifier.size(22.dp),
             )
-        }
         Spacer(Modifier.width(12.dp))
         Text(
             text = title,
@@ -421,26 +412,16 @@ private fun BgRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(iconColor.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
             )
-        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.padding(end = 6.dp)) {
             Text(

@@ -1308,7 +1308,10 @@ fun SessionListScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         // Leave space for bottom FAB row
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+                        // [T-ui-rework] Phone drawer list has no floating buttons, so it does not reserve FAB space.
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            bottom = if (phoneDrawer != null && !isSearchActive) 12.dp else 96.dp,
+                        ),
                     ) {
                         // T25: search-active path used to flatten the list and skip
                         // section headers entirely. Now reuses the same grouped
@@ -1354,6 +1357,7 @@ fun SessionListScreen(
                                             else FolderSegment.MIDDLE,
                                             fill = folderFillColor(),
                                             edge = folderEdgeColor(),
+                                            flat = phoneDrawer != null,
                                         )
                                         // AFTER folderSurface so the drawn
                                         // fill/border stay outside the clip;
@@ -1363,7 +1367,9 @@ fun SessionListScreen(
                                         // row so the highlight can't poke out
                                         // of the container's corners.
                                         .clip(
-                                            if (isLast) {
+                                            if (phoneDrawer != null) {
+                                                RoundedCornerShape(0.dp)
+                                            } else if (isLast) {
                                                 RoundedCornerShape(
                                                     bottomStart = 16.dp, bottomEnd = 16.dp,
                                                 )
@@ -1581,21 +1587,31 @@ fun SessionListScreen(
                 ) {
                     if (bar != null) {
                         val headerIdx = folderHeaderIndices[bar.folder.id]
+                        // [T-ui-rework] Phone drawer folder jump bar is a flat row, not a floating capsule.
+                        val phoneMiniBar = phoneDrawer != null
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(top = 8.dp, start = 24.dp, end = 24.dp)
-                                .widthIn(max = 320.dp)
-                                .height(48.dp)
-                                .shadow(8.dp, RoundedCornerShape(24.dp))
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .border(
-                                    0.5.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(24.dp),
-                                )
-                                .padding(start = 10.dp, end = 8.dp),
+                            modifier = if (phoneMiniBar) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(horizontal = 12.dp)
+                            } else {
+                                Modifier
+                                    .padding(top = 8.dp, start = 24.dp, end = 24.dp)
+                                    .widthIn(max = 320.dp)
+                                    .height(48.dp)
+                                    .shadow(8.dp, RoundedCornerShape(24.dp))
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .border(
+                                        0.5.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        RoundedCornerShape(24.dp),
+                                    )
+                                    .padding(start = 10.dp, end = 8.dp)
+                            },
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1613,7 +1629,7 @@ fun SessionListScreen(
                                 // shows the comet like a closed group.
                                 FolderMemberTile(
                                     members = bar.tileMembers,
-                                    size = 30.dp,
+                                    size = if (phoneMiniBar) 22.dp else 30.dp,
                                     loadingColor = if (bar.anyActive) groupLoadingColor(bar.activeCategory) else null,
                                 )
                                 // Folder names are user data — verbatim.
@@ -1630,9 +1646,16 @@ fun SessionListScreen(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                    .then(
+                                        if (phoneMiniBar) {
+                                            Modifier
+                                        } else {
+                                            Modifier
+                                                .clip(CircleShape)
+                                                .background(
+                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                                )
+                                        },
                                     )
                                     .clickable {
                                         // [T-search-folder-collapse] In a result set the
@@ -1704,6 +1727,7 @@ fun SessionListScreen(
                 // having to rediscover the search FAB after a 0-hit query.
                 DualFabRow(
                     isDark = isDark,
+                    phoneSearch = phoneDrawer != null,
                     isSearchActive = isSearchActive,
                     searchQuery = searchQuery,
                     isSearching = isSearching,
@@ -1962,6 +1986,7 @@ private const val PREF_FAB_SWAPPED = "fab_swapped"
 @Composable
 private fun DualFabRow(
     isDark: Boolean,
+    phoneSearch: Boolean = false,
     isSearchActive: Boolean,
     searchQuery: String,
     isSearching: Boolean,
@@ -2132,16 +2157,22 @@ private fun DualFabRow(
             // remains visible while typing. Compose-managed inset — handles
             // the IME open/close animation in lockstep.
             .imePadding()
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = if (phoneSearch) 8.dp else 20.dp,
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Render in swapped or normal order
-        if (isSwapped) { searchFab(); } else { chatFab() }
+        if (!phoneSearch) {
+            if (isSwapped) { searchFab(); } else { chatFab() }
+        }
 
         // Middle: Inline search bar (when active)
         AnimatedVisibility(
             visible = isSearchActive,
+            modifier = if (phoneSearch) Modifier.fillMaxWidth() else Modifier,
             enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.85f),
             exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.85f),
         ) {
@@ -2178,7 +2209,12 @@ private fun DualFabRow(
                 // canonical "pill" radius — guaranteed circular ends at any
                 // height. Pair with a fixed 48dp height so the field aligns
                 // with the flanking 56dp FABs without overpowering them.
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+                // [T-ui-rework] Phone drawer search is a flat field, not an iOS capsule.
+                shape = if (phoneSearch) {
+                    androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                } else {
+                    androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+                },
                 // T10: Material3's default OutlinedTextField containerColor is
                 // Color.Transparent, which lets the LazyColumn's session rows
                 // bleed through and overlap the typed query text. Set both
@@ -2195,8 +2231,8 @@ private fun DualFabRow(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 ),
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 10.dp)
+                    .then(if (phoneSearch) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                    .padding(horizontal = if (phoneSearch) 0.dp else 10.dp)
                     // [T-android-search-height] Left at the component's own
                     // height. Forcing 42dp here clipped the placeholder: a
                     // plain OutlinedTextField keeps its 16dp vertical
@@ -2210,7 +2246,9 @@ private fun DualFabRow(
             )
         }
 
-        if (isSwapped) { chatFab() } else { searchFab() }
+        if (!phoneSearch) {
+            if (isSwapped) { chatFab() } else { searchFab() }
+        }
     }
 }
 
@@ -2314,12 +2352,14 @@ private fun SectionHeader(title: String) {
     // T172: title may now be a localized string, so compare against the
     // localized "Pinned" rather than the hardcoded enum label.
     val isPinned = title == stringResource(R.string.sessionlist_section_pinned)
+    // [T-ui-rework] Phone drawer section labels stay small and quiet.
+    val phoneSection = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .padding(top = 4.dp),
+            .padding(horizontal = 16.dp, vertical = if (phoneSection) 4.dp else 8.dp)
+            .padding(top = if (phoneSection) 2.dp else 4.dp),
     ) {
         if (isPinned) {
             Icon(
@@ -2334,8 +2374,8 @@ private fun SectionHeader(title: String) {
         }
         Text(
             text = title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (phoneSection) 12.sp else 14.sp,
+            fontWeight = if (phoneSection) FontWeight.Medium else FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -2664,7 +2704,21 @@ private fun Modifier.folderSurface(
     segment: FolderSegment,
     fill: Color,
     edge: Color,
+    flat: Boolean = false,
 ): Modifier = drawWithContent {
+    // [T-ui-rework] Phone drawer folders are indented rows, not welded iOS cards.
+    if (flat) {
+        drawContent()
+        if (segment == FolderSegment.LONE || segment == FolderSegment.BOTTOM) {
+            drawLine(
+                color = edge,
+                start = Offset(0f, size.height),
+                end = Offset(size.width, size.height),
+                strokeWidth = 0.5.dp.toPx(),
+            )
+        }
+        return@drawWithContent
+    }
     val r = 16.dp.toPx()
     val w = size.width
     val h = size.height
@@ -2738,8 +2792,19 @@ private fun FolderShowMoreRow(hidden: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .padding(start = LIST_GUTTER, end = LIST_GUTTER, bottom = 4.dp)
-            .folderSurface(FolderSegment.BOTTOM, fill = folderFillColor(), edge = folderEdgeColor())
-            .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+            .folderSurface(
+                FolderSegment.BOTTOM,
+                fill = folderFillColor(),
+                edge = folderEdgeColor(),
+                flat = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null,
+            )
+            .then(
+                if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                    Modifier
+                } else {
+                    Modifier.clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                },
+            )
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = AVATAR_INSET, vertical = 12.dp),
@@ -2958,6 +3023,7 @@ private fun FolderCard(
                 segment = if (isExpandedWithRows) FolderSegment.TOP else FolderSegment.LONE,
                 fill = folderFillColor(),
                 edge = folderEdgeColor(),
+                flat = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null,
             ),
     ) {
         Row(
@@ -2969,7 +3035,9 @@ private fun FolderCard(
                 // the top corners are round (the card is the container's TOP
                 // segment), so the ripple must stay square at the weld.
                 .clip(
-                    if (isExpandedWithRows) {
+                    if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                        RoundedCornerShape(0.dp)
+                    } else if (isExpandedWithRows) {
                         RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
                     } else {
                         RoundedCornerShape(16.dp)
@@ -3012,7 +3080,15 @@ private fun FolderCard(
                 }
                 // [PAR-261022-02] The tile is as far from the card's inner
                 // left, top and bottom edges as a row's avatar from its fill's.
-                .padding(AVATAR_INSET),
+                .then(
+                    if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                        Modifier
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    } else {
+                        Modifier.padding(AVATAR_INSET)
+                    },
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // [T-android-group-pause-badge-restamp] Collapsed-only paused
@@ -3023,13 +3099,15 @@ private fun FolderCard(
             // copy would leave the user guessing which row it refers to.
             // `anyPaused` already carries the 24h freshness filter; rows are
             // deliberately unfiltered.
-            Box(modifier = Modifier.size(44.dp)) {
+            val phoneFolder = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+            Box(modifier = Modifier.size(if (phoneFolder) 22.dp else 44.dp)) {
                 // [UI-261023-03] A closed group with a working member: a comet
                 // runs round the tile's edge, in the newest working member's
                 // avatar colour. Open, the member rows show their own rings,
                 // so the tile stays still (no track either).
                 FolderMemberTile(
                     members = block.tileMembers,
+                    size = if (phoneFolder) 22.dp else 44.dp,
                     loadingColor = if (block.isCollapsed && block.anyActive) groupLoadingColor(block.activeCategory) else null,
                 )
                 if (block.isCollapsed && block.anyUnread) {
@@ -3070,13 +3148,13 @@ private fun FolderCard(
                     // [T-search-folder-expand] A folder-name hit is highlighted like a title hit.
                     if (searchQuery != null) highlightedAnnotatedString(block.folder.name, searchQuery)
                     else androidx.compose.ui.text.AnnotatedString(block.folder.name),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 14.sp else 16.sp,
+                    fontWeight = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                if (!phoneFolder || searchQuery != null) Text(
                     // totalCount, not ids.size — a collapsed group renders no
                     // rows but must still report its real membership. iOS
                     // summary line: "N chats · <newest member title>".
@@ -3107,8 +3185,12 @@ private fun FolderCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    dateText,
-                    fontSize = 13.sp,
+                    if (phoneFolder && searchQuery == null && block.totalCount > 0) {
+                        stringResource(R.string.group_n_chats, block.totalCount)
+                    } else {
+                        dateText
+                    },
+                    fontSize = if (phoneFolder) 12.sp else 13.sp,
                     color = MaterialTheme.colorScheme.outline,
                 )
                 Row(
@@ -3275,6 +3357,8 @@ private fun SessionRow(
     // band. That is the reported symptom — the highlight looked taller than it
     // was wide-inset, with hard corners.
     val inFolder = isFolderMember
+    // [T-ui-rework] Phone drawer session rows drop the inset card chrome.
+    val phoneDrawerChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     // [PAR-261022-02] A SELECTED folder member is a square band across the
     // card's inner width (Windows UI-261022-03), no longer an inset rounded
     // pill: it is plainly one row of the card, and the wrapper's clip rounds
@@ -3286,9 +3370,13 @@ private fun SessionRow(
             .fillMaxWidth()
             .then(
                 if (!inFolder) {
-                    Modifier
-                        .padding(horizontal = LIST_GUTTER)
-                        .clip(RoundedCornerShape(16.dp))
+                    if (phoneDrawerChrome) {
+                        Modifier.padding(horizontal = 8.dp)
+                    } else {
+                        Modifier
+                            .padding(horizontal = LIST_GUTTER)
+                            .clip(RoundedCornerShape(16.dp))
+                    }
                 } else {
                     Modifier
                 }
@@ -3298,7 +3386,13 @@ private fun SessionRow(
             // clip only ever shaped the ripple. Now the tint is the rounded
             // rect itself, matching the folder card's shape and leaving equal
             // gutters left and right.
-            .background(rowBackground ?: MaterialTheme.colorScheme.surface)
+            .background(
+                rowBackground ?: if (phoneDrawerChrome && !inFolder) {
+                    Color.Transparent
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            )
             .then(
                 if (onLongClick != null) {
                     Modifier
@@ -3346,9 +3440,17 @@ private fun SessionRow(
             // bottom (the 44dp avatar keeps the row at 68dp), and LIST_GUTTER
             // (loose rows) or the wrapper's gutter (folder members) + 12 puts
             // every avatar - the group tile's too - on one 16dp column.
-            .padding(AVATAR_INSET),
+            .then(
+                if (phoneDrawerChrome) {
+                    Modifier
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                } else {
+                    Modifier.padding(AVATAR_INSET)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (phoneDrawerChrome) 8.dp else 12.dp),
     ) {
         if (leadingIcon != null) {
             leadingIcon()
@@ -3368,15 +3470,20 @@ private fun SessionRow(
         val badgeMap by com.ai.assistance.quro.service.SessionBadgeStore.byId.collectAsState()
         val badgeHead = badgeMap[session.id]?.firstOrNull()
         val unreadIds by com.ai.assistance.quro.service.SessionUnreadStore.ids.collectAsState()
+        // [T-ui-rework] Phone drawer rows use a compact glyph, not a 44dp iOS circle.
+        val avatarSize = if (phoneDrawerChrome) 22.dp else 44.dp
         Box(
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(avatarSize),
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = style.color.copy(alpha = 0.18f),
-                        shape = CircleShape,
+                    .size(avatarSize)
+                    .then(
+                        if (phoneDrawerChrome) Modifier
+                        else Modifier.background(
+                            color = style.color.copy(alpha = 0.18f),
+                            shape = CircleShape,
+                        ),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -3384,19 +3491,19 @@ private fun SessionRow(
                     imageVector = style.icon,
                     contentDescription = null,
                     tint = style.color,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(if (phoneDrawerChrome) 16.dp else 20.dp),
                 )
             }
             if (isActive) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(avatarSize)
                         .align(Alignment.Center),
                     contentAlignment = Alignment.Center,
                 ) {
                     SpinningRing(
                         color = style.color,
-                        modifier = Modifier.size(42.dp),
+                        modifier = Modifier.size(if (phoneDrawerChrome) 20.dp else 42.dp),
                     )
                 }
             }
@@ -3422,8 +3529,8 @@ private fun SessionRow(
             if (searchQuery.isNotBlank()) {
                 Text(
                     text = highlightedAnnotatedString(titleText, searchQuery),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (phoneDrawerChrome) 14.sp else 16.sp,
+                    fontWeight = if (phoneDrawerChrome) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3431,8 +3538,8 @@ private fun SessionRow(
             } else {
                 Text(
                     text = titleText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (phoneDrawerChrome) 14.sp else 16.sp,
+                    fontWeight = if (phoneDrawerChrome) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3449,7 +3556,7 @@ private fun SessionRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            } else {
+            } else if (!phoneDrawerChrome) {
                 Text(
                     text = session.lastMessage ?: "No messages yet",
                     fontSize = 14.sp,
@@ -3460,12 +3567,14 @@ private fun SessionRow(
             }
         }
 
-        // Relative timestamp
-        Text(
-            text = timeText,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.outline,
-        )
+        // [T-ui-rework] Phone drawer session rows are title only.
+        if (!phoneDrawerChrome) {
+            Text(
+                text = timeText,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
     }
 }
 

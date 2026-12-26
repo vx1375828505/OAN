@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -790,22 +789,11 @@ private fun AgentLoopRow(
 
 @Composable
 private fun Modifier.cardRow(isFirst: Boolean, isLast: Boolean): Modifier {
-    val shape = when {
-        isFirst && isLast -> SectionDesign.CardShape
-        isFirst -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-        isLast -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
-        else -> RectangleShape
-    }
-    // Match SectionCard's inner Column vertical padding so first/last rows
-    // get the same breathing room from the card edge as Sections 1 & 2.
-    return this
-        .padding(horizontal = SectionDesign.ScreenHorizontalPadding)
-        .clip(shape)
-        .background(SectionDesign.cardColor())
-        .padding(
-            top = if (isFirst) SectionDesign.CardInnerVerticalPadding else 0.dp,
-            bottom = if (isLast) SectionDesign.CardInnerVerticalPadding else 0.dp,
-        )
+    // [T-ui-rework] Model-group rows are full-width, not inset cards.
+    return this.padding(
+        top = if (isFirst) SectionDesign.CardInnerVerticalPadding else 0.dp,
+        bottom = if (isLast) SectionDesign.CardInnerVerticalPadding else 0.dp,
+    )
 }
 
 /** Divider between two cardRow rows. Painted on the same surface fill so
@@ -813,12 +801,7 @@ private fun Modifier.cardRow(isFirst: Boolean, isLast: Boolean): Modifier {
  *  line floating on the page background. */
 @Composable
 private fun SectionDividerInsetCard() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = SectionDesign.ScreenHorizontalPadding)
-            .background(SectionDesign.cardColor()),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(
             modifier = Modifier.padding(start = SectionDesign.DividerStartInset),
             thickness = SectionDesign.DividerThickness,

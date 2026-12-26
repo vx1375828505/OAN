@@ -296,6 +296,14 @@ internal fun AssistantHeader() {
     // divergence impossible rather than merely unlikely.
     val soulMeta by com.ai.assistance.quro.agent.SoulStore.cachedMetadata.collectAsState()
     val displayName = soulMeta.name.ifBlank { com.ai.assistance.quro.agent.SoulMetadata.DEFAULT.name }
+    // [T-ui-rework] Phone chat keeps the soul identity, at work-header weight.
+    val phoneChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    // [T-ui-rework] Codex Host assistant turns are full-width body text.
+    // Phone chat keeps the turn gap and drops the Minis soul icon and name.
+    if (phoneChrome) {
+        Spacer(modifier = Modifier.height(12.dp))
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -320,8 +328,8 @@ internal fun AssistantHeader() {
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = displayName,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (phoneChrome) 13.sp else 16.sp,
+            fontWeight = if (phoneChrome) FontWeight.Medium else FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -384,11 +392,23 @@ internal fun UsageCapsule(usage: ChatTokenUsage?, completedAt: Long?) {
         completedAt?.let { formatReplyClock(it, System.currentTimeMillis(), java.util.Locale.getDefault()) }
     }
     val ink = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    val phoneUsage = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .padding(top = 2.dp, bottom = 2.dp)
+            .then(
+                if (phoneUsage) {
+                    // [T-ui-rework] Phone usage is a footnote line, not a capsule.
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(ChatColors.userBubble.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                },
+            )
             // Capsule: pill shape, 8dp / 3dp padding.
             //
             // [T-android-usage-capsule-tint] The fill is derived from the
@@ -407,9 +427,6 @@ internal fun UsageCapsule(usage: ChatTokenUsage?, completedAt: Long?) {
             // reading as a distinct chip against the light chat background;
             // 0.10 leaves the shape legible without the capsule announcing
             // itself, which is what a hidden-by-default easter egg wants.
-            .clip(RoundedCornerShape(50))
-            .background(ChatColors.userBubble.copy(alpha = 0.10f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         // iOS uses the `speedometer` SF Symbol; Speed is the same idea in
         // Material's set.
@@ -867,24 +884,48 @@ internal fun ToolCallPill(
     // Pill stretches up to the full row width so long titles can ellipsize
     // without pushing the duration out of view. Title takes the remaining
     // space via weight(1f), duration stays fixed-width (softWrap=false).
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-      Box(modifier = Modifier.weight(1f, fill = false)) {
+    val phoneToolRow = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val phoneHairline = ChatColors.toolBorder
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = if (phoneToolRow) 0.dp else 3.dp)) {
+      Box(modifier = if (phoneToolRow) Modifier.fillMaxWidth() else Modifier.weight(1f, fill = false)) {
         Row(
             modifier = Modifier
-                .background(
-                    ChatColors.toolCapsuleBg,
-                    CircleShape,
+                .then(
+                    if (phoneToolRow) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .background(
+                                ChatColors.toolCapsuleBg,
+                                CircleShape,
+                            )
+                            .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, CircleShape)
+                    },
                 )
-                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, CircleShape)
-                .clip(CircleShape)
+                .clip(if (phoneToolRow) RoundedCornerShape(0.dp) else CircleShape)
                 .combinedClickable(
                     onClick = { onOpenDetail(block.id) },
                     onLongClick = if (onRerunFromHere != null || onCopyDetails != null || onSearchInChat != null) {
                         { showToolMenu = true }
                     } else null,
                 )
-                .padding(horizontal = 12.dp)
-                .height(36.dp),
+                .padding(horizontal = if (phoneToolRow) 0.dp else 12.dp)
+                .height(if (phoneToolRow) 36.dp else 36.dp)
+                .then(
+                    if (phoneToolRow) {
+                        Modifier.drawBehind {
+                            val y = size.height - CodexHostChrome.HairlineThickness.toPx()
+                            drawLine(
+                                color = phoneHairline,
+                                start = androidx.compose.ui.geometry.Offset(0f, y),
+                                end = androidx.compose.ui.geometry.Offset(size.width, y),
+                                strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Status icon — always the typed tool icon. Color shifts to
@@ -921,9 +962,13 @@ internal fun ToolCallPill(
                     // identically.
                     // [T-in-chat-search] matches painted in place
                     text = com.ai.assistance.quro.ui.chat.search.rememberChatSearchHighlighted(controlSummary ?: displayToolTitle(block), com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY),
-                    fontSize = 13.sp,
+                    fontSize = if (phoneToolRow) 14.sp else 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (phoneToolRow) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -966,7 +1011,7 @@ internal fun ToolCallPill(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(CircleShape)
+                    .clip(if (phoneToolRow) RoundedCornerShape(0.dp) else CircleShape)
                     .graphicsLayer {
                         val phase = decorativePhase(shimmerTick.value, SHIMMER_PERIOD_MS)
                         // Same -1f..2f sweep, in pill widths, the old tween produced.
@@ -1113,6 +1158,9 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         if (shouldAutoCollapseThinking(isStreaming, userIntent)) expanded = false
     }
     val thinkingBlue = com.ai.assistance.quro.ui.theme.ChatColors.thinking
+    val phoneProcess = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val processInk = if (phoneProcess) MaterialTheme.colorScheme.onSurfaceVariant else thinkingBlue
+    val processHairline = ChatColors.toolBorder
     val charCount = block.content.length
     val charLabel = when {
         charCount >= 1000 -> "${charCount / 1000}K"
@@ -1139,11 +1187,27 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(CodexHostRadii.Lg))
-            .border(CodexHostChrome.HairlineThickness, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(CodexHostRadii.Lg))
-            .clip(RoundedCornerShape(CodexHostRadii.Lg))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(vertical = if (phoneProcess) 0.dp else 4.dp)
+            .then(
+                if (phoneProcess) {
+                    // [T-ui-rework] Phone thinking is a process row, not a tinted card.
+                    Modifier.drawBehind {
+                        val y = size.height - CodexHostChrome.HairlineThickness.toPx()
+                        drawLine(
+                            color = processHairline,
+                            start = androidx.compose.ui.geometry.Offset(0f, y),
+                            end = androidx.compose.ui.geometry.Offset(size.width, y),
+                            strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
+                        )
+                    }
+                } else {
+                    Modifier
+                        .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(CodexHostRadii.Lg))
+                        .border(CodexHostChrome.HairlineThickness, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(CodexHostRadii.Lg))
+                        .clip(RoundedCornerShape(CodexHostRadii.Lg))
+                },
+            )
+            .padding(horizontal = if (phoneProcess) 0.dp else 12.dp, vertical = if (phoneProcess) 6.dp else 8.dp),
     ) {
         Box {
             DropdownMenu(expanded = showThinkingMenu, onDismissRequest = { showThinkingMenu = false }) {
@@ -1194,7 +1258,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 // iOS: ProgressView().controlSize(.mini) while streaming
                 // [T-android-decorative-anim-perf] See DecorativeAnimation.kt.
                 DecorativeSpinner(
-                    color = thinkingBlue,
+                    color = processInk,
                     modifier = Modifier.size(13.dp),
                     strokeWidth = 1.5.dp,
                 )
@@ -1203,16 +1267,16 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 Icon(
                     imageVector = Icons.Default.Psychology,
                     contentDescription = null,
-                    tint = thinkingBlue,
+                    tint = processInk,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = stringResource(R.string.chat_thinking_block_title),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = thinkingBlue,
+                fontSize = if (phoneProcess) 14.sp else 13.sp,
+                fontWeight = if (phoneProcess) FontWeight.Medium else FontWeight.SemiBold,
+                color = processInk,
             )
             Spacer(modifier = Modifier.weight(1f))
             if (charCount > 0) {
@@ -1221,7 +1285,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = FontFamily.Monospace,
-                    color = thinkingBlue.copy(alpha = 0.6f),
+                    color = processInk.copy(alpha = 0.6f),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -1233,13 +1297,13 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                     text = stringResource(R.string.thinking_view_full),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = thinkingBlue,
+                    color = processInk,
                 )
             } else {
                 Icon(
                     imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = thinkingBlue.copy(alpha = 0.5f),
+                    tint = processInk.copy(alpha = 0.5f),
                     modifier = Modifier.size(14.dp),
                 )
             }

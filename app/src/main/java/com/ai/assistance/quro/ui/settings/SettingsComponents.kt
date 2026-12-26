@@ -1,7 +1,6 @@
 package com.ai.assistance.quro.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,7 +40,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.i18n.uppercaseForDisplay
 import com.ai.assistance.quro.ui.theme.CodexHostChrome
-import com.ai.assistance.quro.ui.theme.CodexHostRadii
 import com.ai.assistance.quro.ui.theme.CodexHostTopBar
 
 /**
@@ -87,6 +83,7 @@ fun SettingsScaffold(
     // (CenterAlignedTopAppBar) for iOS-modal-style edit screens. Default
     // keeps the start-aligned TopAppBar.
     centerTitle: Boolean = false,
+    titleSize: androidx.compose.ui.unit.TextUnit = 16.sp,
     floatingActionButton: @Composable (() -> Unit)? = null,
     scrollable: Boolean = true,
     // [T-android-storage-usage-cache] Optional bottom action bar (e.g. a
@@ -116,6 +113,7 @@ fun SettingsScaffold(
             CodexHostTopBar(
                 title = title,
                 centerTitle = centerTitle,
+                titleSize = titleSize,
                 navigationIcon = navigationSlot,
                 actions = actions?.let { act -> { act() } },
             )
@@ -239,14 +237,9 @@ fun SettingsSection(
         // asymmetry it cost was invisible in a tall multi-row card and glaring
         // in a single-row one ("Status / Enabled", "Voice Services", the
         // thinking-rules note).
-        val cardShape = RoundedCornerShape(CodexHostRadii.Lg)
+        // [T-ui-rework] Settings sections are full-width rows, not inset cards.
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = CodexHostChrome.CardHorizontalPadding)
-                .clip(cardShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .border(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor(), cardShape),
+            modifier = Modifier.fillMaxWidth(),
             content = content,
         )
         if (footer != null) {
@@ -316,22 +309,13 @@ fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                val chipShape = RoundedCornerShape(CodexHostRadii.Sm)
-                Box(
-                    modifier = Modifier
-                        .size(CodexHostChrome.IconChipSize)
-                        .clip(chipShape)
-                        .background(iconColor.copy(alpha = 0.12f))
-                        .border(CodexHostChrome.HairlineThickness, iconColor.copy(alpha = 0.22f), chipShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(CodexHostChrome.IconGlyphSize),
-                    )
-                }
+                // [T-ui-rework] Settings icons are quiet glyphs, not tinted chips.
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
                 Spacer(Modifier.width(12.dp))
             }
 
@@ -379,8 +363,8 @@ fun SettingsRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = insetStart, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(CodexHostChrome.HairlineThickness)
+                    .background(CodexHostChrome.hairlineColor()),
             )
         }
     }
@@ -493,8 +477,8 @@ fun SettingsChoiceRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(CodexHostChrome.HairlineThickness)
+                    .background(CodexHostChrome.hairlineColor()),
             )
         }
     }

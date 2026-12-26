@@ -1,6 +1,5 @@
 package com.ai.assistance.quro.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -166,20 +164,13 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        color = SectionDesign.cardColor(),
-        shape = SectionDesign.CardShape,
-        border = BorderStroke(CodexHostChrome.HairlineThickness, CodexHostChrome.hairlineColor()),
-        tonalElevation = 0.dp,
+    // [T-ui-rework] Section cards become full-width rows.
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = SectionDesign.ScreenHorizontalPadding),
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = SectionDesign.CardInnerVerticalPadding),
-            content = content,
-        )
-    }
+            .padding(vertical = SectionDesign.CardInnerVerticalPadding),
+        content = content,
+    )
 }
 
 /** Divider between rows inside a [SectionCard]. */

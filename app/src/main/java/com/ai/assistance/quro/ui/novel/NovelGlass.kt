@@ -1,27 +1,17 @@
 package com.ai.assistance.quro.ui.novel
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.quro.i18n.uppercaseForDisplay
-import com.ai.assistance.quro.ui.theme.ChatColors
 
 /**
  * [T-novel-glass] 毛边玻璃：iOS 26 Liquid Glass 的 Compose 近似。
@@ -45,59 +35,9 @@ fun NovelGlassCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 必须用 App 内主题（ChatColors.isDark），不能用系统深色：用户在「外观」里选的
-    // 主题可以和系统不一致，InAppThemeSourceGuardTest 会拦下 isSystemInDarkTheme。
-    val dark = ChatColors.isDark
-    val shape = RoundedCornerShape(NovelGlassRadius)
-    val fill = Brush.verticalGradient(
-        listOf(
-            if (dark) NovelGlassFillTopDark else NovelGlassFillTopLight,
-            if (dark) NovelGlassFillBottomDark else NovelGlassFillBottomLight,
-        ),
-    )
-    // 描边的亮暗差就是"毛边"：上沿吃光、下沿背光。
-    // [T-novel-glass-l1] 2026-12-08 从竖向渐变改成 150° 斜向：镜面高光从左上打进来，
-    // 右上会自然暗下去，比"上亮下暗"更像一块有厚度的玻璃。仍是纯 Paint 操作。
-    val edgeTop = if (dark) NovelGlassEdgeTopDark else NovelGlassEdgeTopLight
-    val edgeBottom = if (dark) NovelGlassEdgeBottomDark else NovelGlassEdgeBottomLight
-    val edge = Brush.linearGradient(
-        0f to edgeTop,
-        0.42f to edgeBottom,
-        1f to edgeTop.copy(alpha = edgeTop.alpha * 0.55f),
-    )
-    // 内沿：顶部一条细高光（吃光面）、底部一条细暗线（背光面）。
-    // 这两条是"厚度感"的关键——只有外描边会显得像贴纸，加了内沿才像一块实体玻璃。
-    val innerTop = if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f)
-    val innerBottom = if (dark) Color.Black.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.06f)
+    // [T-ui-rework] Bookshelf and leftover glass cards become full-width rows.
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .shadow(
-                elevation = NovelGlassShadow,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.10f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.14f),
-            )
-            .clip(shape)
-            .background(fill)
-            .drawBehind {
-                // 1 物理像素的线，别用 dp 换算后取整成 0
-                val hairline = 1f
-                drawLine(
-                    color = innerTop,
-                    start = Offset(0f, hairline / 2),
-                    end = Offset(size.width, hairline / 2),
-                    strokeWidth = hairline,
-                )
-                drawLine(
-                    color = innerBottom,
-                    start = Offset(0f, size.height - hairline / 2),
-                    end = Offset(size.width, size.height - hairline / 2),
-                    strokeWidth = hairline,
-                )
-            }
-            .border(NovelGlassStrokeWidth, edge, shape),
+        modifier = modifier.fillMaxWidth(),
         content = content,
     )
 }
@@ -138,7 +78,8 @@ fun NovelGlassSection(
                 modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
             )
         }
-        NovelGlassCard(content = content)
+        // [T-ui-rework] Novel sections are full-width rows, not glass cards.
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
         if (footer != null) {
             Text(
                 text = footer,

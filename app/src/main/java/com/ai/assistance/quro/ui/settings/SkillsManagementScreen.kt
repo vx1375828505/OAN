@@ -960,13 +960,8 @@ private fun DetailSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
+        // [T-ui-rework] Skill sections are full-width rows, not inset cards.
+        Column(modifier = Modifier.fillMaxWidth()) {
             content()
         }
     }

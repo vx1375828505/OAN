@@ -274,10 +274,16 @@ private val BaseFontSizeDefault = 16.sp
 private val BaseLineHeightDefault = 24.sp
 
 private val BaseFontSize: TextUnit
-    @Composable get() = BaseFontSizeDefault * LocalMarkdownFontScale.current
+    @Composable get() = (
+        if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 14.sp
+        else BaseFontSizeDefault
+        ) * LocalMarkdownFontScale.current
 
 private val BaseLineHeight: TextUnit
-    @Composable get() = BaseLineHeightDefault * LocalMarkdownFontScale.current
+    @Composable get() = (
+        if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 23.sp
+        else BaseLineHeightDefault
+        ) * LocalMarkdownFontScale.current
 
 private val InlineCodeCornerRadius = 6.dp
 

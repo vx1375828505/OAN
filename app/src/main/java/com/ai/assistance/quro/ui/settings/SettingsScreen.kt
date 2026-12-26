@@ -1,9 +1,7 @@
 package com.ai.assistance.quro.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -595,16 +591,8 @@ private fun SettingsSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
 
-        // Section card (Codex Host SettingsForm mobile card: 16dp radius + 0.5dp border)
-        val cardShape = RoundedCornerShape(16.dp)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(cardShape)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), cardShape)
-                .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
+        // [T-ui-rework] Settings home uses full-width rows, not inset cards.
+        Column(modifier = Modifier.fillMaxWidth()) {
             content()
         }
 
@@ -644,23 +632,13 @@ private fun SettingsItem(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Colored circle icon (matching iOS settings style)
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .background(
-                        color = iconColor,
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            // [T-ui-rework] Settings home icons are quiet glyphs, not iOS color circles.
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
 
             Spacer(Modifier.width(14.dp))
 
@@ -703,8 +681,8 @@ private fun SettingsItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 58.dp, end = 14.dp)
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    .height(com.ai.assistance.quro.ui.theme.CodexHostChrome.HairlineThickness)
+                    .background(com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor()),
             )
         }
     }
