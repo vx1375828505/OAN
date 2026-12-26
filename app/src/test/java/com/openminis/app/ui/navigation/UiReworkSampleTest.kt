@@ -58,6 +58,7 @@ class UiReworkSampleTest {
         val drawer = ProductionSources.read("ui/sessions/DrawerSidebar.kt")
         assertTrue(drawer.contains("fontSize = 15.sp,"))
         assertTrue(drawer.contains("fontWeight = FontWeight.Medium,"))
+        assertFalse(drawer.contains("RoundedCornerShape(10.dp)"))
         assertTrue(drawer.contains(".height(44.dp)"))
         assertTrue(drawer.contains("DrawerSidebarSpec.topOrder.forEach"))
         assertEqualsOrder(drawer)
@@ -69,6 +70,7 @@ class UiReworkSampleTest {
         assertTrue(list.contains("[T-ui-rework] Phone drawer folders are indented rows, not welded iOS cards."))
         assertTrue(list.contains("size = if (phoneFolder) 22.dp else 44.dp,"))
         assertTrue(list.contains("if (!phoneFolder || searchQuery != null) Text("))
+        assertTrue(list.contains("[T-ui-rework] Phone drawer folder jump bar is a flat row, not a floating capsule."))
         val composer = ProductionSources.read("ui/chat/ChatComposerWidgets.kt")
         assertTrue(composer.contains("[T-ui-rework] Phone home drops the filled iOS circle"))
     }

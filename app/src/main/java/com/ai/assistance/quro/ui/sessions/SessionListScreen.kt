@@ -1584,21 +1584,31 @@ fun SessionListScreen(
                 ) {
                     if (bar != null) {
                         val headerIdx = folderHeaderIndices[bar.folder.id]
+                        // [T-ui-rework] Phone drawer folder jump bar is a flat row, not a floating capsule.
+                        val phoneMiniBar = phoneDrawer != null
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(top = 8.dp, start = 24.dp, end = 24.dp)
-                                .widthIn(max = 320.dp)
-                                .height(48.dp)
-                                .shadow(8.dp, RoundedCornerShape(24.dp))
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .border(
-                                    0.5.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(24.dp),
-                                )
-                                .padding(start = 10.dp, end = 8.dp),
+                            modifier = if (phoneMiniBar) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(horizontal = 12.dp)
+                            } else {
+                                Modifier
+                                    .padding(top = 8.dp, start = 24.dp, end = 24.dp)
+                                    .widthIn(max = 320.dp)
+                                    .height(48.dp)
+                                    .shadow(8.dp, RoundedCornerShape(24.dp))
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .border(
+                                        0.5.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                        RoundedCornerShape(24.dp),
+                                    )
+                                    .padding(start = 10.dp, end = 8.dp)
+                            },
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1616,7 +1626,7 @@ fun SessionListScreen(
                                 // shows the comet like a closed group.
                                 FolderMemberTile(
                                     members = bar.tileMembers,
-                                    size = 30.dp,
+                                    size = if (phoneMiniBar) 22.dp else 30.dp,
                                     loadingColor = if (bar.anyActive) groupLoadingColor(bar.activeCategory) else null,
                                 )
                                 // Folder names are user data — verbatim.
@@ -1633,9 +1643,16 @@ fun SessionListScreen(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                    .then(
+                                        if (phoneMiniBar) {
+                                            Modifier
+                                        } else {
+                                            Modifier
+                                                .clip(CircleShape)
+                                                .background(
+                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                                )
+                                        },
                                     )
                                     .clickable {
                                         // [T-search-folder-collapse] In a result set the
