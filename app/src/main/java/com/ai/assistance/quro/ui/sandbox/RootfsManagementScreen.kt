@@ -74,10 +74,8 @@ fun RootfsManagementScreen(
         viewModel.refresh(context)
     }
 
-    // T168: iOS-style inset-grouped background. surfaceContainerLowest sits
-    // a hair below `surface`, so the rounded section cards (which use
-    // `surface`) read as raised pads against the page bg.
-    val groupedBg = MaterialTheme.colorScheme.surfaceContainerLowest
+    // [T-ui-rework] Rootfs page uses the flat page background, not grouped cards.
+    val groupedBg = MaterialTheme.colorScheme.background
     Scaffold(
         topBar = {
             TopAppBar(
