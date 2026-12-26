@@ -123,9 +123,9 @@ internal fun DrawerSidebarHeader(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.app_name),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    letterSpacing = (-0.3).sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    letterSpacing = 0.sp,
                     color = scheme.onBackground,
                 )
                 networkBadges()
@@ -238,7 +238,7 @@ private fun DrawerNavRow(icon: ImageVector, label: String, onClick: () -> Unit, 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),

@@ -3008,10 +3008,11 @@ fun ChatScreen(
         ) {
             TopAppBar(
                 title = {
-                    // iOS-style centered layout: "Minis" + group row + provider·model row
+                    // [T-ui-rework] Phone home: left-aligned work header (Codex Host).
+                    // Tablet / non-drawer keeps the previous centered stack.
                     Box(
                         modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = if (phoneHomeChrome) Alignment.CenterStart else Alignment.Center,
                     ) {
                         val noFontPad = androidx.compose.ui.text.TextStyle(
                             platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
@@ -3053,7 +3054,7 @@ fun ChatScreen(
                             runFallbackPulse(fallbackTrigger, fallbackPulseBaseline, fallbackPulseAlpha.asPulseAlpha())
                         }
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            horizontalAlignment = if (phoneHomeChrome) Alignment.Start else Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(Color.Red.copy(alpha = 0.35f * fallbackPulseAlpha.value))
@@ -3062,10 +3063,13 @@ fun ChatScreen(
                                 // closes the dead-space gap between the model
                                 // name row and the TopAppBar bottom edge that
                                 // T-topbar-model-row-clip's 76dp overshoot left
-                                // behind. Horizontal 32dp keeps the fallback
-                                // pulse highlight comfortably padded around
-                                // the longest title.
-                                .padding(horizontal = 32.dp, vertical = 2.dp),
+                                // behind. Phone home uses 4dp so the left-aligned
+                                // title sits next to the drawer button; other
+                                // layouts keep 32dp around the fallback pulse.
+                                .padding(
+                                    horizontal = if (phoneHomeChrome) 4.dp else 32.dp,
+                                    vertical = 2.dp,
+                                ),
                         ) {
                             // Nav title: current session title when one
                             // exists and the toggle is on, else fall back to
@@ -3110,7 +3114,7 @@ fun ChatScreen(
                             // separated from the title above so tapping the
                             // title rows opens the rename sheet instead.
                             Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                horizontalAlignment = if (phoneHomeChrome) Alignment.Start else Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     // [T-android-modelpicker-stuck-ripple] Own the

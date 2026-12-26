@@ -281,10 +281,8 @@ fun NovelProjectsScreen(
               Column(Modifier.fillMaxSize()) {
                 filter?.let { CatalogFilter(it) { value -> filter = value } }
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     item(key = "header_subtitle") {
                         Text(
@@ -317,36 +315,21 @@ private fun ProjectBookCard(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
-    Surface(
-        shape = shape,
-        color = scheme.surfaceContainerLow,
-        border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onClick),
-    ) {
+    // [T-ui-rework] Flat project row, not a spaced card.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(scheme.primary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Folder,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = scheme.primary,
-                )
-            }
+            Icon(
+                imageVector = Icons.Outlined.Folder,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = scheme.onSurfaceVariant,
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -389,6 +372,13 @@ private fun ProjectBookCard(
                 modifier = Modifier.size(20.dp),
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 46.dp)
+                .height(0.5.dp)
+                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+        )
     }
 }
 
@@ -593,30 +583,25 @@ fun NovelProjectTreeScreen(
                             )
                         }
                     } else {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = scheme.surfaceContainerLow,
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                        // [T-ui-rework] Flat workspace tree, not a card panel.
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                .weight(1f),
                         ) {
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(flatRows, key = { it.node.relativePath }) { row ->
-                                    WorkspaceTreeRow(
-                                        row = row,
-                                        onToggleDir = {
-                                            expandedPaths = ProjectWorkspaceTreeModel.togglePath(
-                                                expandedPaths,
-                                                row.node.relativePath,
-                                            )
-                                        },
-                                        onOpenChapters = onOpenChapters,
-                                        onOpenDraftReview = { showDraftReview = true },
-                                        onOpenFile = { onOpenFile(row.node.relativePath) },
-                                    )
-                                }
+                            items(flatRows, key = { it.node.relativePath }) { row ->
+                                WorkspaceTreeRow(
+                                    row = row,
+                                    onToggleDir = {
+                                        expandedPaths = ProjectWorkspaceTreeModel.togglePath(
+                                            expandedPaths,
+                                            row.node.relativePath,
+                                        )
+                                    },
+                                    onOpenChapters = onOpenChapters,
+                                    onOpenDraftReview = { showDraftReview = true },
+                                    onOpenFile = { onOpenFile(row.node.relativePath) },
+                                )
                             }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -658,7 +643,7 @@ private fun WorkspaceTreeRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(rowClickModifier)
-            .padding(start = indent, end = 12.dp, top = 11.dp, bottom = 11.dp),
+            .padding(start = indent, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (node.isDirectory) {

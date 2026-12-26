@@ -1,14 +1,17 @@
 package com.ai.assistance.quro.ui.chat
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,7 +19,6 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.SubdirectoryArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +27,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -226,32 +229,21 @@ internal fun SessionTabStrip(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tabs.forEach { tab ->
             val selected = tab.isSelected
-            val shape = RoundedCornerShape(10.dp)
-            Surface(
-                shape = shape,
-                color = if (selected) scheme.surface else scheme.surfaceContainerLow.copy(alpha = 0.72f),
-                border = BorderStroke(
-                    width = 0.5.dp,
-                    color = if (selected) {
-                        scheme.outline.copy(alpha = 0.45f)
-                    } else {
-                        scheme.outlineVariant.copy(alpha = 0.45f)
-                    },
-                ),
-                shadowElevation = if (selected) 1.dp else 0.dp,
+            val shape = RoundedCornerShape(6.dp)
+            // [T-ui-rework] Underline tabs, not bordered pills.
+            Column(
                 modifier = Modifier
-                    .height(32.dp)
                     .clip(shape)
-                    .clickable(enabled = !selected) { onSelectSession(tab.sessionId) },
+                    .clickable(enabled = !selected) { onSelectSession(tab.sessionId) }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
@@ -274,6 +266,13 @@ internal fun SessionTabStrip(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .height(2.dp)
+                        .width(28.dp)
+                        .background(if (selected) scheme.primary else Color.Transparent),
+                )
             }
         }
     }
