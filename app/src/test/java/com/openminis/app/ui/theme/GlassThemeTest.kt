@@ -109,7 +109,8 @@ class GlassThemeTest {
         assertTrue(java.io.File(res, "values-night/themes.xml").readText().contains("@color/glass_dark"))
         val colors = java.io.File(res, "values/colors_glass.xml").readText()
         assertTrue(colors.contains("#FFF3F5F8") && colors.contains("#FF151517"))
-        assertTrue(ProductionSources.read("ui/chat/ChatScreen.kt").contains("modifier = Modifier.glassBackdrop(ChatColors.isDark),"))
+        assertTrue(ProductionSources.read("ui/chat/ChatScreen.kt").contains("Modifier.glassBackdrop(ChatColors.isDark)"))
+        assertTrue(ProductionSources.read("ui/chat/ChatScreen.kt").contains("[T-ui-rework] Phone chat uses a flat page."))
         assertTrue(ProductionSources.read("ui/sessions/SessionListScreen.kt").contains("modifier = if (phoneDrawer != null) Modifier else Modifier.glassBackdrop(ChatColors.isDark),"))
     }
 }

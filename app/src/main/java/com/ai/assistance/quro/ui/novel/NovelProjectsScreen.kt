@@ -223,6 +223,7 @@ fun NovelProjectsScreen(
     SettingsScaffold(
         title = stringResource(R.string.projects_title),
         onBack = onBack,
+        centerTitle = true,
         scrollable = false,
         actions = {
             if (items.isNotEmpty() && filter == null) SearchAction { filter = "" }
@@ -439,6 +440,7 @@ fun NovelProjectTreeScreen(
     SettingsScaffold(
         title = bookTitle.ifEmpty { stringResource(R.string.projects_tree_title) },
         onBack = onBack,
+        centerTitle = true,
         scrollable = false,
         actions = {
             TextButton(onClick = onOpenChapters) {

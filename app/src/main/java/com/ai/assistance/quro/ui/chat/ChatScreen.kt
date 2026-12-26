@@ -2980,9 +2980,13 @@ fun ChatScreen(
     ) {
     val phoneHomeChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Scaffold(
-        // [T-glass-theme] Glass page: base colour + soft glows (opaque).
-        modifier = Modifier.glassBackdrop(ChatColors.isDark),
-        containerColor = Color.Transparent,
+        // [T-ui-rework] Phone chat uses a flat page. Tablet keeps the glass backdrop.
+        modifier = if (phoneHomeChrome) {
+            Modifier.background(ChatColors.background)
+        } else {
+            Modifier.glassBackdrop(ChatColors.isDark)
+        },
+        containerColor = if (phoneHomeChrome) ChatColors.background else Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         // [T-port-sched-pill] The top bar slot is the app bar plus, below it,
         // the scheduled-task pill, so the list (padded by the Scaffold) starts
@@ -6304,7 +6308,10 @@ fun ChatScreen(
                         )
                         .then(
                             if (phoneHomeChrome) {
+                                // [T-ui-rework] Phone input card keeps a flat fill under the hairline.
                                 Modifier
+                                    .clip(RoundedCornerShape(composerCorner))
+                                    .background(ChatColors.inputBg)
                             } else {
                                 Modifier.drawBehind {
                                     val radiusPx = composerCorner.toPx()
