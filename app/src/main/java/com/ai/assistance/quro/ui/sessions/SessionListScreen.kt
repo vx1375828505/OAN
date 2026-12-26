@@ -1354,6 +1354,7 @@ fun SessionListScreen(
                                             else FolderSegment.MIDDLE,
                                             fill = folderFillColor(),
                                             edge = folderEdgeColor(),
+                                            flat = phoneDrawer != null,
                                         )
                                         // AFTER folderSurface so the drawn
                                         // fill/border stay outside the clip;
@@ -1363,7 +1364,9 @@ fun SessionListScreen(
                                         // row so the highlight can't poke out
                                         // of the container's corners.
                                         .clip(
-                                            if (isLast) {
+                                            if (phoneDrawer != null) {
+                                                RoundedCornerShape(0.dp)
+                                            } else if (isLast) {
                                                 RoundedCornerShape(
                                                     bottomStart = 16.dp, bottomEnd = 16.dp,
                                                 )
@@ -2664,7 +2667,21 @@ private fun Modifier.folderSurface(
     segment: FolderSegment,
     fill: Color,
     edge: Color,
+    flat: Boolean = false,
 ): Modifier = drawWithContent {
+    // [T-ui-rework] Phone drawer folders are indented rows, not welded iOS cards.
+    if (flat) {
+        drawContent()
+        if (segment == FolderSegment.LONE || segment == FolderSegment.BOTTOM) {
+            drawLine(
+                color = edge,
+                start = Offset(0f, size.height),
+                end = Offset(size.width, size.height),
+                strokeWidth = 0.5.dp.toPx(),
+            )
+        }
+        return@drawWithContent
+    }
     val r = 16.dp.toPx()
     val w = size.width
     val h = size.height
@@ -2738,7 +2755,12 @@ private fun FolderShowMoreRow(hidden: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .padding(start = LIST_GUTTER, end = LIST_GUTTER, bottom = 4.dp)
-            .folderSurface(FolderSegment.BOTTOM, fill = folderFillColor(), edge = folderEdgeColor())
+            .folderSurface(
+                FolderSegment.BOTTOM,
+                fill = folderFillColor(),
+                edge = folderEdgeColor(),
+                flat = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null,
+            )
             .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -2958,6 +2980,7 @@ private fun FolderCard(
                 segment = if (isExpandedWithRows) FolderSegment.TOP else FolderSegment.LONE,
                 fill = folderFillColor(),
                 edge = folderEdgeColor(),
+                flat = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null,
             ),
     ) {
         Row(
@@ -2969,7 +2992,9 @@ private fun FolderCard(
                 // the top corners are round (the card is the container's TOP
                 // segment), so the ripple must stay square at the weld.
                 .clip(
-                    if (isExpandedWithRows) {
+                    if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                        RoundedCornerShape(0.dp)
+                    } else if (isExpandedWithRows) {
                         RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
                     } else {
                         RoundedCornerShape(16.dp)
@@ -3380,15 +3405,20 @@ private fun SessionRow(
         val badgeMap by com.ai.assistance.quro.service.SessionBadgeStore.byId.collectAsState()
         val badgeHead = badgeMap[session.id]?.firstOrNull()
         val unreadIds by com.ai.assistance.quro.service.SessionUnreadStore.ids.collectAsState()
+        // [T-ui-rework] Phone drawer rows use a compact glyph, not a 44dp iOS circle.
+        val avatarSize = if (phoneDrawerChrome) 28.dp else 44.dp
         Box(
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(avatarSize),
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = style.color.copy(alpha = 0.18f),
-                        shape = CircleShape,
+                    .size(avatarSize)
+                    .then(
+                        if (phoneDrawerChrome) Modifier
+                        else Modifier.background(
+                            color = style.color.copy(alpha = 0.18f),
+                            shape = CircleShape,
+                        ),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -3396,19 +3426,19 @@ private fun SessionRow(
                     imageVector = style.icon,
                     contentDescription = null,
                     tint = style.color,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(if (phoneDrawerChrome) 16.dp else 20.dp),
                 )
             }
             if (isActive) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(avatarSize)
                         .align(Alignment.Center),
                     contentAlignment = Alignment.Center,
                 ) {
                     SpinningRing(
                         color = style.color,
-                        modifier = Modifier.size(42.dp),
+                        modifier = Modifier.size(if (phoneDrawerChrome) 26.dp else 42.dp),
                     )
                 }
             }

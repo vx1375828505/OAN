@@ -3452,8 +3452,16 @@ fun ChatScreen(
                     }
                     // iOS: "..." circle button → dropdown menu
                     Box {
-                        IconButton(onClick = { showChatMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More")
+                        if (phoneHomeChrome) {
+                            com.ai.assistance.quro.ui.components.GlassIconButton(
+                                icon = Icons.Default.MoreVert,
+                                contentDescription = "More",
+                                onClick = { showChatMenu = true },
+                            )
+                        } else {
+                            IconButton(onClick = { showChatMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "More")
+                            }
                         }
                         MinisMenu(
                             expanded = showChatMenu,
@@ -6351,6 +6359,12 @@ fun ChatScreen(
                 // Input box: iOS-style floating card — no visible border, separated
                 // from the backdrop by a symmetric soft shadow painted by hand
                 // (Android's Modifier.shadow only casts downward).
+                // [T-ui-rework] Phone home uses the tighter Codex Host panel radius and a hairline.
+                val composerCorner = if (phoneHomeChrome) {
+                    com.ai.assistance.quro.ui.theme.CodexHostRadii.Lg
+                } else {
+                    20.dp
+                }
                 val inputBgArgb = ChatColors.inputBg.toArgb()
                 val shadowPaint = remember(inputBgArgb) {
                     android.graphics.Paint().apply {
@@ -6490,7 +6504,7 @@ fun ChatScreen(
                             } else Modifier,
                         )
                         .drawBehind {
-                            val radiusPx = 20.dp.toPx()
+                            val radiusPx = composerCorner.toPx()
                             val canvas = drawContext.canvas.nativeCanvas
                             // Pass 1: symmetric ambient halo — small blur, low alpha.
                             shadowPaint.setShadowLayer(
@@ -6520,7 +6534,7 @@ fun ChatScreen(
                         // glowing, and drawn as a paint pass only — no layout,
                         // no touch interception, so the caret, the +/mic/send
                         // buttons and every hit target are untouched. The
-                        // radius matches the card's own 20.dp corner above.
+                        // radius matches the card's own corner above.
                         //
                         // Reads `contextUsage`, which refreshes on every usage
                         // chunk, so the colour tracks pressure live rather
@@ -6529,8 +6543,17 @@ fun ChatScreen(
                         // crossfade honours it.
                         .contextUsageGlow(
                             tier = contextUsage?.tier ?: ContextUsage.Tier.NORMAL,
-                            cornerRadius = 20.dp,
+                            cornerRadius = composerCorner,
                             animate = !animationsDisabled(context),
+                        )
+                        .then(
+                            if (phoneHomeChrome) {
+                                Modifier.border(
+                                    com.ai.assistance.quro.ui.theme.CodexHostChrome.HairlineThickness,
+                                    com.ai.assistance.quro.ui.theme.CodexHostChrome.hairlineColor(),
+                                    RoundedCornerShape(composerCorner),
+                                )
+                            } else Modifier,
                         )
                         .padding(top = if (attachments.isNotEmpty()) 8.dp else 4.dp),
                 ) {
@@ -7474,6 +7497,7 @@ fun ChatScreen(
                         Box {
                             InputCircleButton(
                                 onClick = { showAttachMenu = true },
+                                flat = phoneHomeChrome,
                             ) {
                                 Icon(
                                     Icons.Default.Add,
@@ -7533,7 +7557,9 @@ fun ChatScreen(
                         Spacer(modifier = Modifier.width(8.dp))
 
                         // Left: "/" slash command button (iOS: italic /, bold)
-                        InputCircleButton(onClick = {
+                        InputCircleButton(
+                            flat = phoneHomeChrome,
+                            onClick = {
                             if (viewModel.showSlashMenu.value) {
                                 viewModel.setInputText(viewModel.dismissSlashMenu(inputText))
                             } else {
@@ -7984,6 +8010,7 @@ fun ChatScreen(
                                 onClick = { triggerVoiceInput() },
                                 onLongClick = { showLangSheet = true },
                                 isVoiceActive = com.ai.assistance.quro.ui.chat.voice.VoiceModePrefs.isVoiceActive,
+                                flat = phoneHomeChrome,
                             )
                         }
 

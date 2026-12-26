@@ -380,14 +380,21 @@ internal fun AttachmentChip(
 @Composable
 internal fun InputCircleButton(
     onClick: () -> Unit,
+    flat: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    // [T-ui-rework] Phone home drops the filled iOS circle; the glyph stays the same size.
+    val shape = if (flat) RoundedCornerShape(CodexHostRadii.Sm) else CircleShape
     Box(
         modifier = Modifier
             .size(38.dp)
-            .background(ChatColors.inputIconBg, CircleShape)
-            .border(CodexHostChrome.HairlineThickness, ChatColors.inputIconBorder, CircleShape)
-            .clip(CircleShape)
+            .then(
+                if (flat) Modifier
+                else Modifier
+                    .background(ChatColors.inputIconBg, shape)
+                    .border(CodexHostChrome.HairlineThickness, ChatColors.inputIconBorder, shape),
+            )
+            .clip(shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -412,18 +419,25 @@ internal fun MicButton(
     // [T-android-voice-panel] While the inline voice panel is active the same
     // slot switches back to text input — keyboard glyph (mirrors iOS "T").
     isVoiceActive: Boolean = false,
+    flat: Boolean = false,
 ) {
     val bg = if (isRecording) Color.Red.copy(alpha = 0.15f)
              else ChatColors.inputIconBg
     val tint = if (isRecording) Color.Red
                else MaterialTheme.colorScheme.onSurfaceVariant
     val borderColor = if (isRecording) Color.Transparent else ChatColors.inputIconBorder
+    // [T-ui-rework] Phone home mic loses the filled circle unless it is recording.
+    val shape = if (flat) RoundedCornerShape(CodexHostRadii.Sm) else CircleShape
     Box(
         modifier = Modifier
             .size(38.dp)
-            .background(bg, CircleShape)
-            .border(CodexHostChrome.HairlineThickness, borderColor, CircleShape)
-            .clip(CircleShape)
+            .then(
+                if (flat && !isRecording) Modifier
+                else Modifier
+                    .background(bg, shape)
+                    .border(CodexHostChrome.HairlineThickness, borderColor, shape),
+            )
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
