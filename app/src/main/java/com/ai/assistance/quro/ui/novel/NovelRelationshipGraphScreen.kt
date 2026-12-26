@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -96,7 +97,6 @@ import com.ai.assistance.quro.core.novel.graph.NovelRelationship
 import com.ai.assistance.quro.core.novel.graph.PersonRole
 import com.ai.assistance.quro.core.novel.graph.RelationGraphGenerator
 import com.ai.assistance.quro.core.novel.graph.RelationKind
-import com.ai.assistance.quro.ui.components.GlassIconButton
 import com.ai.assistance.quro.ui.components.GlassPill
 import com.ai.assistance.quro.ui.components.GlassPillItem
 import com.ai.assistance.quro.ui.novel.graph.GraphCamera
@@ -372,11 +372,12 @@ private fun GraphWorkScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.novel_graph_settings_back),
-                    onClick = onBack,
-                )
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.novel_graph_settings_back),
+                    )
+                }
                 Column(
                     Modifier
                         .weight(1f)
