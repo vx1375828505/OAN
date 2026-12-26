@@ -238,7 +238,7 @@ private fun DrawerNavRow(icon: ImageVector, label: String, onClick: () -> Unit, 
     Row(
         Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -320,8 +321,9 @@ private fun ProjectBookCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 44.dp)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -330,40 +332,35 @@ private fun ProjectBookCard(
                 modifier = Modifier.size(18.dp),
                 tint = scheme.onSurfaceVariant,
             )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.work.title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = item.work.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            val pathHint = item.workspaceDir?.name
+                ?: stringResource(R.string.projects_tree_no_workspace_title)
+            Text(
+                text = pathHint,
+                fontSize = 12.sp,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+            if (item.pendingDraftCount > 0) {
+                Spacer(Modifier.width(8.dp))
+                ProjectRoleBadge(
+                    text = stringResource(
+                        R.string.projects_tree_pending_drafts_badge,
+                        item.pendingDraftCount,
+                    ),
+                    isHighlight = true,
                 )
-                Spacer(Modifier.height(3.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val pathHint = item.workspaceDir?.name
-                        ?: stringResource(R.string.projects_tree_no_workspace_title)
-                    Text(
-                        text = pathHint,
-                        fontSize = 12.sp,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (item.pendingDraftCount > 0) {
-                        ProjectRoleBadge(
-                            text = stringResource(
-                                R.string.projects_tree_pending_drafts_badge,
-                                item.pendingDraftCount,
-                            ),
-                            isHighlight = true,
-                        )
-                    }
-                }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -643,7 +640,8 @@ private fun WorkspaceTreeRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(rowClickModifier)
-            .padding(start = indent, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            .heightIn(min = 44.dp)
+            .padding(start = indent, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (node.isDirectory) {

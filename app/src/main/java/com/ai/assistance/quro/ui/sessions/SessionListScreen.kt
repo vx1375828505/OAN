@@ -2761,7 +2761,13 @@ private fun FolderShowMoreRow(hidden: Int, onClick: () -> Unit) {
                 edge = folderEdgeColor(),
                 flat = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null,
             )
-            .clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+            .then(
+                if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                    Modifier
+                } else {
+                    Modifier.clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                },
+            )
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = AVATAR_INSET, vertical = 12.dp),
@@ -3095,8 +3101,8 @@ private fun FolderCard(
                     // [T-search-folder-expand] A folder-name hit is highlighted like a title hit.
                     if (searchQuery != null) highlightedAnnotatedString(block.folder.name, searchQuery)
                     else androidx.compose.ui.text.AnnotatedString(block.folder.name),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 14.sp else 16.sp,
+                    fontWeight = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3383,9 +3389,17 @@ private fun SessionRow(
             // bottom (the 44dp avatar keeps the row at 68dp), and LIST_GUTTER
             // (loose rows) or the wrapper's gutter (folder members) + 12 puts
             // every avatar - the group tile's too - on one 16dp column.
-            .padding(AVATAR_INSET),
+            .then(
+                if (phoneDrawerChrome) {
+                    Modifier
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                } else {
+                    Modifier.padding(AVATAR_INSET)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (phoneDrawerChrome) 8.dp else 12.dp),
     ) {
         if (leadingIcon != null) {
             leadingIcon()
@@ -3406,7 +3420,7 @@ private fun SessionRow(
         val badgeHead = badgeMap[session.id]?.firstOrNull()
         val unreadIds by com.ai.assistance.quro.service.SessionUnreadStore.ids.collectAsState()
         // [T-ui-rework] Phone drawer rows use a compact glyph, not a 44dp iOS circle.
-        val avatarSize = if (phoneDrawerChrome) 28.dp else 44.dp
+        val avatarSize = if (phoneDrawerChrome) 22.dp else 44.dp
         Box(
             modifier = Modifier.size(avatarSize),
         ) {
@@ -3438,7 +3452,7 @@ private fun SessionRow(
                 ) {
                     SpinningRing(
                         color = style.color,
-                        modifier = Modifier.size(if (phoneDrawerChrome) 26.dp else 42.dp),
+                        modifier = Modifier.size(if (phoneDrawerChrome) 20.dp else 42.dp),
                     )
                 }
             }
@@ -3464,8 +3478,8 @@ private fun SessionRow(
             if (searchQuery.isNotBlank()) {
                 Text(
                     text = highlightedAnnotatedString(titleText, searchQuery),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (phoneDrawerChrome) 14.sp else 16.sp,
+                    fontWeight = if (phoneDrawerChrome) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3473,8 +3487,8 @@ private fun SessionRow(
             } else {
                 Text(
                     text = titleText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = if (phoneDrawerChrome) 14.sp else 16.sp,
+                    fontWeight = if (phoneDrawerChrome) FontWeight.Medium else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3491,7 +3505,7 @@ private fun SessionRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            } else {
+            } else if (!phoneDrawerChrome) {
                 Text(
                     text = session.lastMessage ?: "No messages yet",
                     fontSize = 14.sp,
@@ -3505,7 +3519,7 @@ private fun SessionRow(
         // Relative timestamp
         Text(
             text = timeText,
-            fontSize = 13.sp,
+            fontSize = if (phoneDrawerChrome) 12.sp else 13.sp,
             color = MaterialTheme.colorScheme.outline,
         )
     }
