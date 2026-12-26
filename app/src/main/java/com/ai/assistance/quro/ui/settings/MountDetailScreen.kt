@@ -157,11 +157,7 @@ fun MountDetailScreen(
             }
 
             Spacer(Modifier.height(20.dp))
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -238,11 +234,8 @@ fun MountDetailScreen(
 
 @Composable
 private fun HeaderCard(entry: MountedFoldersStore.Entry) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    // [T-ui-rework] Mount detail header is a full-width block, not a card.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.Top,
@@ -301,9 +294,7 @@ private fun ActionRow(
     destructive: Boolean = false,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(12.dp),
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
