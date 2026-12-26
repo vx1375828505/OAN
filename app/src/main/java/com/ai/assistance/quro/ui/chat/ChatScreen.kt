@@ -7313,7 +7313,11 @@ fun ChatScreen(
                             // T185: 12dp horizontal lines the +/slash and
                             // mic/send icon-button column up with the
                             // attachment row + textfield + Move-to popup.
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = if (phoneHomeChrome) 4.dp else 10.dp,
+                            )
+                            .then(if (phoneHomeChrome) Modifier.heightIn(min = 44.dp) else Modifier),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // Left: + button (iOS: 34×34 circle, secondary bg)

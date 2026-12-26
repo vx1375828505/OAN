@@ -1,6 +1,5 @@
 package com.ai.assistance.quro.ui.novel
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -290,7 +289,8 @@ fun NovelProjectsScreen(
                             text = stringResource(R.string.projects_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp),
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp, start = 16.dp),
+                            fontSize = 12.sp,
                         )
                     }
                     if (visible.isEmpty()) item { Text(stringResource(R.string.search_no_results, query)) }
@@ -495,76 +495,72 @@ fun NovelProjectTreeScreen(
                     ProjectWorkspaceTreeModel.flatten(roots.orEmpty(), expandedPaths)
                 }
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Codex Host FilesBody-style quick action bar (no chat box).
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (pendingDraftCount > 0) {
-                                scheme.primary.copy(alpha = 0.12f)
-                            } else {
-                                scheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                    // [T-ui-rework] Project tree actions are full-width rows, not chips.
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { showDraftReview = true },
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clickable { showDraftReview = true }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.RateReview,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = if (pendingDraftCount > 0) scheme.primary else scheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = if (pendingDraftCount > 0) {
-                                        stringResource(R.string.projects_tree_pending_drafts_badge, pendingDraftCount)
-                                    } else {
-                                        stringResource(R.string.projects_tree_open_drafts)
-                                    },
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (pendingDraftCount > 0) scheme.primary else scheme.onSurface,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.RateReview,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (pendingDraftCount > 0) scheme.primary else scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = if (pendingDraftCount > 0) {
+                                    stringResource(R.string.projects_tree_pending_drafts_badge, pendingDraftCount)
+                                } else {
+                                    stringResource(R.string.projects_tree_open_drafts)
+                                },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (pendingDraftCount > 0) scheme.primary else scheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = scheme.surfaceContainerLow,
-                            border = BorderStroke(0.5.dp, scheme.outlineVariant.copy(alpha = 0.55f)),
+                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onOpenBookshelf),
+                                .fillMaxWidth()
+                                .padding(start = 42.dp)
+                                .height(0.5.dp)
+                                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clickable(onClick = onOpenBookshelf)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Book,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = scheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = stringResource(R.string.projects_tree_bookshelf_shortcut),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Outlined.Book,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(R.string.projects_tree_bookshelf_shortcut),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 42.dp)
+                                .height(0.5.dp)
+                                .background(scheme.outlineVariant.copy(alpha = 0.45f)),
+                        )
                     }
 
                     if (flatRows.isEmpty()) {

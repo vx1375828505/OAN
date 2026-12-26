@@ -3043,7 +3043,15 @@ private fun FolderCard(
                 }
                 // [PAR-261022-02] The tile is as far from the card's inner
                 // left, top and bottom edges as a row's avatar from its fill's.
-                .padding(AVATAR_INSET),
+                .then(
+                    if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
+                        Modifier
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    } else {
+                        Modifier.padding(AVATAR_INSET)
+                    },
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // [T-android-group-pause-badge-restamp] Collapsed-only paused
@@ -3054,13 +3062,15 @@ private fun FolderCard(
             // copy would leave the user guessing which row it refers to.
             // `anyPaused` already carries the 24h freshness filter; rows are
             // deliberately unfiltered.
-            Box(modifier = Modifier.size(44.dp)) {
+            val phoneFolder = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+            Box(modifier = Modifier.size(if (phoneFolder) 22.dp else 44.dp)) {
                 // [UI-261023-03] A closed group with a working member: a comet
                 // runs round the tile's edge, in the newest working member's
                 // avatar colour. Open, the member rows show their own rings,
                 // so the tile stays still (no track either).
                 FolderMemberTile(
                     members = block.tileMembers,
+                    size = if (phoneFolder) 22.dp else 44.dp,
                     loadingColor = if (block.isCollapsed && block.anyActive) groupLoadingColor(block.activeCategory) else null,
                 )
                 if (block.isCollapsed && block.anyUnread) {
@@ -3107,7 +3117,7 @@ private fun FolderCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                if (!phoneFolder || searchQuery != null) Text(
                     // totalCount, not ids.size — a collapsed group renders no
                     // rows but must still report its real membership. iOS
                     // summary line: "N chats · <newest member title>".
@@ -3138,8 +3148,12 @@ private fun FolderCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    dateText,
-                    fontSize = 13.sp,
+                    if (phoneFolder && searchQuery == null && block.totalCount > 0) {
+                        stringResource(R.string.group_n_chats, block.totalCount)
+                    } else {
+                        dateText
+                    },
+                    fontSize = if (phoneFolder) 12.sp else 13.sp,
                     color = MaterialTheme.colorScheme.outline,
                 )
                 Row(

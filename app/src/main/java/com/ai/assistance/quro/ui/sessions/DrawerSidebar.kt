@@ -123,8 +123,8 @@ internal fun DrawerSidebarHeader(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.app_name),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
                     letterSpacing = 0.sp,
                     color = scheme.onBackground,
                 )

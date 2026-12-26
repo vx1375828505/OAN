@@ -29,8 +29,14 @@ class UiReworkSampleTest {
         assertTrue(chat.contains("flat = phoneHomeChrome,"))
         assertFalse(chat.contains("expandedHeight = 68.dp,"))
         val assistant = ProductionSources.read("ui/chat/ChatAssistantMessageUI.kt")
-        assertTrue(assistant.contains("fontSize = if (phoneChrome) 13.sp else 16.sp,"))
+        assertTrue(assistant.contains("if (phoneChrome) {"))
+        assertTrue(assistant.contains("Spacer(modifier = Modifier.height(12.dp))"))
         assertTrue(assistant.contains("SoulIconGlyph("))
+        assertTrue(assistant.contains("val phoneToolRow = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null"))
+        val markdown = ProductionSources.read("ui/chat/StreamingMarkdownText.kt")
+        assertTrue(markdown.contains("LocalPhoneDrawer.current != null) 14.sp"))
+        val user = ProductionSources.read("ui/chat/ChatUserMessageUI.kt")
+        assertTrue(user.contains("lineHeight = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 23.sp"))
     }
 
     @Test
@@ -45,7 +51,8 @@ class UiReworkSampleTest {
     @Test
     fun `phone drawer session rows are single line`() {
         val drawer = ProductionSources.read("ui/sessions/DrawerSidebar.kt")
-        assertTrue(drawer.contains("fontSize = 18.sp,"))
+        assertTrue(drawer.contains("fontSize = 15.sp,"))
+        assertTrue(drawer.contains("fontWeight = FontWeight.Medium,"))
         assertTrue(drawer.contains(".height(44.dp)"))
         assertTrue(drawer.contains("DrawerSidebarSpec.topOrder.forEach"))
         assertEqualsOrder(drawer)
@@ -55,6 +62,8 @@ class UiReworkSampleTest {
         assertTrue(list.contains("} else if (!phoneDrawerChrome) {"))
         assertTrue(list.contains("session.lastMessage ?: \"No messages yet\""))
         assertTrue(list.contains("[T-ui-rework] Phone drawer folders are indented rows, not welded iOS cards."))
+        assertTrue(list.contains("size = if (phoneFolder) 22.dp else 44.dp,"))
+        assertTrue(list.contains("if (!phoneFolder || searchQuery != null) Text("))
         val composer = ProductionSources.read("ui/chat/ChatComposerWidgets.kt")
         assertTrue(composer.contains("[T-ui-rework] Phone home drops the filled iOS circle"))
     }
@@ -68,6 +77,8 @@ class UiReworkSampleTest {
         assertTrue(projects.contains("onOpenProjectTree(item.work.id)"))
         assertTrue(projects.contains("WorkspaceSectionTree.build"))
         assertTrue(projects.contains("showDraftReview = true"))
+        assertTrue(projects.contains("[T-ui-rework] Project tree actions are full-width rows, not chips."))
+        assertFalse(projects.contains("shape = RoundedCornerShape(10.dp)"))
         assertFalse(projects.contains("shape = RoundedCornerShape(16.dp)"))
     }
 

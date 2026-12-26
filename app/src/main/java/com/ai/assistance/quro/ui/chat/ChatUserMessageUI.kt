@@ -436,7 +436,10 @@ internal fun UserMessageBubble(
                                     // [T-in-chat-search] matches painted in place
                                     text = com.ai.assistance.quro.ui.chat.search.rememberChatSearchHighlighted(message.content, com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY),
                                     color = textColor,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.5.sp),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 14.sp else 15.5.sp,
+                                        lineHeight = if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) 23.sp else MaterialTheme.typography.bodyMedium.lineHeight,
+                                    ),
                                     modifier = bubbleModifier
                                         .background(bubbleBg, shape)
                                         .clip(shape)

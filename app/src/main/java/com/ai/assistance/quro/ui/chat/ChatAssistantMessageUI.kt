@@ -298,6 +298,12 @@ internal fun AssistantHeader() {
     val displayName = soulMeta.name.ifBlank { com.ai.assistance.quro.agent.SoulMetadata.DEFAULT.name }
     // [T-ui-rework] Phone chat keeps the soul identity, at work-header weight.
     val phoneChrome = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    // [T-ui-rework] Codex Host assistant turns are full-width body text.
+    // Phone chat keeps the turn gap and drops the Minis soul icon and name.
+    if (phoneChrome) {
+        Spacer(modifier = Modifier.height(12.dp))
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -869,24 +875,47 @@ internal fun ToolCallPill(
     // Pill stretches up to the full row width so long titles can ellipsize
     // without pushing the duration out of view. Title takes the remaining
     // space via weight(1f), duration stays fixed-width (softWrap=false).
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-      Box(modifier = Modifier.weight(1f, fill = false)) {
+    val phoneToolRow = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = if (phoneToolRow) 0.dp else 3.dp)) {
+      Box(modifier = if (phoneToolRow) Modifier.fillMaxWidth() else Modifier.weight(1f, fill = false)) {
         Row(
             modifier = Modifier
-                .background(
-                    ChatColors.toolCapsuleBg,
-                    CircleShape,
+                .then(
+                    if (phoneToolRow) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .background(
+                                ChatColors.toolCapsuleBg,
+                                CircleShape,
+                            )
+                            .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, CircleShape)
+                    },
                 )
-                .border(CodexHostChrome.HairlineThickness, ChatColors.toolBorder, CircleShape)
-                .clip(CircleShape)
+                .clip(if (phoneToolRow) RoundedCornerShape(0.dp) else CircleShape)
                 .combinedClickable(
                     onClick = { onOpenDetail(block.id) },
                     onLongClick = if (onRerunFromHere != null || onCopyDetails != null || onSearchInChat != null) {
                         { showToolMenu = true }
                     } else null,
                 )
-                .padding(horizontal = 12.dp)
-                .height(36.dp),
+                .padding(horizontal = if (phoneToolRow) 0.dp else 12.dp)
+                .height(if (phoneToolRow) 36.dp else 36.dp)
+                .then(
+                    if (phoneToolRow) {
+                        Modifier.drawBehind {
+                            val y = size.height - CodexHostChrome.HairlineThickness.toPx()
+                            drawLine(
+                                color = ChatColors.toolBorder,
+                                start = androidx.compose.ui.geometry.Offset(0f, y),
+                                end = androidx.compose.ui.geometry.Offset(size.width, y),
+                                strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Status icon — always the typed tool icon. Color shifts to
@@ -923,9 +952,13 @@ internal fun ToolCallPill(
                     // identically.
                     // [T-in-chat-search] matches painted in place
                     text = com.ai.assistance.quro.ui.chat.search.rememberChatSearchHighlighted(controlSummary ?: displayToolTitle(block), com.ai.assistance.quro.ui.chat.search.ChatSearchUnits.BODY),
-                    fontSize = 13.sp,
+                    fontSize = if (phoneToolRow) 14.sp else 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (phoneToolRow) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -968,7 +1001,7 @@ internal fun ToolCallPill(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(CircleShape)
+                    .clip(if (phoneToolRow) RoundedCornerShape(0.dp) else CircleShape)
                     .graphicsLayer {
                         val phase = decorativePhase(shimmerTick.value, SHIMMER_PERIOD_MS)
                         // Same -1f..2f sweep, in pill widths, the old tween produced.
