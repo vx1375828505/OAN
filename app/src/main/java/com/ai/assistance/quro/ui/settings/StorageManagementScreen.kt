@@ -323,18 +323,11 @@ internal fun StorageManagementScreen(
             if (!state.isLoading) {
                 itemsIndexed(state.rows, key = { _, row -> row.id }) { index, session ->
                     val last = state.rows.size - 1
-                    val shape = RoundedCornerShape(
-                        topStart = if (index == 0) 14.dp else 0.dp,
-                        topEnd = if (index == 0) 14.dp else 0.dp,
-                        bottomStart = if (index == last) 14.dp else 0.dp,
-                        bottomEnd = if (index == last) 14.dp else 0.dp,
-                    )
+                    // [T-ui-rework] Storage session rows are full-width, not welded cards.
                     Box(
                         modifier = Modifier
                             .animateItem()
-                            .padding(horizontal = 16.dp)
-                            .clip(shape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                            .fillMaxWidth(),
                     ) {
                         StorageSessionRow(
                             title = session.title ?: "Untitled",

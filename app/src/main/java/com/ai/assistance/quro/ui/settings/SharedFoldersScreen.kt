@@ -76,15 +76,8 @@ fun SharedFoldersScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(SharedFolderRegistry.entries, key = { it.id }) { folder ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        SharedFolderRow(folder = folder, onClick = { onFolderClick(folder.id) })
-                    }
+                    // [T-ui-rework] Shared folder rows are full-width, not inset cards.
+                    SharedFolderRow(folder = folder, onClick = { onFolderClick(folder.id) })
                 }
             }
         }
@@ -93,20 +86,14 @@ fun SharedFoldersScreen(
 
 @Composable
 private fun InfoBanner() {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Text(
+        text = stringResource(R.string.shared_folders_info_banner),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(12.dp)),
-    ) {
-        Text(
-            text = stringResource(R.string.shared_folders_info_banner),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(14.dp),
-        )
-    }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
 
 @Composable

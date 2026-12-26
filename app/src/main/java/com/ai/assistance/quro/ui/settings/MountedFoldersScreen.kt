@@ -279,13 +279,8 @@ fun MountedFoldersScreen(
                             },
                             enableDismissFromStartToEnd = false,
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                MountRow(entry = entry, onClick = { onMountClick(entry.id) })
-                            }
+                            // [T-ui-rework] Mount rows are full-width, not inset cards.
+                            MountRow(entry = entry, onClick = { onMountClick(entry.id) })
                         }
                     }
                     if (isAtCapacity) {
@@ -424,20 +419,14 @@ private fun initialPickerUri(): Uri? = runCatching {
 
 @Composable
 private fun InfoBanner() {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Text(
+        text = stringResource(R.string.mount_folders_info_banner),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(12.dp)),
-    ) {
-        Text(
-            text = stringResource(R.string.mount_folders_info_banner),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(14.dp),
-        )
-    }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
 
 @Composable
