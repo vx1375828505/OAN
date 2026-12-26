@@ -3144,13 +3144,24 @@ fun ChatScreen(
                             it.state == com.ai.assistance.quro.agent.userask.UserAskState.PENDING &&
                                 it.sessionId != shownId && it.sessionId != sessionId
                         }
-                        com.ai.assistance.quro.ui.components.GlassIconButton(
-                            icon = com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
-                            contentDescription = stringResource(R.string.chat_show_sidebar),
-                            onClick = { phoneDrawer.toggle() },
-                            modifier = Modifier.padding(start = 4.dp),
-                            badge = if (otherWaiting) com.ai.assistance.quro.ui.components.GlassDroplet.WaitingBadge else null,
-                        )
+                        // [T-ui-rework] Phone header uses flat icons, not glass pills.
+                        Box(modifier = Modifier.padding(start = 4.dp)) {
+                            IconButton(onClick = { phoneDrawer.toggle() }) {
+                                Icon(
+                                    com.ai.assistance.quro.ui.components.GlassGlyphs.Sidebar,
+                                    contentDescription = stringResource(R.string.chat_show_sidebar),
+                                )
+                            }
+                            if (otherWaiting) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 10.dp, end = 10.dp)
+                                        .size(8.dp)
+                                        .background(Color(0xFFF5A524), CircleShape),
+                                )
+                            }
+                        }
                     } else
                     // [T-android-tablet-split] See `isTwoPane`.
                     if (!isTwoPane) {
@@ -3233,28 +3244,19 @@ fun ChatScreen(
                     // [T-phone-home] Phone home: New Chat sits top-right in a glass
                     // pill (Codex Host), so a fresh conversation is one tap away.
                     if (com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null) {
-                        com.ai.assistance.quro.ui.components.GlassPill {
-                            com.ai.assistance.quro.ui.components.GlassPillItem(
-                                icon = MinisIcons.SquareAndPencil,
+                        IconButton(onClick = {
+                            if (isStreaming) showNewChatStopDialog = true else onNewChat()
+                        }) {
+                            Icon(
+                                MinisIcons.SquareAndPencil,
                                 contentDescription = stringResource(R.string.chat_menu_new_chat),
-                                onClick = {
-                                    if (isStreaming) showNewChatStopDialog = true else onNewChat()
-                                },
                             )
                         }
                     }
                     // iOS: "..." circle button → dropdown menu
                     Box {
-                        if (phoneHomeChrome) {
-                            com.ai.assistance.quro.ui.components.GlassIconButton(
-                                icon = Icons.Default.MoreVert,
-                                contentDescription = "More",
-                                onClick = { showChatMenu = true },
-                            )
-                        } else {
-                            IconButton(onClick = { showChatMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "More")
-                            }
+                        IconButton(onClick = { showChatMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "More")
                         }
                         MinisMenu(
                             expanded = showChatMenu,
@@ -3652,26 +3654,6 @@ fun ChatScreen(
                     68.dp
                 },
             )
-            if (phoneHomeChrome) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ChatTopBarModelPicker(
-                        viewModel = viewModel,
-                        providerRepository = providerRepository,
-                        selectedGroupName = selectedGroupName,
-                        selectedGroupId = selectedGroupId,
-                        availableGroups = availableGroups,
-                        modelName = modelName,
-                        providerName = providerName,
-                        modelPickerInteraction = modelPickerInteraction,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        onOpenModelPicker = { showModelPicker = true },
-                        onOpenThinkingSheet = { showThinkingLevelSheet = true },
-                    )
-                }
-            }
             // [T-port-sched-pill-visible] The REAL session id, read when the
             // pill composes. A new chat opens as a "__new__…" draft and gets
             // its id on the first message, while `sessionId` here stays the
@@ -7400,6 +7382,26 @@ fun ChatScreen(
                                 fontStyle = FontStyle.Italic,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+
+                        // [T-ui-rework] Phone model picker sits on the composer row.
+                        if (phoneHomeChrome) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(modifier = Modifier.weight(1f)) {
+                            ChatTopBarModelPicker(
+                                viewModel = viewModel,
+                                providerRepository = providerRepository,
+                                selectedGroupName = selectedGroupName,
+                                selectedGroupId = selectedGroupId,
+                                availableGroups = availableGroups,
+                                modelName = modelName,
+                                providerName = providerName,
+                                modelPickerInteraction = modelPickerInteraction,
+                                horizontalAlignment = Alignment.Start,
+                                onOpenModelPicker = { showModelPicker = true },
+                                onOpenThinkingSheet = { showThinkingLevelSheet = true },
+                            )
+                            }
                         }
 
                         // T187: Exit Edit Mode pill, only while editingMessageId

@@ -392,11 +392,23 @@ internal fun UsageCapsule(usage: ChatTokenUsage?, completedAt: Long?) {
         completedAt?.let { formatReplyClock(it, System.currentTimeMillis(), java.util.Locale.getDefault()) }
     }
     val ink = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    val phoneUsage = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .padding(top = 2.dp, bottom = 2.dp)
+            .then(
+                if (phoneUsage) {
+                    // [T-ui-rework] Phone usage is a footnote line, not a capsule.
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(ChatColors.userBubble.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                },
+            )
             // Capsule: pill shape, 8dp / 3dp padding.
             //
             // [T-android-usage-capsule-tint] The fill is derived from the
@@ -415,9 +427,6 @@ internal fun UsageCapsule(usage: ChatTokenUsage?, completedAt: Long?) {
             // reading as a distinct chip against the light chat background;
             // 0.10 leaves the shape legible without the capsule announcing
             // itself, which is what a hidden-by-default easter egg wants.
-            .clip(RoundedCornerShape(50))
-            .background(ChatColors.userBubble.copy(alpha = 0.10f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         // iOS uses the `speedometer` SF Symbol; Speed is the same idea in
         // Material's set.
@@ -1148,6 +1157,8 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         if (shouldAutoCollapseThinking(isStreaming, userIntent)) expanded = false
     }
     val thinkingBlue = com.ai.assistance.quro.ui.theme.ChatColors.thinking
+    val phoneProcess = com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer.current != null
+    val processInk = if (phoneProcess) MaterialTheme.colorScheme.onSurfaceVariant else thinkingBlue
     val charCount = block.content.length
     val charLabel = when {
         charCount >= 1000 -> "${charCount / 1000}K"
@@ -1174,11 +1185,27 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(CodexHostRadii.Lg))
-            .border(CodexHostChrome.HairlineThickness, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(CodexHostRadii.Lg))
-            .clip(RoundedCornerShape(CodexHostRadii.Lg))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(vertical = if (phoneProcess) 0.dp else 4.dp)
+            .then(
+                if (phoneProcess) {
+                    // [T-ui-rework] Phone thinking is a process row, not a tinted card.
+                    Modifier.drawBehind {
+                        val y = size.height - CodexHostChrome.HairlineThickness.toPx()
+                        drawLine(
+                            color = ChatColors.toolBorder,
+                            start = androidx.compose.ui.geometry.Offset(0f, y),
+                            end = androidx.compose.ui.geometry.Offset(size.width, y),
+                            strokeWidth = CodexHostChrome.HairlineThickness.toPx(),
+                        )
+                    }
+                } else {
+                    Modifier
+                        .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(CodexHostRadii.Lg))
+                        .border(CodexHostChrome.HairlineThickness, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(CodexHostRadii.Lg))
+                        .clip(RoundedCornerShape(CodexHostRadii.Lg))
+                },
+            )
+            .padding(horizontal = if (phoneProcess) 0.dp else 12.dp, vertical = if (phoneProcess) 6.dp else 8.dp),
     ) {
         Box {
             DropdownMenu(expanded = showThinkingMenu, onDismissRequest = { showThinkingMenu = false }) {
@@ -1229,7 +1256,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 // iOS: ProgressView().controlSize(.mini) while streaming
                 // [T-android-decorative-anim-perf] See DecorativeAnimation.kt.
                 DecorativeSpinner(
-                    color = thinkingBlue,
+                    color = processInk,
                     modifier = Modifier.size(13.dp),
                     strokeWidth = 1.5.dp,
                 )
@@ -1238,16 +1265,16 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 Icon(
                     imageVector = Icons.Default.Psychology,
                     contentDescription = null,
-                    tint = thinkingBlue,
+                    tint = processInk,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = stringResource(R.string.chat_thinking_block_title),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = thinkingBlue,
+                fontSize = if (phoneProcess) 14.sp else 13.sp,
+                fontWeight = if (phoneProcess) FontWeight.Medium else FontWeight.SemiBold,
+                color = processInk,
             )
             Spacer(modifier = Modifier.weight(1f))
             if (charCount > 0) {
@@ -1256,7 +1283,7 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = FontFamily.Monospace,
-                    color = thinkingBlue.copy(alpha = 0.6f),
+                    color = processInk.copy(alpha = 0.6f),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -1268,13 +1295,13 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                     text = stringResource(R.string.thinking_view_full),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
-                    color = thinkingBlue,
+                    color = processInk,
                 )
             } else {
                 Icon(
                     imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = thinkingBlue.copy(alpha = 0.5f),
+                    tint = processInk.copy(alpha = 0.5f),
                     modifier = Modifier.size(14.dp),
                 )
             }
