@@ -81,8 +81,6 @@ import com.ai.assistance.quro.core.novel.room.RoomMentionDraft
 import com.ai.assistance.quro.core.novel.room.RoomMessage
 import com.ai.assistance.quro.core.novel.room.RoomRuntime
 import com.ai.assistance.quro.ui.components.GlassGlyphs
-import com.ai.assistance.quro.ui.components.GlassIconButton
-import com.ai.assistance.quro.ui.components.glassDroplet
 import com.ai.assistance.quro.ui.navigation.LocalPhoneDrawer
 import com.ai.assistance.quro.ui.theme.ChatColors
 import com.ai.assistance.quro.ui.theme.CodexHostChrome
@@ -270,12 +268,16 @@ fun RoomScreen(
         ) {
             val drawer = LocalPhoneDrawer.current
             when {
-                drawer != null -> GlassIconButton(
-                    icon = GlassGlyphs.Sidebar,
-                    contentDescription = stringResource(R.string.chat_hide_sidebar),
+                drawer != null -> IconButton(
                     onClick = { drawer.toggle() },
                     modifier = Modifier.padding(start = 4.dp),
-                )
+                ) {
+                    Icon(
+                        GlassGlyphs.Sidebar,
+                        contentDescription = stringResource(R.string.chat_hide_sidebar),
+                        tint = ChatColors.primaryText,
+                    )
+                }
                 !isTwoPane -> IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = ChatColors.primaryText)
                 }
@@ -309,12 +311,16 @@ fun RoomScreen(
                     )
                 }
             }
-            GlassIconButton(
-                icon = Icons.Outlined.Groups,
-                contentDescription = stringResource(R.string.room_members),
+            IconButton(
                 onClick = { showMembers = true },
                 modifier = Modifier.padding(end = 4.dp),
-            )
+            ) {
+                Icon(
+                    Icons.Outlined.Groups,
+                    contentDescription = stringResource(R.string.room_members),
+                    tint = ChatColors.primaryText,
+                )
+            }
         }
     }
 
@@ -373,10 +379,11 @@ private fun MessageRow(
             SelectionContainer {
                 Text(
                     highlightMentions(m.text, room),
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 23.sp,
                     color = ChatColors.primaryText,
                     modifier = Modifier
-                        .widthIn(max = 310.dp)
+                        .widthIn(max = 280.dp)
                         .clip(RoundedCornerShape(CodexHostRadii.Panel))
                         .background(ChatColors.userBubble)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -423,20 +430,13 @@ private fun MessageRow(
                     }
                     Spacer(Modifier.height(4.dp))
                     SelectionContainer {
+                        // [T-ui-rework] Writing-group member turns are body text, not tinted cards.
                         Text(
                             highlightMentions(m.text, room),
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 23.sp,
                             color = ChatColors.primaryText,
-                            modifier = Modifier
-                                .widthIn(max = 310.dp)
-                                .clip(RoundedCornerShape(CodexHostRadii.Xl))
-                                .background(ChatColors.secondaryBg)
-                                .border(
-                                    CodexHostChrome.HairlineThickness,
-                                    ChatColors.separator,
-                                    RoundedCornerShape(CodexHostRadii.Xl),
-                                )
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -490,7 +490,6 @@ private fun MentionChips(room: Room, draft: String, onPick: (String) -> Unit) {
     val q = RoomMentionDraft.pendingQuery(draft) ?: return
     val candidates = RoomMentionDraft.candidates(room, q)
     if (candidates.isEmpty()) return
-    val dark = ChatColors.isDark
     val memberByName = remember(room.members) { room.members.associateBy { it.displayName } }
     Row(
         Modifier
@@ -505,9 +504,8 @@ private fun MentionChips(room: Room, draft: String, onPick: (String) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .glassDroplet(dark, RoundedCornerShape(50))
                     .clickable { onPick(RoomMentionDraft.complete(draft, name)) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Text(
                     "@$name",
@@ -535,13 +533,18 @@ private fun InputBar(
     onInsertMention: () -> Unit,
     onSend: () -> Unit,
 ) {
-    val dark = ChatColors.isDark
     Row(
         Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
-            .glassDroplet(dark, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(CodexHostRadii.Panel))
+            .background(ChatColors.inputBg)
+            .border(
+                CodexHostChrome.HairlineThickness,
+                ChatColors.separator,
+                RoundedCornerShape(CodexHostRadii.Panel),
+            )
             .padding(start = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
